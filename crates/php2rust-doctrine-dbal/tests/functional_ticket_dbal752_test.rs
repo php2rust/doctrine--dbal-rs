@@ -11,9 +11,10 @@
 #![allow(non_snake_case)]
 
 mod schema_manager_support;
+mod test_util;
 
 use php2rust_doctrine_dbal::schema::AbstractSchemaManager;
-use schema_manager_support::{exec, schema_manager, sqlite};
+use schema_manager_support::{exec, schema_manager};
 
 const SMALL_INT: &str = "Doctrine\\DBAL\\Types\\SmallIntType";
 const INTEGER: &str = "Doctrine\\DBAL\\Types\\IntegerType";
@@ -21,7 +22,7 @@ const BIG_INT: &str = "Doctrine\\DBAL\\Types\\BigIntType";
 
 #[tokio::test]
 async fn testUnsignedIntegerDetection() {
-    let connection = sqlite();
+    let connection = test_util::connection().await;
     exec(
         &connection,
         r#"CREATE TABLE dbal752_unsigneds (

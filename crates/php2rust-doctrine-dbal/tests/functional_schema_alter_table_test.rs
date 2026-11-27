@@ -11,6 +11,7 @@
 #![allow(non_snake_case)]
 
 mod schema_manager_support;
+mod test_util;
 
 use php2rust_doctrine_dbal::Connection;
 use php2rust_doctrine_dbal::schema::{
@@ -19,8 +20,7 @@ use php2rust_doctrine_dbal::schema::{
 use php2rust_doctrine_dbal::types::Types;
 use schema_manager_support::{
     column, drop_and_create_table, drop_table_if_exists, foreign_key, primary_key, schema_manager,
-    sqlite,
-};
+    };
 
 /// `testMigration($oldTable, $migration, $config)`.
 async fn test_migration(
@@ -63,7 +63,7 @@ async fn test_migration(
 
 #[tokio::test]
 async fn testAddPrimaryKeyOnNewAutoIncrementColumn() {
-    let connection = sqlite();
+    let connection = test_util::connection().await;
     let table = Table::editor()
         .set_unquoted_name("alter_pk", None)
         .set_columns(vec![column("val", Types::INTEGER).create().unwrap()])
@@ -90,7 +90,7 @@ async fn testAddPrimaryKeyOnNewAutoIncrementColumn() {
 
 #[tokio::test]
 async fn testAddNewColumnToPrimaryKey() {
-    let connection = sqlite();
+    let connection = test_util::connection().await;
     let table = Table::editor()
         .set_unquoted_name("alter_pk", None)
         .set_columns(vec![column("id1", Types::INTEGER).create().unwrap()])
@@ -114,7 +114,7 @@ async fn testAddNewColumnToPrimaryKey() {
 
 #[tokio::test]
 async fn testReplaceForeignKeyConstraint() {
-    let connection = sqlite();
+    let connection = test_util::connection().await;
     let articles = Table::editor()
         .set_unquoted_name("articles", None)
         .set_columns(vec![

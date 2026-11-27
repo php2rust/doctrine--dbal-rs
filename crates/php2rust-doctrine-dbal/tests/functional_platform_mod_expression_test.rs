@@ -12,15 +12,16 @@
 #![allow(non_snake_case)]
 
 mod schema_manager_support;
+mod test_util;
 
 use php_value::vectors::phpunit_equals;
 use php_value::{PhpArray, Value};
 use php2rust_doctrine_dbal::ParameterTypes;
-use schema_manager_support::{platform, sqlite};
+use schema_manager_support::{platform};
 
 #[tokio::test]
 async fn testModExpression() {
-    let connection = sqlite();
+    let connection = test_util::connection().await;
     let platform = platform(&connection).await;
     let query = platform.get_dummy_select_sql(&platform.get_mod_expression("5", "2"));
 

@@ -1,10 +1,11 @@
-//! Port of tests/Functional/Schema/SchemaManagerTest.php on `pdo_sqlite`
-//! in memory. Names and assertions are PHPUnit's; a data provider's (or
-//! `TestWith`'s) cases run in one test, in order, without the cases that
-//! upstream marks incomplete or skipped on `SQLite`. The tests that
-//! upstream skips on `SQLite` altogether are not here (parity marks them
-//! n/a). The metadata provider is the `SQLite` platform's (PHP takes it
-//! from the connection's platform, which is the same class).
+//! Port of tests/Functional/Schema/SchemaManagerTest.php on the
+//! functional tests' connection (`tests/test_util`: `pdo_sqlite` in
+//! memory, or a server). Names and assertions are PHPUnit's; a data
+//! provider's (or `TestWith`'s) cases run in one test, in order, without
+//! the cases that upstream marks incomplete or skipped on the platform.
+//! The tests that upstream skips on both `SQLite` and `MySQL` (schemas,
+//! sequences) are not here (parity marks them n/a); the platforms here
+//! do not fold unquoted names.
 //!
 //! Upstream: doctrine/dbal tests/Functional/Schema/SchemaManagerTest.php
 #![allow(
@@ -15,9 +16,9 @@
 #![allow(non_snake_case)]
 
 mod schema_manager_support;
+mod test_util;
 
 use php2rust_doctrine_dbal::deprecations;
-use php2rust_doctrine_dbal::platforms::{AbstractPlatform, SQLitePlatform};
 use php2rust_doctrine_dbal::schema::metadata::MetadataProvider;
 use php2rust_doctrine_dbal::schema::name::{OptionallyQualifiedName, UnqualifiedName};
 use php2rust_doctrine_dbal::schema::{
@@ -28,21 +29,37 @@ use php2rust_doctrine_dbal::types::Types;
 use php2rust_doctrine_dbal::{Connection, Exception};
 use schema_manager_support::{
     assert_index_equals, column, drop_and_create_table, drop_table_if_exists, exec, foreign_key,
-    index, platform, primary_key, schema_manager, sqlite, to_quoted_unqualified_name,
+    index, platform, primary_key, schema_manager, to_quoted_unqualified_name,
 };
 
 const LINK_6768: &str = "https://github.com/doctrine/dbal/pull/6768";
 const NOT_SUPPORTED: &str = "Doctrine\\DBAL\\Platforms\\Exception\\NotSupported";
 const UNSUPPORTED_NAME: &str = "Doctrine\\DBAL\\Schema\\Exception\\UnsupportedName";
 
-/// `testAutoIncrementColumnIntrospection(true)`; the `false` case is
-/// marked incomplete on `SQLite` (doctrine/dbal#6844).
+/// `testAutoIncrementColumnIntrospection(false)` and `(true)`; the `false`
+/// case is marked incomplete on `SQLite` (doctrine/dbal#6844).
 #[tokio::test]
 async fn testAutoIncrementColumnIntrospection() {
-    let autoincrement = true;
-    let connection = sqlite();
+    for autoincrement in [false, true] {
+        auto_increment_column_introspection(autoincrement).await;
+    }
+}
+
+async fn auto_increment_column_introspection(autoincrement: bool) {
+    let test = "testAutoIncrementColumnIntrospection";
+    let connection = test_util::connection().await;
     let sm = schema_manager(&connection).await;
-    assert!(platform(&connection).await.supports_identity_columns());
+    if !platform(&connection).await.supports_identity_columns() {
+        test_util::mark_test_skipped(
+            test,
+            "This test is only supported on platforms that have autoincrement",
+        );
+        return;
+    }
+    if !autoincrement && test_util::is_sqlite(&connection).await {
+        test_util::mark_test_skipped(test, "See https://github.com/doctrine/dbal/issues/6844");
+        return;
+    }
 
     let table = Table::editor()
         .set_unquoted_name("test_autoincrement", None)
@@ -69,13 +86,33 @@ async fn testAutoIncrementColumnIntrospection() {
     );
 }
 
-/// `testAutoIncrementColumnInCompositePrimaryKeyIntrospection(false)`; the
-/// `true` case is skipped on `SQLite`.
+/// `testAutoIncrementColumnInCompositePrimaryKeyIntrospection(false)` and
+/// `(true)`; the `true` case is skipped on `SQLite`.
 #[tokio::test]
 async fn testAutoIncrementColumnInCompositePrimaryKeyIntrospection() {
-    let autoincrement = false;
-    let connection = sqlite();
+    for autoincrement in [false, true] {
+        auto_increment_column_in_composite_primary_key_introspection(autoincrement).await;
+    }
+}
+
+async fn auto_increment_column_in_composite_primary_key_introspection(autoincrement: bool) {
+    let test = "testAutoIncrementColumnInCompositePrimaryKeyIntrospection";
+    let connection = test_util::connection().await;
     let sm = schema_manager(&connection).await;
+    if !platform(&connection).await.supports_identity_columns() {
+        test_util::mark_test_skipped(
+            test,
+            "This test is only supported on platforms that have autoincrement",
+        );
+        return;
+    }
+    if autoincrement && test_util::is_sqlite(&connection).await {
+        test_util::mark_test_skipped(
+            test,
+            "SQLite does not support auto-increment columns as part of composite primary key constraint",
+        );
+        return;
+    }
 
     let table = Table::editor()
         .set_unquoted_name("test_autoincrement", None)
@@ -107,13 +144,13 @@ async fn testAutoIncrementColumnInCompositePrimaryKeyIntrospection() {
 #[tokio::test]
 async fn testIntrospectTableWithDotInName() {
     for quoted in [false, true] {
-        let connection = sqlite();
+        let connection = test_util::connection().await;
         let sm = schema_manager(&connection).await;
         let platform = platform(&connection).await;
         assert!(!platform.supports_schemas());
 
         let name = "example.com";
-        // SQLite does not fold unquoted identifiers.
+        // The platforms here do not fold unquoted identifiers.
         let normalized_name = name;
         let quoted_name = platform.quote_single_identifier(normalized_name);
 
@@ -143,7 +180,7 @@ async fn testIntrospectTableWithDotInName() {
 
 #[tokio::test]
 async fn testIntrospectTableWithInvalidName() {
-    let connection = sqlite();
+    let connection = test_util::connection().await;
     let sm = schema_manager(&connection).await;
     let table = Table::editor()
         .set_quoted_name("example", None)
@@ -165,7 +202,7 @@ async fn testIntrospectTableWithInvalidName() {
 #[tokio::test]
 async fn testChangeColumnNullability() {
     for not_null in [true, false] {
-        let connection = sqlite();
+        let connection = test_util::connection().await;
         let sm = schema_manager(&connection).await;
         let table = Table::editor()
             .set_unquoted_name("change_column_nullability", None)
@@ -218,7 +255,7 @@ async fn testChangeColumnNullability() {
 
 #[tokio::test]
 async fn testDropForeignKey() {
-    let connection = sqlite();
+    let connection = test_util::connection().await;
     let sm = schema_manager(&connection).await;
     drop_table_if_exists(&connection, "orders").await;
     drop_table_if_exists(&connection, "articles").await;
@@ -261,7 +298,7 @@ async fn testDropForeignKey() {
 
 #[tokio::test]
 async fn testReplaceIndexBackingForeignKey() {
-    let connection = sqlite();
+    let connection = test_util::connection().await;
     let sm = schema_manager(&connection).await;
     drop_table_if_exists(&connection, "index_replacement_child").await;
     drop_table_if_exists(&connection, "index_replacement_parent").await;
@@ -370,7 +407,7 @@ async fn create_table_with_index(
 async fn testIntrospectTableIndexes() {
     // quotedAndUnquotedIndexIntrospection()
     for quoted in [false, true] {
-        let connection = sqlite();
+        let connection = test_util::connection().await;
         let sm = schema_manager(&connection).await;
         let (table_name, index_name) = if quoted {
             (
@@ -479,7 +516,7 @@ async fn create_table_with_unique_constraint(
 async fn testIntrospectTableUniqueConstraints() {
     // quotedAndUnquotedUniqueConstraintIntrospection()
     for quoted in [false, true] {
-        let connection = sqlite();
+        let connection = test_util::connection().await;
         let sm = schema_manager(&connection).await;
         let (table_name, unique_constraint) = if quoted {
             (
@@ -530,7 +567,7 @@ fn create_unique_constraint() -> UniqueConstraint {
         .unwrap()
 }
 
-/// `findTable($tables, $name)`: `SQLite` does not fold.
+/// `findTable($tables, $name)`: the platforms here do not fold.
 fn find_table<'t>(tables: &'t [Table], name: &OptionallyQualifiedName) -> Option<&'t Table> {
     let expected_name = name.get_unqualified_name().get_value();
     tables.iter().find(|table| {
@@ -545,7 +582,7 @@ fn find_table<'t>(tables: &'t [Table], name: &OptionallyQualifiedName) -> Option
 
 #[tokio::test]
 async fn testIntrospectAllTablesUniqueConstraintsOnSchemalessPlatform() {
-    let connection = sqlite();
+    let connection = test_util::connection().await;
     let sm = schema_manager(&connection).await;
     assert!(!platform(&connection).await.supports_schemas());
 
@@ -635,7 +672,7 @@ async fn create_tables_with_foreign_key(
 async fn testIntrospectTableForeignKeyConstraints() {
     // quotedAndUnquotedForeignKeyIntrospection()
     for quoted in [false, true] {
-        let connection = sqlite();
+        let connection = test_util::connection().await;
         let sm = schema_manager(&connection).await;
         let optionally_qualified = |name: &str| {
             if quoted {
@@ -675,7 +712,7 @@ async fn testIntrospectTableForeignKeyConstraints() {
 
 #[tokio::test]
 async fn testIntrospectSchemaNamesOnSchemalessPlatform() {
-    let connection = sqlite();
+    let connection = test_util::connection().await;
     let sm = schema_manager(&connection).await;
 
     let e = sm.introspect_schema_names().await.unwrap_err();
@@ -684,7 +721,7 @@ async fn testIntrospectSchemaNamesOnSchemalessPlatform() {
 
 #[tokio::test]
 async fn testIntrospectSequencesWithoutSequenceSupport() {
-    let connection = sqlite();
+    let connection = test_util::connection().await;
     let sm = schema_manager(&connection).await;
 
     let e = sm.introspect_sequences().await.unwrap_err();
@@ -693,7 +730,7 @@ async fn testIntrospectSequencesWithoutSequenceSupport() {
 
 #[tokio::test]
 async fn testCreateSequenceWithoutSequenceSupport() {
-    let connection = sqlite();
+    let connection = test_util::connection().await;
     let sm = schema_manager(&connection).await;
 
     let e = sm
@@ -710,10 +747,16 @@ async fn testCreateSequenceWithoutSequenceSupport() {
 
 #[tokio::test]
 async fn testIntrospectionWithSchemaNameWithoutSchemaSupport() {
-    let connection = sqlite();
-    let platform = SQLitePlatform::new();
-    assert!(!platform.supports_schemas());
-    let provider = platform.create_metadata_provider(&connection);
+    let connection = test_util::connection().await;
+    if platform(&connection).await.supports_schemas() {
+        test_util::mark_test_skipped(
+            "testIntrospectionWithSchemaNameWithoutSchemaSupport",
+            "The platform supports schemas.",
+        );
+        return;
+    }
+    let sm = schema_manager(&connection).await;
+    let provider = sm.create_metadata_provider().await.unwrap();
 
     // perTableIntrospectionProvider()
     let check = |case: &str, result: Result<usize, Exception>| {
@@ -765,4 +808,85 @@ async fn testIntrospectionWithSchemaNameWithoutSchemaSupport() {
             .await
             .map(|rows| rows.len()),
     );
+}
+
+#[tokio::test]
+async fn testIntrospectionDistinguishesTablesWhoseNamesDifferOnlyInCase() {
+    let connection = test_util::connection().await;
+    let sm = schema_manager(&connection).await;
+    let id = Column::editor()
+        .set_quoted_name("id")
+        .set_type_name(Types::INTEGER)
+        .create()
+        .unwrap();
+
+    let lower_column = Column::editor()
+        .set_quoted_name("lower_only")
+        .set_type_name(Types::INTEGER)
+        .create()
+        .unwrap();
+
+    let upper_column = Column::editor()
+        .set_quoted_name("UPPER_ONLY")
+        .set_type_name(Types::INTEGER)
+        .create()
+        .unwrap();
+
+    let lower_table = Table::editor()
+        .set_quoted_name("contract", None)
+        .set_columns(vec![id.clone(), lower_column.clone()])
+        .create()
+        .unwrap();
+
+    let upper_table = Table::editor()
+        .set_quoted_name("CONTRACT", None)
+        .set_columns(vec![id.clone(), upper_column.clone()])
+        .create()
+        .unwrap();
+
+    let platform = platform(&connection).await;
+    let upper_sql = upper_table.get_object_name().unwrap().to_sql(platform);
+    let lower_sql = lower_table.get_object_name().unwrap().to_sql(platform);
+    drop_table_if_exists(&connection, &upper_sql).await;
+    drop_table_if_exists(&connection, &lower_sql).await;
+
+    sm.create_table(&lower_table).await.unwrap();
+
+    match sm.create_table(&upper_table).await {
+        Ok(()) => {}
+        Err(e) if e.is_instance_of(Exception::TABLE_EXISTS_EXCEPTION) => {
+            sm.drop_table(&lower_sql).await.unwrap();
+            test_util::mark_test_skipped(
+                "testIntrospectionDistinguishesTablesWhoseNamesDifferOnlyInCase",
+                "The database compares table names case-insensitively.",
+            );
+            return;
+        }
+        Err(e) => panic!("{e}"),
+    }
+
+    let names = |columns: &[Column]| -> Vec<UnqualifiedName> {
+        columns
+            .iter()
+            .map(|column| to_quoted_unqualified_name(&column.get_object_name().unwrap()))
+            .collect()
+    };
+    let lower = sm
+        .introspect_table_columns_by_quoted_name("contract", None)
+        .await;
+    let upper = sm
+        .introspect_table_columns_by_quoted_name("CONTRACT", None)
+        .await;
+
+    // Leaving tables whose names differ only in case behind would poison
+    // the schema for the other tests that use introspectSchema(), since a
+    // Schema cannot represent such tables.
+    sm.drop_table(&upper_sql).await.unwrap();
+    sm.drop_table(&lower_sql).await.unwrap();
+
+    assert_eq!(
+        names(&[id.clone(), lower_column]),
+        names(&lower.unwrap())
+    );
+    assert_eq!(names(&[id, upper_column]), names(&upper.unwrap()));
 }

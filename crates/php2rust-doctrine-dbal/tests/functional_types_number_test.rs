@@ -12,6 +12,7 @@
 #![allow(non_snake_case)]
 
 mod schema_manager_support;
+mod test_util;
 
 use std::sync::Arc;
 
@@ -20,7 +21,7 @@ use php_value::{Key, PhpArray, Value};
 use php2rust_doctrine_dbal::schema::{AbstractSchemaManager, Table};
 use php2rust_doctrine_dbal::types::Types;
 use php2rust_doctrine_dbal::{ParameterTypes, WrapperParameterType};
-use schema_manager_support::{column, drop_and_create_table, schema_manager, sqlite};
+use schema_manager_support::{column, drop_and_create_table, schema_manager};
 
 fn number_table() -> Table {
     Table::editor()
@@ -40,7 +41,7 @@ fn number_table() -> Table {
 #[tokio::test]
 async fn testInsertAndRetrieveNumber() {
     for number_as_string in ["13.37", "13.0"] {
-        let connection = sqlite();
+        let connection = test_util::connection().await;
         let expected = BcNumber::parse(number_as_string.as_bytes()).unwrap();
 
         drop_and_create_table(&connection, &number_table()).await;
@@ -79,7 +80,7 @@ async fn testInsertAndRetrieveNumber() {
 
 #[tokio::test]
 async fn testCompareNumberTable() {
-    let connection = sqlite();
+    let connection = test_util::connection().await;
     let table = number_table();
 
     drop_and_create_table(&connection, &table).await;

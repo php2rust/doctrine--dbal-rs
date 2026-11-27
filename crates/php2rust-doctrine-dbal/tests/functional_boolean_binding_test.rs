@@ -11,13 +11,15 @@
 #![allow(non_snake_case)]
 
 mod connection_support;
+mod test_util;
 
-use connection_support::{drop_and_create_table, no_types, none, sqlite};
+use test_util::TestConnection;
+use connection_support::{drop_and_create_table, no_types, none};
 use php_value::Value;
-use php2rust_doctrine_dbal::{Connection, ConnectionStandIn, ParameterType, WrapperParameterType};
+use php2rust_doctrine_dbal::{ConnectionStandIn, ParameterType, WrapperParameterType};
 
-async fn set_up() -> Connection {
-    let connection = sqlite();
+async fn set_up() -> TestConnection {
+    let connection = test_util::connection().await;
     drop_and_create_table(&connection, "boolean_test_table").await;
     connection
 }

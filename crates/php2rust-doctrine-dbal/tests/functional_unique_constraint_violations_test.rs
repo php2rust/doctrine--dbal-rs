@@ -15,18 +15,20 @@
 #![allow(non_snake_case)]
 
 mod schema_manager_support;
+mod test_util;
 
+use test_util::TestConnection;
 use php_value::PhpArray;
 use php2rust_doctrine_dbal::schema::{AbstractSchemaManager, Table};
 use php2rust_doctrine_dbal::types::Types;
 use php2rust_doctrine_dbal::{Connection, Exception, ParameterTypes};
-use schema_manager_support::{column, exec, schema_manager, sqlite};
+use schema_manager_support::{column, exec, schema_manager};
 
 /// `$this->constraintName` on a platform other than Oracle.
 const CONSTRAINT_NAME: &str = "c1_unique";
 
-async fn set_up() -> Connection {
-    let connection = sqlite();
+async fn set_up() -> TestConnection {
+    let connection = test_util::connection().await;
 
     let schema_manager = schema_manager(&connection).await;
 

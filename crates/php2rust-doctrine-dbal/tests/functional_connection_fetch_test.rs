@@ -11,14 +11,15 @@
 #![allow(non_snake_case)]
 
 mod connection_support;
+mod test_util;
 
-use connection_support::{array, i, list, no_types, none, s, sql, sqlite};
+use connection_support::{array, i, list, no_types, none, s, platform_sql};
 use php_value::vectors::phpunit_equals;
 use php_value::{Key, PhpArray, Value};
-use php2rust_doctrine_dbal::Exception;
+use php2rust_doctrine_dbal::{Connection, Exception};
 
-fn query() -> String {
-    sql("fetch_query")
+async fn query(connection: &Connection) -> String {
+    platform_sql(connection, "fetch_query").await
 }
 
 #[allow(
@@ -50,8 +51,9 @@ fn keyed(pairs: impl IntoIterator<Item = (Value, Value)>) -> Value {
 
 #[tokio::test]
 async fn testFetchNumeric() {
-    let row = sqlite()
-        .fetch_numeric(&query(), &none(), &no_types())
+    let connection = test_util::connection().await;
+    let row = connection
+        .fetch_numeric(&query(&connection).await, &none(), &no_types())
         .await
         .unwrap();
     assert_equals(
@@ -62,8 +64,9 @@ async fn testFetchNumeric() {
 
 #[tokio::test]
 async fn testFetchOne() {
-    let value = sqlite()
-        .fetch_one(&query(), &none(), &no_types())
+    let connection = test_util::connection().await;
+    let value = connection
+        .fetch_one(&query(&connection).await, &none(), &no_types())
         .await
         .unwrap();
     assert_equals(s("foo"), value.unwrap());
@@ -71,8 +74,9 @@ async fn testFetchOne() {
 
 #[tokio::test]
 async fn testFetchAssociative() {
-    let row = sqlite()
-        .fetch_associative(&query(), &none(), &no_types())
+    let connection = test_util::connection().await;
+    let row = connection
+        .fetch_associative(&query(&connection).await, &none(), &no_types())
         .await
         .unwrap();
     assert_equals(Value::Array(ab("foo", 1)), Value::Array(row.unwrap()));
@@ -80,8 +84,9 @@ async fn testFetchAssociative() {
 
 #[tokio::test]
 async fn testFetchAllNumeric() {
-    let all = sqlite()
-        .fetch_all_numeric(&query(), &none(), &no_types())
+    let connection = test_util::connection().await;
+    let all = connection
+        .fetch_all_numeric(&query(&connection).await, &none(), &no_types())
         .await
         .unwrap();
     assert_equals(
@@ -96,8 +101,9 @@ async fn testFetchAllNumeric() {
 
 #[tokio::test]
 async fn testFetchAllAssociative() {
-    let all = sqlite()
-        .fetch_all_associative(&query(), &none(), &no_types())
+    let connection = test_util::connection().await;
+    let all = connection
+        .fetch_all_associative(&query(&connection).await, &none(), &no_types())
         .await
         .unwrap();
     assert_equals(
@@ -120,8 +126,9 @@ fn indexed() -> Value {
 
 #[tokio::test]
 async fn testFetchAllKeyValue() {
-    let all = sqlite()
-        .fetch_all_key_value(&query(), &none(), &no_types())
+    let connection = test_util::connection().await;
+    let all = connection
+        .fetch_all_key_value(&query(&connection).await, &none(), &no_types())
         .await
         .unwrap();
     assert_equals(key_values(), Value::Array(all));
@@ -129,8 +136,9 @@ async fn testFetchAllKeyValue() {
 
 #[tokio::test]
 async fn testFetchAllKeyValueWithLimit() {
-    let all = sqlite()
-        .fetch_all_key_value(&sql("fetch_query_limit"), &none(), &no_types())
+    let connection = test_util::connection().await;
+    let all = connection
+        .fetch_all_key_value(&platform_sql(&connection, "fetch_query_limit").await, &none(), &no_types())
         .await
         .unwrap();
     assert_equals(Value::Array(array([("bar", i(2))])), Value::Array(all));
@@ -138,8 +146,9 @@ async fn testFetchAllKeyValueWithLimit() {
 
 #[tokio::test]
 async fn testFetchAllKeyValueOneColumn() {
-    let e = sqlite()
-        .fetch_all_key_value(&sql("dummy_select"), &none(), &no_types())
+    let connection = test_util::connection().await;
+    let e = connection
+        .fetch_all_key_value(&platform_sql(&connection, "dummy_select").await, &none(), &no_types())
         .await
         .unwrap_err();
     assert!(e.is_instance_of(Exception::NO_KEY_VALUE));
@@ -147,8 +156,9 @@ async fn testFetchAllKeyValueOneColumn() {
 
 #[tokio::test]
 async fn testFetchAllAssociativeIndexed() {
-    let all = sqlite()
-        .fetch_all_associative_indexed(&query(), &none(), &no_types())
+    let connection = test_util::connection().await;
+    let all = connection
+        .fetch_all_associative_indexed(&query(&connection).await, &none(), &no_types())
         .await
         .unwrap();
     assert_equals(indexed(), Value::Array(all));
@@ -156,8 +166,9 @@ async fn testFetchAllAssociativeIndexed() {
 
 #[tokio::test]
 async fn testFetchFirstColumn() {
-    let column = sqlite()
-        .fetch_first_column(&query(), &none(), &no_types())
+    let connection = test_util::connection().await;
+    let column = connection
+        .fetch_first_column(&query(&connection).await, &none(), &no_types())
         .await
         .unwrap();
     assert_equals(
@@ -168,9 +179,9 @@ async fn testFetchFirstColumn() {
 
 #[tokio::test]
 async fn testIterateNumeric() {
-    let connection = sqlite();
+    let connection = test_util::connection().await;
     let all: Vec<PhpArray> = connection
-        .iterate_numeric(&query(), &none(), &no_types())
+        .iterate_numeric(&query(&connection).await, &none(), &no_types())
         .await
         .unwrap()
         .collect::<Result<_, _>>()
@@ -187,9 +198,9 @@ async fn testIterateNumeric() {
 
 #[tokio::test]
 async fn testIterateAssociative() {
-    let connection = sqlite();
+    let connection = test_util::connection().await;
     let all: Vec<PhpArray> = connection
-        .iterate_associative(&query(), &none(), &no_types())
+        .iterate_associative(&query(&connection).await, &none(), &no_types())
         .await
         .unwrap()
         .collect::<Result<_, _>>()
@@ -202,9 +213,9 @@ async fn testIterateAssociative() {
 
 #[tokio::test]
 async fn testIterateKeyValue() {
-    let connection = sqlite();
+    let connection = test_util::connection().await;
     let pairs: Vec<(Value, Value)> = connection
-        .iterate_key_value(&query(), &none(), &no_types())
+        .iterate_key_value(&query(&connection).await, &none(), &no_types())
         .await
         .unwrap()
         .collect::<Result<_, _>>()
@@ -215,9 +226,9 @@ async fn testIterateKeyValue() {
 
 #[tokio::test]
 async fn testIterateKeyValueOneColumn() {
-    let connection = sqlite();
+    let connection = test_util::connection().await;
     let e = connection
-        .iterate_key_value(&sql("dummy_select"), &none(), &no_types())
+        .iterate_key_value(&platform_sql(&connection, "dummy_select").await, &none(), &no_types())
         .await
         .map(drop)
         .unwrap_err();
@@ -226,9 +237,9 @@ async fn testIterateKeyValueOneColumn() {
 
 #[tokio::test]
 async fn testIterateAssociativeIndexed() {
-    let connection = sqlite();
+    let connection = test_util::connection().await;
     let pairs: Vec<(Value, PhpArray)> = connection
-        .iterate_associative_indexed(&query(), &none(), &no_types())
+        .iterate_associative_indexed(&query(&connection).await, &none(), &no_types())
         .await
         .unwrap()
         .collect::<Result<_, _>>()
@@ -241,9 +252,9 @@ async fn testIterateAssociativeIndexed() {
 
 #[tokio::test]
 async fn testIterateColumn() {
-    let connection = sqlite();
+    let connection = test_util::connection().await;
     let column: Vec<Value> = connection
-        .iterate_column(&query(), &none(), &no_types())
+        .iterate_column(&query(&connection).await, &none(), &no_types())
         .await
         .unwrap()
         .collect::<Result<_, _>>()

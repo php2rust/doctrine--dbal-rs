@@ -14,17 +14,18 @@
 #![allow(non_snake_case)]
 
 mod connection_support;
+mod test_util;
 
+use test_util::TestConnection;
 use connection_support::{
     array, data, date_time, drop_and_create_table, i, list, no_types, none, positional_types, s,
-    sql, sqlite,
-};
+    platform_sql, };
 use php_value::vectors::{decode, phpunit_equals};
 use php_value::{Key, PhpArray, Value};
-use php2rust_doctrine_dbal::{ArrayParameterType, Connection, ParameterType, WrapperParameterType};
+use php2rust_doctrine_dbal::{ArrayParameterType, ParameterType, WrapperParameterType};
 
-async fn set_up() -> Connection {
-    let connection = sqlite();
+async fn set_up() -> TestConnection {
+    let connection = test_util::connection().await;
     drop_and_create_table(&connection, "fetch_table").await;
     connection
         .insert(
@@ -391,7 +392,7 @@ async fn testTrimExpression() {
     assert_ne!(rows.as_slice(), &[] as &[serde_json::Value]);
     for (index, row) in rows.iter().enumerate() {
         let expected = decode(&row[1][3]).unwrap();
-        let sql = sql(&format!("trim_{index}"));
+        let sql = platform_sql(&connection, &format!("trim_{index}")).await;
         let row = connection
             .fetch_associative(&sql, &none(), &no_types())
             .await
@@ -413,7 +414,7 @@ const MODES: [&str; 3] = ["bind", "literal", "expression"];
 async fn assert_date_expression(test: &str, interval: i64, expected: &str) {
     for mode in MODES {
         let connection = set_up().await;
-        let query = sql(&format!("{test}_{mode}"));
+        let query = platform_sql(&connection, &format!("{test}_{mode}")).await;
         let mut stmt = connection.prepare(&query).await.unwrap();
         if mode == "bind" {
             stmt.bind_value(1, i(interval), ParameterType::Integer)
@@ -526,7 +527,7 @@ async fn testSqliteDateArithmeticWithDynamicInterval() {
             .unwrap();
     }
     let row_count = connection
-        .fetch_one(&sql("sqlite_date_math"), &none(), &no_types())
+        .fetch_one(&platform_sql(&connection, "sqlite_date_math").await, &none(), &no_types())
         .await
         .unwrap();
     assert_equals(&i(1), &row_count.unwrap());
@@ -536,7 +537,7 @@ async fn testSqliteDateArithmeticWithDynamicInterval() {
 async fn testLocateExpression() {
     let connection = set_up().await;
     let row = connection
-        .fetch_associative(&sql("locate"), &none(), &no_types())
+        .fetch_associative(&platform_sql(&connection, "locate").await, &none(), &no_types())
         .await
         .unwrap()
         .unwrap();
@@ -559,7 +560,7 @@ async fn testSubstringExpression() {
         let name = row[0].as_str().unwrap();
         let expected = decode(&row[1][3]).unwrap();
         let value = connection
-            .fetch_one(&sql(&format!("substring_{name}")), &none(), &no_types())
+            .fetch_one(&platform_sql(&connection, &format!("substring_{name}")).await, &none(), &no_types())
             .await
             .unwrap();
         assert!(

@@ -10,13 +10,14 @@
 #![allow(non_snake_case)]
 
 mod schema_manager_support;
+mod test_util;
 
 use php_value::Value;
-use schema_manager_support::{platform, sqlite};
+use schema_manager_support::{platform};
 
 #[tokio::test]
 async fn testFetchLikeExpressionResult() {
-    let connection = sqlite();
+    let connection = test_util::connection().await;
     let string = "_25% off_ your next purchase \\o/ [$̲̅(̲̅5̲̅)̲̅$̲̅] (^̮^)";
     let escape_char = "!";
     let database_platform = platform(&connection).await;

@@ -14,14 +14,15 @@
 #![allow(non_snake_case)]
 
 mod schema_manager_support;
+mod test_util;
 
 use php2rust_doctrine_dbal::schema::{AbstractSchemaManager, Table};
 use php2rust_doctrine_dbal::types::Types;
-use schema_manager_support::{column, drop_and_create_table, schema_manager, sqlite};
+use schema_manager_support::{column, drop_and_create_table, schema_manager};
 
 #[tokio::test]
 async fn testColumnPositionRetainedAfterAltering() {
-    let connection = sqlite();
+    let connection = test_util::connection().await;
     let table = Table::editor()
         .set_unquoted_name("test_alter", None)
         .set_columns(vec![

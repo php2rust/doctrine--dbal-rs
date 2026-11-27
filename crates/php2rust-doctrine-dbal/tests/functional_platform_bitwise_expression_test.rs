@@ -12,16 +12,17 @@
 #![allow(non_snake_case)]
 
 mod schema_manager_support;
+mod test_util;
 
 use php_value::vectors::phpunit_equals;
 use php_value::{PhpArray, Value};
 use php2rust_doctrine_dbal::ParameterTypes;
 use php2rust_doctrine_dbal::platforms::AbstractPlatform;
-use schema_manager_support::{platform, sqlite};
+use schema_manager_support::{platform};
 
 /// `assertExpressionEquals($expected, $expression)`.
 async fn assert_expression_equals(expected: &str, expression: fn(&dyn AbstractPlatform) -> String) {
-    let connection = sqlite();
+    let connection = test_util::connection().await;
     let platform = platform(&connection).await;
     let query = platform.get_dummy_select_sql(&expression(platform.as_dyn()));
 

@@ -12,8 +12,9 @@
 #![allow(non_snake_case)]
 
 mod connection_support;
+mod test_util;
 
-use connection_support::{array, drop_and_create_table, i, no_types, none, sqlite};
+use connection_support::{array, drop_and_create_table, i, no_types, none};
 use php_value::Value;
 use php2rust_doctrine_dbal::Connection;
 
@@ -28,7 +29,7 @@ fn string(value: Option<Value>) -> String {
 
 #[tokio::test]
 async fn testNestedTransactionWalkthrough() {
-    let connection = sqlite();
+    let connection = test_util::connection().await;
     assert!(
         connection
             .get_database_platform()

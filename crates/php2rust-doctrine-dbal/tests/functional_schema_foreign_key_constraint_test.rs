@@ -13,6 +13,7 @@
 #![allow(non_snake_case)]
 
 mod schema_manager_support;
+mod test_util;
 
 use php2rust_doctrine_dbal::Connection;
 use php2rust_doctrine_dbal::schema::{
@@ -22,12 +23,11 @@ use php2rust_doctrine_dbal::schema::{
 use php2rust_doctrine_dbal::types::Types;
 use schema_manager_support::{
     assert_foreign_key_constraint_list_equals, column, drop_table_if_exists, foreign_key,
-    primary_key, schema_manager, sqlite,
-};
+    primary_key, schema_manager, };
 
 #[tokio::test]
 async fn testUnnamedForeignKeyConstraint() {
-    let connection = sqlite();
+    let connection = test_util::connection().await;
     drop_table_if_exists(&connection, "users").await;
     drop_table_if_exists(&connection, "roles").await;
     drop_table_if_exists(&connection, "teams").await;
@@ -75,7 +75,7 @@ async fn testUnnamedForeignKeyConstraint() {
 
 #[tokio::test]
 async fn testColumnIntrospection() {
-    let connection = sqlite();
+    let connection = test_util::connection().await;
     drop_table_if_exists(&connection, "users").await;
     drop_table_if_exists(&connection, "roles").await;
     drop_table_if_exists(&connection, "teams").await;
@@ -203,7 +203,7 @@ async fn test_referential_action_introspection(
 #[tokio::test]
 async fn testOnUpdateIntrospection() {
     for action in ACTIONS {
-        let connection = sqlite();
+        let connection = test_util::connection().await;
         test_referential_action_introspection(
             &connection,
             ForeignKeyConstraintEditor::set_on_update_action,
@@ -217,7 +217,7 @@ async fn testOnUpdateIntrospection() {
 #[tokio::test]
 async fn testOnDeleteIntrospection() {
     for action in ACTIONS {
-        let connection = sqlite();
+        let connection = test_util::connection().await;
         test_referential_action_introspection(
             &connection,
             ForeignKeyConstraintEditor::set_on_delete_action,

@@ -13,11 +13,12 @@
 #![allow(non_snake_case)]
 
 mod schema_manager_support;
+mod test_util;
 
 use php_value::vectors::phpunit_equals;
 use php_value::{PhpArray, Value};
 use php2rust_doctrine_dbal::ParameterTypes;
-use schema_manager_support::{platform, sqlite};
+use schema_manager_support::{platform};
 
 /// `expressionProvider()`.
 const EXPRESSION_PROVIDER: [(&str, &[&str], &str); 2] = [
@@ -32,7 +33,7 @@ const EXPRESSION_PROVIDER: [(&str, &[&str], &str); 2] = [
 #[tokio::test]
 async fn testConcatExpression() {
     for (case, arguments, expected) in EXPRESSION_PROVIDER {
-        let connection = sqlite();
+        let connection = test_util::connection().await;
         let platform = platform(&connection).await;
         let query = platform.get_dummy_select_sql(&platform.get_concat_expression(arguments));
 

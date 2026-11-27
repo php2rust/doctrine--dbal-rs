@@ -1,9 +1,11 @@
-//! Port of tests/Functional/Query/QueryBuilderTest.php on `pdo_sqlite` in
-//! memory (a fresh database per test, so `tearDown()`'s roll back has
-//! nothing to do). `prepareExpectedRows()` keeps the rows as they are on
-//! `pdo_sqlite` without stringified fetches. On `SQLite` upstream skips
-//! `testForUpdateOrdinary`, `testForUpdateSkipLockedWhenSupported` and
-//! `testPlatformDoesNotSupportCTE`.
+//! Port of tests/Functional/Query/QueryBuilderTest.php on the functional
+//! tests' connection (`tests/test_util`: `pdo_sqlite` in memory, or a
+//! server). `tearDown()`'s roll back is the connection's close at the end
+//! of the test. `prepareExpectedRows()` keeps the rows as they are: the
+//! ported drivers neither stringify fetches nor fold column names. A test
+//! upstream skips on the connection's platform returns early (on
+//! `SQLite`: `testForUpdateOrdinary`, `testForUpdateSkipLockedWhenSupported`
+//! and `testPlatformDoesNotSupportCTE`).
 //!
 //! Upstream: doctrine/dbal tests/Functional/Query/QueryBuilderTest.php
 #![allow(
@@ -14,19 +16,23 @@
 #![allow(non_snake_case)]
 
 mod schema_manager_support;
+mod test_util;
 
+use test_util::TestConnection;
 use php_value::{PhpArray, Value};
 use php2rust_doctrine_dbal::query::{ConflictResolutionMode, QueryBuilder, UnionType};
 use php2rust_doctrine_dbal::schema::Table;
 use php2rust_doctrine_dbal::types::Types;
 use php2rust_doctrine_dbal::{
-    ArrayParameterType, Connection, ConnectionStandIn, Exception, ParameterType, ParameterTypes,
+    ArrayParameterType, Connection, ConnectionStandIn, DriverManager, Exception, ParameterType,
+    ParameterTypes,
 };
-use schema_manager_support::{column, drop_and_create_table, platform, primary_key, sqlite};
+use php_value::vectors::phpunit_equals;
+use schema_manager_support::{column, drop_and_create_table, platform, primary_key};
 
 /// `setUp()`: the `for_update` table with the ids 1 and 2.
-async fn set_up() -> Connection {
-    let connection = sqlite();
+async fn set_up() -> TestConnection {
+    let connection = test_util::connection().await;
     let table = Table::editor()
         .set_unquoted_name("for_update", None)
         .set_columns(vec![column("id", Types::INTEGER).create().unwrap()])
@@ -57,7 +63,8 @@ fn row(columns: &[(&str, i64)]) -> PhpArray {
     row
 }
 
-/// `prepareExpectedRows()` on `pdo_sqlite`: the rows as they are.
+/// `prepareExpectedRows()` on the ported drivers (`pdo_sqlite`,
+/// `pdo_mysql`): the rows as they are.
 fn prepare_expected_rows(rows: Vec<PhpArray>) -> Vec<PhpArray> {
     rows
 }
@@ -76,15 +83,87 @@ async fn dummy(connection: &Connection, expression: &str) -> String {
     platform(connection).await.get_dummy_select_sql(expression)
 }
 
-/// `platformSupportsSkipLocked()`: not on `SQLite`.
-fn platform_supports_skip_locked() -> bool {
-    false
+/// `platformSupportsSkipLocked()`.
+async fn platform_supports_skip_locked(connection: &Connection) -> bool {
+    if test_util::instance_of(connection, "DB2Platform").await {
+        return false;
+    }
+    if test_util::instance_of(connection, "MySQLPlatform").await {
+        return test_util::instance_of(connection, "MySQL80Platform").await;
+    }
+    if test_util::instance_of(connection, "MariaDBPlatform").await {
+        return test_util::instance_of(connection, "MariaDB1060Platform").await;
+    }
+    !test_util::is_sqlite(connection).await
+}
+
+#[tokio::test]
+async fn testForUpdateOrdinary() {
+    let connection = set_up().await;
+    if test_util::is_sqlite(&connection).await {
+        test_util::mark_test_skipped("testForUpdateOrdinary", "Skipping on SQLite");
+        return;
+    }
+
+    let mut qb1 = connection.create_query_builder();
+    qb1.select(&["id"]).from("for_update", None).for_update(ConflictResolutionMode::Ordinary);
+
+    assert!(phpunit_equals(
+        &Value::Array(PhpArray::list([Value::Int(1), Value::Int(2)])),
+        &Value::Array(PhpArray::list(qb1.fetch_first_column().await.unwrap())),
+    ));
+}
+
+#[tokio::test]
+async fn testForUpdateSkipLockedWhenSupported() {
+    let connection = set_up().await;
+    if !platform_supports_skip_locked(&connection).await {
+        test_util::mark_test_skipped(
+            "testForUpdateSkipLockedWhenSupported",
+            "The database platform does not support SKIP LOCKED.",
+        );
+        return;
+    }
+
+    let mut qb1 = connection.create_query_builder();
+    qb1.select(&["id"])
+        .from("for_update", None)
+        .r#where("id = 1", [])
+        .for_update(ConflictResolutionMode::Ordinary);
+
+    connection.begin_transaction().await.unwrap();
+
+    assert!(phpunit_equals(
+        &Value::Array(PhpArray::list([Value::Int(1)])),
+        &Value::Array(PhpArray::list(qb1.fetch_first_column().await.unwrap())),
+    ));
+
+    let params = test_util::get_connection_params();
+
+    let connection2 = DriverManager::get_connection(params, None).unwrap();
+
+    let mut qb2 = connection2.create_query_builder();
+    qb2.select(&["id"])
+        .from("for_update", None)
+        .order_by("id", None)
+        .for_update(ConflictResolutionMode::SkipLocked);
+
+    assert!(phpunit_equals(
+        &Value::Array(PhpArray::list([Value::Int(2)])),
+        &Value::Array(PhpArray::list(qb2.fetch_first_column().await.unwrap())),
+    ));
 }
 
 #[tokio::test]
 async fn testForUpdateSkipLockedWhenNotSupported() {
-    assert!(!platform_supports_skip_locked());
     let connection = set_up().await;
+    if platform_supports_skip_locked(&connection).await {
+        test_util::mark_test_skipped(
+            "testForUpdateSkipLockedWhenNotSupported",
+            "The database platform supports SKIP LOCKED.",
+        );
+        return;
+    }
 
     let mut qb = connection.create_query_builder();
     qb.select(&["id"])
@@ -320,14 +399,36 @@ async fn testUnionAndAddUnionWorksWithQueryBuilderPartsAndReturnsExpectedResult(
     assert_eq!(expected_rows, fetch_all_associative(&qb).await);
 }
 
-/// `platformSupportsCTEs()` and `platformSupportsCTEColumnsDefinition()`:
-/// both on `SQLite`.
-fn platform_supports_ctes() -> bool {
-    true
+/// `platformSupportsCTEs()`.
+async fn platform_supports_ctes(connection: &Connection) -> bool {
+    !test_util::instance_of(connection, "MySQLPlatform").await
+        || test_util::instance_of(connection, "MySQL80Platform").await
 }
 
-fn platform_supports_cte_columns_definition() -> bool {
-    true
+/// `platformSupportsCTEColumnsDefinition()`.
+async fn platform_supports_cte_columns_definition(connection: &Connection) -> bool {
+    if test_util::instance_of(connection, "DB2Platform").await
+        || test_util::instance_of(connection, "OraclePlatform").await
+    {
+        return false;
+    }
+    platform_supports_ctes(connection).await
+}
+
+/// The CTE tests' skips: `true` when the test returns early.
+async fn skip_without_ctes(connection: &Connection, test: &str, columns: bool) -> bool {
+    if !platform_supports_ctes(connection).await {
+        test_util::mark_test_skipped(test, "The database platform does not support CTE.");
+        return true;
+    }
+    if columns && !platform_supports_cte_columns_definition(connection).await {
+        test_util::mark_test_skipped(
+            test,
+            "The database platform does not support columns definition for CTE.",
+        );
+        return true;
+    }
+    false
 }
 
 /// `$qb->sub()->select('id AS virtual_id')->from('for_update')->where($predicate)`.
@@ -370,8 +471,10 @@ fn one_two() -> Value {
 
 #[tokio::test]
 async fn testSelectWithCTENamedParameter() {
-    assert!(platform_supports_ctes() && platform_supports_cte_columns_definition());
     let connection = set_up().await;
+    if skip_without_ctes(&connection, "testSelectWithCTENamedParameter", true).await {
+        return;
+    }
     let expected_rows = prepare_expected_rows(vec![row(&[("virtual_id", 1)])]);
     let mut qb = connection.create_query_builder();
 
@@ -388,8 +491,10 @@ async fn testSelectWithCTENamedParameter() {
 
 #[tokio::test]
 async fn testSelectWithCTEAndParametersBindForEachQuery() {
-    assert!(platform_supports_ctes() && platform_supports_cte_columns_definition());
     let connection = set_up().await;
+    if skip_without_ctes(&connection, "testSelectWithCTEAndParametersBindForEachQuery", true).await {
+        return;
+    }
     let expected_rows = prepare_expected_rows(vec![row(&[("virtual_id", 1)])]);
     let mut qb = connection.create_query_builder();
 
@@ -407,8 +512,10 @@ async fn testSelectWithCTEAndParametersBindForEachQuery() {
 
 #[tokio::test]
 async fn testSelectWithCTEAndCreateNamedParametersForEachQuery() {
-    assert!(platform_supports_ctes() && platform_supports_cte_columns_definition());
     let connection = set_up().await;
+    if skip_without_ctes(&connection, "testSelectWithCTEAndCreateNamedParametersForEachQuery", true).await {
+        return;
+    }
     let expected_rows = prepare_expected_rows(vec![row(&[("virtual_id", 1)])]);
     let mut qb = connection.create_query_builder();
 
@@ -426,8 +533,10 @@ async fn testSelectWithCTEAndCreateNamedParametersForEachQuery() {
 
 #[tokio::test]
 async fn testSelectWithCTEAndCreatePositionalParametersForEachQuery() {
-    assert!(platform_supports_ctes() && platform_supports_cte_columns_definition());
     let connection = set_up().await;
+    if skip_without_ctes(&connection, "testSelectWithCTEAndCreatePositionalParametersForEachQuery", true).await {
+        return;
+    }
     let expected_rows = prepare_expected_rows(vec![row(&[("virtual_id", 1)])]);
     let mut qb = connection.create_query_builder();
 
@@ -445,8 +554,10 @@ async fn testSelectWithCTEAndCreatePositionalParametersForEachQuery() {
 
 #[tokio::test]
 async fn testSelectWithCTEUnion() {
-    assert!(platform_supports_ctes());
     let connection = set_up().await;
+    if skip_without_ctes(&connection, "testSelectWithCTEUnion", false).await {
+        return;
+    }
     let expected_rows = prepare_expected_rows(vec![row(&[("id", 2)]), row(&[("id", 1)])]);
     let mut qb = connection.create_query_builder();
 
@@ -477,8 +588,10 @@ async fn testSelectWithCTEUnion() {
 
 #[tokio::test]
 async fn testCTEUnionMainQuery() {
-    assert!(platform_supports_ctes());
     let connection = set_up().await;
+    if skip_without_ctes(&connection, "testCTEUnionMainQuery", false).await {
+        return;
+    }
     let mut expected = Vec::new();
     for (id, value, sort) in [(2, "first", 1), (1, "second", 2)] {
         let mut row = PhpArray::new();
@@ -521,4 +634,32 @@ async fn testCTEUnionMainQuery() {
         .order_by("sort", None);
 
     assert_eq!(expected_rows, fetch_all_associative(&qb).await);
+}
+
+#[tokio::test]
+async fn testPlatformDoesNotSupportCTE() {
+    let connection = set_up().await;
+    if platform_supports_ctes(&connection).await {
+        test_util::mark_test_skipped(
+            "testPlatformDoesNotSupportCTE",
+            "The database platform does support CTE.",
+        );
+        return;
+    }
+
+    let mut qb = connection.create_query_builder();
+
+    let mut cte_query_builder = qb.sub();
+    cte_query_builder.select(&["id"]).from("for_update", None);
+
+    qb.with("cte_a", cte_query_builder, None)
+        .unwrap()
+        .select(&["id"])
+        .from("cte_a", None);
+
+    let e: Exception = qb.execute_query().await.err().unwrap();
+    assert!(
+        e.is_instance_of("Doctrine\\DBAL\\Platforms\\Exception\\NotSupported"),
+        "{e}"
+    );
 }

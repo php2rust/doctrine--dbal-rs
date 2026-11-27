@@ -10,12 +10,13 @@
 #![allow(non_snake_case)]
 
 mod schema_manager_support;
+mod test_util;
 
 use php_value::{Key, PhpArray, Value};
 use php2rust_doctrine_dbal::schema::Table;
 use php2rust_doctrine_dbal::types::{self, Types};
 use php2rust_doctrine_dbal::{ParameterTypes, WrapperParameterType};
-use schema_manager_support::{column, drop_and_create_table, platform, sqlite};
+use schema_manager_support::{column, drop_and_create_table, platform};
 
 /// `stripTrailingZero($expected)`: `rtrim(rtrim($expected, '0'), '.')`.
 fn strip_trailing_zero(expected: &str) -> &str {
@@ -26,7 +27,7 @@ fn strip_trailing_zero(expected: &str) -> &str {
 async fn testInsertAndRetrieveDecimal() {
     // dataValuesProvider()
     for expected in ["13.37", "13.0"] {
-        let connection = sqlite();
+        let connection = test_util::connection().await;
         let table = Table::editor()
             .set_unquoted_name("decimal_table", None)
             .set_columns(vec![

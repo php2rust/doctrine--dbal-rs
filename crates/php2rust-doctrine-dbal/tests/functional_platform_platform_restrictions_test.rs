@@ -11,18 +11,18 @@
 #![allow(non_snake_case)]
 
 mod schema_manager_support;
+mod test_util;
 
 use php2rust_doctrine_dbal::schema::{AbstractSchemaManager, Table};
 use php2rust_doctrine_dbal::types::Types;
 use schema_manager_support::{
-    column, drop_and_create_table, platform, primary_key, schema_manager, sqlite,
-};
+    column, drop_and_create_table, platform, primary_key, schema_manager, };
 
 /// Tests element names that are at the boundary of the identifier length limit.
 /// Ensures generated auto-increment identifier name respects to platform restrictions.
 #[tokio::test]
 async fn testMaxIdentifierLengthLimitWithAutoIncrement() {
-    let connection = sqlite();
+    let connection = test_util::connection().await;
     let platform = platform(&connection).await;
     let length = usize::try_from(platform.get_max_identifier_length()).unwrap();
     let table_name = "x".repeat(length);

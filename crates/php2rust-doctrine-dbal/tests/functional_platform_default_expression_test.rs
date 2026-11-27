@@ -13,6 +13,7 @@
 #![allow(non_snake_case)]
 
 mod schema_manager_support;
+mod test_util;
 
 use php_value::vectors::phpunit_equals;
 use php_value::{Key, PhpArray, Value};
@@ -21,7 +22,7 @@ use php2rust_doctrine_dbal::schema::{
     CurrentDate, CurrentTime, CurrentTimestamp, DefaultExpression, Table,
 };
 use php2rust_doctrine_dbal::types::Types;
-use schema_manager_support::{column, drop_and_create_table, exec, platform, sqlite};
+use schema_manager_support::{column, drop_and_create_table, exec, platform};
 
 /// `assertDefaultExpression($typeName, $expression)`: `default_value` is
 /// the expression as a PHP object.
@@ -30,7 +31,7 @@ async fn assert_default_expression(
     expression: &dyn DefaultExpression,
     default_value: Value,
 ) {
-    let connection = sqlite();
+    let connection = test_util::connection().await;
     let table = Table::editor()
         .set_unquoted_name("default_expr_test", None)
         .set_columns(vec![

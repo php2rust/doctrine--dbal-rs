@@ -10,13 +10,14 @@
 #![allow(non_snake_case)]
 
 mod schema_manager_support;
+mod test_util;
 
 use php2rust_doctrine_dbal::Connection;
 use php2rust_doctrine_dbal::schema::{
     AbstractSchemaManager, Index, Table, TableEditor, UniqueConstraint,
 };
 use php2rust_doctrine_dbal::types::Types;
-use schema_manager_support::{column, drop_table_if_exists, foreign_key, schema_manager, sqlite};
+use schema_manager_support::{column, drop_table_if_exists, foreign_key, schema_manager};
 
 /// `testRenameColumn($modifier)`.
 async fn test_rename_column(
@@ -56,7 +57,7 @@ async fn test_rename_column(
 
 #[tokio::test]
 async fn testRenameColumnInIndex() {
-    let connection = sqlite();
+    let connection = test_util::connection().await;
     test_rename_column(&connection, |editor| {
         editor.add_index(
             Index::editor()
@@ -71,7 +72,7 @@ async fn testRenameColumnInIndex() {
 
 #[tokio::test]
 async fn testRenameColumnInForeignKeyConstraint() {
-    let connection = sqlite();
+    let connection = test_util::connection().await;
     drop_table_if_exists(&connection, "rename_column_referenced").await;
 
     let referenced_table = Table::editor()

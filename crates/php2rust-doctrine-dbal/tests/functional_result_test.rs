@@ -11,8 +11,9 @@
 #![allow(non_snake_case)]
 
 mod connection_support;
+mod test_util;
 
-use connection_support::{no_types, none, sql, sqlite};
+use connection_support::{no_types, none, platform_sql};
 use php_value::{PhpArray, Value};
 use php2rust_doctrine_dbal::{Exception, Result};
 
@@ -73,9 +74,9 @@ fn method_provider() -> Vec<(&'static str, Method, Value)> {
 #[tokio::test]
 async fn testExceptionHandling() {
     for (name, method, expected) in method_provider() {
-        let connection = sqlite();
+        let connection = test_util::connection().await;
         let mut result = connection
-            .execute_query(&sql("dummy_select"), &none(), &no_types())
+            .execute_query(&platform_sql(&connection, "dummy_select").await, &none(), &no_types())
             .await
             .unwrap();
         result.free();

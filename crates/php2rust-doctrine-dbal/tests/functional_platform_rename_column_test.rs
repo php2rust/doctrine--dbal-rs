@@ -15,13 +15,14 @@
 #![allow(non_snake_case)]
 
 mod schema_manager_support;
+mod test_util;
 
 use php_value::vectors::phpunit_equals;
 use php_value::{PhpArray, Value};
 use php2rust_doctrine_dbal::ParameterTypes;
 use php2rust_doctrine_dbal::schema::{AbstractSchemaManager, Column, Table, TableDiff};
 use php2rust_doctrine_dbal::types::{self, Types};
-use schema_manager_support::{column, drop_and_create_table, platform, schema_manager, sqlite};
+use schema_manager_support::{column, drop_and_create_table, platform, schema_manager};
 
 /// `columnNameProvider()`.
 const COLUMN_NAME_PROVIDER: [(&str, &str); 3] = [
@@ -71,7 +72,7 @@ fn get_renamed_columns(table_diff: &TableDiff) -> Vec<(String, &Column)> {
 #[tokio::test]
 async fn testColumnPositionRetainedAfterImplicitRenaming() {
     for (old_column_name, new_column_name) in COLUMN_NAME_PROVIDER {
-        let connection = sqlite();
+        let connection = test_util::connection().await;
         let table = Table::editor()
             .set_unquoted_name("test_rename", None)
             .set_columns(vec![
@@ -129,7 +130,7 @@ async fn testColumnPositionRetainedAfterImplicitRenaming() {
 #[tokio::test]
 async fn testColumnPositionRetainedAfterExplicitRenaming() {
     for (old_column_name, new_column_name) in COLUMN_NAME_PROVIDER {
-        let connection = sqlite();
+        let connection = test_util::connection().await;
         let mut table = Table::editor()
             .set_unquoted_name("test_rename", None)
             .set_columns(vec![
@@ -182,7 +183,7 @@ async fn testColumnPositionRetainedAfterExplicitRenaming() {
 
 #[tokio::test]
 async fn testRenameColumToQuoted() {
-    let connection = sqlite();
+    let connection = test_util::connection().await;
     let table = Table::editor()
         .set_unquoted_name("test_rename", None)
         .set_columns(vec![column("c1", Types::INTEGER).create().unwrap()])

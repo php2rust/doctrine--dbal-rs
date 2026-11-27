@@ -12,12 +12,13 @@
 #![allow(non_snake_case)]
 
 mod schema_manager_support;
+mod test_util;
 
 use php_value::{PhpArray, Value};
 use php2rust_doctrine_dbal::ParameterTypes;
 use php2rust_doctrine_dbal::schema::Table;
 use php2rust_doctrine_dbal::types::Types;
-use schema_manager_support::{column, drop_and_create_table, exec, primary_key, sqlite};
+use schema_manager_support::{column, drop_and_create_table, exec, primary_key};
 
 /// `provideBigIntLiterals()`.
 fn provide_big_int_literals() -> Vec<(&'static str, &'static str, Value)> {
@@ -52,7 +53,7 @@ fn provide_big_int_literals() -> Vec<(&'static str, &'static str, Value)> {
 #[tokio::test]
 async fn testSelectBigInt() {
     for (name, sql_literal, expected_value) in provide_big_int_literals() {
-        let connection = sqlite();
+        let connection = test_util::connection().await;
         let table = Table::editor()
             .set_unquoted_name("bigint_type_test", None)
             .set_columns(vec![

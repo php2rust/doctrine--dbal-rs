@@ -157,3 +157,75 @@ async fn initialize_database(params: &PhpArray) {
     drop(schema_manager);
     connection.close();
 }
+
+/// The class of the connection's platform (`get_debug_type($platform)`).
+pub async fn platform_class(connection: &Connection) -> String {
+    connection
+        .get_database_platform()
+        .await
+        .unwrap()
+        .class()
+        .to_owned()
+}
+
+/// The parent of each platform class (by short name), as upstream
+/// declares them.
+const PLATFORM_PARENTS: &[(&str, &str)] = &[
+    ("AbstractMySQLPlatform", "AbstractPlatform"),
+    ("DB2Platform", "AbstractPlatform"),
+    ("MariaDBPlatform", "AbstractMySQLPlatform"),
+    ("MariaDB1052Platform", "MariaDBPlatform"),
+    ("MariaDB1060Platform", "MariaDB1052Platform"),
+    ("MariaDB1010Platform", "MariaDB1060Platform"),
+    ("MariaDB110700Platform", "MariaDB1010Platform"),
+    ("MariaDB120300Platform", "MariaDB110700Platform"),
+    ("MySQLPlatform", "AbstractMySQLPlatform"),
+    ("MySQL80Platform", "MySQLPlatform"),
+    ("MySQL84Platform", "MySQL80Platform"),
+    ("OraclePlatform", "AbstractPlatform"),
+    ("PostgreSQLPlatform", "AbstractPlatform"),
+    ("PostgreSQL120Platform", "PostgreSQLPlatform"),
+    ("SQLServerPlatform", "AbstractPlatform"),
+    ("SQLitePlatform", "AbstractPlatform"),
+];
+
+/// `$platform instanceof $class`, by the short class name (for example
+/// `"MySQL80Platform"`).
+pub async fn instance_of(connection: &Connection, class: &str) -> bool {
+    let full = platform_class(connection).await;
+    let mut current = full.rsplit('\\').next().unwrap_or(&full).to_owned();
+    loop {
+        if current == class {
+            return true;
+        }
+        match PLATFORM_PARENTS.iter().find(|(child, _)| *child == current) {
+            Some((_, parent)) => current = (*parent).to_owned(),
+            None => return false,
+        }
+    }
+}
+
+/// `$platform instanceof SQLitePlatform`.
+pub async fn is_sqlite(connection: &Connection) -> bool {
+    instance_of(connection, "SQLitePlatform").await
+}
+
+/// `$platform instanceof AbstractMySQLPlatform` (`MySQL` and `MariaDB`).
+pub async fn is_mysql(connection: &Connection) -> bool {
+    instance_of(connection, "AbstractMySQLPlatform").await
+}
+
+/// `TestUtil::isDriverOneOf(...$names)`.
+pub fn is_driver_one_of(names: &[&str]) -> bool {
+    let params = get_connection_params();
+    let Some(Value::String(driver)) = params.get(&Key::from("driver")) else {
+        return false;
+    };
+    names.contains(&driver.to_string_lossy().as_ref())
+}
+
+/// `markTestSkipped($reason)`: a note on stderr; the test returns and
+/// passes.
+pub fn mark_test_skipped(test: &str, reason: &str) {
+    eprintln!("{test}: skipped: {reason}");
+}

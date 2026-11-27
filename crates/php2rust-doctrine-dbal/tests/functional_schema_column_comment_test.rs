@@ -12,11 +12,12 @@
 #![allow(non_snake_case)]
 
 mod schema_manager_support;
+mod test_util;
 
 use php2rust_doctrine_dbal::Connection;
 use php2rust_doctrine_dbal::schema::{AbstractSchemaManager, Table};
 use php2rust_doctrine_dbal::types::Types;
-use schema_manager_support::{column, drop_and_create_table, schema_manager, sqlite};
+use schema_manager_support::{column, drop_and_create_table, schema_manager};
 
 /// `commentProvider()`.
 const COMMENTS: [(&str, &str, &str); 4] = [
@@ -58,7 +59,7 @@ async fn assert_column_comment(
 
 #[tokio::test]
 async fn testColumnComment() {
-    let connection = sqlite();
+    let connection = test_util::connection().await;
 
     // setUp()
     let mut editor = Table::editor()
@@ -85,7 +86,7 @@ async fn testColumnComment() {
 #[tokio::test]
 async fn testAlterColumnComment() {
     for (case, comment1, comment2) in ALTERED_COMMENTS {
-        let connection = sqlite();
+        let connection = test_util::connection().await;
         let table1 = Table::editor()
             .set_unquoted_name("column_comments", None)
             .set_columns(vec![
@@ -122,7 +123,7 @@ async fn testAlterColumnComment() {
 
 #[tokio::test]
 async fn testAddColumnWithComment() {
-    let connection = sqlite();
+    let connection = test_util::connection().await;
     let table1 = Table::editor()
         .set_unquoted_name("column_comments", None)
         .set_columns(vec![column("id", Types::INTEGER).create().unwrap()])

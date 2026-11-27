@@ -16,17 +16,19 @@
 #![allow(non_snake_case)]
 
 mod schema_manager_support;
+mod test_util;
 
+use test_util::TestConnection;
 use php_value::PhpArray;
 use php2rust_doctrine_dbal::schema::{AbstractSchemaManager, ForeignKeyConstraint, Table};
 use php2rust_doctrine_dbal::types::Types;
 use php2rust_doctrine_dbal::{Connection, Exception, ParameterTypes};
-use schema_manager_support::{column, exec, primary_key, schema_manager, sqlite};
+use schema_manager_support::{column, exec, primary_key, schema_manager};
 
 const CONSTRAINT_NAME: &str = "fk1";
 
-async fn set_up() -> Connection {
-    let connection = sqlite();
+async fn set_up() -> TestConnection {
+    let connection = test_util::connection().await;
     exec(&connection, "PRAGMA foreign_keys=ON").await;
 
     let schema_manager = schema_manager(&connection).await;

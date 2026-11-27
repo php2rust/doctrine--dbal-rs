@@ -13,17 +13,18 @@
 #![allow(non_snake_case)]
 
 mod schema_manager_support;
+mod test_util;
 
 use php_value::vectors::phpunit_equals;
 use php_value::{Key, PhpArray, Value};
 use php2rust_doctrine_dbal::schema::{AbstractSchemaManager, Table};
 use php2rust_doctrine_dbal::types::{self, Types};
 use php2rust_doctrine_dbal::{Exception, ParameterTypes, WrapperParameterType};
-use schema_manager_support::{column, drop_and_create_table, primary_key, schema_manager, sqlite};
+use schema_manager_support::{column, drop_and_create_table, primary_key, schema_manager};
 
 #[tokio::test]
 async fn testDeployEnum() {
-    let connection = sqlite();
+    let connection = test_util::connection().await;
     let table = Table::editor()
         .set_unquoted_name("my_enum_table", None)
         .set_columns(vec![
@@ -108,7 +109,7 @@ async fn testDeployEnum() {
 
 #[tokio::test]
 async fn testDeployEmptyEnum() {
-    let connection = sqlite();
+    let connection = test_util::connection().await;
     let schema_manager = schema_manager(&connection).await;
 
     let table = Table::editor()

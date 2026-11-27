@@ -12,14 +12,15 @@
 
 mod common;
 mod connection_support;
+mod test_util;
 
-use connection_support::{array, data, drop_and_create_table, i, no_types, sqlite};
+use test_util::TestConnection;
+use connection_support::{array, data, drop_and_create_table, i, no_types};
 use php_value::vectors::{decode, phpunit_equals};
 use php_value::{Key, PhpArray, Value};
-use php2rust_doctrine_dbal::Connection;
 
-async fn set_up() -> Connection {
-    let connection = sqlite();
+async fn set_up() -> TestConnection {
+    let connection = test_util::connection().await;
     drop_and_create_table(&connection, "ddc1372_foobar").await;
     for (id, foo_value, bar_value) in [
         (1, 1, 1),

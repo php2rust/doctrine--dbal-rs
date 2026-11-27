@@ -15,6 +15,7 @@
 #![allow(non_snake_case)]
 
 mod schema_manager_support;
+mod test_util;
 
 use std::sync::Arc;
 
@@ -24,17 +25,17 @@ use php_value::vectors::phpunit_equals;
 use php_value::{PhpArray, Value};
 use php2rust_doctrine_dbal::schema::Table;
 use php2rust_doctrine_dbal::types::{self, Types};
-use php2rust_doctrine_dbal::{Connection, ParameterTypes};
-use schema_manager_support::{column, drop_and_create_table, platform, primary_key, sqlite};
+use php2rust_doctrine_dbal::ParameterTypes;
+use schema_manager_support::{column, drop_and_create_table, platform, primary_key};
 
 /// The connection and `self::$typeCounter`.
 struct Test {
-    connection: Connection,
+    connection: test_util::TestConnection,
     type_counter: i64,
 }
 
 async fn set_up() -> Test {
-    let connection = sqlite();
+    let connection = test_util::connection().await;
 
     let nullable = |name: &str, type_name: &str| column(name, type_name).set_not_null(false);
     let table = Table::editor()

@@ -13,13 +13,14 @@
 #![allow(non_snake_case)]
 
 mod schema_manager_support;
+mod test_util;
 
 use php_value::vectors::phpunit_equals;
 use php_value::{PhpArray, Value};
 use php2rust_doctrine_dbal::ParameterTypes;
 use php2rust_doctrine_dbal::schema::Table;
 use php2rust_doctrine_dbal::types::Types;
-use schema_manager_support::{column, drop_and_create_table, platform, sqlite};
+use schema_manager_support::{column, drop_and_create_table, platform};
 
 /// `differenceProvider()`.
 const DIFFERENCE_PROVIDER: [(&str, &str, &str, i64); 2] = [
@@ -30,7 +31,7 @@ const DIFFERENCE_PROVIDER: [(&str, &str, &str, i64); 2] = [
 #[tokio::test]
 async fn testDifference() {
     for (case, date1, date2, expected) in DIFFERENCE_PROVIDER {
-        let connection = sqlite();
+        let connection = test_util::connection().await;
         let table = Table::editor()
             .set_unquoted_name("date_expr_test", None)
             .set_columns(vec![
