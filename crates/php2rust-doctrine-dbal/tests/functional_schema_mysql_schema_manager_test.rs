@@ -3,11 +3,14 @@
 //! CustomType.php, on a live `MySQL` server: the `pdo_mysql` cargo
 //! feature and `DBAL_TEST_MYSQL_URL` (without the variable each test
 //! passes with a note). The tests it inherits from
-//! `SchemaManagerFunctionalTestCase` are not here yet. Names and
-//! assertions are PHPUnit's; a test upstream skips on the server's
+//! `SchemaManagerFunctionalTestCase` are the shared port in
+//! `tests/schema_manager_functional_support`, called on `Case`; the ones
+//! upstream skips on `MySQL` are not here (parity marks them n/a). Names
+//! and assertions are PHPUnit's; a test upstream skips on the server's
 //! platform returns early.
 //!
 //! Upstream: doctrine/dbal tests/Functional/Schema/MySQLSchemaManagerTest.php
+//! Upstream: doctrine/dbal tests/Functional/Schema/SchemaManagerFunctionalTestCase.php
 //! Upstream: doctrine/dbal tests/Functional/Schema/MySQL/PointType.php
 //! Upstream: doctrine/dbal tests/Functional/Schema/MySQL/CustomType.php
 #![cfg(feature = "pdo_mysql")]
@@ -19,9 +22,12 @@
 #![allow(non_snake_case)]
 
 mod mysql_support;
+mod schema_manager_functional_support;
 mod schema_manager_support;
+mod test_util;
 
 use std::sync::Arc;
+use test_util::TestConnection;
 
 use php_value::vectors::phpunit_equals;
 use php_value::{Key, PhpArray, PhpString, Value};
@@ -34,7 +40,10 @@ use php2rust_doctrine_dbal::schema::{
     PrimaryKeyConstraint, Table,
 };
 use php2rust_doctrine_dbal::types::{self, Type, TypeArgument, Types};
-use php2rust_doctrine_dbal::{Connection, DriverManager, Exception, ParameterTypes, deprecations};
+use php2rust_doctrine_dbal::{
+    Configuration, Connection, DriverManager, Exception, ParameterTypes, deprecations,
+};
+use schema_manager_functional_support::SchemaManagerFunctionalTestCase;
 use schema_manager_support::{
     assert_index_list_equals, column, drop_and_create_table, platform, schema_manager,
 };
@@ -90,8 +99,24 @@ fn set_up_before_class() {
 
 /// The test's connection, after `setUpBeforeClass()`.
 async fn connection(test: &str) -> Option<mysql_support::Live> {
-    set_up_before_class();
-    mysql_support::mysql(test).await
+    Case::connection(test, None).await
+}
+
+/// `MySQLSchemaManagerTest`.
+struct Case;
+
+impl SchemaManagerFunctionalTestCase for Case {
+    async fn connection(
+        test: &str,
+        configuration: Option<Configuration>,
+    ) -> Option<TestConnection> {
+        set_up_before_class();
+        mysql_support::mysql_with(test, configuration).await
+    }
+
+    fn get_expected_default_schema_name() -> Option<&'static str> {
+        None
+    }
 }
 
 /// `$this->connection->executeStatement($sql)`.
@@ -1179,4 +1204,177 @@ async fn testMigrateOldBoolean() {
         .unwrap();
 
     assert!(diff.is_empty(), "Tables should be identical.");
+}
+
+// The tests MySQLSchemaManagerTest inherits from
+// SchemaManagerFunctionalTestCase.
+
+#[tokio::test]
+async fn testAlterIntrospectedTablePreservesIndexesAndForeignKeys() {
+    schema_manager_functional_support::testAlterIntrospectedTablePreservesIndexesAndForeignKeys::<Case>().await;
+}
+
+#[tokio::test]
+async fn testAlterTableScenario() {
+    schema_manager_functional_support::testAlterTableScenario::<Case>().await;
+}
+
+#[tokio::test]
+async fn testChangeColumnsTypeWithDefaultValue() {
+    schema_manager_functional_support::testChangeColumnsTypeWithDefaultValue::<Case>().await;
+}
+
+#[tokio::test]
+async fn testChangeIndexWithForeignKeys() {
+    schema_manager_functional_support::testChangeIndexWithForeignKeys::<Case>().await;
+}
+
+#[tokio::test]
+async fn testColumnDefaultLifecycle() {
+    schema_manager_functional_support::testColumnDefaultLifecycle::<Case>().await;
+}
+
+#[tokio::test]
+async fn testCommentInTable() {
+    schema_manager_functional_support::testCommentInTable::<Case>().await;
+}
+
+#[tokio::test]
+async fn testCreateAndListViews() {
+    schema_manager_functional_support::testCreateAndListViews::<Case>().await;
+}
+
+#[tokio::test]
+async fn testDefaultSchemaName() {
+    schema_manager_functional_support::testDefaultSchemaName::<Case>().await;
+}
+
+#[tokio::test]
+async fn testDiffListTableColumns() {
+    schema_manager_functional_support::testDiffListTableColumns::<Case>().await;
+}
+
+#[tokio::test]
+async fn testDoesNotListIndexesImplicitlyCreatedByForeignKeys() {
+    schema_manager_functional_support::testDoesNotListIndexesImplicitlyCreatedByForeignKeys::<Case>().await;
+}
+
+#[tokio::test]
+async fn testDropAndCreateIndex() {
+    schema_manager_functional_support::testDropAndCreateIndex::<Case>().await;
+}
+
+#[tokio::test]
+async fn testDropAndCreateUniqueConstraint() {
+    schema_manager_functional_support::testDropAndCreateUniqueConstraint::<Case>().await;
+}
+
+#[tokio::test]
+async fn testDropColumnWithDefault() {
+    schema_manager_functional_support::testDropColumnWithDefault::<Case>().await;
+}
+
+#[tokio::test]
+async fn testGenerateAnIndexWithPartialColumnLength() {
+    schema_manager_functional_support::testGenerateAnIndexWithPartialColumnLength::<Case>().await;
+}
+
+#[tokio::test]
+async fn testGetNonExistingTable() {
+    schema_manager_functional_support::testGetNonExistingTable::<Case>().await;
+}
+
+#[tokio::test]
+async fn testIntrospectDatabaseNames() {
+    schema_manager_functional_support::testIntrospectDatabaseNames::<Case>().await;
+}
+
+#[tokio::test]
+async fn testIntrospectReservedKeywordTableViaListTableDetails() {
+    schema_manager_functional_support::testIntrospectReservedKeywordTableViaListTableDetails::<Case>().await;
+}
+
+#[tokio::test]
+async fn testIntrospectReservedKeywordTableViaListTables() {
+    schema_manager_functional_support::testIntrospectReservedKeywordTableViaListTables::<Case>().await;
+}
+
+#[tokio::test]
+async fn testListTableColumns() {
+    schema_manager_functional_support::testListTableColumns::<Case>().await;
+}
+
+#[tokio::test]
+async fn testListTableColumnsWithFixedStringColumn() {
+    schema_manager_functional_support::testListTableColumnsWithFixedStringColumn::<Case>().await;
+}
+
+#[tokio::test]
+async fn testListTableFloatTypeColumns() {
+    schema_manager_functional_support::testListTableFloatTypeColumns::<Case>().await;
+}
+
+#[tokio::test]
+async fn testListTableIndexes() {
+    schema_manager_functional_support::testListTableIndexes::<Case>().await;
+}
+
+#[tokio::test]
+async fn testListTableWithBinary() {
+    schema_manager_functional_support::testListTableWithBinary::<Case>().await;
+}
+
+#[tokio::test]
+async fn testListTableWithBlob() {
+    schema_manager_functional_support::testListTableWithBlob::<Case>().await;
+}
+
+#[tokio::test]
+async fn testListTables() {
+    schema_manager_functional_support::testListTables::<Case>().await;
+}
+
+#[tokio::test]
+async fn testListTablesDoesNotIncludeViews() {
+    schema_manager_functional_support::testListTablesDoesNotIncludeViews::<Case>().await;
+}
+
+#[tokio::test]
+async fn testListTablesWithFilter() {
+    schema_manager_functional_support::testListTablesWithFilter::<Case>().await;
+}
+
+#[tokio::test]
+async fn testMigrateSchema() {
+    schema_manager_functional_support::testMigrateSchema::<Case>().await;
+}
+
+#[tokio::test]
+async fn testPrimaryKeyAutoIncrement() {
+    schema_manager_functional_support::testPrimaryKeyAutoIncrement::<Case>().await;
+}
+
+#[tokio::test]
+async fn testRenameIndexUsedInForeignKeyConstraint() {
+    schema_manager_functional_support::testRenameIndexUsedInForeignKeyConstraint::<Case>().await;
+}
+
+#[tokio::test]
+async fn testRenameTable() {
+    schema_manager_functional_support::testRenameTable::<Case>().await;
+}
+
+#[tokio::test]
+async fn testSchemaIntrospection() {
+    schema_manager_functional_support::testSchemaIntrospection::<Case>().await;
+}
+
+#[tokio::test]
+async fn testSwitchPrimaryKeyOrder() {
+    schema_manager_functional_support::testSwitchPrimaryKeyOrder::<Case>().await;
+}
+
+#[tokio::test]
+async fn testUpdateSchemaWithForeignKeyRenaming() {
+    schema_manager_functional_support::testUpdateSchemaWithForeignKeyRenaming::<Case>().await;
 }
