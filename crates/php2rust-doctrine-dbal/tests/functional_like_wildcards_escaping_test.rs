@@ -1,5 +1,7 @@
 //! Port of tests/Functional/LikeWildcardsEscapingTest.php at doctrine/dbal
-//! c435cd7ea33e17d2a89288caf994cf3d4549b879, on `pdo_sqlite` in memory.
+//! c435cd7ea33e17d2a89288caf994cf3d4549b879, on the functional
+//! tests' connection (`tests/test_util`: `pdo_sqlite` in memory, or a
+//! server).
 //!
 //! Upstream: doctrine/dbal tests/Functional/LikeWildcardsEscapingTest.php
 #![allow(
@@ -13,7 +15,7 @@ mod schema_manager_support;
 mod test_util;
 
 use php_value::Value;
-use schema_manager_support::{platform};
+use schema_manager_support::platform;
 
 #[tokio::test]
 async fn testFetchLikeExpressionResult() {

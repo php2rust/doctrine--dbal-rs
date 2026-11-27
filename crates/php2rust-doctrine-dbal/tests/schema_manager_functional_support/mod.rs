@@ -25,17 +25,16 @@
 use crate::schema_manager_support::{
     assert_foreign_key_constraint_list_equals, assert_index_equals, assert_index_list_equals,
     assert_unqualified_name_equals, column, create_test_table, drop_and_create_table,
-    drop_table_if_exists, exec, find_table_by_shortest_name, foreign_key,
-    get_test_composite_table, get_test_table, index, lower, platform, primary_key,
-    schema_manager,
+    drop_table_if_exists, exec, find_table_by_shortest_name, foreign_key, get_test_composite_table,
+    get_test_table, index, lower, platform, primary_key, schema_manager,
 };
 use crate::test_util::TestConnection;
 use php_value::vectors::phpunit_equals;
 use php_value::{PhpArray, Value};
 use php2rust_doctrine_dbal::schema::name::UnqualifiedName;
 use php2rust_doctrine_dbal::schema::{
-    AbstractSchemaManager, ComparatorConfig, ForeignKeyConstraint, Index, IndexType, Schema,
-    Table, UniqueConstraint, View,
+    AbstractSchemaManager, ComparatorConfig, ForeignKeyConstraint, Index, IndexType, Schema, Table,
+    UniqueConstraint, View,
 };
 use php2rust_doctrine_dbal::types::Types;
 use php2rust_doctrine_dbal::{Configuration, Connection, Exception, ParameterTypes};
@@ -62,11 +61,7 @@ pub trait SchemaManagerFunctionalTestCase {
     }
 
     /// `assertVarBinaryColumnIsValid()`.
-    fn assert_var_binary_column_is_valid(
-        table: &Table,
-        column_name: &str,
-        expected_length: i64,
-    ) {
+    fn assert_var_binary_column_is_valid(table: &Table, column_name: &str, expected_length: i64) {
         let column = table.get_column(column_name).unwrap();
         assert_eq!(Types::BINARY, column.get_type_name());
         assert_eq!(Some(expected_length), column.get_length());
@@ -108,7 +103,6 @@ fn assert_unqualified_name_list_contains_unquoted_name(
     let found = list.iter().any(|n| n.get_identifier().get_value() == name);
     assert_eq!(contains, found, "{name} in {list:?}");
 }
-
 
 pub async fn testListTables<C: SchemaManagerFunctionalTestCase>() {
     let Some(connection) = set_up::<C>("testListTables").await else {
@@ -664,8 +658,12 @@ pub async fn testAlterTableScenario<C: SchemaManagerFunctionalTestCase>() {
     assert_eq!(vec!["id"], lower(foreign_key.get_foreign_columns()));
 }
 
-pub async fn testAlterIntrospectedTablePreservesIndexesAndForeignKeys<C: SchemaManagerFunctionalTestCase>() {
-    let Some(connection) = set_up::<C>("testAlterIntrospectedTablePreservesIndexesAndForeignKeys").await else {
+pub async fn testAlterIntrospectedTablePreservesIndexesAndForeignKeys<
+    C: SchemaManagerFunctionalTestCase,
+>() {
+    let Some(connection) =
+        set_up::<C>("testAlterIntrospectedTablePreservesIndexesAndForeignKeys").await
+    else {
         return;
     };
     let sm = schema_manager(&connection).await;
@@ -1199,8 +1197,12 @@ pub async fn testGetNonExistingTable<C: SchemaManagerFunctionalTestCase>() {
     );
 }
 
-pub async fn testDoesNotListIndexesImplicitlyCreatedByForeignKeys<C: SchemaManagerFunctionalTestCase>() {
-    let Some(connection) = set_up::<C>("testDoesNotListIndexesImplicitlyCreatedByForeignKeys").await else {
+pub async fn testDoesNotListIndexesImplicitlyCreatedByForeignKeys<
+    C: SchemaManagerFunctionalTestCase,
+>() {
+    let Some(connection) =
+        set_up::<C>("testDoesNotListIndexesImplicitlyCreatedByForeignKeys").await
+    else {
         return;
     };
     let sm = schema_manager(&connection).await;
@@ -1306,8 +1308,12 @@ async fn create_reserved_keyword_tables(connection: &Connection) {
     schema_manager.create_schema_objects(&schema).await.unwrap();
 }
 
-pub async fn testIntrospectReservedKeywordTableViaListTableDetails<C: SchemaManagerFunctionalTestCase>() {
-    let Some(connection) = set_up::<C>("testIntrospectReservedKeywordTableViaListTableDetails").await else {
+pub async fn testIntrospectReservedKeywordTableViaListTableDetails<
+    C: SchemaManagerFunctionalTestCase,
+>() {
+    let Some(connection) =
+        set_up::<C>("testIntrospectReservedKeywordTableViaListTableDetails").await
+    else {
         return;
     };
     let sm = schema_manager(&connection).await;
@@ -1323,7 +1329,8 @@ pub async fn testIntrospectReservedKeywordTableViaListTableDetails<C: SchemaMana
 }
 
 pub async fn testIntrospectReservedKeywordTableViaListTables<C: SchemaManagerFunctionalTestCase>() {
-    let Some(connection) = set_up::<C>("testIntrospectReservedKeywordTableViaListTables").await else {
+    let Some(connection) = set_up::<C>("testIntrospectReservedKeywordTableViaListTables").await
+    else {
         return;
     };
     let sm = schema_manager(&connection).await;
@@ -1615,11 +1622,20 @@ pub async fn testPrimaryKeyAutoIncrement<C: SchemaManagerFunctionalTestCase>() {
     // `(int) $value`: an integer, or the digits of a string.
     let int = |value: Value| match value {
         Value::Int(i) => i,
-        other => other.to_php_string().unwrap().to_string_lossy().parse().unwrap(),
+        other => other
+            .to_php_string()
+            .unwrap()
+            .to_string_lossy()
+            .parse()
+            .unwrap(),
     };
 
     connection
-        .insert("test_pk_auto_increment", &insert("1"), &ParameterTypes::new())
+        .insert(
+            "test_pk_auto_increment",
+            &insert("1"),
+            &ParameterTypes::new(),
+        )
         .await
         .unwrap();
 
@@ -1628,7 +1644,11 @@ pub async fn testPrimaryKeyAutoIncrement<C: SchemaManagerFunctionalTestCase>() {
     exec(&connection, "DELETE FROM test_pk_auto_increment").await;
 
     connection
-        .insert("test_pk_auto_increment", &insert("2"), &ParameterTypes::new())
+        .insert(
+            "test_pk_auto_increment",
+            &insert("2"),
+            &ParameterTypes::new(),
+        )
         .await
         .unwrap();
 

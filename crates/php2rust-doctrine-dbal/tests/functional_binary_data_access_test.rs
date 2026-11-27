@@ -1,5 +1,7 @@
 //! Port of tests/Functional/BinaryDataAccessTest.php at doctrine/dbal
-//! c435cd7ea33e17d2a89288caf994cf3d4549b879, on `pdo_sqlite` in memory.
+//! c435cd7ea33e17d2a89288caf994cf3d4549b879, on the functional
+//! tests' connection (`tests/test_util`: `pdo_sqlite` in memory, or a
+//! server).
 //! Names and assertions are PHPUnit's. `pdo_sqlite` fetches binary values
 //! as strings, so upstream's `is_resource()` branches have nothing to read.
 //!
@@ -14,7 +16,6 @@
 mod schema_manager_support;
 mod test_util;
 
-use test_util::TestConnection;
 use php_value::vectors::phpunit_equals;
 use php_value::{Key, PhpArray, PhpString, Value};
 use php2rust_doctrine_dbal::schema::Table;
@@ -23,6 +24,7 @@ use php2rust_doctrine_dbal::{
     ArrayParameterType, Connection, ParameterType, ParameterTypes, WrapperParameterType,
 };
 use schema_manager_support::{column, drop_and_create_table, primary_key};
+use test_util::TestConnection;
 
 /// `hex2bin($hex)`.
 fn hex2bin(hex: &str) -> Value {

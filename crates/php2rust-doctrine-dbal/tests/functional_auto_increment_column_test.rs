@@ -1,5 +1,6 @@
-//! Port of tests/Functional/AutoIncrementColumnTest.php on `pdo_sqlite` in
-//! memory. The table is what `SQLitePlatform` builds (recorded,
+//! Port of tests/Functional/AutoIncrementColumnTest.php on the functional
+//! tests' connection (`tests/test_util`: `pdo_sqlite` in memory, or a
+//! server). The table is what `SQLitePlatform` builds (recorded,
 //! tests/data/connection.json); the SQL Server branches do not apply.
 //!
 //! Upstream: doctrine/dbal tests/Functional/AutoIncrementColumnTest.php
@@ -13,11 +14,11 @@
 mod connection_support;
 mod test_util;
 
-use test_util::TestConnection;
 use connection_support::{array, drop_and_create_table, i, no_types, none};
 use php_value::Value;
 use php_value::vectors::phpunit_equals;
 use php2rust_doctrine_dbal::Connection;
+use test_util::TestConnection;
 
 async fn set_up() -> TestConnection {
     let connection = test_util::connection().await;

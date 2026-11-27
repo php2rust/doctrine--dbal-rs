@@ -884,9 +884,6 @@ async fn testIntrospectionDistinguishesTablesWhoseNamesDifferOnlyInCase() {
     sm.drop_table(&upper_sql).await.unwrap();
     sm.drop_table(&lower_sql).await.unwrap();
 
-    assert_eq!(
-        names(&[id.clone(), lower_column]),
-        names(&lower.unwrap())
-    );
+    assert_eq!(names(&[id.clone(), lower_column]), names(&lower.unwrap()));
     assert_eq!(names(&[id, upper_column]), names(&upper.unwrap()));
 }

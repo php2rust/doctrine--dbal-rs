@@ -1,11 +1,13 @@
 //! Port of tests/Functional/ForeignKeyConstraintViolationsTest.php at
-//! doctrine/dbal c435cd7ea33e17d2a89288caf994cf3d4549b879, on
-//! `pdo_sqlite` in memory. Names and assertions are PHPUnit's. The tests
-//! on deferred constraints, which upstream skips on `SQLite`, are not here
-//! (parity marks them n/a). tests/TestUtil.php gives `SQLite` connections
+//! doctrine/dbal c435cd7ea33e17d2a89288caf994cf3d4549b879, on the functional
+//! tests' connection (`tests/test_util`: `pdo_sqlite` in memory, or a
+//! server). Names and assertions are PHPUnit's. The tests
+//! on deferred constraints, which upstream skips on `SQLite` and `MySQL`,
+//! are not here (parity marks them n/a). The connection is the functional
+//! tests' (`tests/test_util`). tests/TestUtil.php gives `SQLite` connections
 //! the `EnableForeignKeys` middleware; middlewares are not ported, so the
 //! test runs the middleware's `PRAGMA foreign_keys=ON` when it connects.
-//! A fresh database per test leaves `tearDown()`'s drops nothing to do.
+//! `tearDown()`'s drops run before each test.
 //!
 //! Upstream: doctrine/dbal tests/Functional/ForeignKeyConstraintViolationsTest.php
 #![allow(
@@ -18,18 +20,25 @@
 mod schema_manager_support;
 mod test_util;
 
-use test_util::TestConnection;
 use php_value::PhpArray;
 use php2rust_doctrine_dbal::schema::{AbstractSchemaManager, ForeignKeyConstraint, Table};
 use php2rust_doctrine_dbal::types::Types;
 use php2rust_doctrine_dbal::{Connection, Exception, ParameterTypes};
-use schema_manager_support::{column, exec, primary_key, schema_manager};
+use schema_manager_support::{column, drop_table_if_exists, exec, primary_key, schema_manager};
+use test_util::TestConnection;
 
 const CONSTRAINT_NAME: &str = "fk1";
 
 async fn set_up() -> TestConnection {
     let connection = test_util::connection().await;
-    exec(&connection, "PRAGMA foreign_keys=ON").await;
+    if test_util::is_sqlite(&connection).await {
+        exec(&connection, "PRAGMA foreign_keys=ON").await;
+    }
+
+    // `tearDown()`'s drops, before the test: a server keeps the tables of
+    // a failed test.
+    drop_table_if_exists(&connection, "test_t1").await;
+    drop_table_if_exists(&connection, "test_t2").await;
 
     let schema_manager = schema_manager(&connection).await;
 

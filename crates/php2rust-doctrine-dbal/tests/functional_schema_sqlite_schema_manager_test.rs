@@ -74,11 +74,7 @@ impl SchemaManagerFunctionalTestCase for Case {
     }
 
     /// `SQLite` stores VARBINARY columns as BLOB.
-    fn assert_var_binary_column_is_valid(
-        table: &Table,
-        column_name: &str,
-        _expected_length: i64,
-    ) {
+    fn assert_var_binary_column_is_valid(table: &Table, column_name: &str, _expected_length: i64) {
         assert_eq!(
             Types::BLOB,
             table.get_column(column_name).unwrap().get_type_name()
@@ -1258,7 +1254,10 @@ async fn testParseColumnCommentFromSQL() {
 
 #[tokio::test]
 async fn testAlterIntrospectedTablePreservesIndexesAndForeignKeys() {
-    schema_manager_functional_support::testAlterIntrospectedTablePreservesIndexesAndForeignKeys::<Case>().await;
+    schema_manager_functional_support::testAlterIntrospectedTablePreservesIndexesAndForeignKeys::<
+        Case,
+    >()
+    .await;
 }
 
 #[tokio::test]
@@ -1328,7 +1327,8 @@ async fn testIntrospectReservedKeywordTableViaListTableDetails() {
 
 #[tokio::test]
 async fn testIntrospectReservedKeywordTableViaListTables() {
-    schema_manager_functional_support::testIntrospectReservedKeywordTableViaListTables::<Case>().await;
+    schema_manager_functional_support::testIntrospectReservedKeywordTableViaListTables::<Case>()
+        .await;
 }
 
 #[tokio::test]

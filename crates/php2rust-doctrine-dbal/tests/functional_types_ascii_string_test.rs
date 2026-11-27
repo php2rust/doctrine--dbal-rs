@@ -1,5 +1,7 @@
 //! Port of tests/Functional/Types/AsciiStringTest.php at doctrine/dbal
-//! c435cd7ea33e17d2a89288caf994cf3d4549b879, on `pdo_sqlite` in memory.
+//! c435cd7ea33e17d2a89288caf994cf3d4549b879, on the functional
+//! tests' connection (`tests/test_util`: `pdo_sqlite` in memory, or a
+//! server).
 //!
 //! Upstream: doctrine/dbal tests/Functional/Types/AsciiStringTest.php
 #![allow(
@@ -12,12 +14,12 @@
 mod schema_manager_support;
 mod test_util;
 
-use test_util::TestConnection;
 use php_value::{PhpArray, Value};
 use php2rust_doctrine_dbal::schema::Table;
 use php2rust_doctrine_dbal::types::Types;
 use php2rust_doctrine_dbal::{Connection, ParameterType, ParameterTypes};
 use schema_manager_support::{column, drop_and_create_table, primary_key};
+use test_util::TestConnection;
 
 async fn set_up() -> TestConnection {
     let connection = test_util::connection().await;

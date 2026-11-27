@@ -1,6 +1,7 @@
 //! Port of tests/Functional/Platform/ConcatExpressionTest.php at
-//! doctrine/dbal c435cd7ea33e17d2a89288caf994cf3d4549b879, on
-//! `pdo_sqlite` in memory. Names and assertions are PHPUnit's;
+//! doctrine/dbal c435cd7ea33e17d2a89288caf994cf3d4549b879, on the functional
+//! tests' connection (`tests/test_util`: `pdo_sqlite` in memory, or a
+//! server). Names and assertions are PHPUnit's;
 //! `assertEquals()` is PHPUnit's loose comparison, and a data provider's
 //! cases run in one test, in order.
 //!
@@ -18,7 +19,7 @@ mod test_util;
 use php_value::vectors::phpunit_equals;
 use php_value::{PhpArray, Value};
 use php2rust_doctrine_dbal::ParameterTypes;
-use schema_manager_support::{platform};
+use schema_manager_support::platform;
 
 /// `expressionProvider()`.
 const EXPRESSION_PROVIDER: [(&str, &[&str], &str); 2] = [

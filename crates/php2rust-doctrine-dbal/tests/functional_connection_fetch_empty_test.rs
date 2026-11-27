@@ -1,5 +1,6 @@
-//! Port of tests/Functional/Connection/FetchEmptyTest.php on `pdo_sqlite`
-//! in memory. The query is the SQL `SQLitePlatform` builds (recorded,
+//! Port of tests/Functional/Connection/FetchEmptyTest.php on the functional
+//! tests' connection (`tests/test_util`: `pdo_sqlite` in memory, or a
+//! server). The query is the SQL `SQLitePlatform` builds (recorded,
 //! tests/data/connection.json).
 //!
 //! Upstream: doctrine/dbal tests/Functional/Connection/FetchEmptyTest.php

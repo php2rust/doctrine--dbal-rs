@@ -1,5 +1,7 @@
 //! Port of tests/Functional/Types/GuidTest.php at doctrine/dbal
-//! c435cd7ea33e17d2a89288caf994cf3d4549b879, on `pdo_sqlite` in memory.
+//! c435cd7ea33e17d2a89288caf994cf3d4549b879, on the functional
+//! tests' connection (`tests/test_util`: `pdo_sqlite` in memory, or a
+//! server).
 //!
 //! Upstream: doctrine/dbal tests/Functional/Types/GuidTest.php
 #![allow(

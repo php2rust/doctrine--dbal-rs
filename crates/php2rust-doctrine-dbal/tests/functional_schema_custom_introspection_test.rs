@@ -1,5 +1,6 @@
-//! Port of tests/Functional/Schema/CustomIntrospectionTest.php on
-//! `pdo_sqlite` in memory, with tests/Functional/Schema/Types/MoneyType.php.
+//! Port of tests/Functional/Schema/CustomIntrospectionTest.php on the functional
+//! tests' connection (`tests/test_util`: `pdo_sqlite` in memory, or a
+//! server), with tests/Functional/Schema/Types/MoneyType.php.
 //! Only the SQL declaration of `MoneyType` takes part in the test; its
 //! `Money` value conversions are not ported.
 //!

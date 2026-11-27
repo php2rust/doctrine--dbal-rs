@@ -1,5 +1,6 @@
-//! Port of tests/Functional/NamedParametersTest.php on `pdo_sqlite` in
-//! memory. The `ticketProvider` rows are upstream's, recorded
+//! Port of tests/Functional/NamedParametersTest.php on the functional
+//! tests' connection (`tests/test_util`: `pdo_sqlite` in memory, or a
+//! server). The `ticketProvider` rows are upstream's, recorded
 //! (tests/data/connection.json).
 //!
 //! Upstream: doctrine/dbal tests/Functional/NamedParametersTest.php
@@ -14,10 +15,10 @@ mod common;
 mod connection_support;
 mod test_util;
 
-use test_util::TestConnection;
 use connection_support::{array, data, drop_and_create_table, i, no_types};
 use php_value::vectors::{decode, phpunit_equals};
 use php_value::{Key, PhpArray, Value};
+use test_util::TestConnection;
 
 async fn set_up() -> TestConnection {
     let connection = test_util::connection().await;

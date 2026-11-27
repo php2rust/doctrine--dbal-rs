@@ -82,9 +82,16 @@ DBAL_TEST_MYSQL_URL=mysql://root:root@127.0.0.1:3306/doctrine_tests \
 ```
 
 (PowerShell: `$env:DBAL_TEST_MYSQL_URL = "mysql://root:root@127.0.0.1:3306/doctrine_tests"`,
-then the same `cargo test` line.) The database is created when it is
-missing; the tests of one file run one after the other. Stop the server
-with `docker rm -f dbal-mysql`.
+then the same `cargo test` line.) Stop the server with
+`docker rm -f dbal-mysql`.
+
+With the variable set, the whole functional suite (the tests/Functional
+ports, which run on `pdo_sqlite` in memory without it) runs on that
+server too, as upstream picks the connection from `phpunit.xml`
+(`tests/test_util`). Each test binary drops and creates the URL's
+database once, and its tests run one after the other on it. A set
+variable without the feature fails the tests instead of running them on
+`SQLite`. Another server is one more entry in `test_util::SERVERS`.
 
 ## Live PostgreSQL tests
 

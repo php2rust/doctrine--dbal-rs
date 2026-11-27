@@ -1,5 +1,6 @@
-//! Port of tests/Functional/BooleanBindingTest.php on `pdo_sqlite` in
-//! memory. The table is what `SQLitePlatform` builds (recorded,
+//! Port of tests/Functional/BooleanBindingTest.php on the functional
+//! tests' connection (`tests/test_util`: `pdo_sqlite` in memory, or a
+//! server). The table is what `SQLitePlatform` builds (recorded,
 //! tests/data/connection.json).
 //!
 //! Upstream: doctrine/dbal tests/Functional/BooleanBindingTest.php
@@ -13,10 +14,10 @@
 mod connection_support;
 mod test_util;
 
-use test_util::TestConnection;
 use connection_support::{drop_and_create_table, no_types, none};
 use php_value::Value;
 use php2rust_doctrine_dbal::{ConnectionStandIn, ParameterType, WrapperParameterType};
+use test_util::TestConnection;
 
 async fn set_up() -> TestConnection {
     let connection = test_util::connection().await;

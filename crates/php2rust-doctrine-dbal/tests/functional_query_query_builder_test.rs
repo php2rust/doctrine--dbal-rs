@@ -18,7 +18,7 @@
 mod schema_manager_support;
 mod test_util;
 
-use test_util::TestConnection;
+use php_value::vectors::phpunit_equals;
 use php_value::{PhpArray, Value};
 use php2rust_doctrine_dbal::query::{ConflictResolutionMode, QueryBuilder, UnionType};
 use php2rust_doctrine_dbal::schema::Table;
@@ -27,8 +27,8 @@ use php2rust_doctrine_dbal::{
     ArrayParameterType, Connection, ConnectionStandIn, DriverManager, Exception, ParameterType,
     ParameterTypes,
 };
-use php_value::vectors::phpunit_equals;
 use schema_manager_support::{column, drop_and_create_table, platform, primary_key};
+use test_util::TestConnection;
 
 /// `setUp()`: the `for_update` table with the ids 1 and 2.
 async fn set_up() -> TestConnection {
@@ -106,7 +106,9 @@ async fn testForUpdateOrdinary() {
     }
 
     let mut qb1 = connection.create_query_builder();
-    qb1.select(&["id"]).from("for_update", None).for_update(ConflictResolutionMode::Ordinary);
+    qb1.select(&["id"])
+        .from("for_update", None)
+        .for_update(ConflictResolutionMode::Ordinary);
 
     assert!(phpunit_equals(
         &Value::Array(PhpArray::list([Value::Int(1), Value::Int(2)])),
@@ -492,7 +494,13 @@ async fn testSelectWithCTENamedParameter() {
 #[tokio::test]
 async fn testSelectWithCTEAndParametersBindForEachQuery() {
     let connection = set_up().await;
-    if skip_without_ctes(&connection, "testSelectWithCTEAndParametersBindForEachQuery", true).await {
+    if skip_without_ctes(
+        &connection,
+        "testSelectWithCTEAndParametersBindForEachQuery",
+        true,
+    )
+    .await
+    {
         return;
     }
     let expected_rows = prepare_expected_rows(vec![row(&[("virtual_id", 1)])]);
@@ -513,7 +521,13 @@ async fn testSelectWithCTEAndParametersBindForEachQuery() {
 #[tokio::test]
 async fn testSelectWithCTEAndCreateNamedParametersForEachQuery() {
     let connection = set_up().await;
-    if skip_without_ctes(&connection, "testSelectWithCTEAndCreateNamedParametersForEachQuery", true).await {
+    if skip_without_ctes(
+        &connection,
+        "testSelectWithCTEAndCreateNamedParametersForEachQuery",
+        true,
+    )
+    .await
+    {
         return;
     }
     let expected_rows = prepare_expected_rows(vec![row(&[("virtual_id", 1)])]);
@@ -534,7 +548,13 @@ async fn testSelectWithCTEAndCreateNamedParametersForEachQuery() {
 #[tokio::test]
 async fn testSelectWithCTEAndCreatePositionalParametersForEachQuery() {
     let connection = set_up().await;
-    if skip_without_ctes(&connection, "testSelectWithCTEAndCreatePositionalParametersForEachQuery", true).await {
+    if skip_without_ctes(
+        &connection,
+        "testSelectWithCTEAndCreatePositionalParametersForEachQuery",
+        true,
+    )
+    .await
+    {
         return;
     }
     let expected_rows = prepare_expected_rows(vec![row(&[("virtual_id", 1)])]);

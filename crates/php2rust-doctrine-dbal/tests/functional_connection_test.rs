@@ -1,4 +1,6 @@
-//! Port of tests/Functional/ConnectionTest.php on `pdo_sqlite` in memory
+//! Port of tests/Functional/ConnectionTest.php on the functional
+//! tests' connection (`tests/test_util`: `pdo_sqlite` in memory, or a
+//! server)
 //! (the functional suite's default connection). The table comes from the
 //! DDL the schema manager creates for it (tests/data/connection.json).
 //!
@@ -13,7 +15,8 @@
 mod connection_support;
 mod test_util;
 
-use connection_support::{array, drop_and_create_table, i, no_types, none, s, platform_sql};
+use connection_support::{array, drop_and_create_table, i, no_types, none, platform_sql, s};
+use php_value::vectors::phpunit_equals;
 use php_value::{Key, Value};
 use php2rust_doctrine_dbal::{Connection, DriverManager, Exception};
 
@@ -76,15 +79,22 @@ async fn testTransactionNestingBehavior() {
 #[tokio::test]
 async fn testTransactionNestingLevelIsResetOnReconnect() {
     let this = test_util::connection().await;
+    let sqlite = test_util::is_sqlite(&this).await;
     let path = std::env::temp_dir().join(format!(
         "doctrine_dbal_test_nesting_{}.sqlite",
         std::process::id()
     ));
-    let _ = std::fs::remove_file(&path);
-    let mut params = this.get_params().clone();
-    params.insert("memory", Value::Bool(false));
-    params.insert("path", s(path.to_str().unwrap()));
-    let connection = DriverManager::get_connection(params, None).unwrap();
+    let own;
+    let connection: &Connection = if sqlite {
+        let _ = std::fs::remove_file(&path);
+        let mut params = this.get_params().clone();
+        params.insert("memory", Value::Bool(false));
+        params.insert("path", s(path.to_str().unwrap()));
+        own = DriverManager::get_connection(params, None).unwrap();
+        &own
+    } else {
+        &this
+    };
     this.execute_statement("DROP TABLE IF EXISTS test_nesting", &none(), &no_types())
         .await
         .unwrap();
@@ -111,9 +121,11 @@ async fn testTransactionNestingLevelIsResetOnReconnect() {
         .fetch_one("select count(*) from test_nesting", &none(), &no_types())
         .await
         .unwrap();
-    assert_eq!(count, Some(i(0)));
-    connection.close();
-    let _ = std::fs::remove_file(&path);
+    assert!(phpunit_equals(&i(0), &count.unwrap()));
+    if sqlite {
+        connection.close();
+        let _ = std::fs::remove_file(&path);
+    }
 }
 
 #[tokio::test]
@@ -248,7 +260,11 @@ async fn testConnectWithoutExplicitDatabaseName() {
     let connection = DriverManager::get_connection(params, None).unwrap();
     assert_eq!(
         connection
-            .fetch_one(&platform_sql(&connection, "dummy_select").await, &none(), &no_types())
+            .fetch_one(
+                &platform_sql(&connection, "dummy_select").await,
+                &none(),
+                &no_types()
+            )
             .await
             .unwrap(),
         Some(i(1))

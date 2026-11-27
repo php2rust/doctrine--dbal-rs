@@ -1,4 +1,6 @@
-//! Port of tests/Functional/StatementTest.php on `pdo_sqlite` in memory.
+//! Port of tests/Functional/StatementTest.php on the functional
+//! tests' connection (`tests/test_util`: `pdo_sqlite` in memory, or a
+//! server).
 //! The tables and the SQL of `SQLitePlatform` are recorded
 //! (tests/data/connection.json).
 //!
@@ -13,11 +15,11 @@
 mod connection_support;
 mod test_util;
 
-use test_util::TestConnection;
-use connection_support::{array, drop_and_create_table, i, list, no_types, s, platform_sql};
+use connection_support::{array, drop_and_create_table, i, list, no_types, platform_sql, s};
 use php_value::Value;
 use php_value::vectors::phpunit_equals;
 use php2rust_doctrine_dbal::{Connection, Exception, ParameterType};
+use test_util::TestConnection;
 
 async fn set_up() -> TestConnection {
     let connection = test_util::connection().await;
@@ -170,7 +172,10 @@ async fn testReuseStatementWithReboundValue() {
 #[tokio::test]
 async fn testBindInvalidNamedParameter() {
     let connection = set_up().await;
-    let mut statement = connection.prepare(&platform_sql(&connection, "dummy_select_foo").await).await.unwrap();
+    let mut statement = connection
+        .prepare(&platform_sql(&connection, "dummy_select_foo").await)
+        .await
+        .unwrap();
     let e = async {
         statement.bind_string("bar", s("baz"))?;
         statement.execute_query().await
@@ -186,7 +191,10 @@ async fn testParameterBindingOrder() {
     // some supported drivers don't support selecting an untyped literal
     // from a dummy table, so we wrap it into a function that assumes its
     // type
-    let mut stmt = connection.prepare(&platform_sql(&connection, "length_length").await).await.unwrap();
+    let mut stmt = connection
+        .prepare(&platform_sql(&connection, "length_length").await)
+        .await
+        .unwrap();
     stmt.bind_string(2, s("banana")).unwrap();
     stmt.bind_string(1, s("apple")).unwrap();
     let row = stmt.execute_query().await.unwrap().fetch_numeric().unwrap();
@@ -215,7 +223,17 @@ async fn testFetchInColumnMode() {
 #[tokio::test]
 async fn testExecWithRedundantParameters() {
     let connection = set_up().await;
-    let mut stmt = connection.prepare(&platform_sql(&connection, "dummy_select").await).await.unwrap();
+    if test_util::is_driver_one_of(&["pdo_mysql", "pdo_oci", "pdo_sqlsrv"]) {
+        test_util::mark_test_skipped(
+            "testExecWithRedundantParameters",
+            "The underlying implementation of the driver does not report redundant parameters",
+        );
+        return;
+    }
+    let mut stmt = connection
+        .prepare(&platform_sql(&connection, "dummy_select").await)
+        .await
+        .unwrap();
     // we want to make sure the exception is thrown by the DBAL code, not by
     // PHPUnit due to a PHP-level error, but the wrapper connection wraps
     // everything in a DBAL exception

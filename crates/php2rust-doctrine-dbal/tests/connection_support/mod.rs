@@ -548,7 +548,9 @@ pub async fn create_table_sql(connection: &Connection, table: &str) -> Vec<Strin
     if is_sqlite(platform) {
         return ddl(table);
     }
-    platform.get_create_table_sql(&table_definition(table)).unwrap()
+    platform
+        .get_create_table_sql(&table_definition(table))
+        .unwrap()
 }
 
 /// The functional tests' tables, as their `setUp()` defines them (and as
@@ -713,7 +715,13 @@ pub fn build_sql(platform: &(dyn AbstractPlatform + Send + Sync), name: &str) ->
             .unwrap()
     };
     let decoded = |json: &serde_json::Value| php_value::vectors::decode(json).unwrap();
-    let string = |value: &Value| value.to_php_string().unwrap().to_string_lossy().into_owned();
+    let string = |value: &Value| {
+        value
+            .to_php_string()
+            .unwrap()
+            .to_string_lossy()
+            .into_owned()
+    };
     let fetch_query = || {
         generate_result_set_query(
             &["a", "b"],
@@ -819,8 +827,9 @@ fn date_sql(platform: &(dyn AbstractPlatform + Send + Sync), test: &str, mode: &
     let interval: i64 = match test {
         "testDateAddSeconds" | "testDateSubSeconds" | "testDateAddWeeks" | "testDateSubWeeks" => 1,
         "testDateAddMinutes" | "testDateSubMinutes" => 5,
-        "testDateAddHours" | "testDateSubHours" | "testDateAddQuarters"
-        | "testDateSubQuarters" => 3,
+        "testDateAddHours" | "testDateSubHours" | "testDateAddQuarters" | "testDateSubQuarters" => {
+            3
+        }
         "testDateAddDays" | "testDateSubDays" => 10,
         "testDateAddMonths" | "testDateSubMonths" => 2,
         "testDateAddYears" | "testDateSubYears" => 6,

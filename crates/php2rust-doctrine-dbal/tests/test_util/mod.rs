@@ -99,7 +99,9 @@ pub fn get_connection_params() -> PhpArray {
 
 /// Whether the tests run on a server (not on `SQLite` in memory).
 pub fn on_server() -> bool {
-    SERVERS.iter().any(|server| std::env::var_os(server.env).is_some())
+    SERVERS
+        .iter()
+        .any(|server| std::env::var_os(server.env).is_some())
 }
 
 /// `TestUtil::getConnection()` with a configuration.
@@ -228,4 +230,12 @@ pub fn is_driver_one_of(names: &[&str]) -> bool {
 /// passes.
 pub fn mark_test_skipped(test: &str, reason: &str) {
     eprintln!("{test}: skipped: {reason}");
+}
+
+/// `TestUtil::getPrivilegedConnection()`: the server's parameters
+/// without the database.
+pub fn get_privileged_connection() -> Connection {
+    let mut params = get_connection_params();
+    params.remove(&Key::from("dbname"));
+    DriverManager::get_connection(params, None).unwrap()
 }

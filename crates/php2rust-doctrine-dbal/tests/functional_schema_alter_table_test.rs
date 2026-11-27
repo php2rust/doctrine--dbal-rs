@@ -1,6 +1,8 @@
-//! Port of tests/Functional/Schema/AlterTableTest.php on `pdo_sqlite` in
-//! memory. The tests that upstream skips on `SQLite` are not here (parity
-//! marks them n/a).
+//! Port of tests/Functional/Schema/AlterTableTest.php on the functional
+//! tests' connection (`tests/test_util`: `pdo_sqlite` in memory, or a
+//! server). A test that upstream skips on the connection's platform
+//! returns early; the two that upstream marks incomplete on `MySQL` and
+//! skips on `SQLite` are not here (parity marks them n/a).
 //!
 //! Upstream: doctrine/dbal tests/Functional/Schema/AlterTableTest.php
 #![allow(
@@ -20,7 +22,7 @@ use php2rust_doctrine_dbal::schema::{
 use php2rust_doctrine_dbal::types::Types;
 use schema_manager_support::{
     column, drop_and_create_table, drop_table_if_exists, foreign_key, primary_key, schema_manager,
-    };
+};
 
 /// `testMigration($oldTable, $migration, $config)`.
 async fn test_migration(
@@ -170,6 +172,142 @@ async fn testReplaceForeignKeyConstraint() {
                 ))
         },
         None,
+    )
+    .await;
+}
+
+/// The skip of the tests that `SQLite`'s auto-increment rules exclude:
+/// `true` when the test returns early.
+async fn skip_on_sqlite(connection: &Connection, test: &str, reason: &str) -> bool {
+    if test_util::is_sqlite(connection).await {
+        test_util::mark_test_skipped(test, reason);
+        return true;
+    }
+    false
+}
+
+/// `ensureDroppingPrimaryKeyConstraintIsSupported()`: `true` when the
+/// test returns early.
+async fn ensure_dropping_primary_key_constraint_is_unsupported(
+    connection: &Connection,
+    test: &str,
+) -> bool {
+    for platform in ["DB2Platform", "OraclePlatform", "SQLServerPlatform"] {
+        if test_util::instance_of(connection, platform).await {
+            test_util::mark_test_skipped(
+                test,
+                "Dropping primary key constraint on the currently used database platform is not implemented.",
+            );
+            return true;
+        }
+    }
+    false
+}
+
+/// The `alter_pk` table of the composite key tests: `id1` (auto-increment)
+/// and `id2`, with the primary key on `primary`.
+fn alter_pk_with_autoincrement(primary: &[&str]) -> Table {
+    Table::editor()
+        .set_unquoted_name("alter_pk", None)
+        .set_columns(vec![
+            column("id1", Types::INTEGER)
+                .set_autoincrement(true)
+                .create()
+                .unwrap(),
+            column("id2", Types::INTEGER).create().unwrap(),
+        ])
+        .set_primary_key_constraint(primary_key(primary))
+        .create()
+        .unwrap()
+}
+
+#[tokio::test]
+async fn testAddPrimaryKeyOnExistingColumn() {
+    let connection = test_util::connection().await;
+    if skip_on_sqlite(
+        &connection,
+        "testAddPrimaryKeyOnExistingColumn",
+        "SQLite will automatically set up auto-increment behavior on the primary key column, which this test does not expect.",
+    )
+    .await
+    {
+        return;
+    }
+
+    let table = Table::editor()
+        .set_unquoted_name("alter_pk", None)
+        .set_columns(vec![
+            column("id", Types::INTEGER).create().unwrap(),
+            column("val", Types::INTEGER).create().unwrap(),
+        ])
+        .create()
+        .unwrap();
+
+    test_migration(
+        &connection,
+        &table,
+        |editor| editor.add_primary_key_constraint(primary_key(&["id"]).unwrap()),
+        None,
+    )
+    .await;
+}
+
+#[tokio::test]
+async fn testDropNonAutoincrementColumnFromCompositePrimaryKeyWithAutoincrementColumn() {
+    let test = "testDropNonAutoincrementColumnFromCompositePrimaryKeyWithAutoincrementColumn";
+    let connection = test_util::connection().await;
+    if skip_on_sqlite(
+        &connection,
+        test,
+        "SQLite does not support auto-increment columns as part of composite primary key constraint",
+    )
+    .await
+        || ensure_dropping_primary_key_constraint_is_unsupported(&connection, test).await
+    {
+        return;
+    }
+
+    let table = alter_pk_with_autoincrement(&["id1", "id2"]);
+
+    test_migration(
+        &connection,
+        &table,
+        |editor| {
+            editor
+                .drop_primary_key_constraint()
+                .add_primary_key_constraint(primary_key(&["id1"]).unwrap())
+        },
+        Some(ComparatorConfig::default().with_report_modified_indexes(false)),
+    )
+    .await;
+}
+
+#[tokio::test]
+async fn testAddNonAutoincrementColumnToPrimaryKeyWithAutoincrementColumn() {
+    let test = "testAddNonAutoincrementColumnToPrimaryKeyWithAutoincrementColumn";
+    let connection = test_util::connection().await;
+    if skip_on_sqlite(
+        &connection,
+        test,
+        "SQLite does not support auto-increment columns as part of composite primary key constraint",
+    )
+    .await
+        || ensure_dropping_primary_key_constraint_is_unsupported(&connection, test).await
+    {
+        return;
+    }
+
+    let table = alter_pk_with_autoincrement(&["id1"]);
+
+    test_migration(
+        &connection,
+        &table,
+        |editor| {
+            editor
+                .drop_primary_key_constraint()
+                .add_primary_key_constraint(primary_key(&["id1", "id2"]).unwrap())
+        },
+        Some(ComparatorConfig::default().with_report_modified_indexes(false)),
     )
     .await;
 }

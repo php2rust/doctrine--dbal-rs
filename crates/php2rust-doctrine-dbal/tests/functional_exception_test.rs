@@ -256,5 +256,8 @@ async fn test_connection_exception(test: &str, param: &str, value: &str) {
         .execute_query(&platform.get_dummy_select_sql("1"), &none(), &no_types())
         .await
         .unwrap_err();
-    assert!(e.is_instance_of(Exception::CONNECTION_EXCEPTION_DRIVER), "{e}");
+    assert!(
+        e.is_instance_of(Exception::CONNECTION_EXCEPTION_DRIVER),
+        "{e}"
+    );
 }

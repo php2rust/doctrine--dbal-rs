@@ -1,5 +1,7 @@
 //! Port of tests/Functional/TypeConversionTest.php at doctrine/dbal
-//! c435cd7ea33e17d2a89288caf994cf3d4549b879, on `pdo_sqlite` in memory.
+//! c435cd7ea33e17d2a89288caf994cf3d4549b879, on the functional
+//! tests' connection (`tests/test_util`: `pdo_sqlite` in memory, or a
+//! server).
 //! Names and assertions are PHPUnit's; a data provider's rows run in one
 //! test, each on a fresh database. `testConversionToUtcDateTime` is not
 //! here: it sets the default time zone to Europe/Berlin and reads dates in
@@ -23,9 +25,9 @@ use php_value::bcmath::BcNumber;
 use php_value::datetime::DateTime;
 use php_value::vectors::phpunit_equals;
 use php_value::{PhpArray, Value};
+use php2rust_doctrine_dbal::ParameterTypes;
 use php2rust_doctrine_dbal::schema::Table;
 use php2rust_doctrine_dbal::types::{self, Types};
-use php2rust_doctrine_dbal::ParameterTypes;
 use schema_manager_support::{column, drop_and_create_table, platform, primary_key};
 
 /// The connection and `self::$typeCounter`.

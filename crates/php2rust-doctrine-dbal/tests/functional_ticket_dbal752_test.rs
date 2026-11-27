@@ -1,5 +1,7 @@
 //! Port of tests/Functional/Ticket/DBAL752Test.php at doctrine/dbal
-//! c435cd7ea33e17d2a89288caf994cf3d4549b879, on `pdo_sqlite` in memory
+//! c435cd7ea33e17d2a89288caf994cf3d4549b879, on the functional
+//! tests' connection (`tests/test_util`: `pdo_sqlite` in memory, or a
+//! server)
 //! (the only platform upstream runs it on).
 //!
 //! Upstream: doctrine/dbal tests/Functional/Ticket/DBAL752Test.php
@@ -23,6 +25,10 @@ const BIG_INT: &str = "Doctrine\\DBAL\\Types\\BigIntType";
 #[tokio::test]
 async fn testUnsignedIntegerDetection() {
     let connection = test_util::connection().await;
+    if !test_util::is_sqlite(&connection).await {
+        test_util::mark_test_skipped("testUnsignedIntegerDetection", "Related to SQLite only");
+        return;
+    }
     exec(
         &connection,
         r#"CREATE TABLE dbal752_unsigneds (

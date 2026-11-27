@@ -1,6 +1,7 @@
-//! Port of tests/Functional/Schema/ColumnCommentTest.php on `pdo_sqlite`
-//! in memory. Each test has its own database, so the table that upstream's
-//! `setUp()` creates once per class is created by the test that reads it.
+//! Port of tests/Functional/Schema/ColumnCommentTest.php on the functional
+//! tests' connection (`tests/test_util`: `pdo_sqlite` in memory, or a
+//! server). The table that upstream's `setUp()` creates once per class is
+//! created by the test that reads it.
 //! A data provider's cases run in one test, in order.
 //!
 //! Upstream: doctrine/dbal tests/Functional/Schema/ColumnCommentTest.php

@@ -1,4 +1,6 @@
-//! Port of tests/Functional/ResultTest.php on `pdo_sqlite` in memory. The
+//! Port of tests/Functional/ResultTest.php on the functional
+//! tests' connection (`tests/test_util`: `pdo_sqlite` in memory, or a
+//! server). The
 //! `methodProvider` rows are closures; they are written out here, with
 //! upstream's names and expected values.
 //!
@@ -76,7 +78,11 @@ async fn testExceptionHandling() {
     for (name, method, expected) in method_provider() {
         let connection = test_util::connection().await;
         let mut result = connection
-            .execute_query(&platform_sql(&connection, "dummy_select").await, &none(), &no_types())
+            .execute_query(
+                &platform_sql(&connection, "dummy_select").await,
+                &none(),
+                &no_types(),
+            )
             .await
             .unwrap();
         result.free();

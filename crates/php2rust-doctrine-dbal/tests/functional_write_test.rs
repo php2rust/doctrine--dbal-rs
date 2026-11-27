@@ -1,4 +1,6 @@
-//! Port of tests/Functional/WriteTest.php on `pdo_sqlite` in memory. The
+//! Port of tests/Functional/WriteTest.php on the functional
+//! tests' connection (`tests/test_util`: `pdo_sqlite` in memory, or a
+//! server). The
 //! tables and the empty identity insert are what `SQLitePlatform` builds
 //! (tests/data/connection.json).
 //!
@@ -13,14 +15,15 @@
 mod connection_support;
 mod test_util;
 
-use test_util::TestConnection;
 use connection_support::{
-    array, date_time, create_table_sql, drop_and_create_table, i, list, named_types, no_types, none,
-    positional_types, s, platform_sql, };
+    array, create_table_sql, date_time, drop_and_create_table, i, list, named_types, no_types,
+    none, platform_sql, positional_types, s,
+};
 use php_value::{PhpArray, Value};
 use php2rust_doctrine_dbal::{
     Connection, Exception, ParameterType, ParameterTypes, WrapperParameterType,
 };
+use test_util::TestConnection;
 
 /// A numeric `int|string` id as an integer, as `assertGreaterThan()`
 /// compares it.
@@ -303,7 +306,10 @@ async fn testInsertWithKeyValueTypes() {
         )
         .await
         .unwrap();
-    assert_eq!(data, Some(date_time_format(&connection, &test_string).await));
+    assert_eq!(
+        data,
+        Some(date_time_format(&connection, &test_string).await)
+    );
 }
 
 #[tokio::test]
@@ -337,7 +343,10 @@ async fn testUpdateWithKeyValueTypes() {
         )
         .await
         .unwrap();
-    assert_eq!(data, Some(date_time_format(&connection, &test_string).await));
+    assert_eq!(
+        data,
+        Some(date_time_format(&connection, &test_string).await)
+    );
 }
 
 #[tokio::test]

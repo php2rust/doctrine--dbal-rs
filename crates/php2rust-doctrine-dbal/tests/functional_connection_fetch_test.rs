@@ -1,5 +1,6 @@
-//! Port of tests/Functional/Connection/FetchTest.php on `pdo_sqlite` in
-//! memory. The queries are the SQL that `TestUtil::generateResultSetQuery()`
+//! Port of tests/Functional/Connection/FetchTest.php on the functional
+//! tests' connection (`tests/test_util`: `pdo_sqlite` in memory, or a
+//! server). The queries are the SQL that `TestUtil::generateResultSetQuery()`
 //! and `SQLitePlatform` build (recorded, tests/data/connection.json).
 //!
 //! Upstream: doctrine/dbal tests/Functional/Connection/FetchTest.php
@@ -13,7 +14,7 @@
 mod connection_support;
 mod test_util;
 
-use connection_support::{array, i, list, no_types, none, s, platform_sql};
+use connection_support::{array, i, list, no_types, none, platform_sql, s};
 use php_value::vectors::phpunit_equals;
 use php_value::{Key, PhpArray, Value};
 use php2rust_doctrine_dbal::{Connection, Exception};
@@ -138,7 +139,11 @@ async fn testFetchAllKeyValue() {
 async fn testFetchAllKeyValueWithLimit() {
     let connection = test_util::connection().await;
     let all = connection
-        .fetch_all_key_value(&platform_sql(&connection, "fetch_query_limit").await, &none(), &no_types())
+        .fetch_all_key_value(
+            &platform_sql(&connection, "fetch_query_limit").await,
+            &none(),
+            &no_types(),
+        )
         .await
         .unwrap();
     assert_equals(Value::Array(array([("bar", i(2))])), Value::Array(all));
@@ -148,7 +153,11 @@ async fn testFetchAllKeyValueWithLimit() {
 async fn testFetchAllKeyValueOneColumn() {
     let connection = test_util::connection().await;
     let e = connection
-        .fetch_all_key_value(&platform_sql(&connection, "dummy_select").await, &none(), &no_types())
+        .fetch_all_key_value(
+            &platform_sql(&connection, "dummy_select").await,
+            &none(),
+            &no_types(),
+        )
         .await
         .unwrap_err();
     assert!(e.is_instance_of(Exception::NO_KEY_VALUE));
@@ -228,7 +237,11 @@ async fn testIterateKeyValue() {
 async fn testIterateKeyValueOneColumn() {
     let connection = test_util::connection().await;
     let e = connection
-        .iterate_key_value(&platform_sql(&connection, "dummy_select").await, &none(), &no_types())
+        .iterate_key_value(
+            &platform_sql(&connection, "dummy_select").await,
+            &none(),
+            &no_types(),
+        )
         .await
         .map(drop)
         .unwrap_err();

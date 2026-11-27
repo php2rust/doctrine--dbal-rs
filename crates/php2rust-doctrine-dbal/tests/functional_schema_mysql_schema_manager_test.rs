@@ -1211,7 +1211,10 @@ async fn testMigrateOldBoolean() {
 
 #[tokio::test]
 async fn testAlterIntrospectedTablePreservesIndexesAndForeignKeys() {
-    schema_manager_functional_support::testAlterIntrospectedTablePreservesIndexesAndForeignKeys::<Case>().await;
+    schema_manager_functional_support::testAlterIntrospectedTablePreservesIndexesAndForeignKeys::<
+        Case,
+    >()
+    .await;
 }
 
 #[tokio::test]
@@ -1296,7 +1299,8 @@ async fn testIntrospectReservedKeywordTableViaListTableDetails() {
 
 #[tokio::test]
 async fn testIntrospectReservedKeywordTableViaListTables() {
-    schema_manager_functional_support::testIntrospectReservedKeywordTableViaListTables::<Case>().await;
+    schema_manager_functional_support::testIntrospectReservedKeywordTableViaListTables::<Case>()
+        .await;
 }
 
 #[tokio::test]

@@ -1,6 +1,7 @@
 //! Port of tests/Functional/Platform/DefaultExpressionTest.php at
-//! doctrine/dbal c435cd7ea33e17d2a89288caf994cf3d4549b879, on
-//! `pdo_sqlite` in memory. Names and assertions are PHPUnit's;
+//! doctrine/dbal c435cd7ea33e17d2a89288caf994cf3d4549b879, on the functional
+//! tests' connection (`tests/test_util`: `pdo_sqlite` in memory, or a
+//! server). Names and assertions are PHPUnit's;
 //! `assertEquals()` is PHPUnit's loose comparison. The `MySQL` and `Oracle`
 //! skips do not apply on `SQLite`.
 //!
@@ -74,11 +75,25 @@ async fn assert_default_expression(
 
 #[tokio::test]
 async fn testCurrentDate() {
+    if test_util::is_mysql(&*test_util::connection().await).await {
+        test_util::mark_test_skipped("testCurrentDate", "Not supported on MySQL");
+        return;
+    }
     assert_default_expression(Types::DATE_MUTABLE, &CurrentDate, CurrentDate::value()).await;
 }
 
 #[tokio::test]
 async fn testCurrentTime() {
+    let connection = test_util::connection().await;
+    if test_util::is_mysql(&connection).await {
+        test_util::mark_test_skipped("testCurrentTime", "Not supported on MySQL");
+        return;
+    }
+    if test_util::instance_of(&connection, "OraclePlatform").await {
+        test_util::mark_test_skipped("testCurrentTime", "Not supported on Oracle");
+        return;
+    }
+    drop(connection);
     assert_default_expression(Types::TIME_MUTABLE, &CurrentTime, CurrentTime::value()).await;
 }
 

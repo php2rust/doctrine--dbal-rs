@@ -1,5 +1,6 @@
-//! Port of tests/Functional/Schema/ColumnRenameTest.php on `pdo_sqlite` in
-//! memory.
+//! Port of tests/Functional/Schema/ColumnRenameTest.php on the functional
+//! tests' connection (`tests/test_util`: `pdo_sqlite` in memory, or a
+//! server).
 //!
 //! Upstream: doctrine/dbal tests/Functional/Schema/ColumnRenameTest.php
 #![allow(

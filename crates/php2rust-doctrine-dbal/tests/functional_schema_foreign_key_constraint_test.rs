@@ -1,5 +1,6 @@
-//! Port of tests/Functional/Schema/ForeignKeyConstraintTest.php on
-//! `pdo_sqlite` in memory. A data provider's cases run in one test, in
+//! Port of tests/Functional/Schema/ForeignKeyConstraintTest.php on the functional
+//! tests' connection (`tests/test_util`: `pdo_sqlite` in memory, or a
+//! server). A data provider's cases run in one test, in
 //! order, without the `RESTRICT` case that upstream marks incomplete on
 //! `SQLite`. testDeferrabilityIntrospection is marked incomplete on
 //! `SQLite` altogether and is not here (parity marks it n/a).
@@ -23,7 +24,8 @@ use php2rust_doctrine_dbal::schema::{
 use php2rust_doctrine_dbal::types::Types;
 use schema_manager_support::{
     assert_foreign_key_constraint_list_equals, column, drop_table_if_exists, foreign_key,
-    primary_key, schema_manager, };
+    primary_key, schema_manager,
+};
 
 #[tokio::test]
 async fn testUnnamedForeignKeyConstraint() {
@@ -144,7 +146,7 @@ async fn testColumnIntrospection() {
 }
 
 /// `referentialActionProvider()` without `RESTRICT`, whose introspection
-/// upstream marks incomplete on `SQLite`.
+/// upstream marks incomplete on `SQLite` and `MySQL`.
 const ACTIONS: [ReferentialAction; 4] = [
     ReferentialAction::Cascade,
     ReferentialAction::NoAction,
@@ -200,10 +202,60 @@ async fn test_referential_action_introspection(
     assert_eq!(action, getter(&constraints[0]), "{}", action.value());
 }
 
+/// `platformSupportsReferentialAction($platform, $action)` (the platforms
+/// of `ACTIONS`' exclusion of `RESTRICT`).
+async fn platform_supports_referential_action(
+    connection: &Connection,
+    action: ReferentialAction,
+) -> bool {
+    if test_util::instance_of(connection, "SQLServerPlatform").await {
+        return true;
+    }
+    if test_util::instance_of(connection, "OraclePlatform").await {
+        return action != ReferentialAction::SetDefault;
+    }
+    if test_util::instance_of(connection, "DB2Platform").await {
+        return action != ReferentialAction::SetDefault;
+    }
+    if test_util::is_mysql(connection).await
+        && !test_util::instance_of(connection, "MySQL80Platform").await
+    {
+        return !matches!(
+            action,
+            ReferentialAction::SetDefault | ReferentialAction::SetNull | ReferentialAction::Cascade
+        );
+    }
+    true
+}
+
+/// `platformSupportsOnUpdateAction($platform, $action)`.
+async fn platform_supports_on_update_action(
+    connection: &Connection,
+    action: ReferentialAction,
+) -> bool {
+    if test_util::instance_of(connection, "OraclePlatform").await {
+        return false;
+    }
+    if test_util::instance_of(connection, "DB2Platform").await {
+        return !matches!(
+            action,
+            ReferentialAction::Cascade | ReferentialAction::SetDefault | ReferentialAction::SetNull
+        );
+    }
+    platform_supports_referential_action(connection, action).await
+}
+
 #[tokio::test]
 async fn testOnUpdateIntrospection() {
     for action in ACTIONS {
         let connection = test_util::connection().await;
+        if !platform_supports_on_update_action(&connection, action).await {
+            test_util::mark_test_skipped(
+                "testOnUpdateIntrospection",
+                &format!("the platform does not support ON UPDATE {}", action.value()),
+            );
+            continue;
+        }
         test_referential_action_introspection(
             &connection,
             ForeignKeyConstraintEditor::set_on_update_action,
@@ -218,6 +270,13 @@ async fn testOnUpdateIntrospection() {
 async fn testOnDeleteIntrospection() {
     for action in ACTIONS {
         let connection = test_util::connection().await;
+        if !platform_supports_referential_action(&connection, action).await {
+            test_util::mark_test_skipped(
+                "testOnDeleteIntrospection",
+                &format!("the platform does not support ON DELETE {}", action.value()),
+            );
+            continue;
+        }
         test_referential_action_introspection(
             &connection,
             ForeignKeyConstraintEditor::set_on_delete_action,

@@ -1,5 +1,7 @@
 //! Port of tests/Functional/Schema/ComparatorTest.php at doctrine/dbal
-//! c435cd7ea33e17d2a89288caf994cf3d4549b879, on `pdo_sqlite` in memory.
+//! c435cd7ea33e17d2a89288caf994cf3d4549b879, on the functional
+//! tests' connection (`tests/test_util`: `pdo_sqlite` in memory, or a
+//! server).
 //! Names and assertions are PHPUnit's; a data provider's (or
 //! `#[TestWith]`'s) cases run in one test, in order. PHP's
 //! `getChangedColumns()` keys are the lowercased old column names; the
@@ -27,7 +29,8 @@ use php2rust_doctrine_dbal::schema::{
 };
 use php2rust_doctrine_dbal::types::{self, Types};
 use schema_manager_support::{
-    assert_unqualified_name_equals, drop_and_create_table, platform, schema_manager, };
+    assert_unqualified_name_equals, drop_and_create_table, platform, schema_manager,
+};
 
 /// `defaultValueProvider()`.
 fn default_value_provider() -> Vec<(&'static str, Value)> {
@@ -45,6 +48,17 @@ fn default_value_provider() -> Vec<(&'static str, Value)> {
 async fn testDefaultValueComparison() {
     for (type_name, value) in default_value_provider() {
         let connection = test_util::connection().await;
+        if type_name == Types::TEXT
+            && test_util::is_mysql(&connection).await
+            && !test_util::instance_of(&connection, "MariaDBPlatform").await
+        {
+            // See https://dev.mysql.com/doc/relnotes/mysql/8.0/en/news-8-0-13.html#mysqld-8-0-13-data-types
+            test_util::mark_test_skipped(
+                "testDefaultValueComparison",
+                "Oracle MySQL does not support default values on TEXT/BLOB columns until 8.0.13.",
+            );
+            continue;
+        }
         let schema_manager = schema_manager(&connection).await;
 
         let table = Table::editor()

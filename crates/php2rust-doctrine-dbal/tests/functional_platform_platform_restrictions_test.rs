@@ -1,6 +1,7 @@
 //! Port of tests/Functional/Platform/PlatformRestrictionsTest.php at
-//! doctrine/dbal c435cd7ea33e17d2a89288caf994cf3d4549b879, on
-//! `pdo_sqlite` in memory. Names and assertions are PHPUnit's.
+//! doctrine/dbal c435cd7ea33e17d2a89288caf994cf3d4549b879, on the functional
+//! tests' connection (`tests/test_util`: `pdo_sqlite` in memory, or a
+//! server). Names and assertions are PHPUnit's.
 //!
 //! Upstream: doctrine/dbal tests/Functional/Platform/PlatformRestrictionsTest.php
 #![allow(
@@ -16,7 +17,8 @@ mod test_util;
 use php2rust_doctrine_dbal::schema::{AbstractSchemaManager, Table};
 use php2rust_doctrine_dbal::types::Types;
 use schema_manager_support::{
-    column, drop_and_create_table, platform, primary_key, schema_manager, };
+    column, drop_and_create_table, platform, primary_key, schema_manager,
+};
 
 /// Tests element names that are at the boundary of the identifier length limit.
 /// Ensures generated auto-increment identifier name respects to platform restrictions.
