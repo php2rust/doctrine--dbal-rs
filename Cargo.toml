@@ -7,13 +7,13 @@ resolver = "3"
 # repositories, override the git source with a local path in an
 # uncommitted .cargo/config.toml (see README.md).
 [workspace.dependencies]
-php-value = { package = "php2rust-value", git = "https://github.com/php2rust/compatibility-tools", rev = "ebdd1072a1422d4de2bc10c90e17e18ea44d9171" }
+php-value = { package = "php2rust-value", git = "https://github.com/php2rust/compatibility-tools", rev = "ef5903a32e4c895fc8ce210a7f713f05e75d02c6" }
 # Slice SchemaManager: PHP's preg_* patterns (the SQLite schema manager
 # parses CREATE TABLE statements with them).
-php-regex = { package = "php2rust-regex", git = "https://github.com/php2rust/compatibility-tools", rev = "ebdd1072a1422d4de2bc10c90e17e18ea44d9171" }
+php-regex = { package = "php2rust-regex", git = "https://github.com/php2rust/compatibility-tools", rev = "ef5903a32e4c895fc8ce210a7f713f05e75d02c6" }
 # symfony/console for the `Tools\Console` commands (optional in upstream's
 # composer.json too: `console` feature). It uses the same php-value rev.
-symfony-console = { package = "php2rust-symfony-console", git = "https://github.com/php2rust/symfony-console-rs", rev = "2414944654fe2cccf44a5701ddca361968c06654" }
+symfony-console = { package = "php2rust-symfony-console", git = "https://github.com/php2rust/symfony-console-rs", rev = "10199ab1946e70059fc9548f7d8f50a0bade9c12" }
 
 # Lints for every member (`[lints] workspace = true`), the same rule set as
 # symfony-rs and php2rust-compatibility-tools.
