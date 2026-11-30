@@ -792,7 +792,7 @@ dependencies = [
 [[package]]
 name = "php2rust-regex"
 version = "0.1.0"
-source = "git+https://github.com/php2rust/compatibility-tools?rev=4585a15ed0263257317cdf818ebcad7ed7542db8#4585a15ed0263257317cdf818ebcad7ed7542db8"
+source = "git+https://github.com/php2rust/compatibility-tools?rev=ebdd1072a1422d4de2bc10c90e17e18ea44d9171#ebdd1072a1422d4de2bc10c90e17e18ea44d9171"
 dependencies = [
  "fancy-regex",
 ]
@@ -800,7 +800,7 @@ dependencies = [
 [[package]]
 name = "php2rust-symfony-console"
 version = "0.1.0"
-source = "git+https://github.com/php2rust/symfony-console-rs?rev=8a0e6960e5fcc28f822ae9fd8131c5b8e5703085#8a0e6960e5fcc28f822ae9fd8131c5b8e5703085"
+source = "git+https://github.com/php2rust/symfony-console-rs?rev=2414944654fe2cccf44a5701ddca361968c06654#2414944654fe2cccf44a5701ddca361968c06654"
 dependencies = [
  "fancy-regex",
  "php2rust-symfony-deprecation-contracts",
@@ -816,7 +816,7 @@ source = "git+https://github.com/php2rust/symfony-deprecation-contracts-rs?rev=2
 [[package]]
 name = "php2rust-symfony-string"
 version = "0.1.0"
-source = "git+https://github.com/php2rust/symfony-console-rs?rev=8a0e6960e5fcc28f822ae9fd8131c5b8e5703085#8a0e6960e5fcc28f822ae9fd8131c5b8e5703085"
+source = "git+https://github.com/php2rust/symfony-console-rs?rev=2414944654fe2cccf44a5701ddca361968c06654#2414944654fe2cccf44a5701ddca361968c06654"
 dependencies = [
  "getrandom",
  "php2rust-regex",
@@ -828,7 +828,7 @@ dependencies = [
 [[package]]
 name = "php2rust-value"
 version = "0.1.0"
-source = "git+https://github.com/php2rust/compatibility-tools?rev=4585a15ed0263257317cdf818ebcad7ed7542db8#4585a15ed0263257317cdf818ebcad7ed7542db8"
+source = "git+https://github.com/php2rust/compatibility-tools?rev=ebdd1072a1422d4de2bc10c90e17e18ea44d9171#ebdd1072a1422d4de2bc10c90e17e18ea44d9171"
 dependencies = [
  "serde_json",
 ]
