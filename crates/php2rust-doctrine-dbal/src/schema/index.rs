@@ -65,6 +65,10 @@ impl IndexedColumn {
 
 /// `Doctrine\DBAL\Schema\Index`.
 #[derive(Debug, Clone, PartialEq)]
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "independent flags that mirror PHP's properties"
+)]
 pub struct Index {
     asset: AbstractAsset,
     /// `$_columns`: the column names as given, each an `Identifier`.
@@ -86,6 +90,10 @@ impl Index {
     pub const CLASS: &'static str = "Doctrine\\DBAL\\Schema\\Index";
 
     /// `new Index($name, $columns, $isUnique, $isPrimary, $flags, $options)`.
+    #[expect(
+        clippy::fn_params_excessive_bools,
+        reason = "mirrors the bool parameters of PHP's constructor"
+    )]
     pub fn new<C, F>(
         name: Option<&str>,
         columns: C,

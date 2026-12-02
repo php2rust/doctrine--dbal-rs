@@ -192,6 +192,10 @@ pub fn pk(columns: &[&str]) -> Option<PrimaryKeyConstraint> {
 }
 
 /// `new Index($name, $columns, $isUnique, $isPrimary)`.
+#[expect(
+    clippy::fn_params_excessive_bools,
+    reason = "mirrors the bool parameters of PHP's Index constructor"
+)]
 pub fn index(name: &str, columns: &[&str], is_unique: bool, is_primary: bool) -> Index {
     Index::new(
         Some(name),

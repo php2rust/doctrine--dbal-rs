@@ -60,6 +60,10 @@ impl NameParser {
 
 /// The state of `AbstractAsset` and its named subclasses.
 #[derive(Debug, Clone, PartialEq)]
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "independent flags that mirror PHP's properties"
+)]
 pub struct AbstractAsset {
     class: &'static str,
     kind: AssetKind,

@@ -315,6 +315,10 @@ impl UniqueConstraintColumnMetadataRow {
 /// `ForeignKeyConstraintColumnMetadataRow`: a column pair of a foreign key
 /// constraint.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "independent flags that mirror PHP's properties"
+)]
 pub struct ForeignKeyConstraintColumnMetadataRow {
     referencing_schema_name: Option<String>,
     referencing_table_name: String,
@@ -334,6 +338,10 @@ pub struct ForeignKeyConstraintColumnMetadataRow {
 /// The arguments of `new ForeignKeyConstraintColumnMetadataRow(...)`, by
 /// PHP's parameter names.
 #[derive(Debug, Clone)]
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "the bool parameters of PHP's ForeignKeyConstraintColumnMetadataRow constructor"
+)]
 pub struct ForeignKeyConstraintColumnMetadataRowParts<'a> {
     pub referencing_schema_name: Option<&'a str>,
     pub referencing_table_name: &'a str,

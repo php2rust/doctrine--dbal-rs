@@ -18,6 +18,10 @@ use crate::Exception;
 
 /// `final class Converter`.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "independent flags that mirror PHP's properties"
+)]
 pub struct Converter {
     convert_empty_string_to_null: bool,
     right_trim_string: bool,
@@ -33,6 +37,10 @@ impl Converter {
     /// `__construct($convertEmptyStringToNull, $rightTrimString, $case)`.
     /// A `$case` other than `CASE_LOWER`, `CASE_UPPER` and `null` fails
     /// the constructor's `match` with an `UnhandledMatchError`.
+    #[expect(
+        clippy::fn_params_excessive_bools,
+        reason = "mirrors the bool parameters of PHP's constructor"
+    )]
     pub fn new(
         convert_empty_string_to_null: bool,
         right_trim_string: bool,

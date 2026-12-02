@@ -7,7 +7,7 @@
 //!
 //! Upstream: doctrine/dbal src/Types/TypeRegistry.php
 
-use std::sync::{Arc, PoisonError, RwLock};
+use std::sync::{Arc, PoisonError, RwLock, RwLockWriteGuard};
 
 use super::{Type, TypesException};
 
@@ -36,11 +36,25 @@ impl TypeRegistry {
         Ok(registry)
     }
 
+    #[expect(
+        clippy::disallowed_methods,
+        reason = "keeps the state of a lock poisoned by a panic elsewhere, as before: PHP has no locks to poison"
+    )]
     fn read<R>(&self, f: impl FnOnce(&Vec<(String, Arc<dyn Type>)>) -> R) -> R {
         f(&self
             .instances
             .read()
             .unwrap_or_else(PoisonError::into_inner))
+    }
+
+    #[expect(
+        clippy::disallowed_methods,
+        reason = "keeps the state of a lock poisoned by a panic elsewhere, as before: PHP has no locks to poison"
+    )]
+    fn write(&self) -> RwLockWriteGuard<'_, Vec<(String, Arc<dyn Type>)>> {
+        self.instances
+            .write()
+            .unwrap_or_else(PoisonError::into_inner)
     }
 
     /// Finds a type by the given name.
@@ -67,10 +81,7 @@ impl TypeRegistry {
 
     /// Registers a custom type to the type map.
     pub fn register(&self, name: &str, type_: Arc<dyn Type>) -> Result<(), TypesException> {
-        let mut instances = self
-            .instances
-            .write()
-            .unwrap_or_else(PoisonError::into_inner);
+        let mut instances = self.write();
         if instances.iter().any(|(n, _)| n == name) {
             return Err(TypesException::TypesAlreadyExists(name.to_owned()));
         }
@@ -84,10 +95,7 @@ impl TypeRegistry {
     /// `override()`: overrides an already defined type to use a different
     /// implementation.
     pub fn override_type(&self, name: &str, type_: Arc<dyn Type>) -> Result<(), TypesException> {
-        let mut instances = self
-            .instances
-            .write()
-            .unwrap_or_else(PoisonError::into_inner);
+        let mut instances = self.write();
         let Some(index) = instances.iter().position(|(n, _)| n == name) else {
             return Err(TypesException::TypeNotFound(name.to_owned()));
         };

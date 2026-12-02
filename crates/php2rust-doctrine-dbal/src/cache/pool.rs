@@ -245,6 +245,10 @@ impl ArrayAdapter {
             .collect()
     }
 
+    #[expect(
+        clippy::disallowed_methods,
+        reason = "keeps the state of a lock poisoned by a panic elsewhere, as before: PHP has no locks to poison"
+    )]
     fn values(&self) -> MutexGuard<'_, HashMap<String, (PoolValue, Option<f64>)>> {
         self.values.lock().unwrap_or_else(PoisonError::into_inner)
     }

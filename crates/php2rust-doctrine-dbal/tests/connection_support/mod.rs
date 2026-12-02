@@ -51,6 +51,10 @@ impl Calls {
 
 /// What the doubles answer.
 #[derive(Debug, Clone, Default)]
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "independent answers of the test doubles"
+)]
 pub struct Script {
     /// `supportsSavepoints()` of the platform (a stub's `false` by
     /// default).

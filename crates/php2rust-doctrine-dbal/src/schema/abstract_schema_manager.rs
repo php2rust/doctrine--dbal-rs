@@ -1097,6 +1097,10 @@ pub trait AbstractSchemaManager<'c> {
 /// `AbstractSchemaManager::_getPortableTableIndexesList()`, for a manager
 /// that overrides it and calls `parent::`.
 pub(crate) fn portable_table_indexes_list(rows: &[Row]) -> R<ArrayMap<Index>> {
+    #[expect(
+        clippy::struct_excessive_bools,
+        reason = "the keys of PHP's index data array"
+    )]
     struct Data {
         name: String,
         columns: Vec<String>,

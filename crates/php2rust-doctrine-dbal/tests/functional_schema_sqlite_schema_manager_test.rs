@@ -29,6 +29,10 @@ use crate::{schema_manager_functional_support, schema_manager_support, test_util
 
 const LINK_6701: &str = "https://github.com/doctrine/dbal/pull/6701";
 
+#[expect(
+    clippy::fn_params_excessive_bools,
+    reason = "the deferrable and deferred options of the upstream test"
+)]
 fn fk_options(on_update: &str, on_delete: &str, deferrable: bool, deferred: bool) -> PhpArray {
     let mut options = PhpArray::new();
     options.insert("onUpdate", Value::string(on_update));

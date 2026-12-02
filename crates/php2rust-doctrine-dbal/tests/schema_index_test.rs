@@ -15,6 +15,10 @@ use crate::schema_support;
 const LINK_6787: &str = "https://github.com/doctrine/dbal/pull/6787";
 const LINK_6886: &str = "https://github.com/doctrine/dbal/pull/6886";
 
+#[expect(
+    clippy::fn_params_excessive_bools,
+    reason = "mirrors the bool parameters of the Index constructor"
+)]
 fn index(
     name: Option<&str>,
     columns: &[&str],
@@ -34,6 +38,10 @@ fn index(
     .unwrap()
 }
 
+#[expect(
+    clippy::fn_params_excessive_bools,
+    reason = "mirrors the bool parameters of PHP's upstream test helper createIndex()"
+)]
 fn create_index(unique: bool, primary: bool, options: PhpArray) -> Index {
     index(Some("foo"), &["bar", "baz"], unique, primary, &[], options)
 }

@@ -1081,6 +1081,10 @@ impl Table {
         ))
     }
 
+    #[expect(
+        clippy::fn_params_excessive_bools,
+        reason = "mirrors the bool parameters of PHP's Table::_createIndex()"
+    )]
     fn create_index(
         &self,
         columns: &[String],

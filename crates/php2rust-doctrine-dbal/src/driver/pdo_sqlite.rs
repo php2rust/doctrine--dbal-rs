@@ -296,6 +296,10 @@ impl Inner {
 
 /// The connection, for one call. No lock is held across an await: every
 /// call takes it and gives it back when it is first polled.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "keeps the state of a lock poisoned by a panic elsewhere, as before: PHP has no locks to poison"
+)]
 fn lock(inner: &Mutex<Inner>) -> MutexGuard<'_, Inner> {
     inner.lock().unwrap_or_else(PoisonError::into_inner)
 }
@@ -706,6 +710,10 @@ impl DriverStatement for PdoStatement {
 
 /// `Doctrine\DBAL\Driver\PDO\Result`: the rows, read when the statement
 /// executed.
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "independent flags of PHP's PDO result state"
+)]
 struct PdoResult {
     columns: Vec<PhpString>,
     rows: VecDeque<Vec<Value>>,

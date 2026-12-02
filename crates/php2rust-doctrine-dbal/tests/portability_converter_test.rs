@@ -47,6 +47,10 @@ fn assert_same_lists(expected: &[PhpArray], actual: &[PhpArray], case: &str) {
 }
 
 /// `createConverter($convertEmptyStringToNull, $rightTrimString, $case)`.
+#[expect(
+    clippy::fn_params_excessive_bools,
+    reason = "mirrors the bool parameters of PHP's upstream test helper createConverter()"
+)]
 fn create_converter(
     convert_empty_string_to_null: bool,
     right_trim_string: bool,

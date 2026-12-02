@@ -178,6 +178,10 @@ impl<'a> Comparator<'a> {
     }
 
     /// `diffSequence($sequence1, $sequence2)`.
+    #[expect(
+        clippy::unused_self,
+        reason = "an instance method in PHP; callers keep its call shape"
+    )]
     pub fn diff_sequence(&self, sequence1: &Sequence, sequence2: &Sequence) -> bool {
         Self::diff_sequence_inner(sequence1, sequence2)
     }

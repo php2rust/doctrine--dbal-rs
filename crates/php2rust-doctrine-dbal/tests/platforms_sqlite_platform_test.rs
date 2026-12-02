@@ -216,6 +216,10 @@ fn testGenerateTableWithMultiColumnUniqueIndex() {
     );
 }
 
+#[expect(
+    clippy::fn_params_excessive_bools,
+    reason = "mirrors the bool parameters of PHP's Index constructor"
+)]
 fn index(name: &str, columns: &[&str], is_unique: bool, is_primary: bool) -> Index {
     Index::new(
         Some(name),
@@ -1920,7 +1924,7 @@ fn vector_alter(old: &Json, diff: &Json) -> Result<Vec<String>, Exception> {
             .dropped_foreign_keys
             .push(table.get_foreign_key(json_str(&name))?.clone());
     }
-    platform().get_alter_table_sql(&TableDiff::new(table.clone(), parts))
+    platform().get_alter_table_sql(&TableDiff::new(table, parts))
 }
 
 fn vector_expression(call: &str, args: &[Json]) -> Json {

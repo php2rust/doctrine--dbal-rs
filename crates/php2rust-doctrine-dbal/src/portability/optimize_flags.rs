@@ -39,6 +39,10 @@ impl OptimizeFlags {
 
     /// `__invoke($platform, $flags)`.
     #[must_use]
+    #[expect(
+        clippy::unused_self,
+        reason = "an instance method in PHP; callers keep its call shape"
+    )]
     pub fn invoke(self, platform: &dyn AbstractPlatform, mut flags: i64) -> i64 {
         for (class, mask) in PLATFORMS {
             if platform.class() == class {

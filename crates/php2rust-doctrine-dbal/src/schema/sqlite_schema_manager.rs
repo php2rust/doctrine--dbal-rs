@@ -412,7 +412,7 @@ impl<'c> AbstractSchemaManager<'c> for SQLiteSchemaManager<'c> {
                 };
 
                 list.push(ForeignKeyData {
-                    id: id.clone(),
+                    id,
                     name: value(&row, "constraint_name"),
                     local: Vec::new(),
                     foreign: Vec::new(),

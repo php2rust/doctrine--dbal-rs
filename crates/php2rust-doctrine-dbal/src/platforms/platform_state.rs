@@ -27,6 +27,10 @@ impl PlatformState {
     }
 
     /// `$this->doctrineTypeMapping`, initialized by `init` on first use.
+    #[expect(
+        clippy::disallowed_methods,
+        reason = "keeps the state of a lock poisoned by a panic elsewhere, as before: PHP has no locks to poison"
+    )]
     pub(crate) fn with_type_mapping<T>(
         &self,
         init: impl FnOnce() -> Result<BTreeMap<String, String>, Exception>,
