@@ -76,7 +76,7 @@ pub(crate) fn strtr(subject: &str, pairs: &[(&str, &str)]) -> String {
         out.push(bytes[i]);
         i += 1;
     }
-    String::from_utf8_lossy(&out).into_owned()
+    String::from_utf8_lossy_owned(out)
 }
 
 /// `parseEnumExpression($expression)`.

@@ -85,7 +85,7 @@ pub(crate) fn preg_replace(
     let replaced = pcre
         .replace(subject.as_bytes(), replacement.as_bytes())
         .map_err(|e| Exception::new(Exception::UNSUPPORTED, e.0))?;
-    Ok(String::from_utf8_lossy(&replaced).into_owned())
+    Ok(String::from_utf8_lossy_owned(replaced))
 }
 
 /// `preg_quote($str, $delimiter)`.

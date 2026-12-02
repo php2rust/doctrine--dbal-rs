@@ -233,7 +233,7 @@ impl TestConnection {
                 .script
                 .rows
                 .first()
-                .map_or_else(Vec::new, |row| row.iter().map(|(name, _)| *name).collect()),
+                .map_or_default(|row| row.iter().map(|(name, _)| *name).collect()),
         })
     }
 }

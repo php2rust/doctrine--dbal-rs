@@ -148,7 +148,7 @@ fn database_key(params: &PhpArray) -> String {
             params
                 .get(&Key::from(*key))
                 .and_then(Value::to_php_string)
-                .map_or_else(String::new, |value| value.to_string_lossy().into_owned())
+                .map_or_default(|value| value.to_string_lossy().into_owned())
         })
         .collect::<Vec<_>>()
         .join("\0")

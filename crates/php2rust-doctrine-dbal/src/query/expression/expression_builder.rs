@@ -157,7 +157,7 @@ impl<C: ConnectionStandIn + ?Sized> ExpressionBuilder<'_, C> {
 }
 
 fn escape(escape_char: Option<&str>) -> String {
-    escape_char.map_or_else(String::new, |c| format!(" ESCAPE {c}"))
+    escape_char.map_or_default(|c| format!(" ESCAPE {c}"))
 }
 
 fn implode<S: AsRef<str>>(items: &[S]) -> String {

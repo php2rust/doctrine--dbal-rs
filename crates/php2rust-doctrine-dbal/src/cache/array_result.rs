@@ -80,7 +80,7 @@ impl ArrayResult {
                 Value::Array(row) => Some(row),
                 _ => None,
             });
-            let column_names = first.map_or_else(Vec::new, |row| {
+            let column_names = first.map_or_default(|row| {
                 row.iter()
                     .map(|(key, _)| match key {
                         Key::Int(i) => PhpString::from(i.to_string()),
