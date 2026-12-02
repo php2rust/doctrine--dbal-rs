@@ -97,7 +97,7 @@ namespace {
 
     function masked(string $text): string
     {
-        return preg_replace('/dbal[0-9a-f]{13}\.[0-9]{8}/', 'dbal<id>', $text);
+        return preg_replace('/dbal[0-9a-f]+\.[0-9]+/', 'dbal<id>', $text);
     }
 
     function outcome(callable $f): array
