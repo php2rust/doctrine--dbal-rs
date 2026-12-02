@@ -56,6 +56,8 @@ pdo_pgsql = [
     "dep:bytes",
     "dep:fallible-iterator",
 ]
+# The pgsql driver (Driver\PgSQL\Driver), on the same libpq calls.
+pgsql = ["pdo_pgsql"]
 
 [dev-dependencies]
 php-value = { workspace = true, features = ["vectors"] }

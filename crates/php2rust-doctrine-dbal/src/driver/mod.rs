@@ -39,6 +39,8 @@ pub mod pdo_mysql;
 #[cfg(feature = "pdo_pgsql")]
 pub mod pdo_pgsql;
 pub mod pdo_sqlite;
+#[cfg(feature = "pgsql")]
+pub mod pgsql;
 mod result;
 pub mod sqlite3;
 mod statement;

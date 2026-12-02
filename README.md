@@ -41,7 +41,8 @@ PHP's are (each call is done when its future is first polled): SQLite on
 rusqlite, MySQL on the `mysql` crate (`pdo_mysql`, behind the `pdo_mysql`
 cargo feature, so that the default build has no MySQL client) and
 PostgreSQL on `postgres-protocol` over blocking sockets (`pdo_pgsql`,
-behind the `pdo_pgsql` feature). Not
+behind the `pdo_pgsql` feature, and `pgsql`, behind the `pgsql`
+feature). Not
 published to crates.io (`publish = false`); use a git dependency pinned to
 a commit:
 
@@ -166,6 +167,9 @@ drops the database of the URL and creates it again (through
 initialized once), so the URL must name a database the tests may own;
 the server tests of all files run one after the other under the same
 process-wide lock.
+A `pgsql://` URL (`pgsql://postgres:postgres@127.0.0.1:5432/doctrine_tests`)
+runs the same tests on the pgsql driver, with the Functional/Driver/PgSQL
+tests; build them with `--features pgsql` (or `--all-features`).
 `DBAL_TEST_PGSQL_URL` is not in `test_util::SERVERS`: the general
 functional suite does not run on PostgreSQL yet. Stop the server with `docker rm -f dbal-pgsql`.
 

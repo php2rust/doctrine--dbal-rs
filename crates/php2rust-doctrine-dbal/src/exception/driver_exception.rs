@@ -104,6 +104,8 @@ pub(super) fn parents(class: &str) -> &'static [&'static str] {
         | Exception::MYSQLI_INVALID_OPTION
         | Exception::MYSQLI_NON_STREAM_RESOURCE_USED_AS_LARGE_OBJECT
         | Exception::MYSQLI_STATEMENT_ERROR
+        | Exception::PGSQL_EXCEPTION
+        | Exception::PGSQL_UNKNOWN_PARAMETER
         | Exception::IDENTITY_COLUMNS_NOT_SUPPORTED
         | Exception::NO_IDENTITY_VALUE
         | Exception::PDO_INVALID_CONFIGURATION => &[Exception::ABSTRACT_DRIVER_EXCEPTION],
@@ -113,7 +115,12 @@ pub(super) fn parents(class: &str) -> &'static [&'static str] {
         | "Error" => &["Throwable"],
         "InvalidArgumentException" => &["LogicException"],
         "LogicException" | "RuntimeException" | Exception::PHP_SQLITE3_EXCEPTION => &["Exception"],
-        Exception::PHP_MYSQLI_SQL_EXCEPTION => &["RuntimeException"],
+        Exception::PHP_MYSQLI_SQL_EXCEPTION | "UnexpectedValueException" => &["RuntimeException"],
+        Exception::PGSQL_UNEXPECTED_VALUE => &[
+            Exception::DRIVER_EXCEPTION_INTERFACE,
+            "UnexpectedValueException",
+        ],
+        "ErrorException" => &["Exception"],
         "ArgumentCountError" => &["TypeError"],
         "TypeError" | "ValueError" | "AssertionError" => &["Error"],
         _ => &[],
@@ -243,6 +250,13 @@ impl Exception {
         "Doctrine\\DBAL\\Driver\\Mysqli\\Exception\\NonStreamResourceUsedAsLargeObject";
     pub const MYSQLI_STATEMENT_ERROR: &'static str =
         "Doctrine\\DBAL\\Driver\\Mysqli\\Exception\\StatementError";
+    /// `Doctrine\DBAL\Driver\PgSQL\Exception`, what the pgsql driver
+    /// throws.
+    pub const PGSQL_EXCEPTION: &'static str = "Doctrine\\DBAL\\Driver\\PgSQL\\Exception";
+    pub const PGSQL_UNEXPECTED_VALUE: &'static str =
+        "Doctrine\\DBAL\\Driver\\PgSQL\\Exception\\UnexpectedValue";
+    pub const PGSQL_UNKNOWN_PARAMETER: &'static str =
+        "Doctrine\\DBAL\\Driver\\PgSQL\\Exception\\UnknownParameter";
     /// `Doctrine\DBAL\Platforms\Exception\InvalidPlatformVersion`.
     pub const INVALID_PLATFORM_VERSION: &'static str =
         "Doctrine\\DBAL\\Platforms\\Exception\\InvalidPlatformVersion";

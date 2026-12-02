@@ -35,18 +35,20 @@ use postgres_protocol::message::backend::{ErrorResponseBody, Message, RowDescrip
 use postgres_protocol::message::frontend;
 
 /// `PGRES_EMPTY_QUERY`.
-pub(super) const PGRES_EMPTY_QUERY: i64 = 0;
+pub(crate) const PGRES_EMPTY_QUERY: i64 = 0;
 /// `PGRES_FATAL_ERROR`.
-pub(super) const PGRES_FATAL_ERROR: i64 = 7;
+pub(crate) const PGRES_FATAL_ERROR: i64 = 7;
 
 /// An error as libpq reports it: the `ExecStatusType` of the failed
 /// result, the `SQLSTATE` (none for an error of libpq itself) and
 /// `PQerrorMessage()`.
 #[derive(Debug, Clone)]
-pub(super) struct PgError {
+pub(crate) struct PgError {
     pub status: i64,
     pub sql_state: Option<String>,
     pub message: String,
+    /// `PG_DIAG_MESSAGE_PRIMARY` of an error the server sent.
+    pub primary: Option<String>,
 }
 
 impl PgError {
@@ -55,6 +57,7 @@ impl PgError {
             status: PGRES_FATAL_ERROR,
             sql_state: None,
             message: message.into(),
+            primary: None,
         }
     }
 }
@@ -94,7 +97,7 @@ fn io_error(error: &io::Error, receiving: bool) -> PgError {
 
 /// The connection parameters `pdo_pgsql` gives `PQconnectdb()`.
 #[derive(Debug, Clone, Default)]
-pub(super) struct ConnInfo {
+pub(crate) struct ConnInfo {
     pub host: Option<String>,
     pub port: Option<String>,
     pub dbname: Option<String>,
@@ -102,7 +105,8 @@ pub(super) struct ConnInfo {
     pub password: String,
     pub sslmode: Option<String>,
     pub application_name: Option<String>,
-    /// `connect_timeout` (PDO's `ATTR_TIMEOUT`, 30 by default).
+    /// `connect_timeout` (PDO's `ATTR_TIMEOUT`, 30 by default); 0 waits
+    /// with no limit (`pg_connect()` sets none).
     pub connect_timeout: u64,
 }
 
@@ -137,14 +141,14 @@ fn timed_out(error: &io::Error) -> bool {
 
 /// A result column: `PQfname()` and `PQftype()`.
 #[derive(Debug, Clone)]
-pub(super) struct Field {
+pub(crate) struct Field {
     pub name: Vec<u8>,
     pub type_oid: u32,
 }
 
 /// A successful result.
 #[derive(Debug, Clone, Default)]
-pub(super) struct PgResult {
+pub(crate) struct PgResult {
     /// `PGRES_TUPLES_OK` (rows) rather than `PGRES_COMMAND_OK`.
     pub tuples: bool,
     pub fields: Vec<Field>,
@@ -176,7 +180,7 @@ impl PgResult {
 /// A parameter of `PQexecParams()`: `None` is SQL NULL; the bytes are
 /// sent as text (`binary` false) or as bytes.
 #[derive(Debug, Clone)]
-pub(super) struct Param {
+pub(crate) struct Param {
     pub value: Option<Vec<u8>>,
     pub binary: bool,
 }
@@ -186,7 +190,7 @@ pub(super) struct Param {
     clippy::struct_excessive_bools,
     reason = "independent flags of libpq's connection state"
 )]
-pub(super) struct PgConn {
+pub(crate) struct PgConn {
     stream: Box<dyn Stream>,
     buffer: BytesMut,
     parameters: Vec<(String, String)>,
@@ -389,6 +393,7 @@ fn server_error(body: &ErrorResponseBody, query: Option<&str>) -> PgError {
         status: PGRES_FATAL_ERROR,
         sql_state: field(&fields, b'C').map(str::to_owned),
         message: build_error_message(&fields, query),
+        primary: field(&fields, b'M').map(str::to_owned),
     }
 }
 
@@ -445,7 +450,8 @@ impl PgConn {
                 "invalid integer value \"{port}\" for connection option \"port\"\n"
             )));
         };
-        let timeout = Duration::from_secs(info.connect_timeout.max(2));
+        let timeout =
+            (info.connect_timeout > 0).then(|| Duration::from_secs(info.connect_timeout.max(2)));
 
         let mut errors = String::new();
         for (target, stream) in open_streams(host.as_deref(), &port, port_number, timeout)? {
@@ -468,7 +474,7 @@ impl PgConn {
             // the connection then waits as long as the server takes.
             let startup = connection
                 .stream
-                .set_timeout(Some(timeout))
+                .set_timeout(timeout)
                 .map_err(|e| io_error(&e, false))
                 .and_then(|()| connection.startup(&user, &dbname, info))
                 .and_then(|()| {
@@ -756,6 +762,7 @@ impl PgConn {
                         status: PGRES_EMPTY_QUERY,
                         sql_state: None,
                         message: String::new(),
+                        primary: None,
                     }));
                 }
                 Message::ErrorResponse(body) => {
@@ -778,6 +785,7 @@ impl PgConn {
                             status: PGRES_EMPTY_QUERY,
                             sql_state: None,
                             message: String::new(),
+                            primary: None,
                         })
                     });
                 }
@@ -791,6 +799,147 @@ impl PgConn {
                 }
             }
         }
+    }
+
+    /// `PQsendQuery()` and `PQgetResult()` until it returns null: the
+    /// result of each statement in order (the server stops at the first
+    /// error), an empty query as an empty result.
+    pub fn exec_all(&mut self, sql: &str) -> Result<Vec<Result<PgResult, PgError>>, PgError> {
+        if self.bad {
+            return Err(PgError::libpq("no connection to the server\n"));
+        }
+        let mut buffer = BytesMut::new();
+        frontend::query(sql, &mut buffer).map_err(|e| protocol_error(&e))?;
+        self.send(&buffer)?;
+        let mut results = Vec::new();
+        let mut current = PgResult::default();
+        loop {
+            match self.read_message()? {
+                Message::ParameterStatus(body) => {
+                    if let (Ok(name), Ok(value)) = (body.name(), body.value()) {
+                        self.set_parameter(name.to_owned(), value.to_owned());
+                    }
+                }
+                Message::RowDescription(body) => {
+                    current.fields = columns(&body)?;
+                    current.tuples = true;
+                }
+                Message::DataRow(body) => {
+                    let mut row = Vec::with_capacity(current.fields.len());
+                    let mut ranges = body.ranges();
+                    while let Some(range) = ranges.next().map_err(|e| protocol_error(&e))? {
+                        row.push(
+                            range.and_then(|range| body.buffer().get(range).map(<[u8]>::to_vec)),
+                        );
+                    }
+                    current.rows.push(row);
+                }
+                Message::CommandComplete(body) => {
+                    body.tag()
+                        .map_err(|e| protocol_error(&e))?
+                        .clone_into(&mut current.command_tag);
+                    results.push(Ok(std::mem::take(&mut current)));
+                }
+                Message::EmptyQueryResponse => {
+                    results.push(Ok(std::mem::take(&mut current)));
+                }
+                Message::ErrorResponse(body) => {
+                    if field(&error_fields(&body), b'V') == Some("FATAL") {
+                        self.bad = true;
+                    }
+                    results.push(Err(server_error(&body, Some(sql))));
+                    current = PgResult::default();
+                }
+                Message::ReadyForQuery(body) => {
+                    self.transaction_status = body.status();
+                    return Ok(results);
+                }
+                Message::CopyInResponse(_) | Message::CopyOutResponse(_) => {
+                    self.bad = true;
+                    return Err(PgError::libpq("COPY is not supported by this driver\n"));
+                }
+                Message::NoticeResponse(_) | Message::NotificationResponse(_) => {}
+                _ => {
+                    self.bad = true;
+                    return Err(PgError::libpq("unexpected message from the server\n"));
+                }
+            }
+        }
+    }
+
+    /// `PQsendPrepare()` and its result: the named statement, its
+    /// parameters of unknown type.
+    pub fn prepare(&mut self, name: &str, sql: &str) -> Result<(), PgError> {
+        if self.bad {
+            return Err(PgError::libpq("no connection to the server\n"));
+        }
+        let mut buffer = BytesMut::new();
+        frontend::parse(name, sql, std::iter::empty(), &mut buffer)
+            .map_err(|e| protocol_error(&e))?;
+        frontend::sync(&mut buffer);
+        self.send(&buffer)?;
+        let mut error = None;
+        loop {
+            match self.read_message()? {
+                Message::ErrorResponse(body) => {
+                    if error.is_none() {
+                        error = Some(server_error(&body, Some(sql)));
+                    }
+                }
+                Message::ReadyForQuery(body) => {
+                    self.transaction_status = body.status();
+                    return error.map_or(Ok(()), Err);
+                }
+                Message::ParameterStatus(body) => {
+                    if let (Ok(name), Ok(value)) = (body.name(), body.value()) {
+                        self.set_parameter(name.to_owned(), value.to_owned());
+                    }
+                }
+                _ => {}
+            }
+        }
+    }
+
+    /// `PQsendQueryPrepared()` and its result: the named statement with
+    /// text parameters, text results.
+    pub fn exec_prepared(
+        &mut self,
+        name: &str,
+        params: &[Option<Vec<u8>>],
+    ) -> Result<PgResult, PgError> {
+        if self.bad {
+            return Err(PgError::libpq("no connection to the server\n"));
+        }
+        let mut buffer = BytesMut::new();
+        let bound = frontend::bind(
+            "",
+            name,
+            std::iter::empty(),
+            params.iter(),
+            |param, buffer| {
+                Ok(match param {
+                    Some(value) => {
+                        buffer.extend_from_slice(value);
+                        postgres_protocol::IsNull::No
+                    }
+                    None => postgres_protocol::IsNull::Yes,
+                })
+            },
+            Some(0),
+            &mut buffer,
+        );
+        if let Err(error) = bound {
+            let message = match error {
+                frontend::BindError::Conversion(e) => e.to_string(),
+                frontend::BindError::Serialization(e) => e.to_string(),
+            };
+            return Err(PgError::libpq(format!("{message}\n")));
+        }
+        frontend::describe(b'P', "", &mut buffer).map_err(|e| protocol_error(&e))?;
+        frontend::execute("", 0, &mut buffer).map_err(|e| protocol_error(&e))?;
+        frontend::sync(&mut buffer);
+        self.send(&buffer)?;
+        self.read_results("")
     }
 
     /// `PQescapeStringConn()` inside single quotes: the value up to its
@@ -821,7 +970,7 @@ fn open_streams(
     host: Option<&str>,
     port: &str,
     port_number: u16,
-    timeout: Duration,
+    timeout: Option<Duration>,
 ) -> Result<Vec<(String, Opened)>, PgError> {
     let host = match host {
         Some(host) => host.to_owned(),
@@ -856,7 +1005,10 @@ fn open_streams(
                 address.ip()
             )
         };
-        let stream = match std::net::TcpStream::connect_timeout(&address, timeout) {
+        let stream = match timeout.map_or_else(
+            || std::net::TcpStream::connect(address),
+            |timeout| std::net::TcpStream::connect_timeout(&address, timeout),
+        ) {
             Ok(stream) => {
                 let _ = stream.set_nodelay(true);
                 Ok(Box::new(stream) as Box<dyn Stream>)
@@ -882,7 +1034,7 @@ fn default_socket_directory() -> String {
 }
 
 #[cfg(unix)]
-fn connect_socket(path: &str, _timeout: Duration) -> Result<Box<dyn Stream>, String> {
+fn connect_socket(path: &str, _timeout: Option<Duration>) -> Result<Box<dyn Stream>, String> {
     // A local socket connects at once or fails: there is nothing to time.
     match std::os::unix::net::UnixStream::connect(path) {
         Ok(stream) => Ok(Box::new(stream)),
@@ -894,13 +1046,13 @@ fn connect_socket(path: &str, _timeout: Duration) -> Result<Box<dyn Stream>, Str
 }
 
 #[cfg(not(unix))]
-fn connect_socket(_path: &str, _timeout: Duration) -> Result<Box<dyn Stream>, String> {
+fn connect_socket(_path: &str, _timeout: Option<Duration>) -> Result<Box<dyn Stream>, String> {
     Err("Unix-domain sockets are not supported on this platform\n".to_owned())
 }
 
 /// `PQunescapeBytea()`: the bytes of a `bytea` text, in the hex format
 /// (`\x...`) or the escape format (`\\` and `\nnn` octal escapes).
-pub(super) fn unescape_bytea(text: &[u8]) -> Vec<u8> {
+pub(crate) fn unescape_bytea(text: &[u8]) -> Vec<u8> {
     if let Some(hex) = text.strip_prefix(b"\\x") {
         let digit = |b: u8| match b {
             b'0'..=b'9' => Some(b - b'0'),

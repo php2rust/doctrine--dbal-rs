@@ -95,14 +95,14 @@ src/Driver/PDO/SQLSrv/Driver.php	Driver	81	pending
 src/Driver/PDO/SQLSrv/Statement.php	Statement	37	pending	
 src/Driver/PDO/SQLite/Driver.php	Driver	46	ported	crates/php2rust-doctrine-dbal/src/driver/pdo_sqlite.rs
 src/Driver/PDO/Statement.php	Statement	57	ported	crates/php2rust-doctrine-dbal/src/driver/pdo_sqlite.rs
-src/Driver/PgSQL/Connection.php	Connection	98	pending	
-src/Driver/PgSQL/ConvertParameters.php	ConvertParameters	34	pending	
-src/Driver/PgSQL/Driver.php	Driver	75	pending	
-src/Driver/PgSQL/Exception.php	Exception	18	pending	
-src/Driver/PgSQL/Exception/UnexpectedValue.php	UnexpectedValue	20	pending	
-src/Driver/PgSQL/Exception/UnknownParameter.php	UnknownParameter	13	pending	
-src/Driver/PgSQL/Result.php	Result	187	pending	
-src/Driver/PgSQL/Statement.php	Statement	75	pending	
+src/Driver/PgSQL/Connection.php	Connection	98	ported	crates/php2rust-doctrine-dbal/src/driver/pgsql/connection.rs
+src/Driver/PgSQL/ConvertParameters.php	ConvertParameters	34	ported	crates/php2rust-doctrine-dbal/src/driver/pgsql/convert_parameters.rs
+src/Driver/PgSQL/Driver.php	Driver	75	ported	crates/php2rust-doctrine-dbal/src/driver/pgsql/mod.rs
+src/Driver/PgSQL/Exception.php	Exception	18	ported	crates/php2rust-doctrine-dbal/src/driver/pgsql/exception.rs
+src/Driver/PgSQL/Exception/UnexpectedValue.php	UnexpectedValue	20	ported	crates/php2rust-doctrine-dbal/src/driver/pgsql/exception.rs
+src/Driver/PgSQL/Exception/UnknownParameter.php	UnknownParameter	13	ported	crates/php2rust-doctrine-dbal/src/driver/pgsql/exception.rs
+src/Driver/PgSQL/Result.php	Result	187	ported	crates/php2rust-doctrine-dbal/src/driver/pgsql/result.rs
+src/Driver/PgSQL/Statement.php	Statement	75	ported	crates/php2rust-doctrine-dbal/src/driver/pgsql/statement.rs
 src/Driver/Result.php	Result	14	ported	crates/php2rust-doctrine-dbal/src/driver/result.rs
 src/Driver/SQLSrv/Connection.php	Connection	78	pending	
 src/Driver/SQLSrv/Driver.php	Driver	49	pending	

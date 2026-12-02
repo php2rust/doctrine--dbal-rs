@@ -58,6 +58,14 @@ crates/php2rust-doctrine-dbal/src/driver/pdo_sqlite.rs	doctrine/dbal	src/Driver/
 crates/php2rust-doctrine-dbal/src/driver/pdo_sqlite.rs	doctrine/dbal	src/Driver/PDO/Exception.php	c435cd7ea33e17d2a89288caf994cf3d4549b879
 crates/php2rust-doctrine-dbal/src/driver/pdo_sqlite.rs	doctrine/dbal	src/Driver/PDO/Exception/InvalidConfiguration.php	c435cd7ea33e17d2a89288caf994cf3d4549b879
 crates/php2rust-doctrine-dbal/src/driver/pdo_sqlite.rs	doctrine/dbal	src/Driver/PDO/PDOConnect.php	c435cd7ea33e17d2a89288caf994cf3d4549b879
+crates/php2rust-doctrine-dbal/src/driver/pgsql/connection.rs	doctrine/dbal	src/Driver/PgSQL/Connection.php	c435cd7ea33e17d2a89288caf994cf3d4549b879
+crates/php2rust-doctrine-dbal/src/driver/pgsql/convert_parameters.rs	doctrine/dbal	src/Driver/PgSQL/ConvertParameters.php	c435cd7ea33e17d2a89288caf994cf3d4549b879
+crates/php2rust-doctrine-dbal/src/driver/pgsql/exception.rs	doctrine/dbal	src/Driver/PgSQL/Exception.php	c435cd7ea33e17d2a89288caf994cf3d4549b879
+crates/php2rust-doctrine-dbal/src/driver/pgsql/exception.rs	doctrine/dbal	src/Driver/PgSQL/Exception/UnexpectedValue.php	c435cd7ea33e17d2a89288caf994cf3d4549b879
+crates/php2rust-doctrine-dbal/src/driver/pgsql/exception.rs	doctrine/dbal	src/Driver/PgSQL/Exception/UnknownParameter.php	c435cd7ea33e17d2a89288caf994cf3d4549b879
+crates/php2rust-doctrine-dbal/src/driver/pgsql/mod.rs	doctrine/dbal	src/Driver/PgSQL/Driver.php	c435cd7ea33e17d2a89288caf994cf3d4549b879
+crates/php2rust-doctrine-dbal/src/driver/pgsql/result.rs	doctrine/dbal	src/Driver/PgSQL/Result.php	c435cd7ea33e17d2a89288caf994cf3d4549b879
+crates/php2rust-doctrine-dbal/src/driver/pgsql/statement.rs	doctrine/dbal	src/Driver/PgSQL/Statement.php	c435cd7ea33e17d2a89288caf994cf3d4549b879
 crates/php2rust-doctrine-dbal/src/driver/result.rs	doctrine/dbal	src/Driver/Result.php	c435cd7ea33e17d2a89288caf994cf3d4549b879
 crates/php2rust-doctrine-dbal/src/driver/sqlite3/connection.rs	doctrine/dbal	src/Driver/SQLite3/Connection.php	c435cd7ea33e17d2a89288caf994cf3d4549b879
 crates/php2rust-doctrine-dbal/src/driver/sqlite3/exception.rs	doctrine/dbal	src/Driver/SQLite3/Exception.php	c435cd7ea33e17d2a89288caf994cf3d4549b879
@@ -419,6 +427,7 @@ crates/php2rust-doctrine-dbal/tests/driver_pdo_mysql_driver_test.rs	doctrine/dba
 crates/php2rust-doctrine-dbal/tests/driver_pdo_sqlite_driver_test.rs	doctrine/dbal	tests/Driver/PDO/SQLite/DriverTest.php	c435cd7ea33e17d2a89288caf994cf3d4549b879
 crates/php2rust-doctrine-dbal/tests/driver_pdo_sqlite_driver_test.rs	doctrine/dbal	tests/Driver/AbstractSQLiteDriverTestCase.php	c435cd7ea33e17d2a89288caf994cf3d4549b879
 crates/php2rust-doctrine-dbal/tests/driver_pdo_sqlite_driver_test.rs	doctrine/dbal	tests/Driver/AbstractDriverTestCase.php	c435cd7ea33e17d2a89288caf994cf3d4549b879
+crates/php2rust-doctrine-dbal/tests/driver_pgsql_driver_test.rs	doctrine/dbal	tests/Driver/PgSQL/DriverTest.php	c435cd7ea33e17d2a89288caf994cf3d4549b879
 crates/php2rust-doctrine-dbal/tests/driver_version_aware_platform_driver_pgsql_test.rs	doctrine/dbal	tests/Driver/VersionAwarePlatformDriverTest.php	c435cd7ea33e17d2a89288caf994cf3d4549b879
 crates/php2rust-doctrine-dbal/tests/driver_version_aware_platform_driver_test.rs	doctrine/dbal	tests/Driver/VersionAwarePlatformDriverTest.php	c435cd7ea33e17d2a89288caf994cf3d4549b879
 crates/php2rust-doctrine-dbal/tests/exception_driver_required_test.rs	doctrine/dbal	tests/Exception/DriverRequiredTest.php	c435cd7ea33e17d2a89288caf994cf3d4549b879
@@ -450,6 +459,10 @@ crates/php2rust-doctrine-dbal/tests/functional_driver_pdo_pgsql_driver_test.rs	d
 crates/php2rust-doctrine-dbal/tests/functional_driver_pdo_pgsql_driver_test.rs	doctrine/dbal	tests/Functional/Driver/AbstractDriverTestCase.php	c435cd7ea33e17d2a89288caf994cf3d4549b879
 crates/php2rust-doctrine-dbal/tests/functional_driver_pdo_sqlite_driver_test.rs	doctrine/dbal	tests/Functional/Driver/PDO/SQLite/DriverTest.php	c435cd7ea33e17d2a89288caf994cf3d4549b879
 crates/php2rust-doctrine-dbal/tests/functional_driver_pdo_sqlite_driver_test.rs	doctrine/dbal	tests/Functional/Driver/AbstractDriverTestCase.php	c435cd7ea33e17d2a89288caf994cf3d4549b879
+crates/php2rust-doctrine-dbal/tests/functional_driver_pgsql_driver_test.rs	doctrine/dbal	tests/Functional/Driver/PgSQL/DriverTest.php	c435cd7ea33e17d2a89288caf994cf3d4549b879
+crates/php2rust-doctrine-dbal/tests/functional_driver_pgsql_driver_test.rs	doctrine/dbal	tests/Functional/Driver/AbstractPostgreSQLDriverTestCase.php	c435cd7ea33e17d2a89288caf994cf3d4549b879
+crates/php2rust-doctrine-dbal/tests/functional_driver_pgsql_driver_test.rs	doctrine/dbal	tests/Functional/Driver/AbstractDriverTestCase.php	c435cd7ea33e17d2a89288caf994cf3d4549b879
+crates/php2rust-doctrine-dbal/tests/functional_driver_pgsql_result_test.rs	doctrine/dbal	tests/Functional/Driver/PgSQL/ResultTest.php	c435cd7ea33e17d2a89288caf994cf3d4549b879
 crates/php2rust-doctrine-dbal/tests/functional_driver_sqlite3_driver_test.rs	doctrine/dbal	tests/Functional/Driver/SQLite3/DriverTest.php	c435cd7ea33e17d2a89288caf994cf3d4549b879
 crates/php2rust-doctrine-dbal/tests/functional_exception_test.rs	doctrine/dbal	tests/Functional/ExceptionTest.php	c435cd7ea33e17d2a89288caf994cf3d4549b879
 crates/php2rust-doctrine-dbal/tests/functional_foreign_key_constraint_violations_test.rs	doctrine/dbal	tests/Functional/ForeignKeyConstraintViolationsTest.php	c435cd7ea33e17d2a89288caf994cf3d4549b879
