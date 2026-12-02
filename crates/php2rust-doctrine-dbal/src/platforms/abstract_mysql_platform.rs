@@ -331,12 +331,12 @@ pub(crate) fn get_alter_table_sql<P: AbstractPlatform + ?Sized>(
     let dropped_primary = index_by_lower_case_name(diff.get_dropped_indexes(), "primary");
     let added_primary = index_by_lower_case_name(diff.get_added_indexes(), "primary");
 
-    let mut no_longer_primary_key_columns: Vec<String> = Vec::new();
-
-    if let Some(dropped) = &dropped_primary {
+    let mut no_longer_primary_key_columns: Vec<String> = if let Some(dropped) = &dropped_primary {
         query_parts.push("DROP PRIMARY KEY".to_owned());
-        no_longer_primary_key_columns = dropped.get_columns();
-    }
+        dropped.get_columns()
+    } else {
+        Vec::new()
+    };
 
     if let Some(added) = &added_primary {
         let key_columns = array_unique(&added.get_columns());

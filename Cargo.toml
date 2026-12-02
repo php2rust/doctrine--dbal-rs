@@ -83,6 +83,8 @@ significant_drop_in_scrutinee = "warn"
 or_fun_call = "warn"
 # Derive `Eq` with `PartialEq` where it holds.
 derive_partial_eq_without_eq = "warn"
+# `let x = if ... { a } else { b };` instead of a mutable default.
+useless_let_if_seq = "warn"
 
 # Not enabled: exhaustive_enums and exhaustive_structs
 # (#apply-non_exhaustive-to-publicly-exposed-enums). They protect published APIs from

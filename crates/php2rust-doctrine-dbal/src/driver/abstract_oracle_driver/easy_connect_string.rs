@@ -79,11 +79,12 @@ impl EasyConnectString {
 
         if let Some(service_name) = isset(params, "servicename").or_else(|| isset(params, "dbname"))
         {
-            let mut service_key = "SID";
-
-            if isset(params, "service").is_some() || isset(params, "servicename").is_some() {
-                service_key = "SERVICE_NAME";
-            }
+            let service_key =
+                if isset(params, "service").is_some() || isset(params, "servicename").is_some() {
+                    "SERVICE_NAME"
+                } else {
+                    "SID"
+                };
 
             connect_data.insert(service_key, service_name.clone());
         }

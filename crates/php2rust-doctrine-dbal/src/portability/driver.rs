@@ -69,16 +69,16 @@ impl DriverInterface for Driver {
                 .await?;
             let portability = OptimizeFlags::new().invoke(platform.as_dyn(), self.mode);
 
-            let mut case = None;
-
-            if let Some(column_case) = self.case
+            let case = if let Some(column_case) = self.case
                 && (portability & Connection::PORTABILITY_FIX_CASE) != 0
             {
-                case = Some(match column_case {
+                Some(match column_case {
                     ColumnCase::Lower => Converter::CASE_LOWER,
                     ColumnCase::Upper => Converter::CASE_UPPER,
-                });
-            }
+                })
+            } else {
+                None
+            };
 
             let convert_empty_string_to_null =
                 (portability & Connection::PORTABILITY_EMPTY_TO_NULL) != 0;
