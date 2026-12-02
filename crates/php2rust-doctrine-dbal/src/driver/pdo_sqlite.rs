@@ -69,6 +69,12 @@ use crate::{Exception, ParameterType, ServerVersionProvider};
 
 mod math_functions;
 
+/// `$nativeConnection instanceof \Pdo\Sqlite`: whether a native
+/// connection is the one this driver's connections return.
+pub fn is_sqlite(native_connection: &NativeConnection) -> bool {
+    native_connection.is::<Mutex<Inner>>()
+}
+
 /// `Doctrine\DBAL\Driver\PDO\SQLite\Driver`.
 #[derive(Debug, Clone, Copy, Default)]
 pub struct Driver;

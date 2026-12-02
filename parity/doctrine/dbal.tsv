@@ -247,9 +247,9 @@ tests/Functional/Driver/PDO/MySQL/DriverTest.php	DriverTest::testReturnsDatabase
 tests/Functional/Driver/PDO/OCI/DriverTest.php	DriverTest::testConnectsWithoutDatabaseNameParameter	pending	
 tests/Functional/Driver/PDO/OCI/DriverTest.php	DriverTest::testProvidesAccessToTheNativeConnection	pending	
 tests/Functional/Driver/PDO/OCI/DriverTest.php	DriverTest::testReturnsDatabaseNameWithoutDatabaseNameParameter	pending	
-tests/Functional/Driver/PDO/PDOSubclassTest.php	PDOSubclassTest::testMySQLSubclass	pending	
+tests/Functional/Driver/PDO/PDOSubclassTest.php	PDOSubclassTest::testMySQLSubclass	ported	crates/php2rust-doctrine-dbal/tests/functional_driver_pdo_pdo_subclass_test.rs::testMySQLSubclass
 tests/Functional/Driver/PDO/PDOSubclassTest.php	PDOSubclassTest::testPgSQLSubclass	ported	crates/php2rust-doctrine-dbal/tests/functional_driver_pdo_pdo_subclass_pgsql_test.rs::testPgSQLSubclass
-tests/Functional/Driver/PDO/PDOSubclassTest.php	PDOSubclassTest::testSQLiteSubclass	pending	
+tests/Functional/Driver/PDO/PDOSubclassTest.php	PDOSubclassTest::testSQLiteSubclass	ported	crates/php2rust-doctrine-dbal/tests/functional_driver_pdo_pdo_subclass_test.rs::testSQLiteSubclass
 tests/Functional/Driver/PDO/PgSQL/ConnectionTest.php	ConnectionTest::testConnectsWithValidCharsetOption	ported	crates/php2rust-doctrine-dbal/tests/functional_driver_pdo_pgsql_connection_test.rs::testConnectsWithValidCharsetOption
 tests/Functional/Driver/PDO/PgSQL/DriverTest.php	DriverTest::testConnectsWithApplicationNameParameter	ported	crates/php2rust-doctrine-dbal/tests/functional_driver_pdo_pgsql_driver_test.rs::testConnectsWithApplicationNameParameter
 tests/Functional/Driver/PDO/PgSQL/DriverTest.php	DriverTest::testConnectsWithoutDatabaseNameParameter	ported	crates/php2rust-doctrine-dbal/tests/functional_driver_pdo_pgsql_driver_test.rs::testConnectsWithoutDatabaseNameParameter
@@ -260,9 +260,9 @@ tests/Functional/Driver/PDO/SQLSrv/DriverTest.php	DriverTest::testConnectsWithou
 tests/Functional/Driver/PDO/SQLSrv/DriverTest.php	DriverTest::testDriverOptions	pending	
 tests/Functional/Driver/PDO/SQLSrv/DriverTest.php	DriverTest::testProvidesAccessToTheNativeConnection	pending	
 tests/Functional/Driver/PDO/SQLSrv/DriverTest.php	DriverTest::testReturnsDatabaseNameWithoutDatabaseNameParameter	pending	
-tests/Functional/Driver/PDO/SQLite/DriverTest.php	DriverTest::testConnectsWithoutDatabaseNameParameter	pending	
-tests/Functional/Driver/PDO/SQLite/DriverTest.php	DriverTest::testProvidesAccessToTheNativeConnection	pending	
-tests/Functional/Driver/PDO/SQLite/DriverTest.php	DriverTest::testReturnsDatabaseNameWithoutDatabaseNameParameter	pending	
+tests/Functional/Driver/PDO/SQLite/DriverTest.php	DriverTest::testConnectsWithoutDatabaseNameParameter	ported	crates/php2rust-doctrine-dbal/tests/functional_driver_pdo_sqlite_driver_test.rs::testConnectsWithoutDatabaseNameParameter
+tests/Functional/Driver/PDO/SQLite/DriverTest.php	DriverTest::testProvidesAccessToTheNativeConnection	ported	crates/php2rust-doctrine-dbal/tests/functional_driver_pdo_sqlite_driver_test.rs::testProvidesAccessToTheNativeConnection
+tests/Functional/Driver/PDO/SQLite/DriverTest.php	DriverTest::testReturnsDatabaseNameWithoutDatabaseNameParameter	ported	crates/php2rust-doctrine-dbal/tests/functional_driver_pdo_sqlite_driver_test.rs::testReturnsDatabaseNameWithoutDatabaseNameParameter
 tests/Functional/Driver/PgSQL/DriverTest.php	DriverTest::testConnectsWithApplicationNameParameter	pending	the PgSQL driver is not ported
 tests/Functional/Driver/PgSQL/DriverTest.php	DriverTest::testConnectsWithoutDatabaseNameParameter	pending	the PgSQL driver is not ported
 tests/Functional/Driver/PgSQL/DriverTest.php	DriverTest::testProvidesAccessToTheNativeConnection	pending	the PgSQL driver is not ported
@@ -435,7 +435,7 @@ tests/Functional/ResultMetadataTest.php	ResultMetadataTest::testColumnNameWithRe
 tests/Functional/ResultMetadataTest.php	ResultMetadataTest::testColumnNameWithoutResults	ported	crates/php2rust-doctrine-dbal/tests/functional_result_metadata_test.rs::testColumnNameWithoutResults
 tests/Functional/ResultTest.php	ResultTest::testExceptionHandling	ported	crates/php2rust-doctrine-dbal/tests/functional_result_test.rs::testExceptionHandling
 tests/Functional/SQL/Builder/CreateAndDropSchemaObjectsSQLBuilderTest.php	CreateAndDropSchemaObjectsSQLBuilderTest::testCreateAndDropTablesWithCircularForeignKeys	pending	
-tests/Functional/SQL/ParserTest.php	ParserTest::testMySQLEscaping	pending	
+tests/Functional/SQL/ParserTest.php	ParserTest::testMySQLEscaping	ported	crates/php2rust-doctrine-dbal/tests/functional_sql_parser_test.rs::testMySQLEscaping
 tests/Functional/SQL/ParserTest.php	ParserTest::testPostgreSQLJSONBQuestionOperator	ported	crates/php2rust-doctrine-dbal/tests/functional_sql_parser_pgsql_test.rs::testPostgreSQLJSONBQuestionOperator
 tests/Functional/Schema/AlterTableTest.php	AlterTableTest::testAddNewColumnToPrimaryKey	ported	crates/php2rust-doctrine-dbal/tests/functional_schema_alter_table_test.rs::testAddNewColumnToPrimaryKey
 tests/Functional/Schema/AlterTableTest.php	AlterTableTest::testAddNonAutoincrementColumnToPrimaryKeyWithAutoincrementColumn	ported	crates/php2rust-doctrine-dbal/tests/functional_schema_alter_table_test.rs::testAddNonAutoincrementColumnToPrimaryKeyWithAutoincrementColumn
