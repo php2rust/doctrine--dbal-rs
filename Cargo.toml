@@ -17,6 +17,9 @@ php-value = { package = "php2rust-value", git = "https://github.com/php2rust/com
 # Slice SchemaManager: PHP's preg_* patterns (the SQLite schema manager
 # parses CREATE TABLE statements with them).
 php-regex = { package = "php2rust-regex", git = "https://github.com/php2rust/compatibility-tools", rev = "ef5903a32e4c895fc8ce210a7f713f05e75d02c6" }
+# psr/log for the logging middleware (Logging\Middleware), as upstream's
+# composer.json requires it. It uses the same php-value rev.
+psr-log = { git = "https://github.com/php2rust/php-fig--log-rs", rev = "090283e219c66f86abd29ee518d5a1be430c5b22" }
 # symfony/console for the `Tools\Console` commands (optional in upstream's
 # composer.json too: `console` feature). It uses the same php-value rev.
 symfony-console = { package = "php2rust-symfony-console", git = "https://github.com/php2rust/symfony--symfony-rs", rev = "a22590bd56307b3c1e5842bce519989ac8c10af5" }

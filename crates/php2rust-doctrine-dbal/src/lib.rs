@@ -21,6 +21,7 @@ pub mod driver;
 mod driver_manager;
 pub mod exception;
 mod expand_array_parameters;
+pub mod logging;
 mod parameter_type;
 pub mod platforms;
 pub mod portability;
