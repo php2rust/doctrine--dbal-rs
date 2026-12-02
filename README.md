@@ -89,8 +89,10 @@ then the same `cargo test` line.) Stop the server with
 With the variable set, the whole functional suite (the tests/Functional
 ports, which run on `pdo_sqlite` in memory without it) runs on that
 server too, as upstream picks the connection from `phpunit.xml`
-(`tests/test_util`). Each test binary drops and creates the URL's
-database once, and its tests run one after the other on it. A set
+(`tests/test_util`). The first test that connects drops and creates the
+URL's database, once per run, and the server tests of every file run one
+after the other on it: all integration tests build as one binary
+(`tests/main.rs`), and `test_util` holds one process-wide lock. A set
 variable without the feature fails the tests instead of running them on
 `SQLite`. Another server is one more entry in `test_util::SERVERS`.
 
@@ -122,10 +124,12 @@ DBAL_TEST_PGSQL_URL=postgres://postgres:postgres@127.0.0.1:5432/doctrine_tests \
 (PowerShell: `$env:DBAL_TEST_PGSQL_URL = "postgres://postgres:postgres@127.0.0.1:5432/doctrine_tests"`,
 then the same `cargo test` line.) The driver speaks the protocol without
 TLS, which the image accepts with password (SCRAM) authentication. As
-upstream's `TestUtil` does once per run, the first test of each test
-file drops the database of the URL and creates it again (through
-`tests/test_util`, as for `MySQL`), so the URL must name a database the
-tests may own; the tests of one file run one after the other.
+upstream's `TestUtil` does once per run, the first test that connects
+drops the database of the URL and creates it again (through
+`tests/test_util`, as for `MySQL`; with both URLs set each database is
+initialized once), so the URL must name a database the tests may own;
+the server tests of all files run one after the other under the same
+process-wide lock.
 `DBAL_TEST_PGSQL_URL` is not in `test_util::SERVERS`: the general
 functional suite does not run on PostgreSQL yet. Stop the server with `docker rm -f dbal-pgsql`.
 

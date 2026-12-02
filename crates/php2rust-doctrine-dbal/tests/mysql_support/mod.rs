@@ -3,8 +3,7 @@
 //! database. The server URL is read from `DBAL_TEST_MYSQL_URL` (for
 //! example `mysql://root:root@127.0.0.1:3306/doctrine_tests`); without it
 //! each test returns early and passes, with a note on stderr. The lock
-//! and the database's initialization are `test_util`'s, which the test
-//! file declares next to this module.
+//! and the database's initialization are `test_util`'s.
 //!
 //! Upstream: none
 #![allow(dead_code)]
