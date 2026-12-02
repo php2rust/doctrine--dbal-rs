@@ -28,7 +28,7 @@ rusqlite = { version = "0.43.0", default-features = false, features = ["bundled"
 # SQLite has (driver/pdo_sqlite/math_functions.rs). Only one libsqlite3-sys
 # may link SQLite; this is the one rusqlite 0.43 uses.
 libsqlite3-sys = { version = "0.40.0", default-features = false }
-# The pdo_pgsql driver's sockets and the console.
+# The console's runtime.
 tokio = { version = "1.54.1", features = ["sync"], optional = true }
 sha1 = "0.10"
 sha2 = "0.10"
@@ -46,15 +46,12 @@ console = ["dep:symfony-console", "dep:tokio", "tokio/rt", "tokio/rt-multi-threa
 # The pdo_mysql driver (the `mysql` crate; it does the RSA exchange of
 # caching_sha2_password without TLS, the default of MySQL 8.4).
 pdo_mysql = ["dep:mysql"]
-# The pdo_pgsql driver (Driver\PDO\PgSQL\Driver) over TCP or a Unix socket.
+# The pdo_pgsql driver (Driver\PDO\PgSQL\Driver) over TCP or a Unix socket,
+# on blocking std sockets (each call finishes when it is first polled).
 pdo_pgsql = [
     "dep:postgres-protocol",
-    "dep:tokio",
     "dep:bytes",
     "dep:fallible-iterator",
-    "tokio/net",
-    "tokio/io-util",
-    "tokio/time",
 ]
 
 [dev-dependencies]

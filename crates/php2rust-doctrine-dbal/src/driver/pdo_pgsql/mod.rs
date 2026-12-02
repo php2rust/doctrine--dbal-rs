@@ -8,7 +8,7 @@
 //! - DBAL turns on `Pdo\Pgsql::ATTR_DISABLE_PREPARES`, so a statement runs
 //!   with `PQexecParams()` on the unnamed statement: its `?` and `:name`
 //!   placeholders become `$1`, `$2`... (a name used twice is one
-//!   parameter), each parameter is sent as text with an unknown type, a
+//!   parameter; `??`, PDO's escape, becomes `?`), each parameter is sent as text with an unknown type, a
 //!   `BINARY` or `LARGE_OBJECT` one as bytes. `query()` is a statement
 //!   without parameters (one SQL statement); `exec()` is `PQexec()` (several
 //!   statements allowed).
@@ -31,11 +31,16 @@
 //! - `quote()` is `PQescapeStringConn()` in single quotes.
 //! - The transaction state is the server's (`PQtransactionStatus()`).
 //!
+//! The connection is synchronous, as libpq's: every method does its work
+//! on a blocking socket when its future is first polled and is then
+//! ready, so a caller may run a DBAL call to the end without an async
+//! runtime (doctrine--orm-rs PLAN.md, D1 and D4). A query blocks the
+//! thread that polls it, as it blocks PHP.
+//!
 //! What PDO does that this driver does not (README.md, Differences):
 //! `persistent` connections and the other `driverOptions` (PDO attributes)
 //! are ignored; prepares stay disabled whatever
-//! `ATTR_DISABLE_PREPARES` says; `??` is not turned into `?`; TLS is not
-//! supported.
+//! `ATTR_DISABLE_PREPARES` says; TLS is not supported.
 //!
 //! Doctrine source copyright (c) Doctrine Project; distributed under MIT.
 //!
@@ -45,10 +50,9 @@ mod libpq;
 mod sqlstate;
 
 use std::collections::{BTreeMap, VecDeque};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use php_value::{Key, PhpArray, PhpString, Value};
-use tokio::sync::Mutex;
 
 use self::libpq::{ConnInfo, Param, PgConn, PgError, PgResult};
 use super::api::ExceptionConverter;
@@ -197,7 +201,7 @@ impl DriverInterface for Driver {
                 application_name: dsn_value(params, "application_name"),
                 connect_timeout: 30,
             };
-            let connection = PgConn::connect(&info).await.map_err(|error| {
+            let connection = PgConn::connect(&info).map_err(|error| {
                 let state = "08006";
                 Exception::driver(
                     Exception::PDO_EXCEPTION,
@@ -238,24 +242,45 @@ impl DriverInterface for Driver {
     }
 }
 
+/// The connection, for one call. No lock is held across an await: every
+/// call takes it and gives it back when it is first polled.
+fn lock(inner: &Mutex<PgConn>) -> MutexGuard<'_, PgConn> {
+    inner.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
 /// `Doctrine\DBAL\Driver\PDO\Connection` on a `PostgreSQL` server.
 struct PdoConnection {
     inner: Arc<Mutex<PgConn>>,
 }
 
 /// The SQL that `PQexecParams()` runs: placeholders as `$n`, `names` the
-/// `$n` of each `:name`.
+/// `$n` of each `:name`, and PDO's escaped `??` as `?`.
 #[derive(Default)]
 struct Placeholders {
     sql: Vec<u8>,
     names: Vec<(Vec<u8>, usize)>,
     count: usize,
+    /// A `?` that is not a placeholder was read: with the next one it is
+    /// PDO's escape of a literal `?`.
+    question: bool,
+    /// An escaped `??` was read.
+    escaped: bool,
+}
+
+impl Placeholders {
+    /// Writes a pending lone `?`.
+    fn flush(&mut self) {
+        if std::mem::take(&mut self.question) {
+            self.sql.push(b'?');
+        }
+    }
 }
 
 impl Visitor for Placeholders {
     type Error = std::convert::Infallible;
 
     fn accept_positional_parameter(&mut self, _sql: &[u8]) -> Result<(), Self::Error> {
+        self.flush();
         self.count += 1;
         self.sql
             .extend_from_slice(format!("${}", self.count).as_bytes());
@@ -263,6 +288,7 @@ impl Visitor for Placeholders {
     }
 
     fn accept_named_parameter(&mut self, sql: &[u8]) -> Result<(), Self::Error> {
+        self.flush();
         let index = if let Some((_, index)) = self.names.iter().find(|(name, _)| name == sql) {
             *index
         } else {
@@ -275,6 +301,19 @@ impl Visitor for Placeholders {
     }
 
     fn accept_other(&mut self, sql: &[u8]) -> Result<(), Self::Error> {
+        // DBAL's parser gives each `?` of a `??` alone; PDO's own scanner
+        // then reads `??` as an escaped `?`.
+        if sql == b"?" {
+            if self.question {
+                self.question = false;
+                self.escaped = true;
+                self.sql.push(b'?');
+            } else {
+                self.question = true;
+            }
+            return Ok(());
+        }
+        self.flush();
         self.sql.extend_from_slice(sql);
         Ok(())
     }
@@ -291,7 +330,8 @@ struct Prepared {
 fn prepare(sql: &str) -> Result<Prepared, Exception> {
     let mut placeholders = Placeholders::default();
     let Ok(()) = Parser::new(false).parse(sql.as_bytes(), &mut placeholders);
-    if placeholders.count == 0 {
+    placeholders.flush();
+    if placeholders.count == 0 && !placeholders.escaped {
         return Ok(Prepared {
             sql: sql.to_owned(),
             names: Vec::new(),
@@ -404,10 +444,9 @@ fn result(result: PgResult) -> PdoResult {
 }
 
 /// `pdo_pgsql_transaction_cmd()`.
-async fn transaction_statement(connection: &mut PgConn, sql: &str) -> Result<(), Exception> {
+fn transaction_statement(connection: &mut PgConn, sql: &str) -> Result<(), Exception> {
     connection
         .exec(sql)
-        .await
         .map(|_| ())
         .map_err(|e| pdo_exception(&e))
 }
@@ -438,8 +477,8 @@ impl DriverConnection for PdoConnection {
                 return Err(empty_statement("query", "query"));
             }
             let prepared = prepare(sql)?;
-            let mut connection = self.inner.lock().await;
-            let outcome = connection.exec_params(&prepared.sql, &[]).await;
+            let mut connection = lock(&self.inner);
+            let outcome = connection.exec_params(&prepared.sql, &[]);
             outcome
                 .map(|r| Box::new(result(r)) as Box<dyn DriverResult>)
                 .map_err(|e| pdo_exception(&e))
@@ -468,8 +507,8 @@ impl DriverConnection for PdoConnection {
             if sql.is_empty() {
                 return Err(empty_statement("exec", "statement"));
             }
-            let mut connection = self.inner.lock().await;
-            let outcome = connection.exec(sql).await.map_err(|e| pdo_exception(&e))?;
+            let mut connection = lock(&self.inner);
+            let outcome = connection.exec(sql).map_err(|e| pdo_exception(&e))?;
             Ok(if outcome.tuples {
                 0
             } else {
@@ -480,8 +519,8 @@ impl DriverConnection for PdoConnection {
 
     fn last_insert_id(&self) -> BoxFuture<'_, Result<Value, Exception>> {
         Box::pin(async move {
-            let mut connection = self.inner.lock().await;
-            match connection.exec("SELECT LASTVAL()").await {
+            let mut connection = lock(&self.inner);
+            match connection.exec("SELECT LASTVAL()") {
                 Ok(outcome) if outcome.tuples => {
                     let value = outcome
                         .rows
@@ -517,31 +556,31 @@ impl DriverConnection for PdoConnection {
 
     fn begin_transaction(&self) -> BoxFuture<'_, Result<(), Exception>> {
         Box::pin(async move {
-            let mut connection = self.inner.lock().await;
+            let mut connection = lock(&self.inner);
             if connection.in_transaction() {
                 return Err(pdo_message("There is already an active transaction"));
             }
-            transaction_statement(&mut connection, "BEGIN").await
+            transaction_statement(&mut connection, "BEGIN")
         })
     }
 
     fn commit(&self) -> BoxFuture<'_, Result<(), Exception>> {
         Box::pin(async move {
-            let mut connection = self.inner.lock().await;
+            let mut connection = lock(&self.inner);
             if !connection.in_transaction() {
                 return Err(pdo_message("There is no active transaction"));
             }
-            transaction_statement(&mut connection, "COMMIT").await
+            transaction_statement(&mut connection, "COMMIT")
         })
     }
 
     fn roll_back(&self) -> BoxFuture<'_, Result<(), Exception>> {
         Box::pin(async move {
-            let mut connection = self.inner.lock().await;
+            let mut connection = lock(&self.inner);
             if !connection.in_transaction() {
                 return Err(pdo_message("There is no active transaction"));
             }
-            transaction_statement(&mut connection, "ROLLBACK").await
+            transaction_statement(&mut connection, "ROLLBACK")
         })
     }
 
@@ -549,7 +588,7 @@ impl DriverConnection for PdoConnection {
     /// parameter.
     fn get_server_version(&self) -> BoxFuture<'_, Result<String, Exception>> {
         Box::pin(async move {
-            let connection = self.inner.lock().await;
+            let connection = lock(&self.inner);
             Ok(connection
                 .parameter_status("server_version")
                 .unwrap_or_default()
@@ -666,8 +705,8 @@ impl DriverStatement for PdoStatement {
                     })
                 })
                 .collect();
-            let mut connection = self.inner.lock().await;
-            let outcome = connection.exec_params(&self.prepared.sql, &params).await;
+            let mut connection = lock(&self.inner);
+            let outcome = connection.exec_params(&self.prepared.sql, &params);
             outcome
                 .map(|r| Box::new(result(r)) as Box<dyn DriverResult>)
                 .map_err(|e| pdo_exception(&e))
