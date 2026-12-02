@@ -6,6 +6,7 @@
 #   scripts/record.sh dbal-connection  tests/data/connection.json (pdo_sqlite behaviour, SQLitePlatform SQL and DDL, DsnParser/DriverManager providers)
 #   scripts/record.sh dbal-mysql-schema tests/data/mysql_schema.json (MySQLSchemaManager and MySQLMetadataProvider over a scripted driver)
 #   scripts/record.sh dbal-pgsql-schema tests/data/postgresql_schema.json (PostgreSQLSchemaManager and PostgreSQLMetadataProvider over a scripted driver)
+#   scripts/record.sh dbal-sqlite3     tests/data/sqlite3.json (the sqlite3 driver: the connection cases and the SQLite3 extension)
 #   scripts/record.sh dbal-pdo-mysql   tests/data/pdo_mysql.json (pdo_mysql on live MySQL 8.4 and MariaDB 11.4, keyed "mysql"/"mariadb")
 #   scripts/record.sh all              all of them
 #
@@ -77,7 +78,8 @@ case "${1:-}" in
     dbal-connection) record doctrine_dbal_connection.php "$data/connection.json" ;;
     dbal-mysql-schema) record doctrine_dbal_mysql_schema.php "$data/mysql_schema.json" ;;
     dbal-pgsql-schema) record doctrine_dbal_postgresql_schema.php "$data/postgresql_schema.json" ;;
+    dbal-sqlite3) record doctrine_dbal_sqlite3.php "$data/sqlite3.json" ;;
     dbal-pdo-mysql) record_pdo_mysql "$data/pdo_mysql.json" ;;
-    all) record doctrine_dbal.php "$data/php.json"; record doctrine_dbal_connection.php "$data/connection.json"; record doctrine_dbal_mysql_schema.php "$data/mysql_schema.json"; record doctrine_dbal_postgresql_schema.php "$data/postgresql_schema.json"; record_pdo_mysql "$data/pdo_mysql.json" ;;
-    *) echo "usage: scripts/record.sh dbal|dbal-connection|dbal-mysql-schema|dbal-pgsql-schema|dbal-pdo-mysql|all" >&2; exit 2 ;;
+    all) record doctrine_dbal.php "$data/php.json"; record doctrine_dbal_connection.php "$data/connection.json"; record doctrine_dbal_mysql_schema.php "$data/mysql_schema.json"; record doctrine_dbal_postgresql_schema.php "$data/postgresql_schema.json"; record doctrine_dbal_sqlite3.php "$data/sqlite3.json"; record_pdo_mysql "$data/pdo_mysql.json" ;;
+    *) echo "usage: scripts/record.sh dbal|dbal-connection|dbal-mysql-schema|dbal-pgsql-schema|dbal-sqlite3|dbal-pdo-mysql|all" >&2; exit 2 ;;
 esac
