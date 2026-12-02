@@ -85,6 +85,8 @@ or_fun_call = "warn"
 derive_partial_eq_without_eq = "warn"
 # `let x = if ... { a } else { b };` instead of a mutable default.
 useless_let_if_seq = "warn"
+# `std::iter::once(x)` instead of `[x].into_iter()`.
+iter_on_single_items = "warn"
 
 # Not enabled: exhaustive_enums and exhaustive_structs
 # (#apply-non_exhaustive-to-publicly-exposed-enums). They protect published APIs from

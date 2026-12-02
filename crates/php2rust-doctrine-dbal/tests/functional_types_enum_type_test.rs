@@ -58,9 +58,8 @@ async fn testDeployEnum() {
     let mut data = PhpArray::new();
     data.insert("id", Value::Int(1));
     data.insert("suit", Value::string("hearts"));
-    let types: ParameterTypes = [(Key::from("suit"), WrapperParameterType::from(Types::ENUM))]
-        .into_iter()
-        .collect();
+    let types: ParameterTypes =
+        std::iter::once((Key::from("suit"), WrapperParameterType::from(Types::ENUM))).collect();
     connection
         .insert("my_enum_table", &data, &types)
         .await
@@ -69,11 +68,10 @@ async fn testDeployEnum() {
     let mut data = PhpArray::new();
     data.insert("id", Value::Int(2));
     data.insert("suit", Value::string("diamonds"));
-    let types: ParameterTypes = [(
+    let types: ParameterTypes = std::iter::once((
         Key::from("suit"),
         WrapperParameterType::from(types::get_type(Types::ENUM).unwrap()),
-    )]
-    .into_iter()
+    ))
     .collect();
     connection
         .insert("my_enum_table", &data, &types)
