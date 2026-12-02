@@ -1,5 +1,6 @@
-//! The `PostgreSQL` driver (the `pdo_pgsql` cargo feature). It stands where
-//! Doctrine's `Driver\PDO\PgSQL\Driver` stands (with its `PDO\Connection`,
+//! The `PostgreSQL` driver (the `pdo_pgsql` cargo feature).
+//!
+//! It stands where Doctrine's `Driver\PDO\PgSQL\Driver` stands (with its `PDO\Connection`,
 //! `PDO\Statement`, `PDO\Result` and `PDO\Exception`), and gives what
 //! `pdo_pgsql` gives in PHP 8.4.27 (`ext/pdo_pgsql`), on the libpq calls
 //! of [`libpq`]:

@@ -1,5 +1,6 @@
-//! The `MySQL` driver, on sqlx (the `pdo_mysql` cargo feature). It stands
-//! where Doctrine's `Driver\PDO\MySQL\Driver` stands (with its
+//! The `MySQL` driver, on sqlx (the `pdo_mysql` cargo feature).
+//!
+//! It stands where Doctrine's `Driver\PDO\MySQL\Driver` stands (with its
 //! `PDO\Connection`, `PDO\Statement` and `PDO\Result`), and gives what
 //! `pdo_mysql` (mysqlnd) gives in PHP 8.4 with its defaults:
 //!

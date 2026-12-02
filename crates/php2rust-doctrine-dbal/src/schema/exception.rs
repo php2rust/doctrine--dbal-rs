@@ -1,4 +1,5 @@
-//! Port of the Schema exceptions the `SQLite` platform slice reaches:
+//! Port of the Schema exceptions the `SQLite` platform slice reaches.
+//!
 //! Schema\SchemaException.php, Schema\Exception\*.php (those named below),
 //! Schema\Collections\Exception.php and its Exception\*.php, and
 //! Schema\Name\Parser\Exception.php and its Exception\*.php.

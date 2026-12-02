@@ -8,7 +8,9 @@
 use super::ExceptionConverter as ExceptionConverterInterface;
 use crate::{Exception, Query};
 
-/// The `MySQL` exception converter: it reads the error code
+/// The `MySQL` exception converter.
+///
+/// It reads the error code
 /// (<https://dev.mysql.com/doc/mysql-errors/8.0/en/client-error-reference.html>,
 /// <https://dev.mysql.com/doc/mysql-errors/8.0/en/server-error-reference.html>).
 #[derive(Debug, Clone, Copy, Default)]

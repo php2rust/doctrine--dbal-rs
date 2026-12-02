@@ -1064,9 +1064,11 @@ pub(crate) use impl_abstract_mysql_platform;
 
 // Slice SchemaManager.
 
-/// The `AbstractMySQLPlatform` methods that `MySQLSchemaManager` and
-/// `MySQLMetadataProvider` call on their platform (`@internal`), and
-/// `$platform instanceof MariaDBPlatform`. Every `MySQL` and `MariaDB`
+/// The `AbstractMySQLPlatform` methods the `MySQL` schema manager calls.
+///
+/// The methods `MySQLSchemaManager` and `MySQLMetadataProvider` call on
+/// their platform (`@internal`), and `$platform instanceof MariaDBPlatform`.
+/// Every `MySQL` and `MariaDB`
 /// platform implements it; `MariaDBPlatform` and its subclasses override
 /// what their PHP classes do.
 pub trait AbstractMySQLPlatform: AbstractPlatform {

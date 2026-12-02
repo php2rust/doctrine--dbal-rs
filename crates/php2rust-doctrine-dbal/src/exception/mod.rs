@@ -1,6 +1,7 @@
-//! Port of Doctrine\DBAL\Exception.php (the interface every DBAL exception
-//! implements) and of the exceptions the platform's column declarations
-//! throw: Exception\InvalidArgumentException.php,
+//! Port of Doctrine\DBAL\Exception.php and the column declaration exceptions.
+//!
+//! Exception.php is the interface every DBAL exception implements; the
+//! platform's column declarations throw Exception\InvalidArgumentException.php,
 //! Exception\InvalidColumnDeclaration.php, Exception\InvalidColumnType.php
 //! and Exception\InvalidColumnType\*.php.
 //!
@@ -218,8 +219,9 @@ impl From<NotSupported> for Exception {
     }
 }
 
-/// The classes and interfaces that a DBAL exception class extends or
-/// implements, directly or through its parents, nearest first (what
+/// The classes and interfaces that a DBAL exception class extends or implements.
+///
+/// Directly or through its parents, nearest first (what
 /// `class_parents()` and `class_implements()` give together, without the
 /// order PHP lists them in). Empty for a class this crate does not throw.
 ///

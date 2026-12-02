@@ -1,5 +1,6 @@
-//! Port of Doctrine\DBAL\Driver\AbstractMySQLDriver.php: the base of the
-//! `MySQL` drivers, which picks the platform from the server version. As
+//! Port of Doctrine\DBAL\Driver\AbstractMySQLDriver.php.
+//!
+//! The base of the `MySQL` drivers, which picks the platform from the server version. As
 //! with [`super::AbstractSQLiteDriver`], the abstract class is a trait whose
 //! provided methods are the class's methods; a `MySQL` driver forwards its
 //! `Driver` methods to them.
@@ -133,8 +134,9 @@ fn mariadb_mysql_version_number(version_string: &str) -> Result<String, Exceptio
     ))
 }
 
-/// PHP's `version_compare($version1, $version2)`: the versions are
-/// canonicalized (`-`, `_` and `+` become `.`, and a `.` separates a run of
+/// PHP's `version_compare($version1, $version2)`.
+///
+/// The versions are canonicalized (`-`, `_` and `+` become `.`, and a `.` separates a run of
 /// digits from one of other characters), then compared part by part,
 /// numbers as numbers and the special forms in the order `dev` < `alpha`
 /// = `a` < `beta` = `b` < `RC` = `rc` < `#` (a number) < `pl` = `p`.

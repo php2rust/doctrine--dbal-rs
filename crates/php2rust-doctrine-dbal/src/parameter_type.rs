@@ -63,7 +63,8 @@ impl ParameterType {
     }
 }
 
-/// The type of one parameter passed to `Connection` methods:
+/// The type of one parameter passed to `Connection` methods.
+///
 /// `string|ParameterType|Type|ArrayParameterType`. A string names a
 /// registered DBAL type (`'string'`, `'datetime_immutable'`, ...); a
 /// `Type` object is compared by identity, as PHP's `===` does.

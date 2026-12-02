@@ -22,8 +22,9 @@ use super::{
 use crate::platforms::AbstractPlatform;
 use crate::{ConnectionStandIn, Exception, ParameterType, WrapperParameterType};
 
-/// The type a parameter gets when none is given: the default argument of
-/// `setParameter()`, `createNamedParameter()` and
+/// The type a parameter gets when none is given.
+///
+/// The default argument of `setParameter()`, `createNamedParameter()` and
 /// `createPositionalParameter()`, and what `getParameterType()` gives for
 /// a parameter without one.
 pub const DEFAULT_PARAMETER_TYPE: ParameterType = ParameterType::String;

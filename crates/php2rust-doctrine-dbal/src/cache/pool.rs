@@ -1,5 +1,6 @@
-//! A PSR-6 cache item pool, in memory, where upstream takes a
-//! `Psr\Cache\CacheItemPoolInterface` (the result cache of
+//! A PSR-6 cache item pool, in memory.
+//!
+//! Upstream takes a `Psr\Cache\CacheItemPoolInterface` here (the result cache of
 //! `QueryCacheProfile` and the `Configuration`; upstream's tests use
 //! `Symfony\Component\Cache\Adapter\ArrayAdapter`). The ORM's caches use
 //! the same pool. It may later move to a psr-cache crate of its own.
