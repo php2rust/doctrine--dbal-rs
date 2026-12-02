@@ -2,7 +2,8 @@
 //! upstream reads from `phpunit.xml`, here from an environment variable
 //! (`SERVERS`). Without one the tests run on `pdo_sqlite` in memory, a
 //! fresh database per connection, as upstream does without a
-//! configuration. With one (for example `DBAL_TEST_MYSQL_URL=
+//! configuration (`DBAL_TEST_SQLITE_DRIVER=sqlite3` runs them on the
+//! sqlite3 driver instead). With one (for example `DBAL_TEST_MYSQL_URL=
 //! mysql://root:root@127.0.0.1:3306/doctrine_tests`) they run on that
 //! server: the first connection to a database in the test binary drops
 //! and creates it (`initializeDatabase()`), once per database and run, as
@@ -18,6 +19,7 @@
 use std::collections::BTreeSet;
 
 use php_value::{Key, PhpArray, Value};
+use php2rust_doctrine_dbal::driver::EnableForeignKeys;
 use php2rust_doctrine_dbal::schema::AbstractSchemaManager;
 use php2rust_doctrine_dbal::tools::DsnParser;
 use php2rust_doctrine_dbal::{Configuration, Connection, DriverManager, Exception};
@@ -93,12 +95,19 @@ pub fn server_params(server: &Server) -> Option<PhpArray> {
     Some(params)
 }
 
-/// `TestUtil::getConnectionParams()`: the first server's, or `pdo_sqlite`
-/// in memory.
+/// `TestUtil::getConnectionParams()`: the first server's, or `SQLite` in
+/// memory on `pdo_sqlite`, or on the driver `DBAL_TEST_SQLITE_DRIVER`
+/// names (`sqlite3`; upstream's `db_driver` without `db_host`).
 pub fn get_connection_params() -> PhpArray {
     SERVERS.iter().find_map(server_params).unwrap_or_else(|| {
+        let driver =
+            std::env::var("DBAL_TEST_SQLITE_DRIVER").unwrap_or_else(|_| "pdo_sqlite".to_owned());
+        assert!(
+            driver == "pdo_sqlite" || driver == "sqlite3",
+            "DBAL_TEST_SQLITE_DRIVER is {driver}: it must be pdo_sqlite or sqlite3"
+        );
         let mut params = PhpArray::new();
-        params.insert("driver", Value::string("pdo_sqlite"));
+        params.insert("driver", Value::string(driver.as_str()));
         params.insert("memory", Value::Bool(true));
         params
     })
@@ -113,7 +122,25 @@ pub fn on_server() -> bool {
 
 /// `TestUtil::getConnection()` with a configuration.
 pub async fn connection_with(configuration: Option<Configuration>) -> TestConnection {
-    connect(get_connection_params(), configuration).await
+    let params = get_connection_params();
+    let configuration = configuration.or_else(|| create_configuration(&params));
+    connect(params, configuration).await
+}
+
+/// `createConfiguration($driver)`: the `EnableForeignKeys` middleware on
+/// `SQLite` (`None`: the default configuration).
+fn create_configuration(params: &PhpArray) -> Option<Configuration> {
+    let Some(Value::String(driver)) = params.get(&Key::from("driver")) else {
+        return None;
+    };
+    match driver.as_bytes() {
+        b"pdo_sqlite" | b"sqlite3" => {
+            let mut configuration = Configuration::new();
+            configuration.set_middlewares(vec![std::sync::Arc::new(EnableForeignKeys)]);
+            Some(configuration)
+        }
+        _ => None,
+    }
 }
 
 /// `TestUtil::getConnection()`: the functional tests' connection.

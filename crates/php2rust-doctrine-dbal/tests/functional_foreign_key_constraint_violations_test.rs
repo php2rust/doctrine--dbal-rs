@@ -4,9 +4,9 @@
 //! server). Names and assertions are PHPUnit's. The tests
 //! on deferred constraints, which upstream skips on `SQLite` and `MySQL`,
 //! are not here (parity marks them n/a). The connection is the functional
-//! tests' (`tests/test_util`). tests/TestUtil.php gives `SQLite` connections
-//! the `EnableForeignKeys` middleware; middlewares are not ported, so the
-//! test runs the middleware's `PRAGMA foreign_keys=ON` when it connects.
+//! tests' (`tests/test_util`). The connection has the `EnableForeignKeys`
+//! middleware on `SQLite` (`tests/test_util`), as tests/TestUtil.php
+//! gives it.
 //! `tearDown()`'s drops run before each test.
 //!
 //! Upstream: doctrine/dbal tests/Functional/ForeignKeyConstraintViolationsTest.php
@@ -15,7 +15,7 @@ use php_value::PhpArray;
 use php2rust_doctrine_dbal::schema::{AbstractSchemaManager, ForeignKeyConstraint, Table};
 use php2rust_doctrine_dbal::types::Types;
 use php2rust_doctrine_dbal::{Connection, Exception, ParameterTypes};
-use schema_manager_support::{column, drop_table_if_exists, exec, primary_key, schema_manager};
+use schema_manager_support::{column, drop_table_if_exists, primary_key, schema_manager};
 use test_util::TestConnection;
 
 use crate::{schema_manager_support, test_util};
@@ -24,9 +24,6 @@ const CONSTRAINT_NAME: &str = "fk1";
 
 async fn set_up() -> TestConnection {
     let connection = test_util::connection().await;
-    if test_util::is_sqlite(&connection).await {
-        exec(&connection, "PRAGMA foreign_keys=ON").await;
-    }
 
     // `tearDown()`'s drops, before the test: a server keeps the tables of
     // a failed test.

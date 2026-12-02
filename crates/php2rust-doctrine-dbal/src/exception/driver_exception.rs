@@ -95,6 +95,7 @@ pub(super) fn parents(class: &str) -> &'static [&'static str] {
             &[Exception::DRIVER_EXCEPTION_INTERFACE, "Exception"]
         }
         Exception::PDO_EXCEPTION
+        | Exception::SQLITE3_EXCEPTION
         | Exception::IDENTITY_COLUMNS_NOT_SUPPORTED
         | Exception::NO_IDENTITY_VALUE
         | Exception::PDO_INVALID_CONFIGURATION => &[Exception::ABSTRACT_DRIVER_EXCEPTION],
@@ -103,8 +104,8 @@ pub(super) fn parents(class: &str) -> &'static [&'static str] {
         | "Exception"
         | "Error" => &["Throwable"],
         "InvalidArgumentException" => &["LogicException"],
-        "LogicException" | "RuntimeException" => &["Exception"],
-        "TypeError" | "ValueError" | "ArgumentCountError" => &["Error"],
+        "LogicException" | "RuntimeException" | Exception::PHP_SQLITE3_EXCEPTION => &["Exception"],
+        "TypeError" | "ValueError" | "ArgumentCountError" | "AssertionError" => &["Error"],
         _ => &[],
     }
 }
@@ -209,6 +210,11 @@ impl Exception {
     /// `Doctrine\DBAL\Driver\PDO\Exception`, what the `SQLite` driver throws
     /// (it stands where the PDO `SQLite` driver stands).
     pub const PDO_EXCEPTION: &'static str = "Doctrine\\DBAL\\Driver\\PDO\\Exception";
+    /// `Doctrine\DBAL\Driver\SQLite3\Exception`, what the sqlite3 driver
+    /// throws.
+    pub const SQLITE3_EXCEPTION: &'static str = "Doctrine\\DBAL\\Driver\\SQLite3\\Exception";
+    /// PHP's `\SQLite3Exception`, what the `SQLite3` extension throws.
+    pub const PHP_SQLITE3_EXCEPTION: &'static str = "SQLite3Exception";
     /// `Doctrine\DBAL\Platforms\Exception\InvalidPlatformVersion`.
     pub const INVALID_PLATFORM_VERSION: &'static str =
         "Doctrine\\DBAL\\Platforms\\Exception\\InvalidPlatformVersion";

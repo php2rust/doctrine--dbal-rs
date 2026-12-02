@@ -164,6 +164,13 @@ async fn testReuseStatementWithReboundValue() {
 
 #[tokio::test]
 async fn testBindInvalidNamedParameter() {
+    if test_util::is_driver_one_of(&["sqlite3"]) {
+        test_util::mark_test_skipped(
+            "testBindInvalidNamedParameter",
+            "SQLite3 does not report this error",
+        );
+        return;
+    }
     let connection = set_up().await;
     let mut statement = connection
         .prepare(&platform_sql(&connection, "dummy_select_foo").await)

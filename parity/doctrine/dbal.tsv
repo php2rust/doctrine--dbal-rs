@@ -34,7 +34,7 @@ tests/ConnectionTest.php	ConnectionTest::testCommitWithNoActiveTransactionThrows
 tests/ConnectionTest.php	ConnectionTest::testConnectStartsTransactionInNoAutoCommitMode	ported	crates/php2rust-doctrine-dbal/tests/connection_test.rs::testConnectStartsTransactionInNoAutoCommitMode
 tests/ConnectionTest.php	ConnectionTest::testConnectionParamsArePassedToTheQueryCacheProfileInExecuteCacheQuery	ported	crates/php2rust-doctrine-dbal/tests/connection_test.rs::testConnectionParamsArePassedToTheQueryCacheProfileInExecuteCacheQuery
 tests/ConnectionTest.php	ConnectionTest::testCustomSchemaManagerFactory	pending	Configuration::setSchemaManagerFactory() is not ported
-tests/ConnectionTest.php	ConnectionTest::testDefaultSchemaManagerFactory	pending	the sqlite3 driver is not ported
+tests/ConnectionTest.php	ConnectionTest::testDefaultSchemaManagerFactory	ported	crates/php2rust-doctrine-dbal/tests/connection_test.rs::testDefaultSchemaManagerFactory
 tests/ConnectionTest.php	ConnectionTest::testDeleteWithIsNull	ported	crates/php2rust-doctrine-dbal/tests/connection_test.rs::testDeleteWithIsNull
 tests/ConnectionTest.php	ConnectionTest::testDriverExceptionIsWrapped	ported	crates/php2rust-doctrine-dbal/tests/connection_test.rs::testDriverExceptionIsWrapped
 tests/ConnectionTest.php	ConnectionTest::testEmptyInsert	ported	crates/php2rust-doctrine-dbal/tests/connection_test.rs::testEmptyInsert
@@ -279,11 +279,11 @@ tests/Functional/Driver/PgSQL/StatementTest.php	StatementTest::testStatementsAre
 tests/Functional/Driver/SQLSrv/DriverTest.php	DriverTest::testConnectsWithoutDatabaseNameParameter	pending	the sqlsrv driver is not ported (needs a live SQL Server)
 tests/Functional/Driver/SQLSrv/DriverTest.php	DriverTest::testProvidesAccessToTheNativeConnection	pending	the sqlsrv driver is not ported (needs a live SQL Server)
 tests/Functional/Driver/SQLSrv/DriverTest.php	DriverTest::testReturnsDatabaseNameWithoutDatabaseNameParameter	pending	the sqlsrv driver is not ported (needs a live SQL Server)
-tests/Functional/Driver/SQLite3/DriverTest.php	DriverTest::testAmbiguousParams	pending	the sqlite3 driver is not ported (pdo_sqlite is the SQLite driver)
-tests/Functional/Driver/SQLite3/DriverTest.php	DriverTest::testConnectsWithoutDatabaseNameParameter	pending	the sqlite3 driver is not ported (pdo_sqlite is the SQLite driver)
-tests/Functional/Driver/SQLite3/DriverTest.php	DriverTest::testMissingMandatoryParams	pending	the sqlite3 driver is not ported (pdo_sqlite is the SQLite driver)
-tests/Functional/Driver/SQLite3/DriverTest.php	DriverTest::testProvidesAccessToTheNativeConnection	pending	the sqlite3 driver is not ported (pdo_sqlite is the SQLite driver)
-tests/Functional/Driver/SQLite3/DriverTest.php	DriverTest::testReturnsDatabaseNameWithoutDatabaseNameParameter	pending	the sqlite3 driver is not ported (pdo_sqlite is the SQLite driver)
+tests/Functional/Driver/SQLite3/DriverTest.php	DriverTest::testAmbiguousParams	ported	crates/php2rust-doctrine-dbal/tests/functional_driver_sqlite3_driver_test.rs::testAmbiguousParams
+tests/Functional/Driver/SQLite3/DriverTest.php	DriverTest::testConnectsWithoutDatabaseNameParameter	ported	crates/php2rust-doctrine-dbal/tests/functional_driver_sqlite3_driver_test.rs::testConnectsWithoutDatabaseNameParameter
+tests/Functional/Driver/SQLite3/DriverTest.php	DriverTest::testMissingMandatoryParams	ported	crates/php2rust-doctrine-dbal/tests/functional_driver_sqlite3_driver_test.rs::testMissingMandatoryParams
+tests/Functional/Driver/SQLite3/DriverTest.php	DriverTest::testProvidesAccessToTheNativeConnection	ported	crates/php2rust-doctrine-dbal/tests/functional_driver_sqlite3_driver_test.rs::testProvidesAccessToTheNativeConnection
+tests/Functional/Driver/SQLite3/DriverTest.php	DriverTest::testReturnsDatabaseNameWithoutDatabaseNameParameter	ported	crates/php2rust-doctrine-dbal/tests/functional_driver_sqlite3_driver_test.rs::testReturnsDatabaseNameWithoutDatabaseNameParameter
 tests/Functional/ExceptionTest.php	ExceptionTest::testConnectionExceptionSqLite	ported	crates/php2rust-doctrine-dbal/tests/functional_exception_test.rs::testConnectionExceptionSqLite
 tests/Functional/ExceptionTest.php	ExceptionTest::testInvalidFieldNameException	ported	crates/php2rust-doctrine-dbal/tests/functional_exception_test.rs::testInvalidFieldNameException
 tests/Functional/ExceptionTest.php	ExceptionTest::testInvalidHost	ported	crates/php2rust-doctrine-dbal/tests/functional_exception_test.rs::testInvalidHost

@@ -42,6 +42,9 @@ impl std::fmt::Debug for DriverClass {
 /// The class of the `SQLite` driver.
 pub const PDO_SQLITE_DRIVER: &str = "Doctrine\\DBAL\\Driver\\PDO\\SQLite\\Driver";
 
+/// The class of the sqlite3 driver.
+pub const SQLITE3_DRIVER: &str = "Doctrine\\DBAL\\Driver\\SQLite3\\Driver";
+
 /// The class of the `MySQL` driver.
 pub const PDO_MYSQL_DRIVER: &str = "Doctrine\\DBAL\\Driver\\PDO\\MySQL\\Driver";
 /// The class of the `PostgreSQL` driver.
@@ -59,7 +62,7 @@ const DRIVER_MAP: [(&str, &str); 11] = [
     ("mysqli", "Doctrine\\DBAL\\Driver\\Mysqli\\Driver"),
     ("pgsql", "Doctrine\\DBAL\\Driver\\PgSQL\\Driver"),
     ("sqlsrv", "Doctrine\\DBAL\\Driver\\SQLSrv\\Driver"),
-    ("sqlite3", "Doctrine\\DBAL\\Driver\\SQLite3\\Driver"),
+    ("sqlite3", SQLITE3_DRIVER),
 ];
 
 fn pdo_sqlite_driver() -> Arc<dyn Driver> {
@@ -172,6 +175,9 @@ impl DriverManager {
         };
         if driver_class.as_bytes() == PDO_SQLITE_DRIVER.as_bytes() {
             return Ok(pdo_sqlite_driver());
+        }
+        if driver_class.as_bytes() == SQLITE3_DRIVER.as_bytes() {
+            return Ok(Arc::new(crate::driver::sqlite3::Driver::new()));
         }
         #[cfg(feature = "pdo_mysql")]
         if driver_class.as_bytes() == PDO_MYSQL_DRIVER.as_bytes() {
