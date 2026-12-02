@@ -47,6 +47,8 @@ console = ["dep:symfony-console", "dep:tokio", "tokio/rt", "tokio/rt-multi-threa
 # The pdo_mysql driver (the `mysql` crate; it does the RSA exchange of
 # caching_sha2_password without TLS, the default of MySQL 8.4).
 pdo_mysql = ["dep:mysql"]
+# The mysqli driver (Driver\Mysqli\Driver), on the same `mysql` crate.
+mysqli = ["dep:mysql"]
 # The pdo_pgsql driver (Driver\PDO\PgSQL\Driver) over TCP or a Unix socket,
 # on blocking std sockets (each call finishes when it is first polled).
 pdo_pgsql = [

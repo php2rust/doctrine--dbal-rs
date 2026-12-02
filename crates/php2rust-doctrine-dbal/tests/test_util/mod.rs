@@ -39,11 +39,13 @@ pub struct Server {
 
 /// The servers, in the order they are looked for: the first variable
 /// that is set names the server. A server is one more line here.
+/// `DBAL_TEST_MYSQL_URL` runs on `pdo_mysql` (`mysql://`), or on mysqli
+/// with a `mysqli://` URL (the `mysqli` feature).
 pub const SERVERS: &[Server] = &[Server {
     env: "DBAL_TEST_MYSQL_URL",
-    schemes: &[("mysql", "pdo_mysql")],
+    schemes: &[("mysql", "pdo_mysql"), ("mysqli", "mysqli")],
     feature: "pdo_mysql",
-    enabled: cfg!(feature = "pdo_mysql"),
+    enabled: cfg!(feature = "pdo_mysql") || cfg!(feature = "mysqli"),
 }];
 
 /// The one lock of the server tests (process-wide), and the databases

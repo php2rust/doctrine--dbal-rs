@@ -45,7 +45,8 @@ assert_eq!(visitor.get_parameters(), &[Value::Int(1), Value::Int(2)]);
 | The `pdo_sqlite` driver on rusqlite, synchronous (every call is done when its future is first polled): value storage classes, PDO's binding conversions, `SQLSTATE` messages, `rowCount()`, `lastInsertId()` (`NoIdentityValue`), `quote()`, `getServerVersion()`, `path`/`memory` parameters, `SQLite`'s math functions (`sqrt()`, `mod()`, `ln()`, `pi()`, ...) as PHP's `SQLite` has them | `Driver/PDO/SQLite/Driver.php`, `Driver/PDO/*.php`, `Driver/AbstractSQLiteDriver.php`, `Driver/*.php` interfaces | `tests/pdo_sqlite_vectors.rs` (recorded `pdo_sqlite` answers) |
 | The `sqlite3` driver on rusqlite, as PHP's SQLite3 extension gives it to DBAL: `query()` and `execute()` step the first statement once and reset it, and each fetch runs it again from the start (a fetch after the last row starts the rows over); `SQLite3Exception` messages and codes (`Unable to prepare statement: ...`, `Unable to execute statement: ...`, `Unable to bind parameter number N` at execution), wrapped in the driver's `Exception` except from a fetch; text read to its first NUL byte; `(int)` binding of booleans; `lastInsertId()` as an int (`NoIdentityValue`); `rowCount()` as `changes()` after the first step; `quote()`; the `path`/`memory` parameters and their errors; no busy timeout, defensive mode, `SQLite`'s math functions. The functional tests run on it with `DBAL_TEST_SQLITE_DRIVER=sqlite3` | `Driver/SQLite3/*.php` | `tests/sqlite3_vectors.rs` (recorded answers of the sqlite3 driver, `scripts/record.sh dbal-sqlite3`), SQLite3 DriverTest (5, with `DBAL_TEST_SQLITE_DRIVER=sqlite3`), ConnectionTest `testDefaultSchemaManagerFactory` |
 | The `EnableForeignKeys` middleware: `PRAGMA foreign_keys=ON` on each new connection of the wrapped driver | `Driver/AbstractSQLiteDriver/Middleware/EnableForeignKeys.php` | the functional tests' `SQLite` connections (`tests/test_util`), ForeignKeyExceptionTest, ForeignKeyConstraintViolationsTest |
-| The `pdo_mysql` driver on the `mysql` crate, synchronous (the `pdo_mysql` cargo feature): server-side prepares with bound values, PDO's binding conversions, mysqlnd's native int and float values (`YEAR` as a string, as with PDO's emulated prepares), the first result set of several, `exec()` of a statement with rows leaving the connection out of sync (error 2014), `SQLSTATE` messages, `rowCount()`, `lastInsertId()`, `quote()`, transactions, the server's default `utf8mb4` collation; checked against `pdo_mysql` on `MySQL` 8.4 and `MariaDB` 11.4 (`tests/pdo_mysql_vectors.rs`, `scripts/record.sh dbal-pdo-mysql`); `AbstractMySQLDriver`'s platform detection (`MySQL` 5.7/8.0/8.4, `MariaDB` up to 12.3, `InvalidPlatformVersion`, the deprecations), the `MySQL` exception converter | `Driver/PDO/MySQL/Driver.php`, `Driver/AbstractMySQLDriver.php`, `Driver/API/MySQL/ExceptionConverter.php`, `Platforms/Exception/InvalidPlatformVersion.php` | VersionAwarePlatformDriverTest (2 of 5: `testPDOMySQL`, `testMalformedMariaDBVersionThrows`), PDO/MySQL DriverTest (2); on a live server (`DBAL_TEST_MYSQL_URL`): Functional/Driver/PDO/MySQL/DriverTest (3), MySQLSchemaManagerTest's own tests (24) |
+| The `pdo_mysql` driver on the `mysql` crate, synchronous (the `pdo_mysql` cargo feature): server-side prepares with bound values, PDO's binding conversions, mysqlnd's native int and float values (`YEAR` as a string, as with PDO's emulated prepares), the first result set of several, `exec()` of a statement with rows leaving the connection out of sync (error 2014), `SQLSTATE` messages, `rowCount()`, `lastInsertId()`, `quote()`, transactions, the server's default `utf8mb4` collation; checked against `pdo_mysql` on `MySQL` 8.4 and `MariaDB` 11.4 (`tests/pdo_mysql_vectors.rs`, `scripts/record.sh dbal-pdo-mysql`); `AbstractMySQLDriver`'s platform detection (`MySQL` 5.7/8.0/8.4, `MariaDB` up to 12.3, `InvalidPlatformVersion`, the deprecations), the `MySQL` exception converter | `Driver/PDO/MySQL/Driver.php`, `Driver/AbstractMySQLDriver.php`, `Driver/API/MySQL/ExceptionConverter.php`, `Platforms/Exception/InvalidPlatformVersion.php` | VersionAwarePlatformDriverTest (3 of 5 with the mysqli row: `testPDOMySQL`, `testMalformedMariaDBVersionThrows`), PDO/MySQL DriverTest (2); on a live server (`DBAL_TEST_MYSQL_URL`): Functional/Driver/PDO/MySQL/DriverTest (3), MySQLSchemaManagerTest's own tests (24) |
+| The `mysqli` driver on the `mysql` crate, synchronous (the `mysqli` cargo feature): server-side prepares for `query()` and `prepare()`, mysqli's `bind_param()` types and conversions (`ArgumentCountError` for a parameter count that does not match), mysqlnd's binary values, `exec()` over the text protocol with its affected rows, the server's syntax error for several statements, `mysqli_sql_exception` messages wrapped in `ConnectionError`, `StatementError`, `ConnectionFailed` and `InvalidCharset`, `HostRequired`, `InvalidOption`, `MYSQLI_INIT_COMMAND`, `rowCount()`, `columnCount()`, `free()`, `getColumnName()` (`InvalidColumnIndex` with the `ValueError`), `lastInsertId()` as an int, `quote()`, transactions; checked against mysqli on `MySQL` 8.4 and `MariaDB` 11.4 (`tests/mysqli_vectors.rs`, `scripts/record.sh dbal-mysqli`) | `Driver/Mysqli/**` | Driver/Mysqli/ConnectionTest (1), VersionAwarePlatformDriverTest `testMySQLi`; with a `mysqli://` `DBAL_TEST_MYSQL_URL`: Functional/Driver/Mysqli/ConnectionTest (3) and DriverTest (3) |
 | `DriverManager::getConnection()` (driver map, `driverClass`, `wrapperClass` checks, URL parameters through `DsnParser`), `getAvailableDrivers()`; `DsnParser::parse()`; the `Configuration` parts the connection reads (auto-commit, type comments) | `DriverManager.php`, `Tools/DsnParser.php`, `Configuration.php` | DriverManagerTest (7 of 8), DsnParserTest (2), ConfigurationTest (2) |
 | The driver middlewares `AbstractDriverMiddleware`, `AbstractConnectionMiddleware`, `AbstractStatementMiddleware` and `AbstractResultMiddleware`, delegating each method to the wrapped driver, connection, statement or result (a `LogicException` from `getColumnName()` of a result without it); the driver connection's `getNativeConnection()` (the `pdo_sqlite` connection gives its rusqlite connection) | `Driver/Middleware/*.php`, `Driver/Connection.php` | AbstractConnectionMiddlewareTest (5), AbstractDriverMiddlewareTest (1), AbstractResultMiddlewareTest (1), AbstractStatementMiddlewareTest (1; `tests/driver_middleware_*_test.rs`) |
 | The portability middleware: `Portability\Middleware`, `Driver`, `Connection`, `Statement` and `Result` with `Converter` (empty strings to `null`, right-trimmed strings, column case through `ColumnCase`) and `OptimizeFlags` (the flags each platform does not need) | `Portability/*.php`, `ColumnCase.php`, `Driver/Middleware.php` | Portability ConnectionTest, ConverterTest, OptimizeFlagsTest, ResultTest, StatementTest (`tests/portability_*_test.rs`) |
@@ -228,10 +229,10 @@ these cases. The owner decided not to copy these limits (PLAN.md, decision 21).
   A custom `driverClass` is registered with `DriverManager::get_connection_with()`
   (a `DriverClass`), and a DSN's driver class must be declared to
   `DsnParser`.
-- The drivers of the driver map other than `pdo_sqlite`, `sqlite3`, `pdo_mysql` and
-  `pdo_pgsql` build a connection, but `connect()` refuses with
-  `Unsupported` until they are ported; `pdo_mysql` and `pdo_pgsql` do the
-  same without their cargo feature. The `pgsql` driver is not ported.
+- The drivers of the driver map other than `pdo_sqlite`, `sqlite3`, `pdo_mysql`,
+  `mysqli` and `pdo_pgsql` build a connection, but `connect()` refuses with
+  `Unsupported` until they are ported; `pdo_mysql`, `mysqli` and
+  `pdo_pgsql` do the same without their cargo feature. The `pgsql` driver is not ported.
 - `pdo_pgsql` (the `pdo_pgsql` feature) speaks the protocol itself on the
   `postgres-protocol` crate, as libpq would: sqlx and tokio-postgres
   read and bind values in the binary format, where pdo_pgsql sends text
@@ -266,6 +267,21 @@ these cases. The owner decided not to copy these limits (PLAN.md, decision 21).
   not read `NO_BACKSLASH_ESCAPES`; the messages of network errors are the
   operating system's. The driver's functional tests need a server
   (README.md, Live MySQL tests).
+- `mysqli` (the `mysql` crate, the `mysqli` feature) keeps no
+  `persistent` connection between connections (the `host` check is
+  kept); the `ssl_*` parameters (TLS) are refused; of the
+  `driverOptions` it reads `MYSQLI_OPT_CONNECT_TIMEOUT`,
+  `MYSQLI_INIT_COMMAND`, `MYSQLI_OPT_READ_TIMEOUT`,
+  `MYSQLI_OPT_WRITE_TIMEOUT` and `MYSQLI_OPT_INT_AND_FLOAT_NATIVE`, and
+  refuses the other options mysqlnd knows with `Unsupported`. A
+  `LARGE_OBJECT` value binds as the string it converts to: Rust values
+  have no stream resources, so `NonStreamResourceUsedAsLargeObject` and
+  `FailedReadingStreamOffset` are never raised. The `mysql` crate always
+  enables several statements per query, so `exec()` asks the server to
+  prepare SQL with an inner `;` first and gives its syntax error, as
+  mysqli's single-statement query does. The socket and network messages
+  are those of `pdo_mysql` above. Functional/Driver/Mysqli/StatementTest
+  stays pending: it reads the closed `mysqli_stmt` through reflection.
 - Parameter types are a `BTreeMap` (integer keys first), so
   `is_string(key($types))` is true only when every key is a string; PHP
   looks at the first key in insertion order. Mixed keys do not occur in
@@ -353,7 +369,7 @@ these cases. The owner decided not to copy these limits (PLAN.md, decision 21).
 - `AbstractMySQLDriver` picks the platform from the server version with
   a port of PHP's `version_compare()`; `MariaDB` versions are read as its
   regular expression reads them, and a malformed one is
-  `InvalidPlatformVersion`. Not ported: the `mysqli` driver. The
+  `InvalidPlatformVersion`. The
   functional `MySQL` tests are ported where noted and stay pending until
   they are run on a live server.
 - Platform/ColumnTest on MySQL, PostgreSQL, Oracle, SQL Server and Db2

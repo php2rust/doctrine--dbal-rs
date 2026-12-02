@@ -72,7 +72,7 @@ tests/Driver/Middleware/AbstractConnectionMiddlewareTest.php	AbstractConnectionM
 tests/Driver/Middleware/AbstractDriverMiddlewareTest.php	AbstractDriverMiddlewareTest::testConnect	ported	crates/php2rust-doctrine-dbal/tests/driver_middleware_abstract_driver_middleware_test.rs::testConnect
 tests/Driver/Middleware/AbstractResultMiddlewareTest.php	AbstractResultMiddlewareTest::testFetchAssociative	ported	crates/php2rust-doctrine-dbal/tests/driver_middleware_abstract_result_middleware_test.rs::testFetchAssociative
 tests/Driver/Middleware/AbstractStatementMiddlewareTest.php	AbstractStatementMiddlewareTest::testExecute	ported	crates/php2rust-doctrine-dbal/tests/driver_middleware_abstract_statement_middleware_test.rs::testExecute
-tests/Driver/Mysqli/ConnectionTest.php	ConnectionTest::testHostnameIsRequiredForPersistentConnection	pending	needs the mysqli extension (RequiresPhpExtension); the Mysqli driver is not ported
+tests/Driver/Mysqli/ConnectionTest.php	ConnectionTest::testHostnameIsRequiredForPersistentConnection	ported	crates/php2rust-doctrine-dbal/tests/driver_mysqli_connection_test.rs::testHostnameIsRequiredForPersistentConnection
 tests/Driver/OCI8/ConvertPositionalToNamedPlaceholdersTest.php	ConvertPositionalToNamedPlaceholdersTest::testConvertPositionalToNamedParameters	ported	crates/php2rust-doctrine-dbal/tests/driver_oci8_convert_positional_to_named_placeholders_test.rs::testConvertPositionalToNamedParameters
 tests/Driver/OCI8/DriverTest.php	DriverTest::testPersistentAndExclusiveAreMutuallyExclusive	pending	needs the oci8 extension (RequiresPhpExtension); the OCI8 driver is not ported
 tests/Driver/OCI8/DriverTest.php	DriverTest::testThrowsExceptionOnCreatingDatabasePlatformsForInvalidVersion	n/a: upstream always skips it (markTestSkipped: Oracle drivers do not use server version to instantiate platform)	
@@ -103,7 +103,7 @@ tests/Driver/PgSQL/DriverTest.php	DriverTest::testConnectionIPv6	n/a: upstream d
 tests/Driver/SQLSrv/DriverTest.php	DriverTest::testPortWithoutHost	pending	the SQLSrv driver is not ported
 tests/Driver/SQLSrv/DriverTest.php	DriverTest::testThrowsExceptionOnCreatingDatabasePlatformsForInvalidVersion	n/a: upstream always skips it (markTestSkipped: SQL Server drivers do not use server version to instantiate platform)	
 tests/Driver/VersionAwarePlatformDriverTest.php	VersionAwarePlatformDriverTest::testMalformedMariaDBVersionThrows	ported	crates/php2rust-doctrine-dbal/tests/driver_version_aware_platform_driver_test.rs::testMalformedMariaDBVersionThrows
-tests/Driver/VersionAwarePlatformDriverTest.php	VersionAwarePlatformDriverTest::testMySQLi	pending	the Mysqli driver is not ported
+tests/Driver/VersionAwarePlatformDriverTest.php	VersionAwarePlatformDriverTest::testMySQLi	ported	crates/php2rust-doctrine-dbal/tests/driver_version_aware_platform_driver_test.rs::testMySQLi
 tests/Driver/VersionAwarePlatformDriverTest.php	VersionAwarePlatformDriverTest::testPDOMySQL	ported	crates/php2rust-doctrine-dbal/tests/driver_version_aware_platform_driver_test.rs::testPDOMySQL
 tests/Driver/VersionAwarePlatformDriverTest.php	VersionAwarePlatformDriverTest::testPDOPgSQL	ported	crates/php2rust-doctrine-dbal/tests/driver_version_aware_platform_driver_pgsql_test.rs::testPDOPgSQL
 tests/Driver/VersionAwarePlatformDriverTest.php	VersionAwarePlatformDriverTest::testPgSQL	pending	the PgSQL driver is not ported
@@ -228,13 +228,13 @@ tests/Functional/Driver/DBAL6044Test.php	DBAL6044Test::testUnloggedTables	ported
 tests/Functional/Driver/IBMDB2/DriverTest.php	DriverTest::testConnectsWithoutDatabaseNameParameter	pending	the ibm_db2 driver is not ported (needs ext-ibm_db2 and a live Db2 server)
 tests/Functional/Driver/IBMDB2/DriverTest.php	DriverTest::testProvidesAccessToTheNativeConnection	pending	the ibm_db2 driver is not ported (needs ext-ibm_db2 and a live Db2 server)
 tests/Functional/Driver/IBMDB2/DriverTest.php	DriverTest::testReturnsDatabaseNameWithoutDatabaseNameParameter	pending	the ibm_db2 driver is not ported (needs ext-ibm_db2 and a live Db2 server)
-tests/Functional/Driver/Mysqli/ConnectionTest.php	ConnectionTest::testInvalidCharset	pending	the mysqli driver is not ported (pdo_mysql is the MySQL driver)
-tests/Functional/Driver/Mysqli/ConnectionTest.php	ConnectionTest::testSupportedDriverOptions	pending	the mysqli driver is not ported (pdo_mysql is the MySQL driver)
-tests/Functional/Driver/Mysqli/ConnectionTest.php	ConnectionTest::testUnsupportedDriverOption	pending	the mysqli driver is not ported (pdo_mysql is the MySQL driver)
-tests/Functional/Driver/Mysqli/DriverTest.php	DriverTest::testConnectsWithoutDatabaseNameParameter	pending	the mysqli driver is not ported (pdo_mysql is the MySQL driver)
-tests/Functional/Driver/Mysqli/DriverTest.php	DriverTest::testProvidesAccessToTheNativeConnection	pending	the mysqli driver is not ported (pdo_mysql is the MySQL driver)
-tests/Functional/Driver/Mysqli/DriverTest.php	DriverTest::testReturnsDatabaseNameWithoutDatabaseNameParameter	pending	the mysqli driver is not ported (pdo_mysql is the MySQL driver)
-tests/Functional/Driver/Mysqli/StatementTest.php	StatementTest::testStatementsAreDeallocatedProperly	pending	the mysqli driver is not ported (pdo_mysql is the MySQL driver)
+tests/Functional/Driver/Mysqli/ConnectionTest.php	ConnectionTest::testInvalidCharset	ported	crates/php2rust-doctrine-dbal/tests/functional_driver_mysqli_connection_test.rs::testInvalidCharset
+tests/Functional/Driver/Mysqli/ConnectionTest.php	ConnectionTest::testSupportedDriverOptions	ported	crates/php2rust-doctrine-dbal/tests/functional_driver_mysqli_connection_test.rs::testSupportedDriverOptions
+tests/Functional/Driver/Mysqli/ConnectionTest.php	ConnectionTest::testUnsupportedDriverOption	ported	crates/php2rust-doctrine-dbal/tests/functional_driver_mysqli_connection_test.rs::testUnsupportedDriverOption
+tests/Functional/Driver/Mysqli/DriverTest.php	DriverTest::testConnectsWithoutDatabaseNameParameter	ported	crates/php2rust-doctrine-dbal/tests/functional_driver_mysqli_driver_test.rs::testConnectsWithoutDatabaseNameParameter
+tests/Functional/Driver/Mysqli/DriverTest.php	DriverTest::testProvidesAccessToTheNativeConnection	ported	crates/php2rust-doctrine-dbal/tests/functional_driver_mysqli_driver_test.rs::testProvidesAccessToTheNativeConnection
+tests/Functional/Driver/Mysqli/DriverTest.php	DriverTest::testReturnsDatabaseNameWithoutDatabaseNameParameter	ported	crates/php2rust-doctrine-dbal/tests/functional_driver_mysqli_driver_test.rs::testReturnsDatabaseNameWithoutDatabaseNameParameter
+tests/Functional/Driver/Mysqli/StatementTest.php	StatementTest::testStatementsAreDeallocatedProperly	pending	needs a closed mysqli_stmt object through reflection, which the Rust statement has no form of
 tests/Functional/Driver/OCI8/DriverTest.php	DriverTest::testConnectsWithoutDatabaseNameParameter	pending	the oci8 driver is not ported (needs ext-oci8 and a live Oracle server)
 tests/Functional/Driver/OCI8/DriverTest.php	DriverTest::testProvidesAccessToTheNativeConnection	pending	the oci8 driver is not ported (needs ext-oci8 and a live Oracle server)
 tests/Functional/Driver/OCI8/DriverTest.php	DriverTest::testReturnsDatabaseNameWithoutDatabaseNameParameter	pending	the oci8 driver is not ported (needs ext-oci8 and a live Oracle server)

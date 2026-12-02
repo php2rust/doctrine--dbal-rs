@@ -113,12 +113,12 @@ fn not_a_string_or_null(key: &str, value: &Value) -> Exception {
 }
 
 /// `isset($params[$key])`.
-fn isset<'a>(params: &'a PhpArray, key: &str) -> Option<&'a Value> {
+pub(crate) fn isset<'a>(params: &'a PhpArray, key: &str) -> Option<&'a Value> {
     params.get(&Key::from(key)).filter(|value| !value.is_null())
 }
 
 /// `(string) $params[$key]` as the DSN writes it.
-fn param_text(params: &PhpArray, key: &str) -> Option<String> {
+pub(crate) fn param_text(params: &PhpArray, key: &str) -> Option<String> {
     isset(params, key).map(|value| {
         value
             .to_php_string()
@@ -181,7 +181,7 @@ fn os_message(message: &str) -> String {
 /// The `SQLSTATE`, error number and message of what the `mysql` crate
 /// returned: a server error as `MySQL` gives it, a network error as
 /// mysqlnd's client error `network_code`.
-fn mysql_error(error: &mysql::Error, network_code: i64) -> (String, i64, String) {
+pub(crate) fn mysql_error(error: &mysql::Error, network_code: i64) -> (String, i64, String) {
     // A lost connection reaches the packet codec on Windows: its source
     // is the I/O error.
     if let mysql::Error::CodecError(codec) = error
@@ -282,7 +282,7 @@ fn pdo_message(message: &str) -> Exception {
 
 /// The largest packet `MySQL` sends or accepts (`max_allowed_packet`'s
 /// maximum). Giving it keeps the `mysql` crate from asking the server.
-const MAX_ALLOWED_PACKET: usize = 1 << 30;
+pub(crate) const MAX_ALLOWED_PACKET: usize = 1 << 30;
 
 impl DriverInterface for Driver {
     fn class(&self) -> &str {
@@ -444,7 +444,7 @@ impl Visitor for Placeholders {
 }
 
 /// `mysql_real_escape_string()`.
-fn escape(value: &[u8]) -> Vec<u8> {
+pub(crate) fn escape(value: &[u8]) -> Vec<u8> {
     let mut escaped = Vec::with_capacity(value.len() + 2);
     for &byte in value {
         match byte {
@@ -470,7 +470,7 @@ fn quote(value: &[u8]) -> Vec<u8> {
 }
 
 /// `(string) $value` as PDO converts a bound value.
-fn bound_string(value: &Value) -> Result<Vec<u8>, Exception> {
+pub(crate) fn bound_string(value: &Value) -> Result<Vec<u8>, Exception> {
     if let Value::Array(_) = value {
         // "Array to string conversion" (a warning).
         return Ok(b"Array".to_vec());
@@ -516,8 +516,8 @@ struct Ran {
 
 /// What mysqlnd needs to know of a column to give its values.
 #[derive(Clone)]
-struct ColumnInfo {
-    name: PhpString,
+pub(crate) struct ColumnInfo {
+    pub(crate) name: PhpString,
     r#type: ColumnType,
     decimals: u8,
 }
@@ -615,7 +615,7 @@ fn binary_value(value: mysql::Value, column: &ColumnInfo) -> Value {
 }
 
 /// The values of a row.
-fn row_values(row: Row, columns: &[ColumnInfo], binary: bool) -> Vec<Value> {
+pub(crate) fn row_values(row: Row, columns: &[ColumnInfo], binary: bool) -> Vec<Value> {
     row.unwrap_raw()
         .into_iter()
         .zip(columns)
