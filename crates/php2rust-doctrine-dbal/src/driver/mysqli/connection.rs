@@ -46,22 +46,18 @@ impl Connection {
             text.extend(escape(sql.as_bytes()));
             text.push(b'\'');
             let text = String::from_utf8_lossy(&text).into_owned();
-            match native.connection.query_drop(text) {
-                Err(e) => {
-                    return Err(exception::connection_error(SqlException::from_mysql(
-                        &e, 2006,
-                    )));
-                }
-                Ok(()) => {
-                    let _ = native
-                        .connection
-                        .query_drop("DEALLOCATE PREPARE dbal_mysqli_check");
-                    return Err(Exception::new(
-                        Exception::UNSUPPORTED,
-                        "SQL with a `:name` outside quotes, which the mysql crate reads as a named parameter",
-                    ));
-                }
+            if let Err(e) = native.connection.query_drop(text) {
+                return Err(exception::connection_error(SqlException::from_mysql(
+                    &e, 2006,
+                )));
             }
+            let _ = native
+                .connection
+                .query_drop("DEALLOCATE PREPARE dbal_mysqli_check");
+            return Err(Exception::new(
+                Exception::UNSUPPORTED,
+                "SQL with a `:name` outside quotes, which the mysql crate reads as a named parameter",
+            ));
         }
         let statement = native.connection.prep(sql).map_err(|e| {
             native.insert_id = 0;
