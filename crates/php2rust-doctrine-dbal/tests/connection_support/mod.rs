@@ -555,6 +555,7 @@ pub async fn create_table_sql(connection: &Connection, table: &str) -> Vec<Strin
 
 /// The functional tests' tables, as their `setUp()` defines them (and as
 /// the recorder creates them for `ddl()`).
+#[allow(clippy::too_many_lines)]
 pub fn table_definition(name: &str) -> Table {
     let column = |name: &str, type_name: &str| {
         Column::editor()

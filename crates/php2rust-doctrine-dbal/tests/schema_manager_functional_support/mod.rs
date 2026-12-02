@@ -234,7 +234,7 @@ pub async fn testListTableColumns<C: SchemaManagerFunctionalTestCase>() {
 
     assert_eq!(7, columns.len());
 
-    let [id, test, foo, bar, baz1, baz2, baz3] = &columns[..] else {
+    let [id, test, foo_column, bar, baz1, baz2, baz3] = &columns[..] else {
         unreachable!()
     };
 
@@ -260,12 +260,12 @@ pub async fn testListTableColumns<C: SchemaManagerFunctionalTestCase>() {
         test.get_default()
     ));
 
-    assert_unqualified_name_equals("foo", &foo.get_object_name().unwrap());
-    assert_eq!(Types::TEXT, foo.get_type_name());
-    assert!(!foo.get_unsigned());
-    assert!(!foo.get_fixed());
-    assert!(foo.get_notnull());
-    assert!(foo.get_default().is_null());
+    assert_unqualified_name_equals("foo", &foo_column.get_object_name().unwrap());
+    assert_eq!(Types::TEXT, foo_column.get_type_name());
+    assert!(!foo_column.get_unsigned());
+    assert!(!foo_column.get_fixed());
+    assert!(foo_column.get_notnull());
+    assert!(foo_column.get_default().is_null());
 
     assert_unqualified_name_equals("bar", &bar.get_object_name().unwrap());
     assert_eq!(Types::DECIMAL, bar.get_type_name());
@@ -525,6 +525,7 @@ pub async fn testMigrateSchema<C: SchemaManagerFunctionalTestCase>() {
     assert!(schema.has_table("table_to_create"));
 }
 
+#[allow(clippy::too_many_lines)]
 pub async fn testAlterTableScenario<C: SchemaManagerFunctionalTestCase>() {
     let Some(connection) = set_up::<C>("testAlterTableScenario").await else {
         return;
