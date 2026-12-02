@@ -29,7 +29,7 @@ impl Sqlite3ResultHandle {
     /// `fetchArray()`: the next row, or `None` (`false`) after the last
     /// one, which resets the statement. An error is the extension's
     /// `SQLite3Exception`, which the driver lets through.
-    fn fetch_array(&mut self) -> Result<Option<Vec<Value>>, Exception> {
+    fn fetch_array(&mut self) -> std::result::Result<Option<Vec<Value>>, Exception> {
         if self.rows.is_none() {
             let rows = run_all(
                 &lock(&self.connection).connection,
