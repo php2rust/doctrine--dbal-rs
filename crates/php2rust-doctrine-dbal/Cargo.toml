@@ -16,8 +16,10 @@ path = "tests/main.rs"
 [dependencies]
 php-value = { workspace = true }
 php-regex = { workspace = true }
-# The pdo_mysql driver's MySQL client.
-sqlx = { version = "0.9.0", default-features = false, features = ["runtime-tokio"], optional = true }
+# The pdo_mysql driver's MySQL client: synchronous and pure Rust
+# (rust-mysql-simple), so that a lazy load can run where PHP code reads a
+# property (doctrine--orm-rs PLAN.md, D1 and D4).
+mysql = { version = "28.0.4", default-features = false, features = ["minimal-rust"], optional = true }
 # The pdo_sqlite driver: a synchronous SQLite connection, so that a lazy
 # load can run where PHP code reads a property (doctrine--orm-rs PLAN.md,
 # D1). SQLite is bundled, as in sqlx.
@@ -26,11 +28,10 @@ rusqlite = { version = "0.43.0", default-features = false, features = ["bundled"
 # SQLite has (driver/pdo_sqlite/math_functions.rs). Only one libsqlite3-sys
 # may link SQLite; this is the one rusqlite 0.43 uses.
 libsqlite3-sys = { version = "0.40.0", default-features = false }
-# The drivers on sockets (pdo_mysql, pdo_pgsql) and the console.
+# The pdo_pgsql driver's sockets and the console.
 tokio = { version = "1.54.1", features = ["sync"], optional = true }
 sha1 = "0.10"
 sha2 = "0.10"
-futures-core = { version = "0.3.34", optional = true }
 symfony-console = { workspace = true, optional = true }
 # The pdo_pgsql driver: the PostgreSQL frontend/backend protocol messages
 # and SCRAM-SHA-256 (the libpq calls are ported on them).
@@ -42,9 +43,9 @@ fallible-iterator = { version = "0.2", optional = true }
 # The `Tools\Console` commands, on symfony-console (upstream suggests
 # symfony/console for them).
 console = ["dep:symfony-console", "dep:tokio", "tokio/rt", "tokio/rt-multi-thread"]
-# The pdo_mysql driver (sqlx's MySQL client; RSA for caching_sha2_password
-# without TLS, the default of MySQL 8.4).
-pdo_mysql = ["dep:sqlx", "dep:tokio", "sqlx/mysql", "sqlx/mysql-rsa", "dep:futures-core"]
+# The pdo_mysql driver (the `mysql` crate; it does the RSA exchange of
+# caching_sha2_password without TLS, the default of MySQL 8.4).
+pdo_mysql = ["dep:mysql"]
 # The pdo_pgsql driver (Driver\PDO\PgSQL\Driver) over TCP or a Unix socket.
 pdo_pgsql = [
     "dep:postgres-protocol",
