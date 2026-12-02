@@ -537,7 +537,11 @@ fn binary_value(bytes: &[u8], type_name: &str) -> Value {
                 .and_then(|b| <[u8; 4]>::try_from(b).ok())
                 .map_or(0.0, f32::from_le_bytes);
             // `mysql_float_to_double()` with `FLT_DIG` (6) digits.
-            Value::Float(format!("{value:.5e}").parse().unwrap_or(f64::from(value)))
+            Value::Float(
+                format!("{value:.5e}")
+                    .parse()
+                    .unwrap_or_else(|_| f64::from(value)),
+            )
         }
         "DOUBLE" => Value::Float(
             bytes
