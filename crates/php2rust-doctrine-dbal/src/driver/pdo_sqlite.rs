@@ -237,6 +237,11 @@ fn open(params: &PhpArray) -> Result<rusqlite::Connection, Exception> {
     connection
         .busy_timeout(Duration::from_mins(1))
         .map_err(|e| connect_error(&e))?;
+    // PDO's SQLite enforces no foreign keys; rusqlite's bundled SQLite is
+    // built to enforce them (`SQLITE_DEFAULT_FOREIGN_KEYS=1`).
+    connection
+        .execute_batch("PRAGMA foreign_keys = OFF")
+        .map_err(|e| connect_error(&e))?;
     // The math functions of PHP's SQLite (`sqrt()`, `mod()`, ...).
     math_functions::register(&connection)
         .map_err(|(code, message)| sqlite_connect_error(code, &message))?;
