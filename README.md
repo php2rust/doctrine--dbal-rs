@@ -29,7 +29,9 @@ Doctrine Project.
 Part of the php2rust project. The crate came from
 [symfony--symfony-rs](https://github.com/php2rust/symfony--symfony-rs), with its git
 history. PHP's own behaviour (values, arrays, dates) comes from
-[php2rust/compatibility-tools](https://github.com/php2rust/compatibility-tools).
+[php2rust/compatibility-tools](https://github.com/php2rust/compatibility-tools);
+the logging middleware logs to the psr/log port,
+[php2rust/php-fig--log-rs](https://github.com/php2rust/php-fig--log-rs).
 
 **Status.** Work in progress: see the crate's contract table in
 [crates/php2rust-doctrine-dbal/README.md](crates/php2rust-doctrine-dbal/README.md)

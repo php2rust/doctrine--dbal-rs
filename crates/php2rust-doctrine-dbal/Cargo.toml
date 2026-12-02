@@ -16,6 +16,7 @@ path = "tests/main.rs"
 [dependencies]
 php-value = { workspace = true }
 php-regex = { workspace = true }
+psr-log = { workspace = true }
 # The pdo_mysql driver's MySQL client: synchronous and pure Rust
 # (rust-mysql-simple), so that a lazy load can run where PHP code reads a
 # property (doctrine--orm-rs PLAN.md, D1 and D4).

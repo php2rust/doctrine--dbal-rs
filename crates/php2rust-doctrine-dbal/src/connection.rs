@@ -67,6 +67,11 @@ struct State {
     is_rollback_only: bool,
 }
 
+mod primary_read_replica;
+
+pub use primary_read_replica::PrimaryReadReplicaConnection;
+use primary_read_replica::Replicas;
+
 /// A database connection (`Doctrine\DBAL\Connection`).
 pub struct Connection {
     params: PhpArray,
@@ -79,6 +84,9 @@ pub struct Connection {
     platform: OnceLock<PlatformBox>,
     exception_converter: OnceLock<Arc<dyn ExceptionConverter>>,
     parser: OnceLock<Parser>,
+    /// The primary and replica connections of a
+    /// `PrimaryReadReplicaConnection` (`None` for a `Connection`).
+    replicas: Option<Mutex<Replicas>>,
 }
 
 impl std::fmt::Debug for Connection {
@@ -200,6 +208,7 @@ impl Connection {
             platform: OnceLock::new(),
             exception_converter: OnceLock::new(),
             parser: OnceLock::new(),
+            replicas: None,
         }
     }
 
@@ -278,6 +287,9 @@ impl Connection {
     pub fn connect(&self) -> BoxFuture<'_, StdResult<Arc<dyn DriverConnection>>> {
         // Boxed: `connect()` and `beginTransaction()` call each other.
         Box::pin(async move {
+            if self.replicas.is_some() {
+                return self.perform_connect(None).await;
+            }
             if let Some(connection) = self.driver_connection() {
                 return Ok(connection);
             }
@@ -390,6 +402,9 @@ impl Connection {
 
     /// Closes the connection.
     pub fn close(&self) {
+        if let Some(replicas) = &self.replicas {
+            *primary_read_replica::lock(replicas) = Replicas::default();
+        }
         *self.conn() = None;
         self.state().transaction_nesting_level = 0;
     }
@@ -644,6 +659,7 @@ impl Connection {
 
     /// Prepares an SQL statement.
     pub async fn prepare(&self, sql: &str) -> StdResult<Statement<'_>> {
+        self.ensure_connected_to_primary_if_replicated().await?;
         let connection = self.connect().await?;
         let statement = match connection.prepare(sql).await {
             Ok(statement) => statement,
@@ -776,6 +792,7 @@ impl Connection {
         params: &PhpArray,
         types: &ParameterTypes,
     ) -> StdResult<i64> {
+        self.ensure_connected_to_primary_if_replicated().await?;
         let connection = self.connect().await?;
         let mut query = Query::new(sql, params.clone(), types.clone());
         let outcome = if params.is_empty() {
@@ -900,6 +917,7 @@ impl Connection {
 
     /// Starts a transaction, or a savepoint inside one.
     pub async fn begin_transaction(&self) -> StdResult<()> {
+        self.ensure_connected_to_primary_if_replicated().await?;
         let connection = self.connect().await?;
         let level = {
             let mut state = self.state();
@@ -919,6 +937,7 @@ impl Connection {
 
     /// Commits the current transaction, or releases its savepoint.
     pub async fn commit(&self) -> StdResult<()> {
+        self.ensure_connected_to_primary_if_replicated().await?;
         let (level, rollback_only) = {
             let state = self.state();
             (state.transaction_nesting_level, state.is_rollback_only)
@@ -981,6 +1000,7 @@ impl Connection {
     /// Cancels any database changes done during the current transaction,
     /// or since its savepoint.
     pub async fn roll_back(&self) -> StdResult<()> {
+        self.ensure_connected_to_primary_if_replicated().await?;
         let level = self.state().transaction_nesting_level;
         if level == 0 {
             return Err(Exception::no_active_transaction());
@@ -1013,6 +1033,7 @@ impl Connection {
 
     /// Creates a new savepoint.
     pub async fn create_savepoint(&self, savepoint: &str) -> StdResult<()> {
+        self.ensure_connected_to_primary_if_replicated().await?;
         let platform = self.get_database_platform().await?;
         if !platform.supports_savepoints() {
             return Err(Exception::savepoints_not_supported());
@@ -1028,6 +1049,7 @@ impl Connection {
 
     /// Releases the given savepoint (when the platform releases them).
     pub async fn release_savepoint(&self, savepoint: &str) -> StdResult<()> {
+        self.ensure_connected_to_primary_if_replicated().await?;
         let platform = self.get_database_platform().await?;
         if !platform.supports_savepoints() {
             return Err(Exception::savepoints_not_supported());
@@ -1045,6 +1067,7 @@ impl Connection {
 
     /// Rolls back to the given savepoint.
     pub async fn rollback_savepoint(&self, savepoint: &str) -> StdResult<()> {
+        self.ensure_connected_to_primary_if_replicated().await?;
         let platform = self.get_database_platform().await?;
         if !platform.supports_savepoints() {
             return Err(Exception::savepoints_not_supported());

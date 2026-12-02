@@ -79,6 +79,12 @@ use super::{
 use crate::sql::{Parser, Visitor};
 use crate::{Exception, ParameterType, ServerVersionProvider};
 
+/// `$nativeConnection instanceof \Pdo\Mysql`: whether a native
+/// connection is the one this driver's connections return.
+pub fn is_mysql(native_connection: &NativeConnection) -> bool {
+    native_connection.is::<Mutex<Inner>>()
+}
+
 /// `Doctrine\DBAL\Driver\PDO\MySQL\Driver`.
 #[derive(Debug, Clone, Copy, Default)]
 pub struct Driver;

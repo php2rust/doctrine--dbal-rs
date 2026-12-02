@@ -13,7 +13,7 @@ src/Configuration.php	Configuration	73	ported	crates/php2rust-doctrine-dbal/src/
 src/Connection.php	Connection	710	ported	crates/php2rust-doctrine-dbal/src/connection.rs
 src/Connection/StaticServerVersionProvider.php	StaticServerVersionProvider	13	ported	crates/php2rust-doctrine-dbal/src/server_version_provider.rs
 src/ConnectionException.php	ConnectionException	5	ported	crates/php2rust-doctrine-dbal/src/exception/driver_exception.rs
-src/Connections/PrimaryReadReplicaConnection.php	PrimaryReadReplicaConnection	166	pending	
+src/Connections/PrimaryReadReplicaConnection.php	PrimaryReadReplicaConnection	166	ported	crates/php2rust-doctrine-dbal/src/connection/primary_read_replica.rs
 src/Driver.php	Driver	17	ported	crates/php2rust-doctrine-dbal/src/driver/mod.rs
 src/Driver/API/ExceptionConverter.php	ExceptionConverter	9	ported	crates/php2rust-doctrine-dbal/src/driver/api/mod.rs
 src/Driver/API/IBMDB2/ExceptionConverter.php	ExceptionConverter	37	pending	
@@ -160,10 +160,10 @@ src/Exception/UniqueConstraintViolationException.php	UniqueConstraintViolationEx
 src/Exception/UnknownDriver.php	UnknownDriver	17	ported	crates/php2rust-doctrine-dbal/src/exception/driver_exception.rs
 src/ExpandArrayParameters.php	ExpandArrayParameters	84	ported	crates/php2rust-doctrine-dbal/src/expand_array_parameters.rs
 src/LockMode.php	LockMode	9	ported	crates/php2rust-doctrine-dbal/src/transaction_isolation_level.rs
-src/Logging/Connection.php	Connection	51	pending	
-src/Logging/Driver.php	Driver	32	pending	
-src/Logging/Middleware.php	Middleware	15	pending	
-src/Logging/Statement.php	Statement	34	pending	
+src/Logging/Connection.php	Connection	51	ported	crates/php2rust-doctrine-dbal/src/logging/connection.rs
+src/Logging/Driver.php	Driver	32	ported	crates/php2rust-doctrine-dbal/src/logging/driver.rs
+src/Logging/Middleware.php	Middleware	15	ported	crates/php2rust-doctrine-dbal/src/logging/mod.rs
+src/Logging/Statement.php	Statement	34	ported	crates/php2rust-doctrine-dbal/src/logging/statement.rs
 src/ParameterType.php	ParameterType	12	ported	crates/php2rust-doctrine-dbal/src/parameter_type.rs
 src/Platforms/AbstractMySQLPlatform.php	AbstractMySQLPlatform	620	ported	crates/php2rust-doctrine-dbal/src/platforms/abstract_mysql_platform.rs
 src/Platforms/AbstractPlatform.php	AbstractPlatform	1312	ported	crates/php2rust-doctrine-dbal/src/platforms/abstract_platform.rs

@@ -697,6 +697,7 @@ dependencies = [
  "php2rust-symfony-console",
  "php2rust-value",
  "postgres-protocol",
+ "psr-log",
  "rusqlite",
  "serde_json",
  "sha1",
@@ -782,6 +783,14 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "985e7ec9bb745e6ce6535b544d84d6cd6f7ad8bd711c398938ae983b91a766d9"
 dependencies = [
  "unicode-ident",
+]
+
+[[package]]
+name = "psr-log"
+version = "0.1.0"
+source = "git+https://github.com/php2rust/php-fig--log-rs?rev=090283e219c66f86abd29ee518d5a1be430c5b22#090283e219c66f86abd29ee518d5a1be430c5b22"
+dependencies = [
+ "php2rust-value",
 ]
 
 [[package]]
