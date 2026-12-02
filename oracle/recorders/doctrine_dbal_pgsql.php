@@ -5,7 +5,7 @@
 // crates/php2rust-doctrine-dbal/tests/data/pgsql.json.
 //
 //   bind     each ParameterType with each value, bound to
-//            SELECT ?::text, ? IS NULL on a prepared statement.
+//            SELECT ?::text, ?::text IS NULL on a prepared statement.
 //   fetched  value types: each case's setup statements, then its SELECT
 //            through query() and prepare().
 //   errors   failing statements through executeStatement(),
@@ -130,7 +130,7 @@ namespace {
     foreach (ParameterType::cases() as $type) {
         foreach ($values as $value) {
             $bind[] = [typed_value($type), typed_value($value), outcome(static function () use ($conn, $value, $type) {
-                $stmt = $conn->prepare('SELECT ?::text, ? IS NULL');
+                $stmt = $conn->prepare('SELECT ?::text, ?::text IS NULL');
                 @$stmt->bindValue(1, $value, $type);
                 @$stmt->bindValue(2, $value, $type);
 
