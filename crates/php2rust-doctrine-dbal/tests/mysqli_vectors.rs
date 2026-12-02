@@ -237,6 +237,7 @@ fn arg_text(step: &PhpArray, index: i64) -> String {
 
 /// One connection through a sequence of operations.
 #[tokio::test]
+#[allow(clippy::too_many_lines, reason = "one arm per recorded step")]
 async fn sequence() {
     let Some((live, data)) = server("sequence").await else {
         return;
@@ -362,8 +363,7 @@ async fn sequence() {
                         let bytes = row
                             .get(&Key::Int(0))
                             .and_then(Value::as_string)
-                            .map(|s| s.as_bytes().to_vec())
-                            .unwrap_or_default();
+                            .map_or_default(|s| s.as_bytes().to_vec());
                         Value::Array(PhpArray::list([
                             Value::Int(i64::try_from(bytes.len()).unwrap()),
                             Value::string(bytes[..bytes.len().min(4)].to_vec()),
