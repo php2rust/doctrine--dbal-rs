@@ -20,9 +20,6 @@ use std::ops::Deref;
 
 use php_value::{Key, Value};
 
-use crate::deprecations;
-use crate::exception::Exception;
-
 use super::abstract_asset::{
     AbstractAsset, AssetKind, NameParser, is_identifier_quoted, trim_quotes,
 };
@@ -33,6 +30,8 @@ use super::schema_config::SchemaConfig;
 use super::schema_editor::SchemaEditor;
 use super::sequence::Sequence;
 use super::table::{Table, TableParts};
+use crate::deprecations;
+use crate::exception::Exception;
 
 const LINK_EDIT: &str = "https://github.com/doctrine/dbal/pull/7373";
 const LINK_NAMESPACES: &str = "https://github.com/doctrine/dbal/pull/7186";

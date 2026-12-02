@@ -5,14 +5,13 @@
 //!
 //! Upstream: doctrine/dbal tests/Functional/Types/DecimalTest.php
 
-use crate::schema_manager_support;
-use crate::test_util;
-
 use php_value::{Key, PhpArray, Value};
 use php2rust_doctrine_dbal::schema::Table;
 use php2rust_doctrine_dbal::types::{self, Types};
 use php2rust_doctrine_dbal::{ParameterTypes, WrapperParameterType};
 use schema_manager_support::{column, drop_and_create_table, platform};
+
+use crate::{schema_manager_support, test_util};
 
 /// `stripTrailingZero($expected)`: `rtrim(rtrim($expected, '0'), '.')`.
 fn strip_trailing_zero(expected: &str) -> &str {

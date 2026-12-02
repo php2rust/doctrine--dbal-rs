@@ -10,16 +10,15 @@
 
 use std::sync::Arc;
 
-use php_value::{
-    PhpArray, PhpString, Thrown, Value,
-    json::{
-        EncodeFailure, JSON_PRESERVE_ZERO_FRACTION, JSON_THROW_ON_ERROR, decode_assoc,
-        decode_object, encode,
-    },
+use php_value::json::{
+    EncodeFailure, JSON_PRESERVE_ZERO_FRACTION, JSON_THROW_ON_ERROR, decode_assoc, decode_object,
+    encode,
 };
+use php_value::{PhpArray, PhpString, Thrown, Value};
 
 use super::{ConversionError, ConversionException, Type};
-use crate::{exception::Exception, platforms::AbstractPlatform};
+use crate::exception::Exception;
+use crate::platforms::AbstractPlatform;
 
 /// `JsonTypeConvert::convertToDatabaseValue()`.
 fn convert_to_database_value(value: &Value) -> Result<Value, ConversionError> {

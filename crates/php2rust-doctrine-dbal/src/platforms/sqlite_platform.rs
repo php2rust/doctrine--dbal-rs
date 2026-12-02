@@ -12,8 +12,11 @@ use std::fmt::Write as _;
 
 use php_value::{Key, PhpArray, PhpString, Value};
 
-use crate::TransactionIsolationLevel;
-use crate::deprecations;
+use super::abstract_platform::{AbstractPlatform, array_unique, validate_create_table_options};
+use super::date_interval_unit::{DateIntervalUnit, TrimMode};
+use super::exception::NotSupported;
+use super::keywords::{KeywordList, SQLiteKeywords};
+use super::platform_state::{CreateTableOptions, PlatformState, string_argument};
 use crate::exception::Exception;
 use crate::schema::exception::column_does_not_exist;
 use crate::schema::name::UnquotedIdentifierFolding;
@@ -23,12 +26,7 @@ use crate::schema::{
 };
 use crate::sql::builder::{DefaultSelectSQLBuilder, SelectSQLBuilder};
 use crate::types::PhpMappingType;
-
-use super::abstract_platform::{AbstractPlatform, array_unique, validate_create_table_options};
-use super::date_interval_unit::{DateIntervalUnit, TrimMode};
-use super::exception::NotSupported;
-use super::keywords::{KeywordList, SQLiteKeywords};
-use super::platform_state::{CreateTableOptions, PlatformState, string_argument};
+use crate::{TransactionIsolationLevel, deprecations};
 
 /// PHP's global `\InvalidArgumentException` (which `SQLitePlatform`
 /// throws, unlike `AbstractPlatform`'s DBAL one).

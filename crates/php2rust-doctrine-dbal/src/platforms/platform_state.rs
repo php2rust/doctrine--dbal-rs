@@ -9,10 +9,9 @@ use std::sync::{Arc, Mutex, OnceLock, PoisonError};
 
 use php_value::{PhpArray, PhpString, Value};
 
+use super::keywords::KeywordList;
 use crate::exception::Exception;
 use crate::schema::{ForeignKeyConstraint, Index, UniqueConstraint};
-
-use super::keywords::KeywordList;
 
 /// The mutable part of a platform (PHP's instance properties), shared
 /// through `&self` as PHP objects are.

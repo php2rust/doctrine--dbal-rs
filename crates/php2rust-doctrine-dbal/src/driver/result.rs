@@ -10,8 +10,7 @@
 //!
 //! Upstream: doctrine/dbal src/Driver/Result.php
 
-use php_value::PhpArray;
-use php_value::{PhpString, Value};
+use php_value::{PhpArray, PhpString, Value};
 
 use super::FetchUtils;
 use crate::Exception;

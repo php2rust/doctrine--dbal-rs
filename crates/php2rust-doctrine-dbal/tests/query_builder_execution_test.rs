@@ -13,13 +13,13 @@
 //!
 //! Upstream: doctrine/dbal tests/Query/QueryBuilderTest.php
 
-use crate::connection_support;
-
 use connection_support::{Script, TestDriver, array, i, list, none, s};
 use php_value::vectors::phpunit_equals;
 use php_value::{Key, PhpArray, Value};
 use php2rust_doctrine_dbal::query::QueryBuilder;
 use php2rust_doctrine_dbal::{Connection, WrapperParameterType};
+
+use crate::connection_support;
 
 /// A row of `fetchProvider()`.
 struct Row {

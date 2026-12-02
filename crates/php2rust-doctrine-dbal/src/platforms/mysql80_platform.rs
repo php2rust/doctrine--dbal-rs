@@ -8,14 +8,13 @@
 
 use php_value::PhpArray;
 
-use crate::exception::Exception;
-use crate::schema::Index;
-
 use super::abstract_mysql_platform::impl_abstract_mysql_platform;
 use super::abstract_platform::AbstractPlatform;
 use super::keywords::{KeywordList, MySQL80Keywords};
 use super::mysql_platform;
 use super::platform_state::PlatformState;
+use crate::exception::Exception;
+use crate::schema::Index;
 
 /// Provides the behavior, features and SQL dialect of the `MySQL` 8.0
 /// database platform.

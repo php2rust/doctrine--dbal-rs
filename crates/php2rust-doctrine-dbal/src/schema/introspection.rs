@@ -18,9 +18,6 @@
 
 use php_value::PhpArray;
 
-use crate::deprecations;
-use crate::exception::Exception;
-
 use super::column::Column;
 use super::foreign_key_constraint::{Deferrability, ForeignKeyConstraint};
 use super::foreign_key_constraint_editor::ForeignKeyConstraintEditor;
@@ -39,6 +36,8 @@ use super::table::Table;
 use super::unique_constraint::UniqueConstraint;
 use super::unique_constraint_editor::UniqueConstraintEditor;
 use super::view::View;
+use crate::deprecations;
+use crate::exception::Exception;
 
 const METADATA_PROVIDER: &str = "Doctrine\\DBAL\\Schema\\Metadata\\MetadataProvider";
 const LINK_UNIQUE_CONSTRAINTS: &str = "https://github.com/doctrine/dbal/pull/7461";

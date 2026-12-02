@@ -4,10 +4,10 @@
 //!
 //! Upstream: doctrine/dbal tests/Schema/PrimaryKeyConstraintTest.php
 
-use crate::schema_support;
-
 use php2rust_doctrine_dbal::schema::PrimaryKeyConstraint;
 use schema_support::expect_exception;
+
+use crate::schema_support;
 
 #[test]
 fn testEmptyReferencingColumnNames() {

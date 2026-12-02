@@ -21,12 +21,12 @@ mod abstract_driver_middleware;
 mod abstract_result_middleware;
 mod abstract_statement_middleware;
 
+use std::sync::Arc;
+
 pub use abstract_connection_middleware::AbstractConnectionMiddleware;
 pub use abstract_driver_middleware::AbstractDriverMiddleware;
 pub use abstract_result_middleware::AbstractResultMiddleware;
 pub use abstract_statement_middleware::AbstractStatementMiddleware;
-
-use std::sync::Arc;
 
 use super::Driver;
 

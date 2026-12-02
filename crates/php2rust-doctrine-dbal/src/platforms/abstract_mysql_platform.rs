@@ -32,16 +32,14 @@ use std::fmt::Write as _;
 use php_value::numeric::{Number, is_numeric, numeric_value};
 use php_value::{Key, PhpArray, PhpString, Value};
 
-use crate::TransactionIsolationLevel;
-use crate::deprecations;
-use crate::exception::Exception;
-use crate::schema::{ForeignKeyConstraint, Index, TableDiff};
-use crate::types::Types;
-
 use super::abstract_platform::{
     AbstractPlatform, array_unique, parent, validate_create_table_options,
 };
 use super::platform_state::{CreateTableOptions, concat_value};
+use crate::exception::Exception;
+use crate::schema::{ForeignKeyConstraint, Index, TableDiff};
+use crate::types::Types;
+use crate::{TransactionIsolationLevel, deprecations};
 
 pub const LENGTH_LIMIT_TINYTEXT: i64 = 255;
 pub const LENGTH_LIMIT_TEXT: i64 = 65535;
@@ -1195,7 +1193,7 @@ macro_rules! impl_mariadb {
             }
         }
     };
-    ($platform:ty, full_collation_name) => {
+    ($platform:ty,full_collation_name) => {
         impl AbstractMySQLPlatform for $platform {
             fn doctrine_type_mapping(&self, db_type: &str) -> Result<String, Exception> {
                 self.get_doctrine_type_mapping(db_type)

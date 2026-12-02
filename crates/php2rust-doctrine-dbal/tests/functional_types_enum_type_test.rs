@@ -6,9 +6,6 @@
 //!
 //! Upstream: doctrine/dbal tests/Functional/Types/EnumTypeTest.php
 
-use crate::schema_manager_support;
-use crate::test_util;
-
 use php_value::vectors::phpunit_equals;
 use php_value::{Key, PhpArray, Value};
 use php2rust_doctrine_dbal::schema::{AbstractSchemaManager, Table};
@@ -17,6 +14,8 @@ use php2rust_doctrine_dbal::{Exception, ParameterTypes, WrapperParameterType};
 use schema_manager_support::{
     column, drop_and_create_table, drop_table_if_exists, exec, primary_key, schema_manager,
 };
+
+use crate::{schema_manager_support, test_util};
 
 #[tokio::test]
 async fn testDeployEnum() {

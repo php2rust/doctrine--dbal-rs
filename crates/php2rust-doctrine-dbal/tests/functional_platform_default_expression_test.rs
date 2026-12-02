@@ -7,9 +7,6 @@
 //!
 //! Upstream: doctrine/dbal tests/Functional/Platform/DefaultExpressionTest.php
 
-use crate::schema_manager_support;
-use crate::test_util;
-
 use php_value::vectors::phpunit_equals;
 use php_value::{Key, PhpArray, Value};
 use php2rust_doctrine_dbal::ParameterTypes;
@@ -18,6 +15,8 @@ use php2rust_doctrine_dbal::schema::{
 };
 use php2rust_doctrine_dbal::types::Types;
 use schema_manager_support::{column, drop_and_create_table, exec, platform};
+
+use crate::{schema_manager_support, test_util};
 
 /// `assertDefaultExpression($typeName, $expression)`: `default_value` is
 /// the expression as a PHP object.

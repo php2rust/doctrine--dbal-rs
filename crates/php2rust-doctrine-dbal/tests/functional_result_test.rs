@@ -6,12 +6,11 @@
 //!
 //! Upstream: doctrine/dbal tests/Functional/ResultTest.php
 
-use crate::connection_support;
-use crate::test_util;
-
 use connection_support::{no_types, none, platform_sql};
 use php_value::{PhpArray, Value};
 use php2rust_doctrine_dbal::{Exception, Result};
+
+use crate::{connection_support, test_util};
 
 fn false_or(row: Option<PhpArray>) -> Value {
     row.map_or(Value::Bool(false), Value::Array)

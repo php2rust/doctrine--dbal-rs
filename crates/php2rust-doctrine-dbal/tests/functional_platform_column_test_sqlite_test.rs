@@ -7,13 +7,13 @@
 //! Upstream: doctrine/dbal tests/Functional/Platform/ColumnTest/SQLite.php
 //! Upstream: doctrine/dbal tests/Functional/Platform/AbstractColumnTestCase.php
 
-use crate::schema_manager_support;
-
 use php_value::{Key, PhpArray, PhpString, Value};
 use php2rust_doctrine_dbal::schema::{Column, ColumnEditor, Table};
 use php2rust_doctrine_dbal::types::Types;
 use php2rust_doctrine_dbal::{ParameterType, ParameterTypes};
 use schema_manager_support::{drop_and_create_table, platform, sqlite};
+
+use crate::schema_manager_support;
 
 /// `string1Provider()`.
 const STRING1: [(&str, &str); 2] = [("ansi", "Z"), ("unicode", "Я")];

@@ -8,14 +8,13 @@
 
 use std::sync::Arc;
 
-use php_value::{
-    PhpArray, PhpString, Value,
-    bcmath::BcNumber,
-    numeric::{float_cast, float_to_string},
-};
+use php_value::bcmath::BcNumber;
+use php_value::numeric::{float_cast, float_to_string};
+use php_value::{PhpArray, PhpString, Value};
 
 use super::{ConversionError, ConversionException, PhpMappingType, Type};
-use crate::{exception::Exception, platforms::AbstractPlatform};
+use crate::exception::Exception;
+use crate::platforms::AbstractPlatform;
 
 /// `$value === null ? null : (float) $value`.
 fn to_float(value: &Value) -> Value {

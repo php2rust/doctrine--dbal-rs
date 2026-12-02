@@ -7,8 +7,7 @@
 //! Upstream: doctrine/dbal tests/Functional/Schema/CustomIntrospectionTest.php
 //! Upstream: doctrine/dbal tests/Functional/Schema/Types/MoneyType.php
 
-use crate::schema_manager_support;
-use crate::test_util;
+use std::sync::Arc;
 
 use php_value::{PhpArray, PhpString};
 use php2rust_doctrine_dbal::Exception;
@@ -16,7 +15,8 @@ use php2rust_doctrine_dbal::platforms::AbstractPlatform;
 use php2rust_doctrine_dbal::schema::{AbstractSchemaManager, Table};
 use php2rust_doctrine_dbal::types::{self, Type, TypeArgument, Types};
 use schema_manager_support::{column, drop_and_create_table, schema_manager};
-use std::sync::Arc;
+
+use crate::{schema_manager_support, test_util};
 
 /// `MoneyType`.
 #[derive(Debug)]

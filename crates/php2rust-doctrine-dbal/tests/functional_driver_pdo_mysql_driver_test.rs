@@ -8,11 +8,12 @@
 //! Upstream: doctrine/dbal tests/Functional/Driver/AbstractDriverTestCase.php
 #![cfg(feature = "pdo_mysql")]
 
-use crate::mysql_support;
-
 use php_value::Key;
 use php2rust_doctrine_dbal::Connection;
-use php2rust_doctrine_dbal::driver::{Driver as _, pdo_mysql::Driver};
+use php2rust_doctrine_dbal::driver::Driver as _;
+use php2rust_doctrine_dbal::driver::pdo_mysql::Driver;
+
+use crate::mysql_support;
 
 /// `createDriver()`.
 fn create_driver() -> Driver {

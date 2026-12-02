@@ -4,8 +4,6 @@
 //!
 //! Upstream: doctrine/dbal tests/Schema/Introspection/IntrospectingSchemaProviderTest.php
 
-use php2rust_doctrine_dbal::Exception;
-use php2rust_doctrine_dbal::deprecations;
 use php2rust_doctrine_dbal::schema::SchemaConfig;
 use php2rust_doctrine_dbal::schema::introspection::IntrospectingSchemaProvider;
 use php2rust_doctrine_dbal::schema::metadata::{
@@ -13,6 +11,7 @@ use php2rust_doctrine_dbal::schema::metadata::{
     MetadataProvider, PrimaryKeyConstraintColumnRow, SchemaMetadataRow, SequenceMetadataRow,
     TableColumnMetadataRow, TableMetadataRow, ViewMetadataRow,
 };
+use php2rust_doctrine_dbal::{Exception, deprecations};
 
 const LINK_7461: &str = "https://github.com/doctrine/dbal/pull/7461";
 

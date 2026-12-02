@@ -6,15 +6,14 @@
 //!
 //! Upstream: doctrine/dbal tests/Functional/Types/BinaryTest.php
 
-use crate::schema_manager_support;
-use crate::test_util;
-
 use php_value::{PhpArray, PhpString, Value};
 use php2rust_doctrine_dbal::schema::Table;
 use php2rust_doctrine_dbal::types::{self, Types};
 use php2rust_doctrine_dbal::{Connection, ParameterType, ParameterTypes};
 use schema_manager_support::{column, drop_and_create_table, platform, primary_key};
 use test_util::TestConnection;
+
+use crate::{schema_manager_support, test_util};
 
 async fn set_up() -> TestConnection {
     let connection = test_util::connection().await;

@@ -11,8 +11,6 @@
 
 use php_value::{PhpArray, Value};
 
-use crate::exception::Exception;
-
 use super::collections::{
     CollectionError, OptionallyUnqualifiedNamedObjectSet, UnqualifiedNamedObjectSet,
 };
@@ -27,6 +25,7 @@ use super::primary_key_constraint::PrimaryKeyConstraint;
 use super::schema_config::TableConfiguration;
 use super::table::{Table, TableParts};
 use super::unique_constraint::UniqueConstraint;
+use crate::exception::Exception;
 
 /// An argument of `setIndexes()` / `addIndex()`: `Index|IndexEditor`.
 #[derive(Debug, Clone)]

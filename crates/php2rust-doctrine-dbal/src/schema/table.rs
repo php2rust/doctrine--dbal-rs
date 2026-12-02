@@ -13,9 +13,6 @@ use std::ops::Deref;
 
 use php_value::{Key, PhpArray, Value};
 
-use crate::deprecations;
-use crate::exception::Exception;
-
 use super::abstract_asset::{
     AbstractAsset, AssetKind, NameParser, generate_identifier_name, trim_quotes,
 };
@@ -30,6 +27,8 @@ use super::primary_key_constraint::PrimaryKeyConstraint;
 use super::schema_config::{SchemaConfig, TableConfiguration};
 use super::table_editor::TableEditor;
 use super::unique_constraint::UniqueConstraint;
+use crate::deprecations;
+use crate::exception::Exception;
 
 const LINK_EDIT: &str = "https://github.com/doctrine/dbal/pull/7389";
 

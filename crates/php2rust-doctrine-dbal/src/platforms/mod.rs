@@ -49,10 +49,9 @@ pub mod sqlserver;
 
 pub mod postgresql;
 
-pub use abstract_mysql_platform::AbstractMySQLPlatform;
 pub use abstract_mysql_platform::{
-    LENGTH_LIMIT_BLOB, LENGTH_LIMIT_MEDIUMBLOB, LENGTH_LIMIT_MEDIUMTEXT, LENGTH_LIMIT_TEXT,
-    LENGTH_LIMIT_TINYBLOB, LENGTH_LIMIT_TINYTEXT,
+    AbstractMySQLPlatform, LENGTH_LIMIT_BLOB, LENGTH_LIMIT_MEDIUMBLOB, LENGTH_LIMIT_MEDIUMTEXT,
+    LENGTH_LIMIT_TEXT, LENGTH_LIMIT_TINYBLOB, LENGTH_LIMIT_TINYTEXT,
 };
 pub use db2_platform::DB2Platform;
 pub use mariadb_platform::MariaDBPlatform;

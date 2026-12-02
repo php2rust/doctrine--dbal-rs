@@ -12,15 +12,6 @@ use std::ops::Deref;
 
 use php_value::PhpArray;
 
-use crate::Connection;
-use crate::exception::Exception;
-use crate::platforms::AbstractPlatform;
-use crate::platforms::mysql::{Comparator as MySQLComparator, MySQLMetadataProvider};
-use crate::platforms::postgresql::{
-    Comparator as PostgreSQLComparator, PostgreSQLMetadataProvider,
-};
-use crate::platforms::sqlite::{Comparator as SQLiteComparator, SQLiteMetadataProvider};
-
 use super::abstract_schema_manager::{AbstractSchemaManager, Row};
 use super::array_map::ArrayMap;
 use super::column::Column;
@@ -46,6 +37,14 @@ use super::table::Table;
 use super::table_diff::TableDiff;
 use super::unique_constraint::UniqueConstraint;
 use super::view::View;
+use crate::Connection;
+use crate::exception::Exception;
+use crate::platforms::AbstractPlatform;
+use crate::platforms::mysql::{Comparator as MySQLComparator, MySQLMetadataProvider};
+use crate::platforms::postgresql::{
+    Comparator as PostgreSQLComparator, PostgreSQLMetadataProvider,
+};
+use crate::platforms::sqlite::{Comparator as SQLiteComparator, SQLiteMetadataProvider};
 
 type R<T> = Result<T, Exception>;
 type Rows<T> = Result<Vec<T>, Exception>;

@@ -8,15 +8,13 @@
 //!
 //! Upstream: none
 
-use crate::common;
-
 use common::data;
-use php_value::{
-    base64,
-    date_create::{create_from_format, date_create},
-    date_interval::DateInterval,
-};
+use php_value::base64;
+use php_value::date_create::{create_from_format, date_create};
+use php_value::date_interval::DateInterval;
 use serde_json::Value as Json;
+
+use crate::common;
 
 fn text(field: &Json) -> Vec<u8> {
     base64::decode_strict(field.as_str().unwrap().as_bytes()).unwrap()

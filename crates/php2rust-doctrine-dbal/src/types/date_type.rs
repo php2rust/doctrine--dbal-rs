@@ -12,14 +12,13 @@
 //! Upstream: doctrine/dbal src/Types/DateType.php src/Types/DateImmutableType.php
 //! Upstream: doctrine/dbal src/Types/TimeType.php src/Types/TimeImmutableType.php
 
-use php_value::{
-    Object, PhpArray, PhpString, Thrown, Value,
-    date_create::create_from_format,
-    datetime::{DateTime, DateTimeImmutable, TimeZone},
-};
+use php_value::date_create::create_from_format;
+use php_value::datetime::{DateTime, DateTimeImmutable, TimeZone};
+use php_value::{Object, PhpArray, PhpString, Thrown, Value};
 
 use super::{ConversionError, ConversionException, PhpMappingType, Type};
-use crate::{exception::Exception, platforms::AbstractPlatform};
+use crate::exception::Exception;
+use crate::platforms::AbstractPlatform;
 
 /// `$value instanceof DateTimeImmutable`.
 pub(super) fn immutable(value: &Value) -> Option<DateTimeImmutable> {

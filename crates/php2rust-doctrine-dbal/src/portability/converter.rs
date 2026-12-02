@@ -148,7 +148,7 @@ fn rtrim(string: &PhpString) -> PhpString {
     let bytes = string.as_bytes();
     let end = bytes
         .iter()
-        .rposition(|byte| !matches!(byte, b' ' | b'\t' | b'\n' | b'\r' | b'\0' | 0x0B))
+        .rposition(|byte| !matches!(byte, b' ' | b'\t' | b'\n' | b'\r' | b'\0' | 0x0b))
         .map_or(0, |position| position + 1);
     PhpString::from(&bytes[..end])
 }

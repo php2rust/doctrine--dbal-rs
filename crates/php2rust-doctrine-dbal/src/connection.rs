@@ -41,11 +41,10 @@ use crate::driver::{
 };
 use crate::platforms::AbstractPlatform;
 use crate::sql::Parser;
-use crate::types;
 use crate::{
     Configuration, ConnectionStandIn, Exception, ExpandArrayParameters, ParameterType,
     ParameterTypes, Query, Result, ServerVersionProvider, Statement, StaticServerVersionProvider,
-    TransactionIsolationLevel, WrapperParameterType,
+    TransactionIsolationLevel, WrapperParameterType, types,
 };
 
 type StdResult<T> = std::result::Result<T, Exception>;

@@ -10,9 +10,6 @@
 //! Upstream: doctrine/dbal tests/Platforms/SQLServerPlatformTest.php
 //! Upstream: doctrine/dbal tests/Platforms/AbstractPlatformTestCase.php
 
-use crate::common;
-use crate::platforms_support;
-
 use common::bytes;
 use php_value::php_array;
 use php2rust_doctrine_dbal::platforms::{AbstractPlatform, SQLServerPlatform};
@@ -25,6 +22,8 @@ use php2rust_doctrine_dbal::{LockMode, TransactionIsolationLevel};
 use platforms_support::{
     AbstractPlatformTestCase, assert_invalid_column_declaration, column, index, pk, rows, sql,
 };
+
+use crate::{common, platforms_support};
 
 /// `SQLServerPlatformTest`.
 struct Case;

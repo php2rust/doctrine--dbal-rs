@@ -15,14 +15,13 @@ use std::sync::Arc;
 
 use php_value::{Key, PhpArray, PhpObject, Value};
 
-use crate::deprecations;
-use crate::exception::Exception;
-use crate::types::{self, Type};
-
 use super::abstract_asset::{AbstractAsset, AssetKind, NameParser};
 use super::column_editor::ColumnEditor;
 use super::exception::{self, invalid_state};
 use super::name::{Name, UnqualifiedName};
+use crate::deprecations;
+use crate::exception::Exception;
+use crate::types::{self, Type};
 
 /// A `Doctrine\DBAL\Types\Type` instance as a PHP value.
 #[derive(Debug, Clone)]

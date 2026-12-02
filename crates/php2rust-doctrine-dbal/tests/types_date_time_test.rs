@@ -8,13 +8,12 @@
 //!
 //! Upstream: doctrine/dbal tests/Types/DateTimeTest.php tests/Types/BaseDateTypeTestCase.php
 
-use crate::common;
-use crate::types_support;
-
 use common::provider;
 use php_value::Value;
 use php2rust_doctrine_dbal::types::{ConversionError, DateTimeType, Type};
 use types_support::{StubPlatform, provider_value};
+
+use crate::{common, types_support};
 
 fn set_up() -> (StubPlatform, DateTimeType) {
     let platform = StubPlatform::new();

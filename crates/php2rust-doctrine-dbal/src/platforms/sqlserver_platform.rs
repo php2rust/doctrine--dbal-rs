@@ -19,14 +19,6 @@ use std::fmt::Write as _;
 use php_value::numeric::is_numeric;
 use php_value::{Key, PhpArray, PhpString, Value};
 
-use crate::deprecations;
-use crate::exception::Exception;
-use crate::schema::name::UnquotedIdentifierFolding;
-use crate::schema::{Column, ColumnDiff, Identifier, Index, Sequence, TableDiff};
-use crate::sql::builder::SelectSQLBuilder;
-use crate::types::Types;
-use crate::{LockMode, TransactionIsolationLevel};
-
 use super::abstract_platform::{
     AbstractPlatform, array_unique, column_flag, column_length, parent,
     validate_create_table_options,
@@ -38,6 +30,12 @@ use super::platform_state::{
 };
 use super::sqlite_platform::GLOBAL_INVALID_ARGUMENT_EXCEPTION;
 use super::sqlserver::sql::builder::SQLServerSelectSQLBuilder;
+use crate::exception::Exception;
+use crate::schema::name::UnquotedIdentifierFolding;
+use crate::schema::{Column, ColumnDiff, Identifier, Index, Sequence, TableDiff};
+use crate::sql::builder::SelectSQLBuilder;
+use crate::types::Types;
+use crate::{LockMode, TransactionIsolationLevel, deprecations};
 
 /// Provides the behavior, features and SQL dialect of the Microsoft SQL
 /// Server database platform of the oldest supported version.
@@ -59,7 +57,7 @@ fn isset<'a>(column: &'a PhpArray, name: &str) -> Option<&'a Value> {
 
 /// PCRE's `\s` without the `u` modifier.
 fn is_pcre_space(byte: u8) -> bool {
-    matches!(byte, b' ' | b'\t' | b'\n' | 0x0B | 0x0C | b'\r')
+    matches!(byte, b' ' | b'\t' | b'\n' | 0x0b | 0x0c | b'\r')
 }
 
 /// `[$schemaName, $tableName] = explode('.', $tableName)` when the name

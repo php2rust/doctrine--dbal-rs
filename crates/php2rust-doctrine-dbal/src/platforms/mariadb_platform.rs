@@ -15,13 +15,12 @@
 
 use php_value::{Key, PhpArray};
 
-use crate::exception::Exception;
-use crate::schema::{ForeignKeyConstraint, TableDiff};
-
 use super::abstract_mysql_platform::impl_abstract_mysql_platform;
 use super::abstract_platform::{AbstractPlatform, parent};
 use super::keywords::{KeywordList, MariaDBKeywords};
 use super::platform_state::PlatformState;
+use crate::exception::Exception;
+use crate::schema::{ForeignKeyConstraint, TableDiff};
 use crate::sql::builder::{DefaultSelectSQLBuilder, SelectSQLBuilder};
 
 /// Provides the behavior, features and SQL dialect of the `MariaDB`

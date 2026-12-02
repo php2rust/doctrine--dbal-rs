@@ -5,11 +5,11 @@
 //!
 //! Upstream: doctrine/dbal tests/Types/StringTest.php
 
-use crate::types_support;
-
 use php_value::{PhpArray, PhpString, Value};
 use php2rust_doctrine_dbal::types::{StringType, Type};
 use types_support::StubPlatform;
+
+use crate::types_support;
 
 #[test]
 fn testReturnsSQLDeclaration() {

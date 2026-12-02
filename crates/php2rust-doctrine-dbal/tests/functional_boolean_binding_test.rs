@@ -5,13 +5,12 @@
 //!
 //! Upstream: doctrine/dbal tests/Functional/BooleanBindingTest.php
 
-use crate::connection_support;
-use crate::test_util;
-
 use connection_support::{drop_and_create_table, no_types, none};
 use php_value::Value;
 use php2rust_doctrine_dbal::{ConnectionStandIn, ParameterType, WrapperParameterType};
 use test_util::TestConnection;
+
+use crate::{connection_support, test_util};
 
 async fn set_up() -> TestConnection {
     let connection = test_util::connection().await;

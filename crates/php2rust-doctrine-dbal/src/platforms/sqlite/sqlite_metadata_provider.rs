@@ -15,6 +15,7 @@
 
 use php_value::{PhpArray, Value};
 
+use super::preg::{group, preg_match, preg_match_all, preg_quote, preg_replace, rtrim_newlines};
 use crate::exception::Exception;
 use crate::platforms::{AbstractPlatform, NotSupported, SQLitePlatform};
 use crate::schema::exception::{
@@ -30,8 +31,6 @@ use crate::schema::metadata::{
 use crate::schema::{Column, IndexType, MatchType, ReferentialAction};
 use crate::types::Types;
 use crate::{Connection, ParameterTypes};
-
-use super::preg::{group, preg_match, preg_match_all, preg_quote, preg_replace, rtrim_newlines};
 
 const CLASS: &str = "Doctrine\\DBAL\\Platforms\\SQLite\\SQLiteMetadataProvider";
 

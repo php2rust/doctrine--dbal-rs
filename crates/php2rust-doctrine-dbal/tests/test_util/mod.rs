@@ -12,11 +12,12 @@
 //! Upstream: none
 #![allow(dead_code)]
 
+use std::sync::atomic::{AtomicBool, Ordering};
+
 use php_value::{Key, PhpArray, Value};
 use php2rust_doctrine_dbal::schema::AbstractSchemaManager;
 use php2rust_doctrine_dbal::tools::DsnParser;
 use php2rust_doctrine_dbal::{Configuration, Connection, DriverManager, Exception};
-use std::sync::atomic::{AtomicBool, Ordering};
 use tokio::sync::{Mutex, MutexGuard};
 
 /// A server the functional tests can run on.

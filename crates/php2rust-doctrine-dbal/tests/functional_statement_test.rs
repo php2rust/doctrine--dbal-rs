@@ -6,14 +6,13 @@
 //!
 //! Upstream: doctrine/dbal tests/Functional/StatementTest.php
 
-use crate::connection_support;
-use crate::test_util;
-
 use connection_support::{array, drop_and_create_table, i, list, no_types, platform_sql, s};
 use php_value::Value;
 use php_value::vectors::phpunit_equals;
 use php2rust_doctrine_dbal::{Connection, Exception, ParameterType};
 use test_util::TestConnection;
+
+use crate::{connection_support, test_util};
 
 async fn set_up() -> TestConnection {
     let connection = test_util::connection().await;

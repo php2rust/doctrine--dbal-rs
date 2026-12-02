@@ -5,14 +5,14 @@
 //!
 //! Upstream: none
 
-use crate::types_support;
-
 use std::sync::Arc;
 
 use php_value::datetime::{DateTime, DateTimeImmutable, TimeZone};
 use php_value::{PhpArray, PhpObject, PhpString, Thrown, Value};
 use php2rust_doctrine_dbal::types::{ConversionError, DateTimeImmutableType, DateTimeType, Type};
 use types_support::StubPlatform;
+
+use crate::types_support;
 
 /// `class DateTime2 extends DateTime implements Stringable`, whose
 /// `__toString()` is `$this->format('Y')`.

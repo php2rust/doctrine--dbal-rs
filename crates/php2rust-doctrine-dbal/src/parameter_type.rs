@@ -10,7 +10,8 @@ use std::sync::Arc;
 
 use php_value::PhpString;
 
-use crate::{ArrayParameterType, types::Type};
+use crate::ArrayParameterType;
+use crate::types::Type;
 
 /// Statement parameter type.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]

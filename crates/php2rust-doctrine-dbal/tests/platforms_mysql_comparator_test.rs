@@ -11,8 +11,6 @@
 //! Upstream: doctrine/dbal tests/Platforms/MySQL/ComparatorTest.php
 //! Upstream: doctrine/dbal tests/Schema/AbstractComparatorTestCase.php
 
-use crate::schema_support;
-
 use php_value::PhpArray;
 use php2rust_doctrine_dbal::Exception;
 use php2rust_doctrine_dbal::platforms::MySQLPlatform;
@@ -27,6 +25,8 @@ use php2rust_doctrine_dbal::schema::{
 };
 use php2rust_doctrine_dbal::types::Types;
 use schema_support::{expect_deprecation, expect_no_deprecation};
+
+use crate::schema_support;
 
 static PLATFORM: std::sync::LazyLock<MySQLPlatform> = std::sync::LazyLock::new(MySQLPlatform::new);
 

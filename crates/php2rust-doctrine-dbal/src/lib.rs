@@ -38,8 +38,6 @@ pub mod types;
 pub mod deprecations;
 pub mod schema;
 
-pub use transaction_isolation_level::{LockMode, TransactionIsolationLevel};
-
 pub use array_parameter_type::ArrayParameterType;
 pub use column_case::ColumnCase;
 pub use configuration::{Configuration, SchemaAssetsFilter};
@@ -53,3 +51,4 @@ pub use result::Result;
 pub use server_version_provider::{ServerVersionProvider, StaticServerVersionProvider};
 pub use sql_query::{ParameterTypes, Query};
 pub use statement::Statement;
+pub use transaction_isolation_level::{LockMode, TransactionIsolationLevel};

@@ -23,11 +23,10 @@
 
 use php_value::PhpArray;
 
-use crate::exception::Exception;
-
 use super::column::Column;
 use super::foreign_key_constraint::{MatchType, ReferentialAction};
 use super::index::IndexType;
+use crate::exception::Exception;
 
 /// The `int|string` id of a constraint's rows.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]

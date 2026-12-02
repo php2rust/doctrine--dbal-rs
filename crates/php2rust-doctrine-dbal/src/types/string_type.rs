@@ -9,7 +9,9 @@
 use php_value::{PhpArray, PhpString};
 
 use super::Type;
-use crate::{ParameterType, exception::Exception, platforms::AbstractPlatform};
+use crate::ParameterType;
+use crate::exception::Exception;
+use crate::platforms::AbstractPlatform;
 
 /// Type that maps an SQL VARCHAR to a PHP string.
 #[derive(Debug, Default)]

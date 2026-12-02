@@ -12,9 +12,10 @@
 //! Upstream: none
 #![allow(dead_code)]
 
-use crate::test_util::{self, Server, TestConnection};
 use php_value::PhpArray;
 use php2rust_doctrine_dbal::Configuration;
+
+use crate::test_util::{self, Server, TestConnection};
 
 /// The variable that names the server.
 pub const ENV: &str = "DBAL_TEST_PGSQL_URL";

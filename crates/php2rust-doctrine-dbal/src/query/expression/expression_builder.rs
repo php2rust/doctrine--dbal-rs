@@ -4,10 +4,8 @@
 //!
 //! Upstream: doctrine/dbal src/Query/Expression/ExpressionBuilder.php
 
-use crate::ConnectionStandIn;
-use crate::Exception;
-
 use super::{CompositeExpression, ExpressionPart};
+use crate::{ConnectionStandIn, Exception};
 
 /// `ExpressionBuilder` class is responsible to dynamically create SQL query
 /// parts.

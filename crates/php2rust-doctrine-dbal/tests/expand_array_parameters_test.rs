@@ -5,8 +5,6 @@
 //!
 //! Upstream: doctrine/dbal tests/Connection/ExpandArrayParametersTest.php
 
-use crate::common;
-
 use std::collections::BTreeMap;
 
 use common::{array, bytes, provider, types};
@@ -16,6 +14,8 @@ use php2rust_doctrine_dbal::sql::Parser;
 use php2rust_doctrine_dbal::{
     ArrayParametersException, ExpandArrayParameters, WrapperParameterType,
 };
+
+use crate::common;
 
 type Expanded = (Vec<u8>, Vec<Value>, BTreeMap<usize, WrapperParameterType>);
 

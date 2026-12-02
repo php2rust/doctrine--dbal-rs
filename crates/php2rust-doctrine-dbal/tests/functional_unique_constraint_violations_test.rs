@@ -10,15 +10,14 @@
 //!
 //! Upstream: doctrine/dbal tests/Functional/UniqueConstraintViolationsTest.php
 
-use crate::schema_manager_support;
-use crate::test_util;
-
 use php_value::PhpArray;
 use php2rust_doctrine_dbal::schema::{AbstractSchemaManager, Table, UniqueConstraint};
 use php2rust_doctrine_dbal::types::Types;
 use php2rust_doctrine_dbal::{Connection, Exception, ParameterTypes};
 use schema_manager_support::{column, drop_table_if_exists, exec, schema_manager};
 use test_util::TestConnection;
+
+use crate::{schema_manager_support, test_util};
 
 /// `$this->constraintName` on a platform other than Oracle.
 const CONSTRAINT_NAME: &str = "c1_unique";

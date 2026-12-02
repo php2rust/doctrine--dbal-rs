@@ -13,10 +13,6 @@ use std::ops::Deref;
 
 use php_value::{Key, PhpArray, Value};
 
-use crate::deprecations;
-use crate::exception::Exception;
-use crate::platforms::AbstractPlatform;
-
 use super::abstract_asset::{
     AbstractAsset, AssetKind, NameParser, is_identifier_quoted, trim_quotes,
 };
@@ -29,6 +25,9 @@ use super::name::{
     Name, OptionallyQualifiedName, UnqualifiedName, parse_optionally_qualified_name,
     parse_unqualified_name,
 };
+use crate::deprecations;
+use crate::exception::Exception;
+use crate::platforms::AbstractPlatform;
 
 const LINK: &str = "https://github.com/doctrine/dbal/pull/6728";
 

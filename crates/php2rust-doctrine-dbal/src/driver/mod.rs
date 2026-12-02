@@ -18,9 +18,8 @@ use std::sync::Arc;
 
 use php_value::PhpArray;
 
-use crate::Exception;
-use crate::ServerVersionProvider;
 use crate::platforms::AbstractPlatform;
+use crate::{Exception, ServerVersionProvider};
 
 pub mod abstract_mysql_driver;
 pub mod abstract_oracle_driver;

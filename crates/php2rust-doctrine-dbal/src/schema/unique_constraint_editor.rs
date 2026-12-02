@@ -7,11 +7,10 @@
 
 use php_value::PhpArray;
 
-use crate::exception::Exception;
-
 use super::exception;
 use super::name::UnqualifiedName;
 use super::unique_constraint::UniqueConstraint;
+use crate::exception::Exception;
 
 #[derive(Debug, Clone, Default)]
 pub struct UniqueConstraintEditor {

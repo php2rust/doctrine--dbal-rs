@@ -5,14 +5,13 @@
 //!
 //! Upstream: doctrine/dbal tests/Types/BinaryTest.php
 
-use crate::common;
-use crate::types_support;
-
 use common::provider;
 use php_value::{PhpString, Value};
 use php2rust_doctrine_dbal::ParameterType;
 use php2rust_doctrine_dbal::types::{BinaryType, ConversionError, Type};
 use types_support::{StubPlatform, provider_value};
+
+use crate::{common, types_support};
 
 fn set_up() -> (StubPlatform, BinaryType) {
     (StubPlatform::new(), BinaryType)

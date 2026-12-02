@@ -7,9 +7,6 @@
 //!
 //! Upstream: doctrine/dbal tests/Functional/Schema/ForeignKeyConstraintTest.php
 
-use crate::schema_manager_support;
-use crate::test_util;
-
 use php2rust_doctrine_dbal::Connection;
 use php2rust_doctrine_dbal::schema::{
     AbstractSchemaManager, ForeignKeyConstraint, ForeignKeyConstraintEditor, ReferentialAction,
@@ -20,6 +17,8 @@ use schema_manager_support::{
     assert_foreign_key_constraint_list_equals, column, drop_table_if_exists, foreign_key,
     primary_key, schema_manager,
 };
+
+use crate::{schema_manager_support, test_util};
 
 #[tokio::test]
 async fn testUnnamedForeignKeyConstraint() {

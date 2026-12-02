@@ -6,10 +6,10 @@
 //!
 //! Upstream: doctrine/dbal tests/Schema/AbstractNamedObjectTest.php
 
-use crate::schema_support;
-
 use php2rust_doctrine_dbal::schema::{AbstractAsset, AssetKind, NameParser};
 use schema_support::{expect_deprecation, expect_exception};
+
+use crate::schema_support;
 
 const CLASS: &str = "Doctrine\\DBAL\\Schema\\AbstractNamedObject@anonymous";
 

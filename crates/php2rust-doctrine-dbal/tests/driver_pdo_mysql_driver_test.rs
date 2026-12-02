@@ -6,7 +6,8 @@
 
 use php_value::{PhpArray, Value};
 use php2rust_doctrine_dbal::Exception;
-use php2rust_doctrine_dbal::driver::{Driver as _, pdo_mysql::Driver};
+use php2rust_doctrine_dbal::driver::Driver as _;
+use php2rust_doctrine_dbal::driver::pdo_mysql::Driver;
 
 async fn connect_error(key: &str) -> Exception {
     let mut params = PhpArray::new();

@@ -11,14 +11,14 @@
 //!
 //! Upstream: doctrine/dbal src/Types/Type.php
 
-use std::{
-    fmt,
-    sync::{Arc, OnceLock},
-};
+use std::fmt;
+use std::sync::{Arc, OnceLock};
 
 use php_value::{PhpArray, PhpString, Thrown, Value};
 
-use crate::{ParameterType, exception::Exception, platforms::AbstractPlatform};
+use crate::ParameterType;
+use crate::exception::Exception;
+use crate::platforms::AbstractPlatform;
 
 mod binary_type;
 mod boolean_type;

@@ -4,12 +4,12 @@
 //!
 //! Upstream: doctrine/dbal tests/Schema/UniqueConstraintTest.php
 
-use crate::schema_support;
-
 use php_value::{PhpArray, php_array};
 use php2rust_doctrine_dbal::schema::UniqueConstraint;
 use php2rust_doctrine_dbal::schema::name::UnqualifiedName;
 use schema_support::{expect_deprecation, expect_exception};
+
+use crate::schema_support;
 
 const LINK_6685: &str = "https://github.com/doctrine/dbal/pull/6685";
 

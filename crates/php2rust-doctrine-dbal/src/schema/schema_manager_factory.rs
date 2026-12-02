@@ -11,10 +11,9 @@
 //! Upstream: doctrine/dbal src/Schema/SchemaManagerFactory.php
 //! Upstream: doctrine/dbal src/Schema/DefaultSchemaManagerFactory.php
 
+use super::schema_manager::SchemaManager;
 use crate::Connection;
 use crate::exception::Exception;
-
-use super::schema_manager::SchemaManager;
 
 /// Creates a schema manager for the given connection.
 ///

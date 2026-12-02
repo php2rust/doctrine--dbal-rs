@@ -7,7 +7,8 @@
 use php_value::{PhpArray, PhpString};
 
 use super::Type;
-use crate::{exception::Exception, platforms::AbstractPlatform};
+use crate::exception::Exception;
+use crate::platforms::AbstractPlatform;
 
 /// A column of one of a list of string values.
 #[derive(Debug, Default)]

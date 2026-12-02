@@ -6,14 +6,13 @@
 //!
 //! Upstream: doctrine/dbal tests/Functional/Platform/AddColumnWithDefaultTest.php
 
-use crate::schema_manager_support;
-use crate::test_util;
-
 use php_value::{PhpArray, Value};
 use php2rust_doctrine_dbal::ParameterTypes;
 use php2rust_doctrine_dbal::schema::{AbstractSchemaManager, CurrentTimestamp, Table};
 use php2rust_doctrine_dbal::types::Types;
 use schema_manager_support::{column, drop_and_create_table, exec, schema_manager};
+
+use crate::{schema_manager_support, test_util};
 
 /// The `add_default_test` table with its `original_field` column.
 fn add_default_test() -> Table {

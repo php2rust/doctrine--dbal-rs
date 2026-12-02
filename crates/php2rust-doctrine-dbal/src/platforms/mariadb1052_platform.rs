@@ -6,15 +6,14 @@
 //!
 //! Upstream: doctrine/dbal src/Platforms/MariaDB1052Platform.php
 
-use crate::exception::Exception;
-use crate::schema::Index;
-
 use super::abstract_mysql_platform::impl_abstract_mysql_platform;
 use super::abstract_platform::AbstractPlatform;
 use super::keywords::{KeywordList, MariaDBKeywords};
 use super::mariadb_platform::impl_mariadb_platform;
 use super::mysql_platform;
 use super::platform_state::PlatformState;
+use crate::exception::Exception;
+use crate::schema::Index;
 use crate::sql::builder::{DefaultSelectSQLBuilder, SelectSQLBuilder};
 
 /// Provides the behavior, features and SQL dialect of the `MariaDB` 10.5

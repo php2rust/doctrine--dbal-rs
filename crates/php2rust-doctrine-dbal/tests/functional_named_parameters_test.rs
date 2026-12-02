@@ -5,14 +5,12 @@
 //!
 //! Upstream: doctrine/dbal tests/Functional/NamedParametersTest.php
 
-use crate::common;
-use crate::connection_support;
-use crate::test_util;
-
 use connection_support::{array, data, drop_and_create_table, i, no_types};
 use php_value::vectors::{decode, phpunit_equals};
 use php_value::{Key, PhpArray, Value};
 use test_util::TestConnection;
+
+use crate::{common, connection_support, test_util};
 
 async fn set_up() -> TestConnection {
     let connection = test_util::connection().await;

@@ -5,14 +5,12 @@
 //!
 //! Upstream: doctrine/dbal tests/Functional/Types/JsonbTest.php
 
-use crate::comparator_test_utils;
-use crate::schema_manager_support;
-use crate::test_util;
-
 use comparator_test_utils::{diff_from_actual_to_desired_table, diff_from_desired_to_actual_table};
 use php2rust_doctrine_dbal::schema::Table;
 use php2rust_doctrine_dbal::types::Types;
 use schema_manager_support::{column, drop_and_create_table, schema_manager};
+
+use crate::{comparator_test_utils, schema_manager_support, test_util};
 
 #[tokio::test]
 async fn testJsonbColumnIntrospection() {

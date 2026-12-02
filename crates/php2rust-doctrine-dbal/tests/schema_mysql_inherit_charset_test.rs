@@ -5,13 +5,13 @@
 //!
 //! Upstream: doctrine/dbal tests/Schema/MySQLInheritCharsetTest.php
 
-use crate::connection_support;
-
 use connection_support::{Script, TestDriver, run};
 use php_value::{Key, PhpArray, Value, php_array};
 use php2rust_doctrine_dbal::platforms::{AbstractPlatform, MySQLPlatform};
 use php2rust_doctrine_dbal::schema::{AbstractSchemaManager, Column, MySQLSchemaManager, Table};
 use php2rust_doctrine_dbal::types::Types;
+
+use crate::connection_support;
 
 /// `getTableOptionsForOverride($params)`.
 fn get_table_options_for_override(params: PhpArray) -> PhpArray {

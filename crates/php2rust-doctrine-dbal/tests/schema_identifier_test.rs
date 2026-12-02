@@ -4,11 +4,11 @@
 //!
 //! Upstream: doctrine/dbal tests/Schema/IdentifierTest.php
 
-use crate::schema_support;
-
 use php2rust_doctrine_dbal::schema::Identifier;
 use php2rust_doctrine_dbal::schema::name::Identifier as NameIdentifier;
 use schema_support::expect_deprecation;
+
+use crate::schema_support;
 
 #[test]
 fn testEmptyName() {

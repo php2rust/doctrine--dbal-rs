@@ -9,13 +9,12 @@
 
 use php_value::{PhpArray, Value};
 
-use crate::exception::Exception;
-
 use super::exception;
 use super::foreign_key_constraint::{
     Deferrability, ForeignKeyConstraint, MatchType, ReferentialAction,
 };
 use super::name::{OptionallyQualifiedName, UnqualifiedName};
+use crate::exception::Exception;
 
 #[derive(Debug, Clone)]
 pub struct ForeignKeyConstraintEditor {

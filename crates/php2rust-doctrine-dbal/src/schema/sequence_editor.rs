@@ -7,11 +7,10 @@
 //!
 //! Upstream: doctrine/dbal src/Schema/SequenceEditor.php
 
-use crate::exception::Exception;
-
 use super::exception;
 use super::name::OptionallyQualifiedName;
 use super::sequence::Sequence;
+use crate::exception::Exception;
 
 #[derive(Debug, Clone)]
 pub struct SequenceEditor {

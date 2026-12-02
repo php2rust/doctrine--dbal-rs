@@ -5,11 +5,11 @@
 //!
 //! Upstream: doctrine/dbal tests/Types/BlobTest.php
 
-use crate::types_support;
-
 use php_value::Value;
 use php2rust_doctrine_dbal::types::{BlobType, Type};
 use types_support::StubPlatform;
+
+use crate::types_support;
 
 #[test]
 fn testBlobNullConvertsToPHPValue() {

@@ -10,9 +10,6 @@
 //!
 //! Upstream: doctrine/dbal tests/Functional/TypeConversionTest.php
 
-use crate::schema_manager_support;
-use crate::test_util;
-
 use std::sync::Arc;
 
 use php_value::bcmath::BcNumber;
@@ -23,6 +20,8 @@ use php2rust_doctrine_dbal::ParameterTypes;
 use php2rust_doctrine_dbal::schema::Table;
 use php2rust_doctrine_dbal::types::{self, Types};
 use schema_manager_support::{column, drop_and_create_table, platform, primary_key};
+
+use crate::{schema_manager_support, test_util};
 
 /// The connection and `self::$typeCounter`.
 struct Test {

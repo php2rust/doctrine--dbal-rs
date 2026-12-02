@@ -22,13 +22,8 @@
 )]
 #![allow(clippy::similar_names, reason = "the names are upstream's")]
 
-use crate::schema_manager_support::{
-    assert_foreign_key_constraint_list_equals, assert_index_equals, assert_index_list_equals,
-    assert_unqualified_name_equals, column, create_test_table, drop_and_create_table,
-    drop_table_if_exists, exec, find_table_by_shortest_name, foreign_key, get_test_composite_table,
-    get_test_table, index, lower, platform, primary_key, schema_manager,
-};
-use crate::test_util::TestConnection;
+use std::sync::Arc;
+
 use php_value::vectors::phpunit_equals;
 use php_value::{PhpArray, Value};
 use php2rust_doctrine_dbal::schema::name::UnqualifiedName;
@@ -38,7 +33,14 @@ use php2rust_doctrine_dbal::schema::{
 };
 use php2rust_doctrine_dbal::types::Types;
 use php2rust_doctrine_dbal::{Configuration, Connection, Exception, ParameterTypes};
-use std::sync::Arc;
+
+use crate::schema_manager_support::{
+    assert_foreign_key_constraint_list_equals, assert_index_equals, assert_index_list_equals,
+    assert_unqualified_name_equals, column, create_test_table, drop_and_create_table,
+    drop_table_if_exists, exec, find_table_by_shortest_name, foreign_key, get_test_composite_table,
+    get_test_table, index, lower, platform, primary_key, schema_manager,
+};
+use crate::test_util::TestConnection;
 
 /// A test class that extends `SchemaManagerFunctionalTestCase`.
 pub trait SchemaManagerFunctionalTestCase {

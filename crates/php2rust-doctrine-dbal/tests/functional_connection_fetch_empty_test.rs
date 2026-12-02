@@ -5,11 +5,10 @@
 //!
 //! Upstream: doctrine/dbal tests/Functional/Connection/FetchEmptyTest.php
 
-use crate::connection_support;
-use crate::test_util;
-
 use connection_support::{no_types, none, platform_sql};
 use php2rust_doctrine_dbal::Connection;
+
+use crate::{connection_support, test_util};
 
 async fn query(connection: &Connection) -> String {
     platform_sql(connection, "fetch_empty_query").await

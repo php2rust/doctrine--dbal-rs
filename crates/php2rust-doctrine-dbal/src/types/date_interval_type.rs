@@ -6,10 +6,12 @@
 
 use std::sync::Arc;
 
-use php_value::{PhpArray, PhpString, Thrown, Value, date_interval::DateInterval};
+use php_value::date_interval::DateInterval;
+use php_value::{PhpArray, PhpString, Thrown, Value};
 
 use super::{ConversionError, ConversionException, Type};
-use crate::{exception::Exception, platforms::AbstractPlatform};
+use crate::exception::Exception;
+use crate::platforms::AbstractPlatform;
 
 /// Type that maps interval string to a PHP `DateInterval` object.
 #[derive(Debug, Default)]

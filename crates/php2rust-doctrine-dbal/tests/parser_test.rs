@@ -4,12 +4,12 @@
 //!
 //! Upstream: doctrine/dbal tests/SQL/ParserTest.php
 
-use crate::common;
-
 use std::convert::Infallible;
 
 use common::{bool, bytes, provider};
 use php2rust_doctrine_dbal::sql::{Parser, Visitor};
+
+use crate::common;
 
 /// The test class is the visitor: parameters are kept as `{%s}`.
 #[derive(Default)]

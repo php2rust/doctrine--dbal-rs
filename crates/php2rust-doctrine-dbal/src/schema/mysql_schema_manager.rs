@@ -17,6 +17,19 @@ use std::cell::OnceCell;
 
 use php_value::{Key, PhpArray, Value};
 
+use super::abstract_schema_manager::{
+    AbstractSchemaManager, Row, field, field_text, isset, portable_table_indexes_list,
+};
+use super::array_map::ArrayMap;
+use super::column::Column;
+use super::comparator_config::ComparatorConfig;
+use super::default_expression::{
+    CurrentDate, CurrentTime, CurrentTimestamp, DefaultExpressionObject,
+};
+use super::foreign_key_constraint::ForeignKeyConstraint;
+use super::index::Index;
+use super::schema::Schema;
+use super::view::View;
 use crate::exception::Exception;
 use crate::platforms::mysql::{
     CachingCharsetMetadataProvider, CachingCollationMetadataProvider,
@@ -31,20 +44,6 @@ use crate::platforms::{
     LENGTH_LIMIT_MEDIUMTEXT, LENGTH_LIMIT_TEXT, LENGTH_LIMIT_TINYBLOB, LENGTH_LIMIT_TINYTEXT,
 };
 use crate::{Connection, ParameterTypes};
-
-use super::abstract_schema_manager::{
-    AbstractSchemaManager, Row, field, field_text, isset, portable_table_indexes_list,
-};
-use super::array_map::ArrayMap;
-use super::column::Column;
-use super::comparator_config::ComparatorConfig;
-use super::default_expression::{
-    CurrentDate, CurrentTime, CurrentTimestamp, DefaultExpressionObject,
-};
-use super::foreign_key_constraint::ForeignKeyConstraint;
-use super::index::Index;
-use super::schema::Schema;
-use super::view::View;
 
 type R<T> = Result<T, Exception>;
 

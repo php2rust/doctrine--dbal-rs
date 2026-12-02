@@ -5,11 +5,11 @@
 //!
 //! Upstream: doctrine/dbal tests/Schema/UniqueConstraintEditorTest.php
 
-use crate::schema_support;
-
 use php2rust_doctrine_dbal::schema::UniqueConstraint;
 use php2rust_doctrine_dbal::schema::name::UnqualifiedName;
 use schema_support::expect_exception;
+
+use crate::schema_support;
 
 fn create_column_name() -> UnqualifiedName {
     UnqualifiedName::unquoted("id").unwrap()

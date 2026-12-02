@@ -4,14 +4,14 @@
 //!
 //! Upstream: doctrine/dbal tests/Schema/ForeignKeyConstraintTest.php
 
-use crate::schema_support;
-
 use php_value::{PhpArray, php_array};
 use php2rust_doctrine_dbal::schema::name::{Identifier, OptionallyQualifiedName, UnqualifiedName};
 use php2rust_doctrine_dbal::schema::{
     Deferrability, ForeignKeyConstraint, Index, MatchType, ReferentialAction,
 };
 use schema_support::{expect_deprecation, expect_exception, expect_no_deprecation};
+
+use crate::schema_support;
 
 const LINK_6728: &str = "https://github.com/doctrine/dbal/pull/6728";
 

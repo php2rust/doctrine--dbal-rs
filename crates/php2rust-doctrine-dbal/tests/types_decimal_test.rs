@@ -5,11 +5,11 @@
 //!
 //! Upstream: doctrine/dbal tests/Types/DecimalTest.php
 
-use crate::types_support;
-
 use php_value::Value;
 use php2rust_doctrine_dbal::types::{DecimalType, Type};
 use types_support::StubPlatform;
+
+use crate::types_support;
 
 #[test]
 fn testDecimalConvertsToPHPValue() {

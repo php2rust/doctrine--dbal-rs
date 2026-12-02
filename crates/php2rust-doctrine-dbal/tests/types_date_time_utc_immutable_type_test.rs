@@ -8,12 +8,13 @@
 //!
 //! Upstream: doctrine/dbal tests/Types/DateTimeUtcImmutableTypeTest.php
 
-use crate::types_support;
-
-use php_value::{Value, datetime::TimeZone};
+use php_value::Value;
+use php_value::datetime::TimeZone;
 use php2rust_doctrine_dbal::ParameterType;
 use php2rust_doctrine_dbal::types::{ConversionError, DateTimeUtcImmutableType, Type};
 use types_support::StubPlatform;
+
+use crate::types_support;
 
 fn is_conversion_exception(result: &Result<Value, ConversionError>) -> bool {
     matches!(result, Err(ConversionError::Conversion(_)))

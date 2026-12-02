@@ -16,11 +16,10 @@
 //! Upstream: doctrine/dbal src/Schema/Collections/Exception/ObjectAlreadyExists.php
 //! Upstream: doctrine/dbal src/Schema/Collections/Exception/ObjectDoesNotExist.php
 
-use crate::exception::Exception;
-
 use super::array_map::ArrayMap;
 use super::exception;
 use super::name::UnqualifiedName;
+use crate::exception::Exception;
 
 /// `NamedObject<UnqualifiedName>`.
 pub trait NamedObject {

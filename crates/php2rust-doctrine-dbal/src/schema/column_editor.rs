@@ -12,12 +12,11 @@ use std::sync::Arc;
 
 use php_value::{PhpArray, Value};
 
-use crate::exception::Exception;
-use crate::types::{self, Type};
-
 use super::column::Column;
 use super::exception;
 use super::name::UnqualifiedName;
+use crate::exception::Exception;
+use crate::types::{self, Type};
 
 #[derive(Debug, Clone)]
 #[allow(

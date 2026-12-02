@@ -8,8 +8,6 @@
 //!
 //! Upstream: doctrine/dbal tests/Schema/SchemaTest.php
 
-use crate::schema_support;
-
 use php_value::PhpArray;
 use php2rust_doctrine_dbal::schema::name::OptionallyQualifiedName;
 use php2rust_doctrine_dbal::schema::{
@@ -17,6 +15,8 @@ use php2rust_doctrine_dbal::schema::{
 };
 use php2rust_doctrine_dbal::types::Types;
 use schema_support::{expect_deprecation, expect_exception, expect_no_deprecation};
+
+use crate::schema_support;
 
 const SCHEMA_EXCEPTION: &str = "Doctrine\\DBAL\\Schema\\SchemaException";
 const QUALIFIED_NAMES: &str =

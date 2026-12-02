@@ -8,8 +8,6 @@
 //!
 //! Upstream: doctrine/dbal tests/Schema/TableTest.php
 
-use crate::schema_support;
-
 use std::sync::Arc;
 
 use php_value::{PhpArray, Value, php_array};
@@ -21,6 +19,8 @@ use php2rust_doctrine_dbal::schema::{
 };
 use php2rust_doctrine_dbal::types::{self, Type, Types};
 use schema_support::{expect_deprecation, expect_exception, expect_no_deprecation};
+
+use crate::schema_support;
 
 const SCHEMA_EXCEPTION: &str = "Doctrine\\DBAL\\Schema\\SchemaException";
 

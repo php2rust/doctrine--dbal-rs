@@ -8,14 +8,14 @@
 //!
 //! Upstream: doctrine/dbal tests/Schema/TableEditorTest.php
 
-use crate::schema_support;
-
 use php2rust_doctrine_dbal::schema::name::OptionallyQualifiedName;
 use php2rust_doctrine_dbal::schema::{
     Column, ForeignKeyConstraint, Index, PrimaryKeyConstraint, Table, TableEditor, UniqueConstraint,
 };
 use php2rust_doctrine_dbal::types::Types;
 use schema_support::expect_exception;
+
+use crate::schema_support;
 
 fn create_column(name: &str, type_name: &str) -> Column {
     Column::editor()

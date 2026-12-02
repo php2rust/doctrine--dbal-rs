@@ -11,14 +11,13 @@
 //! Upstream: doctrine/dbal tests/Functional/Platform/AbstractColumnTestCase.php
 #![cfg(feature = "pdo_pgsql")]
 
-use crate::pgsql_support;
-use crate::schema_manager_support;
-
 use php_value::{Key, PhpArray, PhpString, Value};
 use php2rust_doctrine_dbal::schema::{Column, ColumnEditor, Table};
 use php2rust_doctrine_dbal::types::Types;
 use php2rust_doctrine_dbal::{ParameterType, ParameterTypes};
 use schema_manager_support::{drop_and_create_table, platform};
+
+use crate::{pgsql_support, schema_manager_support};
 
 /// `string1Provider()`.
 const STRING1: [(&str, &str); 2] = [("ansi", "Z"), ("unicode", "Я")];

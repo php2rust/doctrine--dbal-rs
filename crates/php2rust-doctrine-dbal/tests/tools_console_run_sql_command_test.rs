@@ -7,8 +7,6 @@
 //! Upstream: doctrine/dbal tests/Tools/Console/RunSqlCommandTest.php
 #![cfg(feature = "console")]
 
-use crate::connection_support;
-
 use std::sync::Arc;
 
 use connection_support::{Script, TestDriver, none};
@@ -17,6 +15,8 @@ use php2rust_doctrine_dbal::tools::console::SingleConnectionProvider;
 use php2rust_doctrine_dbal::tools::console::command::RunSqlCommand;
 use symfony_console::application::{Application, SharedCommand};
 use symfony_console::tester::command_tester::{CommandTester, ExecuteOptions};
+
+use crate::connection_support;
 
 /// tests/Tools/Console/Fixtures/select-1.txt.
 const SELECT_1: &str = " --- \n  0  \n --- \n  1  \n --- \n\n";

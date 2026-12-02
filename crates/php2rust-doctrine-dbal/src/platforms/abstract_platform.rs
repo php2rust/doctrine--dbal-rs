@@ -21,13 +21,6 @@ use std::sync::Arc;
 
 use php_value::{Key, PhpArray, PhpString, Value};
 
-use crate::exception::Exception;
-use crate::exception::InvalidArgumentException;
-use crate::sql::builder::{
-    DefaultSelectSQLBuilder, DefaultUnionSQLBuilder, SelectSQLBuilder, UnionSQLBuilder,
-    WithSQLBuilder,
-};
-
 // Slice SQLite platform: imports.
 use super::date_interval_unit::{DateIntervalUnit, TrimMode};
 use super::exception::NotSupported;
@@ -36,20 +29,22 @@ use super::no_columns_specified_for_table::no_columns_specified_for_table;
 use super::platform_state::{
     CreateTableOptions, PlatformState, concat_value, string_argument, utf8,
 };
-use crate::deprecations;
-use crate::schema::column_array_merge as array_merge_into;
-use crate::schema::name::UnquotedIdentifierFolding;
-use crate::schema::{
-    Column, DefaultExpressionObject, ForeignKeyConstraint, Identifier, Index, Table, TableDiff,
-    TypeObject, UniqueConstraint,
-};
-use crate::sql::Parser;
-use crate::types::{self, PhpMappingType, Type, TypesException};
-use crate::{LockMode, TransactionIsolationLevel};
-
 // Slice SchemaManager: imports.
 use crate::Connection;
-use crate::schema::{SchemaDiff, SchemaManager, Sequence};
+use crate::exception::{Exception, InvalidArgumentException};
+use crate::schema::name::UnquotedIdentifierFolding;
+use crate::schema::{
+    Column, DefaultExpressionObject, ForeignKeyConstraint, Identifier, Index, SchemaDiff,
+    SchemaManager, Sequence, Table, TableDiff, TypeObject, UniqueConstraint,
+    column_array_merge as array_merge_into,
+};
+use crate::sql::Parser;
+use crate::sql::builder::{
+    DefaultSelectSQLBuilder, DefaultUnionSQLBuilder, SelectSQLBuilder, UnionSQLBuilder,
+    WithSQLBuilder,
+};
+use crate::types::{self, PhpMappingType, Type, TypesException};
+use crate::{LockMode, TransactionIsolationLevel, deprecations};
 
 /// `$this` as a `&dyn AbstractPlatform`, for the trait's default methods
 /// that pass the platform on (`Type::getSQLDeclaration($column, $this)`).

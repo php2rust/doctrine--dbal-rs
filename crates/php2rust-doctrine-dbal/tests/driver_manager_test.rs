@@ -3,13 +3,13 @@
 //!
 //! Upstream: doctrine/dbal tests/DriverManagerTest.php
 
-use crate::connection_support;
-
 use connection_support::{array, data, s};
 use php_value::vectors::{decode, phpunit_equals};
 use php_value::{Key, Value};
 use php2rust_doctrine_dbal::tools::DsnParser;
 use php2rust_doctrine_dbal::{Connection, DriverManager};
+
+use crate::connection_support;
 
 #[test]
 fn testCheckParams() {

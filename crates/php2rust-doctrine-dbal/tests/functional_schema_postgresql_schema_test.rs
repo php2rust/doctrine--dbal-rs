@@ -7,15 +7,14 @@
 //! Upstream: doctrine/dbal tests/Functional/Schema/PostgreSQL/SchemaTest.php
 #![cfg(feature = "pdo_pgsql")]
 
-use crate::pgsql_support;
-use crate::schema_manager_support;
-
 use php_value::vectors::phpunit_equals;
 use php_value::{Key, PhpArray, Value};
 use php2rust_doctrine_dbal::ParameterTypes;
 use php2rust_doctrine_dbal::schema::{Column, Schema, Sequence, Table};
 use php2rust_doctrine_dbal::types::Types;
 use schema_manager_support::{drop_table_if_exists, platform};
+
+use crate::{pgsql_support, schema_manager_support};
 
 #[tokio::test]
 async fn testCreateTableWithSequenceInColumnDefinition() {

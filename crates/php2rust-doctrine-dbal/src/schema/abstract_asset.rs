@@ -15,14 +15,13 @@
 
 use std::fmt::Write as _;
 
-use crate::deprecations;
-use crate::exception::Exception;
-use crate::platforms::AbstractPlatform;
-
 use super::exception::{self, invalid_state};
 use super::name::{
     Identifier, Name, parse_generic_name, parse_optionally_qualified_name, parse_unqualified_name,
 };
+use crate::deprecations;
+use crate::exception::Exception;
+use crate::platforms::AbstractPlatform;
 
 /// Which `AbstractAsset` subclass an asset is.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

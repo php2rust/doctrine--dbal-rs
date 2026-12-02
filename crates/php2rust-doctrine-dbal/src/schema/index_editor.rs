@@ -10,12 +10,11 @@
 
 use php_value::{PhpArray, Value};
 
-use crate::exception::Exception;
-
 use super::exception;
 use super::index::{Index, IndexType, IndexedColumn};
 use super::name::UnqualifiedName;
 use super::table::Table;
+use crate::exception::Exception;
 
 #[derive(Debug, Clone)]
 pub struct IndexEditor {

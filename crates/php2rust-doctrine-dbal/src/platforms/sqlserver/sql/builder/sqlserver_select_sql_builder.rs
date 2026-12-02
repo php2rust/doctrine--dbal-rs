@@ -6,8 +6,7 @@
 //! Upstream: doctrine/dbal src/Platforms/SQLServer/SQL/Builder/SQLServerSelectSQLBuilder.php
 
 use crate::exception::Exception;
-use crate::platforms::AbstractPlatform;
-use crate::platforms::SQLServerPlatform;
+use crate::platforms::{AbstractPlatform, SQLServerPlatform};
 use crate::query::{ConflictResolutionMode, SelectQuery};
 use crate::sql::builder::SelectSQLBuilder;
 

@@ -6,11 +6,11 @@
 //!
 //! Upstream: doctrine/dbal tests/Driver/AbstractOracleDriver/EasyConnectStringTest.php
 
-use crate::schema_support;
-
 use php_value::{PhpArray, PhpString, Value};
 use php2rust_doctrine_dbal::driver::abstract_oracle_driver::EasyConnectString;
 use schema_support::{expect_deprecation, expect_no_deprecation};
+
+use crate::schema_support;
 
 fn params(pairs: &[(&str, Value)]) -> PhpArray {
     let mut params = PhpArray::new();

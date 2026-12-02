@@ -8,10 +8,9 @@
 
 use std::ops::Deref;
 
-use crate::exception::Exception;
-
 use super::abstract_asset::{AbstractAsset, AssetKind, NameParser};
 use super::name::{GenericName, Name};
+use crate::exception::Exception;
 
 /// `Doctrine\DBAL\Schema\Identifier`.
 #[derive(Debug, Clone, PartialEq)]

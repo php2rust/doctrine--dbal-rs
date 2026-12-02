@@ -6,13 +6,12 @@
 //!
 //! Upstream: doctrine/dbal tests/Functional/ConnectionTest.php
 
-use crate::connection_support;
-use crate::test_util;
-
 use connection_support::{array, drop_and_create_table, i, no_types, none, platform_sql, s};
 use php_value::vectors::phpunit_equals;
 use php_value::{Key, Value};
 use php2rust_doctrine_dbal::{Connection, DriverManager, Exception};
+
+use crate::{connection_support, test_util};
 
 const TABLE: &str = "connection_test";
 

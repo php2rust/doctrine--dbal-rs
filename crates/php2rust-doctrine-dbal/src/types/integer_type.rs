@@ -6,13 +6,13 @@
 //! Upstream: doctrine/dbal src/Types/IntegerType.php src/Types/SmallIntType.php
 //! Upstream: doctrine/dbal src/Types/BigIntType.php
 
-use php_value::{
-    PhpArray, PhpString, Thrown, Value,
-    numeric::{Number, int_cast, is_numeric, numeric_value},
-};
+use php_value::numeric::{Number, int_cast, is_numeric, numeric_value};
+use php_value::{PhpArray, PhpString, Thrown, Value};
 
 use super::{ConversionError, PhpMappingType, Type};
-use crate::{ParameterType, exception::Exception, platforms::AbstractPlatform};
+use crate::ParameterType;
+use crate::exception::Exception;
+use crate::platforms::AbstractPlatform;
 
 /// `$value === null ? null : (int) $value`.
 fn to_int(value: &Value) -> Value {

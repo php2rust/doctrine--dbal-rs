@@ -5,15 +5,17 @@
 //!
 //! Upstream: doctrine/dbal tests/Types/NumberTest.php
 
-use crate::types_support;
-
 use std::sync::Arc;
 
-use php_value::{PhpArray, Value, bcmath::BcNumber, object::StdClass};
+use php_value::bcmath::BcNumber;
+use php_value::object::StdClass;
+use php_value::{PhpArray, Value};
 use php2rust_doctrine_dbal::types::{
     ConversionError, ConversionException, ConversionExceptionKind, NumberType, Type,
 };
 use types_support::StubPlatform;
+
+use crate::types_support;
 
 fn set_up() -> (StubPlatform, NumberType) {
     (StubPlatform::new(), NumberType)
