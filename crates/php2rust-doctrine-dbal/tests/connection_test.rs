@@ -629,3 +629,17 @@ async fn testConnectionParamsArePassedToTheQueryCacheProfileInExecuteCacheQuery(
             .any(|(key, _)| *key == php_value::Key::from(real_key.clone()))
     );
 }
+
+#[tokio::test]
+async fn testDefaultSchemaManagerFactory() {
+    let connection = DriverManager::get_connection(
+        array([("driver", s("sqlite3")), ("memory", Value::Bool(true))]),
+        None,
+    )
+    .unwrap();
+    // assertInstanceOf(SQLiteSchemaManager::class, ...)
+    assert!(matches!(
+        connection.create_schema_manager().await.unwrap(),
+        php2rust_doctrine_dbal::schema::SchemaManager::SQLite(_)
+    ));
+}

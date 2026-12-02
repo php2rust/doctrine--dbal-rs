@@ -109,11 +109,11 @@ src/Driver/SQLSrv/Driver.php	Driver	49	pending
 src/Driver/SQLSrv/Exception/Error.php	Error	26	pending	
 src/Driver/SQLSrv/Result.php	Result	75	pending	
 src/Driver/SQLSrv/Statement.php	Statement	84	pending	
-src/Driver/SQLite3/Connection.php	Connection	74	pending	
-src/Driver/SQLite3/Driver.php	Driver	35	pending	
-src/Driver/SQLite3/Exception.php	Exception	10	pending	
-src/Driver/SQLite3/Result.php	Result	76	pending	
-src/Driver/SQLite3/Statement.php	Statement	46	pending	
+src/Driver/SQLite3/Connection.php	Connection	74	ported	crates/php2rust-doctrine-dbal/src/driver/sqlite3/connection.rs
+src/Driver/SQLite3/Driver.php	Driver	35	ported	crates/php2rust-doctrine-dbal/src/driver/sqlite3/mod.rs
+src/Driver/SQLite3/Exception.php	Exception	10	ported	crates/php2rust-doctrine-dbal/src/driver/sqlite3/exception.rs
+src/Driver/SQLite3/Result.php	Result	76	ported	crates/php2rust-doctrine-dbal/src/driver/sqlite3/result.rs
+src/Driver/SQLite3/Statement.php	Statement	46	ported	crates/php2rust-doctrine-dbal/src/driver/sqlite3/statement.rs
 src/Driver/Statement.php	Statement	8	ported	crates/php2rust-doctrine-dbal/src/driver/statement.rs
 src/DriverManager.php	DriverManager	70	ported	crates/php2rust-doctrine-dbal/src/driver_manager.rs
 src/Exception.php	Exception	6	ported	crates/php2rust-doctrine-dbal/src/exception/mod.rs

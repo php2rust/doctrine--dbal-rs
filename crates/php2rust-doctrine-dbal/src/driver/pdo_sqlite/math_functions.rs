@@ -92,7 +92,7 @@ type Function =
 
 /// Registers the functions on `connection`. Fails with the first result
 /// code that is not `SQLITE_OK`, and its `sqlite3_errstr()` text.
-pub(super) fn register(connection: &rusqlite::Connection) -> Result<(), (i64, String)> {
+pub(crate) fn register(connection: &rusqlite::Connection) -> Result<(), (i64, String)> {
     // SAFETY: the handle is used only while `connection` is borrowed, and
     // only to register functions, which rusqlite does not track.
     let handle = unsafe { connection.handle() };

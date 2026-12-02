@@ -43,6 +43,7 @@ assert_eq!(visitor.get_parameters(), &[Value::Int(1), Value::Int(2)]);
 | `Result` and `Statement`: `fetchNumeric/Associative/One()`, `fetchAll*()`, `fetchAllKeyValue()` (`NoKeyValue`), `fetchAllAssociativeIndexed()`, `fetchFirstColumn()`, the `iterate*()` forms, `rowCount()`, `columnCount()`, `getColumnName()`, `bindValue()` with wrapper types, `executeQuery()`/`executeStatement()` | `Result.php`, `Statement.php`, `Driver/FetchUtils.php` | Functional ResultTest, StatementTest (11 of 12), Connection/FetchTest (16), Connection/FetchEmptyTest (6) |
 | Exceptions: the `SQLite` exception converter (`UniqueConstraintViolation`, `NotNullConstraintViolation`, `TableNotFound`, `TableExists`, `InvalidFieldName`, `NonUniqueFieldName`, `SyntaxError`, `ReadOnly`, `LockWaitTimeout`, `ConnectionException`, ...), `DriverException`'s message (`An exception occurred while executing a query: ...`), the `Exception/*` messages | `Driver/API/SQLite/ExceptionConverter.php`, `Exception/*.php` | Functional ExceptionTest (9 of 12); the recorded `pdo_sqlite` errors |
 | The `pdo_sqlite` driver on rusqlite, synchronous (every call is done when its future is first polled): value storage classes, PDO's binding conversions, `SQLSTATE` messages, `rowCount()`, `lastInsertId()` (`NoIdentityValue`), `quote()`, `getServerVersion()`, `path`/`memory` parameters, `SQLite`'s math functions (`sqrt()`, `mod()`, `ln()`, `pi()`, ...) as PHP's `SQLite` has them | `Driver/PDO/SQLite/Driver.php`, `Driver/PDO/*.php`, `Driver/AbstractSQLiteDriver.php`, `Driver/*.php` interfaces | `tests/pdo_sqlite_vectors.rs` (recorded `pdo_sqlite` answers) |
+| The `sqlite3` driver on rusqlite, as PHP's SQLite3 extension gives it to DBAL: `query()` and `execute()` step the first statement once and reset it, and each fetch runs it again from the start (a fetch after the last row starts the rows over); `SQLite3Exception` messages and codes (`Unable to prepare statement: ...`, `Unable to execute statement: ...`, `Unable to bind parameter number N` at execution), wrapped in the driver's `Exception` except from a fetch; text read to its first NUL byte; `(int)` binding of booleans; `lastInsertId()` as an int (`NoIdentityValue`); `rowCount()` as `changes()` after the first step; `quote()`; the `path`/`memory` parameters and their errors; no busy timeout, defensive mode, `SQLite`'s math functions. The functional tests run on it with `DBAL_TEST_SQLITE_DRIVER=sqlite3` | `Driver/SQLite3/*.php` | `tests/sqlite3_vectors.rs` (recorded answers of the sqlite3 driver, `scripts/record.sh dbal-sqlite3`), SQLite3 DriverTest (5, with `DBAL_TEST_SQLITE_DRIVER=sqlite3`), ConnectionTest `testDefaultSchemaManagerFactory` |
 | The `pdo_mysql` driver on the `mysql` crate, synchronous (the `pdo_mysql` cargo feature): server-side prepares with bound values, PDO's binding conversions, mysqlnd's native int and float values (`YEAR` as a string, as with PDO's emulated prepares), the first result set of several, `exec()` of a statement with rows leaving the connection out of sync (error 2014), `SQLSTATE` messages, `rowCount()`, `lastInsertId()`, `quote()`, transactions, the server's default `utf8mb4` collation; checked against `pdo_mysql` on `MySQL` 8.4 and `MariaDB` 11.4 (`tests/pdo_mysql_vectors.rs`, `scripts/record.sh dbal-pdo-mysql`); `AbstractMySQLDriver`'s platform detection (`MySQL` 5.7/8.0/8.4, `MariaDB` up to 12.3, `InvalidPlatformVersion`, the deprecations), the `MySQL` exception converter | `Driver/PDO/MySQL/Driver.php`, `Driver/AbstractMySQLDriver.php`, `Driver/API/MySQL/ExceptionConverter.php`, `Platforms/Exception/InvalidPlatformVersion.php` | VersionAwarePlatformDriverTest (2 of 5: `testPDOMySQL`, `testMalformedMariaDBVersionThrows`), PDO/MySQL DriverTest (2); on a live server (`DBAL_TEST_MYSQL_URL`): Functional/Driver/PDO/MySQL/DriverTest (3), MySQLSchemaManagerTest's own tests (24) |
 | `DriverManager::getConnection()` (driver map, `driverClass`, `wrapperClass` checks, URL parameters through `DsnParser`), `getAvailableDrivers()`; `DsnParser::parse()`; the `Configuration` parts the connection reads (auto-commit, type comments) | `DriverManager.php`, `Tools/DsnParser.php`, `Configuration.php` | DriverManagerTest (7 of 8), DsnParserTest (2), ConfigurationTest (2) |
 | The driver middlewares `AbstractDriverMiddleware`, `AbstractConnectionMiddleware`, `AbstractStatementMiddleware` and `AbstractResultMiddleware`, delegating each method to the wrapped driver, connection, statement or result (a `LogicException` from `getColumnName()` of a result without it); the driver connection's `getNativeConnection()` (the `pdo_sqlite` connection gives its rusqlite connection) | `Driver/Middleware/*.php`, `Driver/Connection.php` | AbstractConnectionMiddlewareTest (5), AbstractDriverMiddlewareTest (1), AbstractResultMiddlewareTest (1), AbstractStatementMiddlewareTest (1; `tests/driver_middleware_*_test.rs`) |
@@ -226,7 +227,7 @@ these cases. The owner decided not to copy these limits (PLAN.md, decision 21).
   A custom `driverClass` is registered with `DriverManager::get_connection_with()`
   (a `DriverClass`), and a DSN's driver class must be declared to
   `DsnParser`.
-- The drivers of the driver map other than `pdo_sqlite`, `pdo_mysql` and
+- The drivers of the driver map other than `pdo_sqlite`, `sqlite3`, `pdo_mysql` and
   `pdo_pgsql` build a connection, but `connect()` refuses with
   `Unsupported` until they are ported; `pdo_mysql` and `pdo_pgsql` do the
   same without their cargo feature. The `pgsql` driver is not ported.
@@ -280,9 +281,15 @@ these cases. The owner decided not to copy these limits (PLAN.md, decision 21).
   `QueryCacheProfile` (a value here): it gives the profile the key
   `cacheKey` and checks that the result is saved under the real key
   made from the parameters without the password.
+- The `sqlite3` driver reads all rows of a run on the first fetch after
+  a reset, so an error after a run's first rows comes on that fetch (PHP:
+  on the fetch of the failing row); a statement of only whitespace or
+  comments prepares as one that runs nothing. Its native connection is the
+  rusqlite connection (PHP: the `SQLite3` object, whose own methods are
+  not ported).
 - Not ported: `Configuration::setSchemaManagerFactory()`
-  (`createSchemaManager()` uses the default factory; ConnectionTest's two
-  factory tests stay pending, the other also needs the `sqlite3` driver),
+  (`createSchemaManager()` uses the default factory; ConnectionTest's
+  factory test `testCustomSchemaManagerFactory` stays pending),
   the deprecation notices. A `BlobType` stream cannot be read
   (StatementTest `testFetchLongBlob` pending).
 - Pending because upstream skips or needs other platforms on `SQLite`:

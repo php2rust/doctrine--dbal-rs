@@ -37,6 +37,7 @@ pub mod pdo_mysql;
 pub mod pdo_pgsql;
 pub mod pdo_sqlite;
 mod result;
+pub mod sqlite3;
 mod statement;
 
 pub use abstract_mysql_driver::AbstractMySQLDriver;

@@ -67,7 +67,7 @@ use super::{
 use crate::sql::{Parser, Visitor};
 use crate::{Exception, ParameterType, ServerVersionProvider};
 
-mod math_functions;
+pub(crate) mod math_functions;
 
 /// `$nativeConnection instanceof \Pdo\Sqlite`: whether a native
 /// connection is the one this driver's connections return.
@@ -412,7 +412,7 @@ fn column_value(value: ValueRef<'_>) -> Value {
 }
 
 /// `SQLite`'s `changes()`.
-fn changes(connection: &rusqlite::Connection) -> i64 {
+pub(crate) fn changes(connection: &rusqlite::Connection) -> i64 {
     i64::try_from(connection.changes()).unwrap_or(i64::MAX)
 }
 
@@ -602,8 +602,10 @@ struct PdoStatement {
     out_of_range: bool,
 }
 
-/// What PDO binds for a value of a parameter type.
-enum Bound {
+/// What PDO binds for a value of a parameter type (the sqlite3 driver
+/// binds the same).
+#[derive(Clone)]
+pub(crate) enum Bound {
     Null,
     Int(i64),
     Text(Vec<u8>),
@@ -623,7 +625,7 @@ impl ToSql for Bound {
 }
 
 /// `(string) $value` as PDO converts a bound value.
-fn bound_string(value: &Value) -> Result<Vec<u8>, Exception> {
+pub(crate) fn bound_string(value: &Value) -> Result<Vec<u8>, Exception> {
     if let Value::Array(_) = value {
         // "Array to string conversion" (a warning).
         return Ok(b"Array".to_vec());
