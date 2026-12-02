@@ -1,5 +1,7 @@
 //! Port of tests/Functional/Platform/AlterColumnTest.php at doctrine/dbal
-//! c435cd7ea33e17d2a89288caf994cf3d4549b879, on `pdo_sqlite` in memory.
+//! c435cd7ea33e17d2a89288caf994cf3d4549b879, on the functional
+//! tests' connection (`tests/test_util`: `pdo_sqlite` in memory, or a
+//! server).
 //! Names and assertions are PHPUnit's. `assertUnqualifiedNameListEquals()`
 //! compares the identifiers' values: `SQLite` does not fold unquoted
 //! names, so both lists quote to the same names. The two collation tests
@@ -14,14 +16,15 @@
 #![allow(non_snake_case)]
 
 mod schema_manager_support;
+mod test_util;
 
 use php2rust_doctrine_dbal::schema::{AbstractSchemaManager, Table};
 use php2rust_doctrine_dbal::types::Types;
-use schema_manager_support::{column, drop_and_create_table, schema_manager, sqlite};
+use schema_manager_support::{column, drop_and_create_table, schema_manager};
 
 #[tokio::test]
 async fn testColumnPositionRetainedAfterAltering() {
-    let connection = sqlite();
+    let connection = test_util::connection().await;
     let table = Table::editor()
         .set_unquoted_name("test_alter", None)
         .set_columns(vec![

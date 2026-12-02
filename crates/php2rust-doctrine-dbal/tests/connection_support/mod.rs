@@ -1,6 +1,8 @@
 //! The test doubles of the connection tests: a driver that records the
 //! calls it gets (PHPUnit's `createStub(Driver::class)` and mocks), and the
-//! `SQLite` connection helpers of the functional tests.
+//! connection helpers of the functional tests. On `SQLite` their tables
+//! and SQL are the ones PHP built (recorded); on another platform (a
+//! server named in `test_util`) that platform builds them.
 //!
 //! Upstream: none
 #![allow(dead_code)]
@@ -21,7 +23,9 @@ use php2rust_doctrine_dbal::driver::{
     BoxFuture, Connection as DriverConnection, Driver, PlatformBox, Result as DriverResult,
     Statement as DriverStatement,
 };
-use php2rust_doctrine_dbal::platforms::AbstractPlatform;
+use php2rust_doctrine_dbal::platforms::{AbstractPlatform, TrimMode};
+use php2rust_doctrine_dbal::schema::{Column, Index, IndexType, PrimaryKeyConstraint, Table};
+use php2rust_doctrine_dbal::types::Types;
 use php2rust_doctrine_dbal::{
     Connection, DriverManager, Exception, ParameterType, ParameterTypes, Query,
     ServerVersionProvider, TransactionIsolationLevel, WrapperParameterType,
@@ -512,7 +516,8 @@ pub fn ddl(table: &str) -> Vec<String> {
         .collect()
 }
 
-/// `dropAndCreateTable()`: the table from its recorded DDL.
+/// `dropAndCreateTable()`: the table from its recorded DDL on `SQLite`,
+/// from its definition on another platform.
 pub async fn drop_and_create_table(connection: &Connection, table: &str) {
     connection
         .execute_statement(
@@ -522,12 +527,341 @@ pub async fn drop_and_create_table(connection: &Connection, table: &str) {
         )
         .await
         .unwrap();
-    for sql in ddl(table) {
+    for sql in create_table_sql(connection, table).await {
         connection
             .execute_statement(&sql, &none(), &no_types())
             .await
             .unwrap();
     }
+}
+
+/// Whether the platform is `SQLitePlatform`, the one the recordings are
+/// of.
+pub fn is_sqlite(platform: &(dyn AbstractPlatform + Send + Sync)) -> bool {
+    platform.class().ends_with("\\SQLitePlatform")
+}
+
+/// The statements that create a functional test's table on the
+/// connection's platform: `ddl()` on `SQLite`.
+pub async fn create_table_sql(connection: &Connection, table: &str) -> Vec<String> {
+    let platform = connection.get_database_platform().await.unwrap();
+    if is_sqlite(platform) {
+        return ddl(table);
+    }
+    platform
+        .get_create_table_sql(&table_definition(table))
+        .unwrap()
+}
+
+/// The functional tests' tables, as their `setUp()` defines them (and as
+/// the recorder creates them for `ddl()`).
+#[allow(clippy::too_many_lines)]
+pub fn table_definition(name: &str) -> Table {
+    let column = |name: &str, type_name: &str| {
+        Column::editor()
+            .set_unquoted_name(name)
+            .set_type_name(type_name)
+    };
+    let int = |name: &str| column(name, Types::INTEGER).create().unwrap();
+    let auto = |name: &str| {
+        column(name, Types::INTEGER)
+            .set_autoincrement(true)
+            .create()
+            .unwrap()
+    };
+    let string = |name: &str, length: i64, not_null: bool| {
+        column(name, Types::STRING)
+            .set_length(Some(length))
+            .set_not_null(not_null)
+            .create()
+            .unwrap()
+    };
+    let (columns, primary_key): (Vec<Column>, Option<&str>) = match name {
+        "fetch_table" => (
+            vec![
+                int("test_int"),
+                string("test_string", 32, true),
+                column("test_datetime", Types::DATETIME_MUTABLE)
+                    .set_not_null(false)
+                    .create()
+                    .unwrap(),
+            ],
+            Some("test_int"),
+        ),
+        "fetch_table_date_math" => (
+            vec![
+                column("test_date", Types::DATE_MUTABLE).create().unwrap(),
+                int("test_days"),
+            ],
+            Some("test_date"),
+        ),
+        "connection_test" | "duplicatekey_table" => (vec![int("id")], Some("id")),
+        "storage" => (vec![int("test_int")], Some("test_int")),
+        "write_table" => (
+            vec![
+                auto("id"),
+                int("test_int"),
+                string("test_string", 32, false),
+            ],
+            Some("id"),
+        ),
+        "test_empty_identity" => (vec![auto("id")], Some("id")),
+        "ddc1372_foobar" => (
+            vec![int("id"), string("foo", 1, true), string("bar", 1, true)],
+            Some("id"),
+        ),
+        "stmt_test" => (
+            vec![
+                int("id"),
+                column("name", Types::TEXT)
+                    .set_not_null(false)
+                    .create()
+                    .unwrap(),
+            ],
+            None,
+        ),
+        "stmt_longer_results" => (
+            vec![
+                string("param", 24, true),
+                column("val", Types::TEXT).create().unwrap(),
+            ],
+            None,
+        ),
+        "notnull_table" => (vec![int("id"), int("val")], None),
+        "alreadyexist_table"
+        | "bad_columnname_table"
+        | "ambiguous_list_table_1"
+        | "ambiguous_list_table_2"
+        | "unique_column_table"
+        | "syntax_error_table"
+        | "no_connection" => (vec![int("id")], None),
+        "boolean_test_table" => (
+            vec![
+                column("val", Types::BOOLEAN)
+                    .set_not_null(false)
+                    .create()
+                    .unwrap(),
+            ],
+            None,
+        ),
+        "auto_increment_table" => (vec![auto("id"), int("val")], Some("id")),
+        _ => panic!("no definition of the table {name}"),
+    };
+    let mut editor = Table::editor()
+        .set_unquoted_name(name, None)
+        .set_columns(columns);
+    if let Some(primary_key) = primary_key {
+        editor = editor.set_primary_key_constraint(Some(
+            PrimaryKeyConstraint::editor()
+                .set_unquoted_column_names(&[primary_key])
+                .create()
+                .unwrap(),
+        ));
+    }
+    if name == "unique_column_table" {
+        editor = editor.add_index(
+            Index::editor()
+                .set_type(IndexType::Unique)
+                .set_unquoted_column_names(&["id"]),
+        );
+    }
+    editor.create().unwrap()
+}
+
+/// The SQL that the connection's platform builds for `name`: `sql()` on
+/// `SQLite`, the platform's own on another (the recorder's expressions).
+pub async fn platform_sql(connection: &Connection, name: &str) -> String {
+    let platform = connection.get_database_platform().await.unwrap();
+    if is_sqlite(platform) {
+        return sql(name);
+    }
+    build_sql(platform, name)
+}
+
+/// `TestUtil::generateResultSetQuery()` of strings and integers.
+pub fn generate_result_set_query(
+    column_names: &[&str],
+    rows: &[&[Value]],
+    platform: &(dyn AbstractPlatform + Send + Sync),
+) -> String {
+    rows.iter()
+        .map(|row| {
+            platform.get_dummy_select_sql(
+                &column_names
+                    .iter()
+                    .zip(row.iter())
+                    .map(|(column, value)| {
+                        let value = match value {
+                            Value::String(text) => {
+                                platform.quote_string_literal(&text.to_string_lossy())
+                            }
+                            Value::Int(int) => int.to_string(),
+                            other => panic!("{other:?}"),
+                        };
+                        format!("{value} {}", platform.quote_single_identifier(column))
+                    })
+                    .collect::<Vec<_>>()
+                    .join(", "),
+            )
+        })
+        .collect::<Vec<_>>()
+        .join(" UNION ALL ")
+}
+
+#[allow(clippy::too_many_lines, reason = "one arm per recorded name")]
+pub fn build_sql(platform: &(dyn AbstractPlatform + Send + Sync), name: &str) -> String {
+    let provider = |method: &str| {
+        data()["providers"]["Functional/DataAccessTest"][method]["rows"]
+            .as_array()
+            .unwrap()
+    };
+    let decoded = |json: &serde_json::Value| php_value::vectors::decode(json).unwrap();
+    let string = |value: &Value| {
+        value
+            .to_php_string()
+            .unwrap()
+            .to_string_lossy()
+            .into_owned()
+    };
+    let fetch_query = || {
+        generate_result_set_query(
+            &["a", "b"],
+            &[&[s("foo"), i(1)], &[s("bar"), i(2)], &[s("baz"), i(3)]],
+            platform,
+        )
+    };
+    if let Some(index) = name.strip_prefix("trim_") {
+        let row = &provider("testTrimExpression")[index.parse::<usize>().unwrap()][1];
+        let mode = match row[1][2].as_str().unwrap() {
+            "UNSPECIFIED" => TrimMode::Unspecified,
+            "LEADING" => TrimMode::Leading,
+            "TRAILING" => TrimMode::Trailing,
+            "BOTH" => TrimMode::Both,
+            other => panic!("{other}"),
+        };
+        let char = decoded(&row[2]);
+        let char = (!char.is_null()).then(|| string(&char));
+        return format!(
+            "SELECT {} AS trimmed FROM fetch_table",
+            platform.get_trim_expression(&string(&decoded(&row[0])), mode, char.as_deref())
+        );
+    }
+    if let Some(case) = name.strip_prefix("substring_") {
+        let row = provider("testSubstringExpression")
+            .iter()
+            .find(|row| row[0].as_str() == Some(case))
+            .unwrap();
+        let length = decoded(&row[1][2]);
+        let length = (!length.is_null()).then(|| string(&length));
+        return platform.get_dummy_select_sql(&platform.get_substring_expression(
+            &string(&decoded(&row[1][0])),
+            &string(&decoded(&row[1][1])),
+            length.as_deref(),
+        ));
+    }
+    if let Some((test, mode)) = name.rsplit_once('_')
+        && test.starts_with("testDate")
+    {
+        return date_sql(platform, test, mode);
+    }
+    match name {
+        "dummy_select" => platform.get_dummy_select_sql("1"),
+        "dummy_select_foo" => platform.get_dummy_select_sql(":foo"),
+        "length_length" => platform.get_dummy_select_sql(&format!(
+            "{}, {}",
+            platform.get_length_expression("?"),
+            platform.get_length_expression("?")
+        )),
+        "empty_identity_insert" => {
+            platform.get_empty_identity_insert_sql("test_empty_identity", "id")
+        }
+        "datetime_format" => platform.get_date_time_format_string(),
+        "fetch_query" => fetch_query(),
+        "fetch_empty_query" => format!(
+            "SELECT * FROM ({}) t WHERE 1 = 0",
+            platform.get_dummy_select_sql("1 c")
+        ),
+        "fetch_query_limit" => platform
+            .modify_limit_query(&fetch_query(), Some(1), 1)
+            .unwrap(),
+        "sqlite_date_math" => format!(
+            "SELECT COUNT(*) FROM fetch_table_date_math WHERE {} < '2010-05-12'",
+            platform
+                .get_date_sub_days_expression("test_date", "test_days")
+                .unwrap()
+        ),
+        "locate" => {
+            let locate = [
+                ("test_string", "'oo'", None),
+                ("test_string", "'foo'", None),
+                ("test_string", "'bar'", None),
+                ("test_string", "test_string", None),
+                ("'foo'", "test_string", None),
+                ("'barfoobaz'", "test_string", None),
+                ("'bar'", "test_string", None),
+                ("test_string", "'oo'", Some("2")),
+                ("test_string", "'oo'", Some("3")),
+                ("test_string", "'foo'", Some("1")),
+                ("test_string", "'oo'", Some("1 + 1")),
+            ]
+            .iter()
+            .enumerate()
+            .map(|(n, (string, substring, start))| {
+                format!(
+                    "{} AS locate{}",
+                    platform
+                        .get_locate_expression(string, substring, *start)
+                        .unwrap(),
+                    n + 1
+                )
+            })
+            .collect::<Vec<_>>()
+            .join(", ");
+            format!("SELECT {locate} FROM fetch_table")
+        }
+        _ => panic!("no SQL named {name} for {}", platform.class()),
+    }
+}
+
+/// The date expressions of `DataAccessTest`, in a `modeProvider()` mode.
+fn date_sql(platform: &(dyn AbstractPlatform + Send + Sync), test: &str, mode: &str) -> String {
+    let interval: i64 = match test {
+        "testDateAddSeconds" | "testDateSubSeconds" | "testDateAddWeeks" | "testDateSubWeeks" => 1,
+        "testDateAddMinutes" | "testDateSubMinutes" => 5,
+        "testDateAddHours" | "testDateSubHours" | "testDateAddQuarters" | "testDateSubQuarters" => {
+            3
+        }
+        "testDateAddDays" | "testDateSubDays" => 10,
+        "testDateAddMonths" | "testDateSubMonths" => 2,
+        "testDateAddYears" | "testDateSubYears" => 6,
+        _ => panic!("no date expression for {test}"),
+    };
+    let interval = match mode {
+        "bind" => "?".to_owned(),
+        "literal" => interval.to_string(),
+        "expression" => format!("(0 + {interval})"),
+        _ => panic!("no mode {mode}"),
+    };
+    let date = "test_datetime";
+    let expression = match test {
+        "testDateAddSeconds" => platform.get_date_add_seconds_expression(date, &interval),
+        "testDateSubSeconds" => platform.get_date_sub_seconds_expression(date, &interval),
+        "testDateAddMinutes" => platform.get_date_add_minutes_expression(date, &interval),
+        "testDateSubMinutes" => platform.get_date_sub_minutes_expression(date, &interval),
+        "testDateAddHours" => platform.get_date_add_hour_expression(date, &interval),
+        "testDateSubHours" => platform.get_date_sub_hour_expression(date, &interval),
+        "testDateAddDays" => platform.get_date_add_days_expression(date, &interval),
+        "testDateSubDays" => platform.get_date_sub_days_expression(date, &interval),
+        "testDateAddWeeks" => platform.get_date_add_weeks_expression(date, &interval),
+        "testDateSubWeeks" => platform.get_date_sub_weeks_expression(date, &interval),
+        "testDateAddMonths" => platform.get_date_add_month_expression(date, &interval),
+        "testDateSubMonths" => platform.get_date_sub_month_expression(date, &interval),
+        "testDateAddQuarters" => platform.get_date_add_quarters_expression(date, &interval),
+        "testDateSubQuarters" => platform.get_date_sub_quarters_expression(date, &interval),
+        "testDateAddYears" => platform.get_date_add_years_expression(date, &interval),
+        _ => platform.get_date_sub_years_expression(date, &interval),
+    };
+    format!("SELECT {} FROM fetch_table", expression.unwrap())
 }
 
 /// Checks an outcome against a recorded one: ["ok", typed] or ["throws",

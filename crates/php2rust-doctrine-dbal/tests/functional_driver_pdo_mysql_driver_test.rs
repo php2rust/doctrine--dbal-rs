@@ -14,6 +14,7 @@
 #![allow(non_snake_case)]
 
 mod mysql_support;
+mod test_util;
 
 use php_value::Key;
 use php2rust_doctrine_dbal::Connection;

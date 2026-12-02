@@ -1,5 +1,7 @@
 //! Port of tests/Functional/TemporaryTableTest.php at doctrine/dbal
-//! c435cd7ea33e17d2a89288caf994cf3d4549b879, on `pdo_sqlite` in memory.
+//! c435cd7ea33e17d2a89288caf994cf3d4549b879, on the functional
+//! tests' connection (`tests/test_util`: `pdo_sqlite` in memory, or a
+//! server).
 //! Names and assertions are PHPUnit's.
 //!
 //! Upstream: doctrine/dbal tests/Functional/TemporaryTableTest.php
@@ -11,12 +13,13 @@
 #![allow(non_snake_case)]
 
 mod schema_manager_support;
+mod test_util;
 
 use php_value::{PhpArray, Value};
 use php2rust_doctrine_dbal::schema::Table;
 use php2rust_doctrine_dbal::types::Types;
 use php2rust_doctrine_dbal::{Connection, ParameterTypes};
-use schema_manager_support::{column, drop_and_create_table, exec, platform, primary_key, sqlite};
+use schema_manager_support::{column, drop_and_create_table, exec, platform, primary_key};
 
 /// The `CREATE TEMPORARY TABLE` statement of both tests.
 async fn create_temp_table_sql(connection: &Connection) -> String {
@@ -82,7 +85,7 @@ async fn assert_nontemporary_is_empty(connection: &Connection) {
 
 #[tokio::test]
 async fn testDropTemporaryTableNotAutoCommitTransaction() {
-    let connection = sqlite();
+    let connection = test_util::connection().await;
     // SQLitePlatform, not Oracle.
     let create_temp_table_sql = create_temp_table_sql(&connection).await;
     exec(&connection, &create_temp_table_sql).await;
@@ -100,7 +103,7 @@ async fn testDropTemporaryTableNotAutoCommitTransaction() {
 
 #[tokio::test]
 async fn testCreateTemporaryTableNotAutoCommitTransaction() {
-    let connection = sqlite();
+    let connection = test_util::connection().await;
     // SQLitePlatform, not Oracle.
     let create_temp_table_sql = create_temp_table_sql(&connection).await;
 
