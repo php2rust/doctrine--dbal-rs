@@ -10,9 +10,6 @@
 //!
 //! Upstream: doctrine/dbal tests/Functional/ForeignKeyExceptionTest.php
 
-use crate::schema_manager_support;
-use crate::test_util;
-
 use php_value::{PhpArray, Value};
 use php2rust_doctrine_dbal::schema::{AbstractSchemaManager, Table};
 use php2rust_doctrine_dbal::types::Types;
@@ -21,6 +18,8 @@ use schema_manager_support::{
     column, drop_table_if_exists, exec, foreign_key, platform, primary_key, schema_manager,
 };
 use test_util::TestConnection;
+
+use crate::{schema_manager_support, test_util};
 
 fn row(pairs: &[(&str, i64)]) -> PhpArray {
     let mut data = PhpArray::new();

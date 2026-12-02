@@ -7,13 +7,12 @@
 //!
 //! Upstream: doctrine/dbal tests/Functional/Platform/ConcatExpressionTest.php
 
-use crate::schema_manager_support;
-use crate::test_util;
-
 use php_value::vectors::phpunit_equals;
 use php_value::{PhpArray, Value};
 use php2rust_doctrine_dbal::ParameterTypes;
 use schema_manager_support::platform;
+
+use crate::{schema_manager_support, test_util};
 
 /// `expressionProvider()`.
 const EXPRESSION_PROVIDER: [(&str, &[&str], &str); 2] = [

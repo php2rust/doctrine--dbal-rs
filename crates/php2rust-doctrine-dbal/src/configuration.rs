@@ -107,6 +107,10 @@ impl Configuration {
         self.auto_commit
     }
 
+    #[expect(
+        clippy::unused_self,
+        reason = "an instance method in PHP; callers keep its call shape"
+    )]
     pub fn get_disable_type_comments(&self) -> bool {
         true
     }

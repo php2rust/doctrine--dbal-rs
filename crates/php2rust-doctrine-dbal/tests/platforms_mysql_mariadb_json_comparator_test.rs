@@ -4,8 +4,6 @@
 //!
 //! Upstream: doctrine/dbal tests/Platforms/MySQL/MariaDBJsonComparatorTest.php
 
-use crate::common;
-
 use std::collections::HashMap;
 use std::sync::LazyLock;
 
@@ -17,6 +15,8 @@ use php2rust_doctrine_dbal::platforms::mysql::{
 };
 use php2rust_doctrine_dbal::schema::{Column, ComparatorConfig, Table};
 use php2rust_doctrine_dbal::types::Types;
+
+use crate::common;
 
 static PLATFORM: LazyLock<MariaDBPlatform> = LazyLock::new(MariaDBPlatform::new);
 

@@ -9,8 +9,9 @@ use php_value::{Key, PhpArray, Value};
 
 use crate::driver::Statement as DriverStatement;
 use crate::platforms::AbstractPlatform;
-use crate::types;
-use crate::{Connection, Exception, ParameterType, ParameterTypes, Result, WrapperParameterType};
+use crate::{
+    Connection, Exception, ParameterType, ParameterTypes, Result, WrapperParameterType, types,
+};
 
 type StdResult<T> = std::result::Result<T, Exception>;
 

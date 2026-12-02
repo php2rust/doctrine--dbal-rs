@@ -12,20 +12,17 @@
 
 use std::sync::Arc;
 
-use php_value::{
-    PhpArray, PhpString, Thrown, Value,
-    date_create::{create_from_format, date_create},
-    datetime::{DateTime, TimeZone},
-};
+use php_value::date_create::{create_from_format, date_create};
+use php_value::datetime::{DateTime, TimeZone};
+use php_value::{PhpArray, PhpString, Thrown, Value};
 
-use super::{
-    ConversionError, ConversionException, PhpMappingType, Type,
-    date_type::{
-        UTC, date_class, date_object, datetime_argument, format_date, from_format_or_invalid,
-        immutable, mutable, passes_through,
-    },
+use super::date_type::{
+    UTC, date_class, date_object, datetime_argument, format_date, from_format_or_invalid,
+    immutable, mutable, passes_through,
 };
-use crate::{exception::Exception, platforms::AbstractPlatform};
+use super::{ConversionError, ConversionException, PhpMappingType, Type};
+use crate::exception::Exception;
+use crate::platforms::AbstractPlatform;
 
 /// The `DateMalformedStringException` `new DateTime($value)` threw.
 fn malformed(message: PhpString) -> Thrown {

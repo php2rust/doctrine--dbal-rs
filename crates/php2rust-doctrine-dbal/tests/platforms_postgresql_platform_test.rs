@@ -10,9 +10,6 @@
 //! Upstream: doctrine/dbal tests/Platforms/PostgreSQLPlatformTest.php
 //! Upstream: doctrine/dbal tests/Platforms/AbstractPlatformTestCase.php
 
-use crate::common;
-use crate::platforms_support;
-
 use common::{array, text};
 use php_value::{PhpArray, Value, php_array};
 use php2rust_doctrine_dbal::TransactionIsolationLevel;
@@ -24,6 +21,8 @@ use php2rust_doctrine_dbal::schema::{
 };
 use php2rust_doctrine_dbal::types::{self, Types};
 use platforms_support::{AbstractPlatformTestCase, column, pk, rows, sql};
+
+use crate::{common, platforms_support};
 
 /// `PostgreSQLPlatformTest`.
 struct Case;

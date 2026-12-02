@@ -4,12 +4,11 @@
 //!
 //! Upstream: doctrine/dbal tests/Functional/Schema/SQLite/ComparatorTest.php
 
-use crate::comparator_test_utils;
-use crate::schema_manager_support;
-
 use php2rust_doctrine_dbal::schema::Table;
 use php2rust_doctrine_dbal::types::Types;
 use schema_manager_support::{column, drop_and_create_table, schema_manager, sqlite};
+
+use crate::{comparator_test_utils, schema_manager_support};
 
 #[tokio::test]
 async fn testChangeTableCollation() {

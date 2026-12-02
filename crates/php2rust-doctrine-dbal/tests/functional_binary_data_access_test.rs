@@ -7,9 +7,6 @@
 //!
 //! Upstream: doctrine/dbal tests/Functional/BinaryDataAccessTest.php
 
-use crate::schema_manager_support;
-use crate::test_util;
-
 use php_value::vectors::phpunit_equals;
 use php_value::{Key, PhpArray, PhpString, Value};
 use php2rust_doctrine_dbal::schema::Table;
@@ -19,6 +16,8 @@ use php2rust_doctrine_dbal::{
 };
 use schema_manager_support::{column, drop_and_create_table, primary_key};
 use test_util::TestConnection;
+
+use crate::{schema_manager_support, test_util};
 
 /// `hex2bin($hex)`.
 fn hex2bin(hex: &str) -> Value {

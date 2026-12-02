@@ -10,9 +10,6 @@
 //! Upstream: doctrine/dbal tests/Platforms/OraclePlatformTest.php
 //! Upstream: doctrine/dbal tests/Platforms/AbstractPlatformTestCase.php
 
-use crate::common;
-use crate::platforms_support;
-
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use common::{array, text};
@@ -26,6 +23,8 @@ use php2rust_doctrine_dbal::types::Types;
 use platforms_support::{
     AbstractPlatformTestCase, assert_invalid_column_declaration, column, rows, sql,
 };
+
+use crate::{common, platforms_support};
 
 /// `OraclePlatformTest`.
 struct Case;

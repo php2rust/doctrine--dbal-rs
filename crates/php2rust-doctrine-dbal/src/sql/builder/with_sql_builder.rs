@@ -16,8 +16,12 @@ impl WithSQLBuilder {
         Self
     }
 
+    #[expect(
+        clippy::unused_self,
+        reason = "an instance method in PHP; callers keep its call shape"
+    )]
     pub fn build_sql(
-        &self,
+        self,
         first_expression: &CommonTableExpression<'_>,
         other_expressions: &[CommonTableExpression<'_>],
     ) -> Result<String, Exception> {

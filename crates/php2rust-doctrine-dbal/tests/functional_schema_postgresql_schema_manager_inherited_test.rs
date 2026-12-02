@@ -22,11 +22,6 @@
 #![allow(clippy::similar_names, reason = "the names are upstream's")]
 #![allow(clippy::too_many_lines, reason = "upstream's tests")]
 
-use crate::pgsql_support;
-use crate::schema_manager_functional_support;
-use crate::schema_manager_support;
-use crate::test_util;
-
 use std::cmp::Ordering;
 use std::sync::Arc;
 
@@ -48,6 +43,8 @@ use schema_manager_support::{
     drop_table_if_exists, exec, foreign_key, platform, primary_key, schema_manager,
 };
 use test_util::TestConnection;
+
+use crate::{pgsql_support, schema_manager_functional_support, schema_manager_support, test_util};
 
 /// `tearDown()`: the statements whose failure it ignores.
 async fn tear_down(connection: &Connection) {

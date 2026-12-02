@@ -7,6 +7,10 @@
 
 /// `ComparatorConfig`. `Default` gives `new ComparatorConfig()`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "independent flags that mirror PHP's properties"
+)]
 pub struct ComparatorConfig {
     detect_renamed_columns: bool,
     detect_renamed_indexes: bool,
@@ -22,6 +26,10 @@ impl Default for ComparatorConfig {
 impl ComparatorConfig {
     /// `new ComparatorConfig($detectRenamedColumns, $detectRenamedIndexes,
     /// $reportModifiedIndexes)`.
+    #[expect(
+        clippy::fn_params_excessive_bools,
+        reason = "mirrors the bool parameters of PHP's constructor"
+    )]
     pub fn new(
         detect_renamed_columns: bool,
         detect_renamed_indexes: bool,
@@ -43,7 +51,7 @@ impl ComparatorConfig {
         )
     }
 
-    pub fn get_detect_renamed_columns(&self) -> bool {
+    pub fn get_detect_renamed_columns(self) -> bool {
         self.detect_renamed_columns
     }
 
@@ -56,7 +64,7 @@ impl ComparatorConfig {
         )
     }
 
-    pub fn get_detect_renamed_indexes(&self) -> bool {
+    pub fn get_detect_renamed_indexes(self) -> bool {
         self.detect_renamed_indexes
     }
 
@@ -71,7 +79,7 @@ impl ComparatorConfig {
 
     /// `@internal` This method is intended solely to provide an upgrade
     /// path to DBAL 5.0.
-    pub fn get_report_modified_indexes(&self) -> bool {
+    pub fn get_report_modified_indexes(self) -> bool {
         self.report_modified_indexes
     }
 }

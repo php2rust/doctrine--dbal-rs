@@ -21,11 +21,6 @@
 
 use php_value::{Key, PhpArray, Value};
 
-use crate::deprecations;
-use crate::exception::Exception;
-use crate::platforms::{AbstractPlatform, NotSupported};
-use crate::{Connection, ParameterTypes};
-
 use super::array_map::ArrayMap;
 use super::column::Column;
 use super::exception::table_does_not_exist;
@@ -44,6 +39,9 @@ use super::table::{Table, TableParts};
 use super::table_diff::TableDiff;
 use super::unique_constraint::UniqueConstraint;
 use super::view::View;
+use crate::exception::Exception;
+use crate::platforms::{AbstractPlatform, NotSupported};
+use crate::{Connection, ParameterTypes, deprecations};
 
 const CLASS: &str = "Doctrine\\DBAL\\Schema\\AbstractSchemaManager";
 const LINK_TABLE_NAME: &str = "https://github.com/doctrine/dbal/pull/6768";
@@ -1099,6 +1097,10 @@ pub trait AbstractSchemaManager<'c> {
 /// `AbstractSchemaManager::_getPortableTableIndexesList()`, for a manager
 /// that overrides it and calls `parent::`.
 pub(crate) fn portable_table_indexes_list(rows: &[Row]) -> R<ArrayMap<Index>> {
+    #[expect(
+        clippy::struct_excessive_bools,
+        reason = "the keys of PHP's index data array"
+    )]
     struct Data {
         name: String,
         columns: Vec<String>,

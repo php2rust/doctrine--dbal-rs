@@ -23,8 +23,7 @@ use php_value::{Key, PhpArray, PhpString, Value};
 
 use crate::driver::api::ExceptionConverter;
 use crate::driver::{BoxFuture, Connection as DriverConnection, Driver, PlatformBox, pdo_sqlite};
-use crate::{Configuration, Connection, Exception};
-use crate::{Query, ServerVersionProvider};
+use crate::{Configuration, Connection, Exception, Query, ServerVersionProvider};
 
 /// A driver class name and how `new $driverClass()` builds it.
 #[derive(Clone, Copy)]

@@ -10,15 +10,14 @@
 
 use php_value::{PhpArray, Value};
 
-use crate::exception::Exception;
-use crate::schema::Index;
-use crate::sql::builder::{DefaultSelectSQLBuilder, SelectSQLBuilder, WithSQLBuilder};
-
 use super::abstract_mysql_platform::impl_abstract_mysql_platform;
 use super::abstract_platform::{AbstractPlatform, parent};
 use super::exception::NotSupported;
 use super::keywords::{KeywordList, MySQLKeywords};
 use super::platform_state::PlatformState;
+use crate::exception::Exception;
+use crate::schema::Index;
+use crate::sql::builder::{DefaultSelectSQLBuilder, SelectSQLBuilder, WithSQLBuilder};
 
 /// Provides the behavior, features and SQL dialect of the Oracle `MySQL`
 /// database platform of the oldest supported version.

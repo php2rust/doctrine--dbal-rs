@@ -9,14 +9,14 @@
 //!
 //! Upstream: doctrine/dbal tests/Schema/SchemaEditorTest.php
 
-use crate::schema_support;
-
 use php2rust_doctrine_dbal::schema::name::{OptionallyQualifiedName, UnqualifiedName};
 use php2rust_doctrine_dbal::schema::{
     Column, Index, IndexType, Schema, SchemaEditor, Sequence, Table, TableEditor,
 };
 use php2rust_doctrine_dbal::types::Types;
 use schema_support::expect_exception;
+
+use crate::schema_support;
 
 fn create_table(unqualified_name: &str, qualifier: Option<&str>) -> Table {
     Table::editor()

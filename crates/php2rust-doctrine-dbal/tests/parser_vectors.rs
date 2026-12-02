@@ -9,8 +9,6 @@
 //!
 //! Upstream: none
 
-use crate::common;
-
 use std::convert::Infallible;
 
 use common::{array, bytes, data, types};
@@ -18,6 +16,8 @@ use php_value::vectors::{base64, decode, phpunit_equals};
 use php_value::{PhpArray, Value};
 use php2rust_doctrine_dbal::sql::{Parser, Visitor};
 use php2rust_doctrine_dbal::{ExpandArrayParameters, WrapperParameterType};
+
+use crate::common;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 enum Call {

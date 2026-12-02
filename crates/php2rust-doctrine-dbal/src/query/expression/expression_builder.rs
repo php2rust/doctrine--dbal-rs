@@ -4,10 +4,8 @@
 //!
 //! Upstream: doctrine/dbal src/Query/Expression/ExpressionBuilder.php
 
-use crate::ConnectionStandIn;
-use crate::Exception;
-
 use super::{CompositeExpression, ExpressionPart};
+use crate::{ConnectionStandIn, Exception};
 
 /// `ExpressionBuilder` class is responsible to dynamically create SQL query
 /// parts.
@@ -43,6 +41,10 @@ impl<'c, C: ?Sized> ExpressionBuilder<'c, C> {
     }
 
     /// Creates a conjunction of the given expressions.
+    #[expect(
+        clippy::unused_self,
+        reason = "an instance method in PHP; callers keep its call shape"
+    )]
     pub fn and(
         &self,
         expression: impl Into<ExpressionPart>,
@@ -52,6 +54,10 @@ impl<'c, C: ?Sized> ExpressionBuilder<'c, C> {
     }
 
     /// Creates a disjunction of the given expressions.
+    #[expect(
+        clippy::unused_self,
+        reason = "an instance method in PHP; callers keep its call shape"
+    )]
     pub fn or(
         &self,
         expression: impl Into<ExpressionPart>,
@@ -61,6 +67,10 @@ impl<'c, C: ?Sized> ExpressionBuilder<'c, C> {
     }
 
     /// Creates a comparison expression: `$x $operator $y`.
+    #[expect(
+        clippy::unused_self,
+        reason = "an instance method in PHP; callers keep its call shape"
+    )]
     pub fn comparison(&self, x: &str, operator: &str, y: &str) -> String {
         format!("{x} {operator} {y}")
     }
@@ -96,11 +106,19 @@ impl<'c, C: ?Sized> ExpressionBuilder<'c, C> {
     }
 
     /// Creates an IS NULL expression with the given arguments.
+    #[expect(
+        clippy::unused_self,
+        reason = "an instance method in PHP; callers keep its call shape"
+    )]
     pub fn is_null(&self, x: &str) -> String {
         format!("{x} IS NULL")
     }
 
     /// Creates an IS NOT NULL expression with the given arguments.
+    #[expect(
+        clippy::unused_self,
+        reason = "an instance method in PHP; callers keep its call shape"
+    )]
     pub fn is_not_null(&self, x: &str) -> String {
         format!("{x} IS NOT NULL")
     }

@@ -8,8 +8,6 @@
 //!
 //! Upstream: doctrine/dbal tests/Schema/TableTest.php
 
-use crate::schema_support;
-
 use std::sync::Arc;
 
 use php_value::{PhpArray, Value, php_array};
@@ -21,6 +19,8 @@ use php2rust_doctrine_dbal::schema::{
 };
 use php2rust_doctrine_dbal::types::{self, Type, Types};
 use schema_support::{expect_deprecation, expect_exception, expect_no_deprecation};
+
+use crate::schema_support;
 
 const SCHEMA_EXCEPTION: &str = "Doctrine\\DBAL\\Schema\\SchemaException";
 
@@ -379,6 +379,10 @@ fn unique_idx(name: &str, columns: &[&str]) -> Index {
 }
 
 /// `new Index($name, $columns, $isUnique, $isPrimary)`.
+#[expect(
+    clippy::fn_params_excessive_bools,
+    reason = "mirrors the bool parameters of PHP's Index constructor"
+)]
 fn legacy_index(name: &str, columns: &[&str], is_unique: bool, is_primary: bool) -> Index {
     Index::new(
         Some(name),

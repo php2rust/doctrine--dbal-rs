@@ -7,9 +7,6 @@
 //!
 //! Upstream: doctrine/dbal tests/Functional/Types/NumberTest.php
 
-use crate::schema_manager_support;
-use crate::test_util;
-
 use std::sync::Arc;
 
 use php_value::bcmath::BcNumber;
@@ -18,6 +15,8 @@ use php2rust_doctrine_dbal::schema::{AbstractSchemaManager, Table};
 use php2rust_doctrine_dbal::types::Types;
 use php2rust_doctrine_dbal::{ParameterTypes, WrapperParameterType};
 use schema_manager_support::{column, drop_and_create_table, schema_manager};
+
+use crate::{schema_manager_support, test_util};
 
 fn number_table() -> Table {
     Table::editor()

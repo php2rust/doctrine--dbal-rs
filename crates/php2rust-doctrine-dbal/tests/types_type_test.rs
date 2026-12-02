@@ -5,8 +5,6 @@
 //!
 //! Upstream: doctrine/dbal tests/Types/TypeTest.php tests/Types/TypeWithConstructor.php
 
-use crate::common;
-
 use std::sync::Arc;
 
 use common::{bytes, provider};
@@ -16,6 +14,8 @@ use php2rust_doctrine_dbal::platforms::AbstractPlatform;
 use php2rust_doctrine_dbal::types::{
     Type, TypeArgument, TypeClass, TypesException, add_type, get_type, has_type, lookup_name,
 };
+
+use crate::common;
 
 /// `TypeWithConstructor`: a type whose constructor requires an argument.
 #[derive(Debug)]

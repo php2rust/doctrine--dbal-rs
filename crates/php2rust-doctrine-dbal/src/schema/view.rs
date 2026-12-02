@@ -7,12 +7,11 @@
 
 use std::ops::Deref;
 
-use crate::exception::Exception;
-
 use super::abstract_asset::{AbstractAsset, AssetKind, NameParser};
 use super::exception::invalid_state;
 use super::name::{Name, OptionallyQualifiedName};
 use super::view_editor::ViewEditor;
+use crate::exception::Exception;
 
 /// `Doctrine\DBAL\Schema\View`.
 #[derive(Debug, Clone, PartialEq)]

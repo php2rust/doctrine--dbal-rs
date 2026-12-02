@@ -5,10 +5,10 @@
 //!
 //! Upstream: doctrine/dbal tests/Query/Expression/CompositeExpressionTest.php
 
-use crate::common;
-
 use common::{expression_part, provider, text};
 use php2rust_doctrine_dbal::query::expression::{CompositeExpression, ExpressionPart};
+
+use crate::common;
 
 #[test]
 fn testCount() {

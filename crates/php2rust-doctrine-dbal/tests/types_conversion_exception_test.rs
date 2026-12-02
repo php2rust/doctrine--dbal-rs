@@ -5,14 +5,13 @@
 //!
 //! Upstream: doctrine/dbal tests/Types/ConversionExceptionTest.php
 
-use crate::common;
-use crate::types_support;
-
 use std::sync::Arc;
 
 use common::{bytes, provider};
 use php2rust_doctrine_dbal::types::{ConversionException, Previous};
 use types_support::provider_value;
+
+use crate::{common, types_support};
 
 /// `self::createStub(Throwable::class)`.
 #[derive(Debug)]

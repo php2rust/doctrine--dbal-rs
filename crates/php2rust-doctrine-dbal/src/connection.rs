@@ -41,17 +41,20 @@ use crate::driver::{
 };
 use crate::platforms::AbstractPlatform;
 use crate::sql::Parser;
-use crate::types;
 use crate::{
     Configuration, ConnectionStandIn, Exception, ExpandArrayParameters, ParameterType,
     ParameterTypes, Query, Result, ServerVersionProvider, Statement, StaticServerVersionProvider,
-    TransactionIsolationLevel, WrapperParameterType,
+    TransactionIsolationLevel, WrapperParameterType, types,
 };
 
 type StdResult<T> = std::result::Result<T, Exception>;
 
 /// The mutable state of a connection.
 #[derive(Debug, Clone, Copy)]
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "independent flags that mirror PHP's properties"
+)]
 struct State {
     /// The current auto-commit mode of this connection.
     auto_commit: bool,
@@ -200,15 +203,24 @@ impl Connection {
         }
     }
 
+    #[expect(
+        clippy::disallowed_methods,
+        reason = "keeps the state of a lock poisoned by a panic elsewhere, as before: PHP has no locks to poison"
+    )]
     fn state(&self) -> MutexGuard<'_, State> {
         self.state.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
+    #[expect(
+        clippy::disallowed_methods,
+        reason = "keeps the state of a lock poisoned by a panic elsewhere, as before: PHP has no locks to poison"
+    )]
+    fn conn(&self) -> MutexGuard<'_, Option<Arc<dyn DriverConnection>>> {
+        self.conn.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
     fn driver_connection(&self) -> Option<Arc<dyn DriverConnection>> {
-        self.conn
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .clone()
+        self.conn().clone()
     }
 
     /// Gets the parameters used during instantiation.
@@ -273,7 +285,7 @@ impl Connection {
                 Ok(connection) => connection,
                 Err(e) => return Err(self.convert_if_driver(e, None)),
             };
-            *self.conn.lock().unwrap_or_else(PoisonError::into_inner) = Some(connection.clone());
+            *self.conn() = Some(connection.clone());
             if !self.state().auto_commit {
                 self.begin_transaction().await?;
             }
@@ -378,7 +390,7 @@ impl Connection {
 
     /// Closes the connection.
     pub fn close(&self) {
-        *self.conn.lock().unwrap_or_else(PoisonError::into_inner) = None;
+        *self.conn() = None;
         self.state().transaction_nesting_level = 0;
     }
 
@@ -852,6 +864,10 @@ impl Connection {
 
     /// Only `true` is accepted: nesting without savepoints is no longer
     /// supported.
+    #[expect(
+        clippy::unused_self,
+        reason = "an instance method in PHP; callers keep its call shape"
+    )]
     pub fn set_nest_transactions_with_savepoints(
         &self,
         nest_transactions_with_savepoints: bool,
@@ -867,6 +883,10 @@ impl Connection {
     }
 
     /// Always `true`.
+    #[expect(
+        clippy::unused_self,
+        reason = "an instance method in PHP; callers keep its call shape"
+    )]
     pub fn get_nest_transactions_with_savepoints(&self) -> bool {
         true
     }

@@ -5,14 +5,13 @@
 //!
 //! Upstream: doctrine/dbal tests/Functional/Types/GuidTest.php
 
-use crate::schema_manager_support;
-use crate::test_util;
-
 use php_value::{PhpArray, Value};
 use php2rust_doctrine_dbal::ParameterTypes;
 use php2rust_doctrine_dbal::schema::Table;
 use php2rust_doctrine_dbal::types::Types;
 use schema_manager_support::{column, drop_and_create_table};
+
+use crate::{schema_manager_support, test_util};
 
 #[tokio::test]
 async fn testInsertAndSelect() {

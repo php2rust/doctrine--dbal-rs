@@ -14,14 +14,6 @@ use std::fmt::Write as _;
 
 use php_value::{Key, PhpArray, PhpString, Value};
 
-use crate::TransactionIsolationLevel;
-use crate::deprecations;
-use crate::exception::Exception;
-use crate::schema::name::UnquotedIdentifierFolding;
-use crate::schema::{ColumnDiff, Identifier, Index, TableDiff};
-use crate::sql::builder::{DefaultSelectSQLBuilder, SelectSQLBuilder};
-use crate::types::{self, PhpMappingType, Types};
-
 use super::abstract_platform::{
     AbstractPlatform, column_flag, parent, validate_create_table_options,
 };
@@ -29,6 +21,12 @@ use super::date_interval_unit::DateIntervalUnit;
 use super::exception::NotSupported;
 use super::keywords::{DB2Keywords, KeywordList};
 use super::platform_state::{CreateTableOptions, PlatformState, utf8};
+use crate::exception::Exception;
+use crate::schema::name::UnquotedIdentifierFolding;
+use crate::schema::{ColumnDiff, Identifier, Index, TableDiff};
+use crate::sql::builder::{DefaultSelectSQLBuilder, SelectSQLBuilder};
+use crate::types::{self, PhpMappingType, Types};
+use crate::{TransactionIsolationLevel, deprecations};
 
 /// `NotSupported::new(__METHOD__)` of a `DB2Platform` method.
 fn not_supported(method: &str) -> Exception {

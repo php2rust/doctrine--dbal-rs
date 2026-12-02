@@ -7,13 +7,13 @@
 //!
 //! Upstream: doctrine/dbal tests/Schema/AbstractAssetTest.php
 
-use crate::schema_support;
-
 use php2rust_doctrine_dbal::platforms::{
     AbstractPlatform, MySQLPlatform, OraclePlatform, PostgreSQLPlatform,
 };
 use php2rust_doctrine_dbal::schema::{AbstractAsset, AssetKind, Identifier, NameParser};
 use schema_support::{expect_deprecation, expect_no_deprecation};
+
+use crate::schema_support;
 
 const CLASS: &str = "Doctrine\\DBAL\\Schema\\AbstractAsset@anonymous";
 

@@ -5,13 +5,13 @@
 //!
 //! Upstream: doctrine/dbal tests/Schema/ForeignKeyConstraintEditorTest.php
 
-use crate::schema_support;
-
 use php2rust_doctrine_dbal::schema::name::{OptionallyQualifiedName, UnqualifiedName};
 use php2rust_doctrine_dbal::schema::{
     Deferrability, ForeignKeyConstraint, ForeignKeyConstraintEditor, MatchType, ReferentialAction,
 };
 use schema_support::expect_exception;
+
+use crate::schema_support;
 
 fn create_minimal_valid_editor() -> ForeignKeyConstraintEditor {
     ForeignKeyConstraint::editor()

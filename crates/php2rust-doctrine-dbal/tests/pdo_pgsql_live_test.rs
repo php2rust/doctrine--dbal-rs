@@ -10,14 +10,13 @@
 //! Upstream: none
 #![cfg(feature = "pdo_pgsql")]
 
-use crate::pgsql_support;
-use crate::schema_manager_support;
-
 use php_value::{Key, PhpArray, Value};
 use php2rust_doctrine_dbal::schema::{AbstractSchemaManager, Table};
 use php2rust_doctrine_dbal::types::Types;
 use php2rust_doctrine_dbal::{Exception, ParameterTypes};
 use schema_manager_support::{column, drop_and_create_table, exec, platform, schema_manager};
+
+use crate::{pgsql_support, schema_manager_support};
 
 fn get(row: &PhpArray, key: &str) -> Value {
     row.get(&Key::from(key)).cloned().unwrap_or(Value::Null)

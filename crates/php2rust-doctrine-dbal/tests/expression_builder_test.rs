@@ -5,11 +5,11 @@
 //!
 //! Upstream: doctrine/dbal tests/Query/Expression/ExpressionBuilderTest.php
 
-use crate::common;
-
 use common::{StubPlatform, TestConnection, expression_parts, provider, text};
 use php2rust_doctrine_dbal::ConnectionStandIn;
 use php2rust_doctrine_dbal::query::expression::ExpressionBuilder;
+
+use crate::common;
 
 type Expr<'c> = ExpressionBuilder<'c, TestConnection<StubPlatform>>;
 

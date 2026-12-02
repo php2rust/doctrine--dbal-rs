@@ -19,19 +19,17 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use php_value::numeric::is_numeric;
 use php_value::{Key, PhpArray, PhpString, Value};
 
-use crate::TransactionIsolationLevel;
-use crate::deprecations;
-use crate::exception::Exception;
-use crate::schema::name::UnquotedIdentifierFolding;
-use crate::schema::{Column, ForeignKeyConstraint, Identifier, Index, Sequence, TableDiff};
-use crate::types::{self, Types};
-
 use super::abstract_platform::{
     AbstractPlatform, array_unique, parent, validate_create_table_options,
 };
 use super::date_interval_unit::DateIntervalUnit;
 use super::keywords::{KeywordList, PostgreSQLKeywords};
 use super::platform_state::{CreateTableOptions, PlatformState, utf8};
+use crate::exception::Exception;
+use crate::schema::name::UnquotedIdentifierFolding;
+use crate::schema::{Column, ForeignKeyConstraint, Identifier, Index, Sequence, TableDiff};
+use crate::types::{self, Types};
+use crate::{TransactionIsolationLevel, deprecations};
 
 const DEFAULT_COLLATION: &str = "default";
 

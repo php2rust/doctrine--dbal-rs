@@ -15,6 +15,7 @@
 
 use php_value::{PhpArray, Value};
 
+use super::preg::{group, preg_match, preg_match_all, preg_quote, preg_replace, rtrim_newlines};
 use crate::exception::Exception;
 use crate::platforms::{AbstractPlatform, NotSupported, SQLitePlatform};
 use crate::schema::exception::{
@@ -31,8 +32,6 @@ use crate::schema::{Column, IndexType, MatchType, ReferentialAction};
 use crate::types::Types;
 use crate::{Connection, ParameterTypes};
 
-use super::preg::{group, preg_match, preg_match_all, preg_quote, preg_replace, rtrim_newlines};
-
 const CLASS: &str = "Doctrine\\DBAL\\Platforms\\SQLite\\SQLiteMetadataProvider";
 
 /// PHP's `\AssertionError` for a failed `assert()`.
@@ -44,6 +43,10 @@ type Rows<T> = Result<Vec<T>, Exception>;
 /// obtained by parsing the DDL of the table that owns the foreign key
 /// constraint.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "independent flags that mirror PHP's properties"
+)]
 pub struct ForeignKeyConstraintDetails {
     name: Option<String>,
     is_deferrable: bool,
@@ -51,6 +54,10 @@ pub struct ForeignKeyConstraintDetails {
 }
 
 impl ForeignKeyConstraintDetails {
+    #[expect(
+        clippy::fn_params_excessive_bools,
+        reason = "mirrors the bool parameters of PHP's constructor"
+    )]
     pub fn new(name: Option<&str>, is_deferrable: bool, is_deferred: bool) -> Self {
         Self {
             name: name.map(str::to_owned),

@@ -4,12 +4,12 @@
 //!
 //! Upstream: doctrine/dbal tests/Schema/IndexEditorTest.php
 
-use crate::schema_support;
-
 use php_value::{PhpArray, Value, php_array};
 use php2rust_doctrine_dbal::schema::name::UnqualifiedName;
 use php2rust_doctrine_dbal::schema::{Index, IndexedColumn};
 use schema_support::expect_exception;
+
+use crate::schema_support;
 
 fn create_name() -> UnqualifiedName {
     UnqualifiedName::unquoted("idx").unwrap()

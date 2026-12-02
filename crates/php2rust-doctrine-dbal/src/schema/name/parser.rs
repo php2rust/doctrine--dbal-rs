@@ -17,10 +17,9 @@
 //! Upstream: doctrine/dbal src/Schema/Name/Parser/UnqualifiedNameParser.php
 //! Upstream: doctrine/dbal src/Schema/Name/Parser/OptionallyQualifiedNameParser.php
 
+use super::{GenericName, Identifier, OptionallyQualifiedName, UnqualifiedName};
 use crate::exception::Exception;
 use crate::schema::exception;
-
-use super::{GenericName, Identifier, OptionallyQualifiedName, UnqualifiedName};
 
 /// PHP's `AssertionError` (assertions on, as under PHPUnit and the PHP
 /// CLI without an ini file).

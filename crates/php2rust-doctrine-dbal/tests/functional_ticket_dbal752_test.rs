@@ -6,11 +6,10 @@
 //!
 //! Upstream: doctrine/dbal tests/Functional/Ticket/DBAL752Test.php
 
-use crate::schema_manager_support;
-use crate::test_util;
-
 use php2rust_doctrine_dbal::schema::AbstractSchemaManager;
 use schema_manager_support::{exec, schema_manager};
+
+use crate::{schema_manager_support, test_util};
 
 const SMALL_INT: &str = "Doctrine\\DBAL\\Types\\SmallIntType";
 const INTEGER: &str = "Doctrine\\DBAL\\Types\\IntegerType";

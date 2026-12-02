@@ -17,16 +17,6 @@ use std::cell::OnceCell;
 
 use php_value::{Key, PhpArray, Value};
 
-use crate::exception::Exception;
-use crate::platforms::postgresql::{
-    Comparator as PostgreSQLComparator, PostgreSQLMetadataProvider, parse_column_type_parameters,
-    parse_default_expression,
-};
-use crate::platforms::sqlite::preg::{group, preg_match};
-use crate::platforms::sqlite::{assertion_error, nullable_text, text_value};
-use crate::platforms::{AbstractPlatform, PostgreSQLPlatform};
-use crate::{Connection, ParameterTypes};
-
 use super::abstract_schema_manager::{
     AbstractSchemaManager, Row, field, field_text, isset, portable_table_indexes_list,
 };
@@ -38,6 +28,15 @@ use super::index::Index;
 use super::schema::Schema;
 use super::sequence::Sequence;
 use super::view::View;
+use crate::exception::Exception;
+use crate::platforms::postgresql::{
+    Comparator as PostgreSQLComparator, PostgreSQLMetadataProvider, parse_column_type_parameters,
+    parse_default_expression,
+};
+use crate::platforms::sqlite::preg::{group, preg_match};
+use crate::platforms::sqlite::{assertion_error, nullable_text, text_value};
+use crate::platforms::{AbstractPlatform, PostgreSQLPlatform};
+use crate::{Connection, ParameterTypes};
 
 type R<T> = Result<T, Exception>;
 

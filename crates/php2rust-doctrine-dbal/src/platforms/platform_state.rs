@@ -9,10 +9,9 @@ use std::sync::{Arc, Mutex, OnceLock, PoisonError};
 
 use php_value::{PhpArray, PhpString, Value};
 
+use super::keywords::KeywordList;
 use crate::exception::Exception;
 use crate::schema::{ForeignKeyConstraint, Index, UniqueConstraint};
-
-use super::keywords::KeywordList;
 
 /// The mutable part of a platform (PHP's instance properties), shared
 /// through `&self` as PHP objects are.
@@ -28,6 +27,10 @@ impl PlatformState {
     }
 
     /// `$this->doctrineTypeMapping`, initialized by `init` on first use.
+    #[expect(
+        clippy::disallowed_methods,
+        reason = "keeps the state of a lock poisoned by a panic elsewhere, as before: PHP has no locks to poison"
+    )]
     pub(crate) fn with_type_mapping<T>(
         &self,
         init: impl FnOnce() -> Result<BTreeMap<String, String>, Exception>,

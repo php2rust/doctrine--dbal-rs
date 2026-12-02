@@ -5,15 +5,14 @@
 //!
 //! Upstream: doctrine/dbal tests/Functional/Schema/DefaultValueTest.php
 
-use crate::schema_manager_support;
-use crate::test_util;
-
 use php_value::{PhpArray, Value};
 use php2rust_doctrine_dbal::ParameterTypes;
 use php2rust_doctrine_dbal::schema::{AbstractSchemaManager, Table};
 use php2rust_doctrine_dbal::types::Types;
 use schema_manager_support::{column, drop_and_create_table, schema_manager};
 use test_util::TestConnection;
+
+use crate::{schema_manager_support, test_util};
 
 /// `columnProvider()`: potential escaped literals from all platforms
 /// combined.

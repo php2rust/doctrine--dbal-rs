@@ -17,13 +17,6 @@ use std::fmt::Write as _;
 
 use php_value::{Key, PhpArray, PhpString, Value};
 
-use crate::TransactionIsolationLevel;
-use crate::deprecations;
-use crate::exception::Exception;
-use crate::schema::name::UnquotedIdentifierFolding;
-use crate::schema::{ForeignKeyConstraint, Identifier, Index, Sequence, TableDiff};
-use crate::types::{self, Types};
-
 use super::abstract_platform::{AbstractPlatform, parent, validate_create_table_options};
 use super::date_interval_unit::DateIntervalUnit;
 use super::keywords::{KeywordList, OracleKeywords};
@@ -31,6 +24,11 @@ use super::platform_state::{
     CreateTableOptions, PlatformState, concat_value, string_argument, utf8,
 };
 use super::sqlite_platform::GLOBAL_INVALID_ARGUMENT_EXCEPTION;
+use crate::exception::Exception;
+use crate::schema::name::UnquotedIdentifierFolding;
+use crate::schema::{ForeignKeyConstraint, Identifier, Index, Sequence, TableDiff};
+use crate::types::{self, Types};
+use crate::{TransactionIsolationLevel, deprecations};
 
 /// `OraclePlatform`.
 #[derive(Debug, Default)]

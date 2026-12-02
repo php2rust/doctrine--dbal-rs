@@ -7,7 +7,9 @@
 use php_value::{PhpArray, PhpString, Thrown, Value};
 
 use super::{ConversionError, Type};
-use crate::{ParameterType, exception::Exception, platforms::AbstractPlatform};
+use crate::ParameterType;
+use crate::exception::Exception;
+use crate::platforms::AbstractPlatform;
 
 /// Type that maps an SQL boolean to a PHP boolean.
 #[derive(Debug, Default)]

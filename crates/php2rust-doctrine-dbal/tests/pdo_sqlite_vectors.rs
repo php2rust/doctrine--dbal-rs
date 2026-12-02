@@ -7,12 +7,12 @@
 //!
 //! Upstream: none
 
-use crate::connection_support;
-
 use connection_support::{assert_outcome, data, no_types, none, sqlite, text};
 use php_value::vectors::decode;
 use php_value::{Key, PhpArray, Value};
 use php2rust_doctrine_dbal::{Exception, ParameterType};
+
+use crate::connection_support;
 
 fn rows(rows: Vec<PhpArray>) -> Value {
     Value::Array(PhpArray::list(rows.into_iter().map(Value::Array)))

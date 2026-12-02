@@ -6,9 +6,6 @@
 //!
 //! Upstream: doctrine/dbal tests/Functional/WriteTest.php
 
-use crate::connection_support;
-use crate::test_util;
-
 use connection_support::{
     array, create_table_sql, date_time, drop_and_create_table, i, list, named_types, no_types,
     none, platform_sql, positional_types, s,
@@ -18,6 +15,8 @@ use php2rust_doctrine_dbal::{
     Connection, Exception, ParameterType, ParameterTypes, WrapperParameterType,
 };
 use test_util::TestConnection;
+
+use crate::{connection_support, test_util};
 
 /// A numeric `int|string` id as an integer, as `assertGreaterThan()`
 /// compares it.

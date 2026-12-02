@@ -8,12 +8,8 @@
 //! Upstream: doctrine/dbal tests/Platforms/SQLitePlatformTest.php
 //! Upstream: doctrine/dbal tests/Platforms/AbstractPlatformTestCase.php
 
-use crate::common;
-use crate::platforms_support;
-
 use common::{array, data, provider, text};
 use php_value::{PhpArray, PhpString, Value, php_array};
-use php2rust_doctrine_dbal::deprecations;
 use php2rust_doctrine_dbal::platforms::{AbstractPlatform, SQLitePlatform, TrimMode};
 use php2rust_doctrine_dbal::schema::name::UnqualifiedName;
 use php2rust_doctrine_dbal::schema::{
@@ -22,7 +18,9 @@ use php2rust_doctrine_dbal::schema::{
     TypeObject, UniqueConstraint,
 };
 use php2rust_doctrine_dbal::types::{self, Types};
-use php2rust_doctrine_dbal::{Exception, TransactionIsolationLevel};
+use php2rust_doctrine_dbal::{Exception, TransactionIsolationLevel, deprecations};
+
+use crate::{common, platforms_support};
 
 fn platform() -> SQLitePlatform {
     SQLitePlatform::new()
@@ -218,6 +216,10 @@ fn testGenerateTableWithMultiColumnUniqueIndex() {
     );
 }
 
+#[expect(
+    clippy::fn_params_excessive_bools,
+    reason = "mirrors the bool parameters of PHP's Index constructor"
+)]
 fn index(name: &str, columns: &[&str], is_unique: bool, is_primary: bool) -> Index {
     Index::new(
         Some(name),
@@ -1922,7 +1924,7 @@ fn vector_alter(old: &Json, diff: &Json) -> Result<Vec<String>, Exception> {
             .dropped_foreign_keys
             .push(table.get_foreign_key(json_str(&name))?.clone());
     }
-    platform().get_alter_table_sql(&TableDiff::new(table.clone(), parts))
+    platform().get_alter_table_sql(&TableDiff::new(table, parts))
 }
 
 fn vector_expression(call: &str, args: &[Json]) -> Json {

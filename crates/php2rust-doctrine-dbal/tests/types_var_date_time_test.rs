@@ -5,11 +5,12 @@
 //!
 //! Upstream: doctrine/dbal tests/Types/VarDateTimeTest.php
 
-use crate::types_support;
-
-use php_value::{Value, datetime::DateTime};
+use php_value::Value;
+use php_value::datetime::DateTime;
 use php2rust_doctrine_dbal::types::{ConversionError, Type, VarDateTimeType};
 use types_support::StubPlatform;
+
+use crate::types_support;
 
 fn is_conversion_exception(result: &Result<Value, ConversionError>) -> bool {
     matches!(result, Err(ConversionError::Conversion(_)))

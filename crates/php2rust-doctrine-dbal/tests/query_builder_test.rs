@@ -7,8 +7,6 @@
 //!
 //! Upstream: doctrine/dbal tests/Query/QueryBuilderTest.php
 
-use crate::common;
-
 use common::{StubPlatform, TestConnection, provider};
 use php_value::object::StdClass;
 use php_value::{Key, PhpArray, PhpString, Value};
@@ -16,6 +14,8 @@ use php2rust_doctrine_dbal::query::{
     DEFAULT_PARAMETER_TYPE, QueryBuilder, QueryException, QueryExceptionKind, UnionType,
 };
 use php2rust_doctrine_dbal::{ArrayParameterType, Exception, ParameterType, WrapperParameterType};
+
+use crate::common;
 
 type Conn = TestConnection<StubPlatform>;
 
@@ -1147,8 +1147,8 @@ fn testArrayParameters() {
     qb.set_parameter(
         "hashes",
         PhpArray::list([
-            Value::String(PhpString::from(vec![0xDE, 0xAD, 0xBE, 0xEF])),
-            Value::String(PhpString::from(vec![0xC0, 0xDE, 0xF0, 0x0D])),
+            Value::String(PhpString::from(vec![0xde, 0xad, 0xbe, 0xef])),
+            Value::String(PhpString::from(vec![0xc0, 0xde, 0xf0, 0x0d])),
         ]),
         ArrayParameterType::Binary,
     );

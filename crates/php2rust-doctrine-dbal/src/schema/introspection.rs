@@ -18,9 +18,6 @@
 
 use php_value::PhpArray;
 
-use crate::deprecations;
-use crate::exception::Exception;
-
 use super::column::Column;
 use super::foreign_key_constraint::{Deferrability, ForeignKeyConstraint};
 use super::foreign_key_constraint_editor::ForeignKeyConstraintEditor;
@@ -39,6 +36,8 @@ use super::table::Table;
 use super::unique_constraint::UniqueConstraint;
 use super::unique_constraint_editor::UniqueConstraintEditor;
 use super::view::View;
+use crate::deprecations;
+use crate::exception::Exception;
 
 const METADATA_PROVIDER: &str = "Doctrine\\DBAL\\Schema\\Metadata\\MetadataProvider";
 const LINK_UNIQUE_CONSTRAINTS: &str = "https://github.com/doctrine/dbal/pull/7461";
@@ -128,6 +127,10 @@ impl ForeignKeyConstraintColumnMetadataProcessor {
         Ok(editor)
     }
 
+    #[expect(
+        clippy::unused_self,
+        reason = "an instance method in PHP; callers keep its call shape"
+    )]
     pub fn apply_row(
         &self,
         editor: ForeignKeyConstraintEditor,
@@ -144,10 +147,11 @@ impl ForeignKeyConstraintColumnMetadataProcessor {
 pub struct IndexColumnMetadataProcessor;
 
 impl IndexColumnMetadataProcessor {
-    pub fn initialize_editor(
-        &self,
-        row: &IndexColumnMetadataRow,
-    ) -> Result<IndexEditor, Exception> {
+    #[expect(
+        clippy::unused_self,
+        reason = "an instance method in PHP; callers keep its call shape"
+    )]
+    pub fn initialize_editor(self, row: &IndexColumnMetadataRow) -> Result<IndexEditor, Exception> {
         Ok(Index::editor()
             .set_name(Some(UnqualifiedName::quoted(row.get_index_name())?))
             .set_type(row.get_type())
@@ -155,7 +159,11 @@ impl IndexColumnMetadataProcessor {
             .set_predicate(row.get_predicate()))
     }
 
-    pub fn apply_row(&self, editor: IndexEditor, row: &IndexColumnMetadataRow) -> IndexEditor {
+    #[expect(
+        clippy::unused_self,
+        reason = "an instance method in PHP; callers keep its call shape"
+    )]
+    pub fn apply_row(self, editor: IndexEditor, row: &IndexColumnMetadataRow) -> IndexEditor {
         editor.add_quoted_column_name(row.get_column_name(), row.get_column_length())
     }
 }
@@ -166,8 +174,12 @@ impl IndexColumnMetadataProcessor {
 pub struct PrimaryKeyConstraintColumnMetadataProcessor;
 
 impl PrimaryKeyConstraintColumnMetadataProcessor {
+    #[expect(
+        clippy::unused_self,
+        reason = "an instance method in PHP; callers keep its call shape"
+    )]
     pub fn initialize_editor(
-        &self,
+        self,
         row: &PrimaryKeyConstraintColumnRow,
     ) -> PrimaryKeyConstraintEditor {
         // Ignore the constraint name in 4.x, since it represents primary key
@@ -176,8 +188,12 @@ impl PrimaryKeyConstraintColumnMetadataProcessor {
         PrimaryKeyConstraint::editor().set_is_clustered(row.is_clustered())
     }
 
+    #[expect(
+        clippy::unused_self,
+        reason = "an instance method in PHP; callers keep its call shape"
+    )]
     pub fn apply_row(
-        &self,
+        self,
         editor: PrimaryKeyConstraintEditor,
         row: &PrimaryKeyConstraintColumnRow,
     ) -> PrimaryKeyConstraintEditor {
@@ -190,7 +206,11 @@ impl PrimaryKeyConstraintColumnMetadataProcessor {
 pub struct SequenceMetadataProcessor;
 
 impl SequenceMetadataProcessor {
-    pub fn create_object(&self, row: &SequenceMetadataRow) -> Result<Sequence, Exception> {
+    #[expect(
+        clippy::unused_self,
+        reason = "an instance method in PHP; callers keep its call shape"
+    )]
+    pub fn create_object(self, row: &SequenceMetadataRow) -> Result<Sequence, Exception> {
         Sequence::editor()
             .set_quoted_name(row.get_sequence_name(), row.get_schema_name())
             .set_allocation_size(row.get_allocation_size())
@@ -206,8 +226,12 @@ impl SequenceMetadataProcessor {
 pub struct UniqueConstraintColumnMetadataProcessor;
 
 impl UniqueConstraintColumnMetadataProcessor {
+    #[expect(
+        clippy::unused_self,
+        reason = "an instance method in PHP; callers keep its call shape"
+    )]
     pub fn initialize_editor(
-        &self,
+        self,
         row: &UniqueConstraintColumnMetadataRow,
     ) -> UniqueConstraintEditor {
         let mut editor = UniqueConstraint::editor();
@@ -217,8 +241,12 @@ impl UniqueConstraintColumnMetadataProcessor {
         editor
     }
 
+    #[expect(
+        clippy::unused_self,
+        reason = "an instance method in PHP; callers keep its call shape"
+    )]
     pub fn apply_row(
-        &self,
+        self,
         editor: UniqueConstraintEditor,
         row: &UniqueConstraintColumnMetadataRow,
     ) -> UniqueConstraintEditor {
@@ -231,7 +259,11 @@ impl UniqueConstraintColumnMetadataProcessor {
 pub struct ViewMetadataProcessor;
 
 impl ViewMetadataProcessor {
-    pub fn create_object(&self, row: &ViewMetadataRow) -> Result<View, Exception> {
+    #[expect(
+        clippy::unused_self,
+        reason = "an instance method in PHP; callers keep its call shape"
+    )]
+    pub fn create_object(self, row: &ViewMetadataRow) -> Result<View, Exception> {
         View::editor()
             .set_quoted_name(row.get_view_name(), row.get_schema_name())
             .set_sql(row.get_definition())

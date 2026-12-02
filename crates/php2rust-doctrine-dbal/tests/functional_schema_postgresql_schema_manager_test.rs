@@ -10,9 +10,6 @@
 //! Upstream: doctrine/dbal tests/Functional/Schema/PostgreSQLSchemaManagerTest.php
 #![cfg(feature = "pdo_pgsql")]
 
-use crate::pgsql_support;
-use crate::schema_manager_support;
-
 use php_value::Value;
 use php2rust_doctrine_dbal::schema::{
     AbstractSchemaManager, Column, Index, IndexType, Table, View,
@@ -22,6 +19,8 @@ use schema_manager_support::{
     column, create_test_table, drop_and_create_table, exec, find_table_by_shortest_name, platform,
     primary_key, schema_manager,
 };
+
+use crate::{pgsql_support, schema_manager_support};
 
 /// The name of a column's type (`assertInstanceOf(XType::class, ...)`).
 fn type_name(column: &Column) -> String {

@@ -5,13 +5,12 @@
 //!
 //! Upstream: doctrine/dbal tests/Functional/Connection/FetchTest.php
 
-use crate::connection_support;
-use crate::test_util;
-
 use connection_support::{array, i, list, no_types, none, platform_sql, s};
 use php_value::vectors::phpunit_equals;
 use php_value::{Key, PhpArray, Value};
 use php2rust_doctrine_dbal::{Connection, Exception};
+
+use crate::{connection_support, test_util};
 
 async fn query(connection: &Connection) -> String {
     platform_sql(connection, "fetch_query").await

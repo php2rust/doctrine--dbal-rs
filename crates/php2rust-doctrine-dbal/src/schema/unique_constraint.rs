@@ -9,16 +9,15 @@ use std::ops::Deref;
 
 use php_value::{Key, PhpArray, Value};
 
-use crate::deprecations;
-use crate::exception::Exception;
-use crate::platforms::AbstractPlatform;
-
 use super::abstract_asset::{AbstractAsset, AssetKind, NameParser, trim_quotes};
 use super::array_map::ArrayMap;
 use super::exception::invalid_state;
 use super::identifier::Identifier;
 use super::name::{Name, UnqualifiedName, parse_unqualified_name};
 use super::unique_constraint_editor::UniqueConstraintEditor;
+use crate::deprecations;
+use crate::exception::Exception;
+use crate::platforms::AbstractPlatform;
 
 const LINK: &str = "https://github.com/doctrine/dbal/pull/6685";
 

@@ -9,10 +9,10 @@
 //! Upstream: doctrine/dbal tests/Functional/SQL/ParserTest.php
 #![cfg(feature = "pdo_pgsql")]
 
-use crate::pgsql_support;
-
 use php_value::{PhpArray, Value};
 use php2rust_doctrine_dbal::ParameterTypes;
+
+use crate::pgsql_support;
 
 #[tokio::test]
 async fn testPostgreSQLJSONBQuestionOperator() {

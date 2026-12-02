@@ -7,7 +7,8 @@
 use php_value::{PhpArray, PhpString, Thrown, Value};
 
 use super::{ConversionError, Type};
-use crate::{exception::Exception, platforms::AbstractPlatform};
+use crate::exception::Exception;
+use crate::platforms::AbstractPlatform;
 
 /// Array Type which can be used for simple values: `implode(',')` in,
 /// `explode(',')` out. Only use this type if you are sure that your

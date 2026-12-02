@@ -43,9 +43,8 @@
 //! Upstream: doctrine/dbal src/Schema/Exception/UnsupportedName.php
 //! Upstream: doctrine/dbal src/Schema/Exception/UnsupportedSchema.php
 
-use crate::exception::Exception;
-
 use super::name::{OptionallyQualifiedName, UnqualifiedName};
+use crate::exception::Exception;
 
 const NS: &str = "Doctrine\\DBAL\\Schema\\Exception\\";
 

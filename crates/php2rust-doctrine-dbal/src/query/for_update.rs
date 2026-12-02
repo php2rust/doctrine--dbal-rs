@@ -47,7 +47,7 @@ impl ForUpdate {
         }
     }
 
-    pub fn get_conflict_resolution_mode(&self) -> ConflictResolutionMode {
+    pub fn get_conflict_resolution_mode(self) -> ConflictResolutionMode {
         self.conflict_resolution_mode
     }
 }

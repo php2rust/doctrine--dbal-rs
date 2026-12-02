@@ -15,10 +15,6 @@
 
 use std::fmt;
 
-use crate::deprecations;
-use crate::exception::Exception;
-use crate::platforms::AbstractPlatform;
-
 use super::abstract_asset::AbstractAsset;
 use super::array_map::ArrayMap;
 use super::column::Column;
@@ -31,6 +27,9 @@ use super::schema_diff::{SchemaDiff, SchemaDiffParts};
 use super::sequence::Sequence;
 use super::table::Table;
 use super::table_diff::{TableDiff, TableDiffParts};
+use crate::deprecations;
+use crate::exception::Exception;
+use crate::platforms::AbstractPlatform;
 
 /// A platform comparator's `compareTables()` override: the table it
 /// compares in place of the given one.
@@ -179,6 +178,10 @@ impl<'a> Comparator<'a> {
     }
 
     /// `diffSequence($sequence1, $sequence2)`.
+    #[expect(
+        clippy::unused_self,
+        reason = "an instance method in PHP; callers keep its call shape"
+    )]
     pub fn diff_sequence(&self, sequence1: &Sequence, sequence2: &Sequence) -> bool {
         Self::diff_sequence_inner(sequence1, sequence2)
     }

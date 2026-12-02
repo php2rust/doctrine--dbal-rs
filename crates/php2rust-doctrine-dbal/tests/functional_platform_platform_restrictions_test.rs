@@ -5,14 +5,13 @@
 //!
 //! Upstream: doctrine/dbal tests/Functional/Platform/PlatformRestrictionsTest.php
 
-use crate::schema_manager_support;
-use crate::test_util;
-
 use php2rust_doctrine_dbal::schema::{AbstractSchemaManager, Table};
 use php2rust_doctrine_dbal::types::Types;
 use schema_manager_support::{
     column, drop_and_create_table, platform, primary_key, schema_manager,
 };
+
+use crate::{schema_manager_support, test_util};
 
 /// Tests element names that are at the boundary of the identifier length limit.
 /// Ensures generated auto-increment identifier name respects to platform restrictions.

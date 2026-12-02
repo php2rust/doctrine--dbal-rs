@@ -12,17 +12,12 @@
 //! Upstream: doctrine/dbal tests/Functional/Schema/SchemaManagerFunctionalTestCase.php
 #![allow(clippy::similar_names, reason = "the names are upstream's")]
 
-use crate::schema_manager_functional_support;
-use crate::schema_manager_support;
-use crate::test_util;
-
 use php_value::{Key, PhpArray, Value};
-use php2rust_doctrine_dbal::deprecations;
 use php2rust_doctrine_dbal::schema::{
     AbstractSchemaManager, ColumnDiff, ForeignKeyConstraint, Table, TableDiff, TableDiffParts,
 };
 use php2rust_doctrine_dbal::types::Types;
-use php2rust_doctrine_dbal::{Configuration, ParameterTypes};
+use php2rust_doctrine_dbal::{Configuration, ParameterTypes, deprecations};
 use schema_manager_functional_support::SchemaManagerFunctionalTestCase;
 use schema_manager_support::{
     assert_foreign_key_equals, assert_unqualified_name_equals, column, drop_and_create_table,
@@ -30,8 +25,14 @@ use schema_manager_support::{
 };
 use test_util::TestConnection;
 
+use crate::{schema_manager_functional_support, schema_manager_support, test_util};
+
 const LINK_6701: &str = "https://github.com/doctrine/dbal/pull/6701";
 
+#[expect(
+    clippy::fn_params_excessive_bools,
+    reason = "the deferrable and deferred options of the upstream test"
+)]
 fn fk_options(on_update: &str, on_delete: &str, deferrable: bool, deferred: bool) -> PhpArray {
     let mut options = PhpArray::new();
     options.insert("onUpdate", Value::string(on_update));

@@ -7,11 +7,10 @@
 //!
 //! Upstream: doctrine/dbal src/Schema/ViewEditor.php
 
-use crate::exception::Exception;
-
 use super::exception;
 use super::name::OptionallyQualifiedName;
 use super::view::View;
+use crate::exception::Exception;
 
 #[derive(Debug, Clone, Default)]
 pub struct ViewEditor {

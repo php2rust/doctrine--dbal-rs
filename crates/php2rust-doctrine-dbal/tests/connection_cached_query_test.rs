@@ -8,8 +8,6 @@
 //!
 //! Upstream: doctrine/dbal tests/Connection/CachedQueryTest.php
 
-use crate::connection_support;
-
 use std::sync::Arc;
 
 use connection_support::{Script, TestDriver, no_types, none};
@@ -18,6 +16,8 @@ use php2rust_doctrine_dbal::Connection;
 use php2rust_doctrine_dbal::cache::{
     ArrayAdapter, ArrayResult, CacheItemPool, PoolValue, QueryCacheProfile,
 };
+
+use crate::connection_support;
 
 /// `providePsrCacheImplementations()`.
 fn psr_cache_implementations() -> [fn() -> Arc<ArrayAdapter>; 2] {

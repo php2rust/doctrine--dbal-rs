@@ -22,8 +22,6 @@
 use std::sync::Arc;
 
 use php_value::{PhpArray, PhpString, Value, php_array};
-use php2rust_doctrine_dbal::Exception;
-use php2rust_doctrine_dbal::deprecations;
 use php2rust_doctrine_dbal::platforms::AbstractPlatform;
 use php2rust_doctrine_dbal::schema::name::{Identifier, OptionallyQualifiedName, UnqualifiedName};
 use php2rust_doctrine_dbal::schema::{
@@ -32,6 +30,7 @@ use php2rust_doctrine_dbal::schema::{
     UniqueConstraint,
 };
 use php2rust_doctrine_dbal::types::{self, Type, TypeArgument, Types};
+use php2rust_doctrine_dbal::{Exception, deprecations};
 
 use crate::common::{array, provider, text};
 
@@ -193,6 +192,10 @@ pub fn pk(columns: &[&str]) -> Option<PrimaryKeyConstraint> {
 }
 
 /// `new Index($name, $columns, $isUnique, $isPrimary)`.
+#[expect(
+    clippy::fn_params_excessive_bools,
+    reason = "mirrors the bool parameters of PHP's Index constructor"
+)]
 pub fn index(name: &str, columns: &[&str], is_unique: bool, is_primary: bool) -> Index {
     Index::new(
         Some(name),

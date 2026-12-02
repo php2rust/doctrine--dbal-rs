@@ -12,12 +12,10 @@
 //! Upstream: doctrine/dbal tests/Platforms/AbstractMySQLPlatformTestCase.php
 //! Upstream: doctrine/dbal tests/Platforms/AbstractPlatformTestCase.php
 
-use crate::platforms_mariadb_support;
-use crate::platforms_mysql_support;
-use crate::platforms_support;
-
 use php2rust_doctrine_dbal::platforms::MariaDB1052Platform;
 use platforms_mysql_support::{MySQLPlatformTestCase, RENAME_INDEX_IN_PLACE, RenameIndexSql};
+
+use crate::{platforms_mariadb_support, platforms_mysql_support, platforms_support};
 
 /// `MariaDB1052PlatformTest`.
 struct Case;

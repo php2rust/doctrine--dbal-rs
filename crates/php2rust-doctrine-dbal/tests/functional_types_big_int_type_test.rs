@@ -8,14 +8,13 @@
 //!
 //! Upstream: doctrine/dbal tests/Functional/Types/BigIntTypeTest.php
 
-use crate::schema_manager_support;
-use crate::test_util;
-
 use php_value::{PhpArray, Value};
 use php2rust_doctrine_dbal::ParameterTypes;
 use php2rust_doctrine_dbal::schema::Table;
 use php2rust_doctrine_dbal::types::Types;
 use schema_manager_support::{column, drop_and_create_table, exec, primary_key};
+
+use crate::{schema_manager_support, test_util};
 
 /// `provideBigIntLiterals()`.
 fn provide_big_int_literals() -> Vec<(&'static str, &'static str, Value)> {

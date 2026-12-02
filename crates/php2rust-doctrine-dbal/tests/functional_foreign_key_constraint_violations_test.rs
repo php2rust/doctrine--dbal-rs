@@ -11,15 +11,14 @@
 //!
 //! Upstream: doctrine/dbal tests/Functional/ForeignKeyConstraintViolationsTest.php
 
-use crate::schema_manager_support;
-use crate::test_util;
-
 use php_value::PhpArray;
 use php2rust_doctrine_dbal::schema::{AbstractSchemaManager, ForeignKeyConstraint, Table};
 use php2rust_doctrine_dbal::types::Types;
 use php2rust_doctrine_dbal::{Connection, Exception, ParameterTypes};
 use schema_manager_support::{column, drop_table_if_exists, exec, primary_key, schema_manager};
 use test_util::TestConnection;
+
+use crate::{schema_manager_support, test_util};
 
 const CONSTRAINT_NAME: &str = "fk1";
 

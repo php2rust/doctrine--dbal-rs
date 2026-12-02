@@ -9,11 +9,10 @@
 
 use std::fmt;
 
+use super::{Identifier, UnquotedIdentifierFolding};
 use crate::exception::Exception;
 use crate::platforms::AbstractPlatform;
 use crate::schema::exception;
-
-use super::{Identifier, UnquotedIdentifierFolding};
 
 /// A database object name (`Doctrine\DBAL\Schema\Name`): one of its
 /// three implementations.

@@ -6,10 +6,10 @@
 //! Upstream: doctrine/dbal tests/Functional/Driver/PDO/PgSQL/ConnectionTest.php
 #![cfg(feature = "pdo_pgsql")]
 
-use crate::pgsql_support;
-
 use php_value::{PhpArray, Value};
 use php2rust_doctrine_dbal::{DriverManager, ParameterTypes};
+
+use crate::pgsql_support;
 
 /// `getValidCharsets()`.
 fn get_valid_charsets() -> [&'static str; 2] {

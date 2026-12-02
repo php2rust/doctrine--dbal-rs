@@ -8,9 +8,11 @@
 //! Upstream: doctrine/dbal src/Types/Exception/InvalidType.php src/Types/Exception/SerializationFailed.php
 //! Upstream: doctrine/dbal src/Types/Exception/ValueNotConvertible.php
 
-use std::{fmt, sync::Arc};
+use std::fmt;
+use std::sync::Arc;
 
-use php_value::{PhpString, Thrown, Value, numeric::var_export_float};
+use php_value::numeric::var_export_float;
+use php_value::{PhpString, Thrown, Value};
 
 /// An exception given as `$previous`, compared by identity.
 pub type Previous = Arc<dyn std::error::Error + Send + Sync>;

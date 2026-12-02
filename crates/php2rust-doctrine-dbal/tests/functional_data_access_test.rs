@@ -9,9 +9,6 @@
 //!
 //! Upstream: doctrine/dbal tests/Functional/DataAccessTest.php
 
-use crate::connection_support;
-use crate::test_util;
-
 use connection_support::{
     array, data, date_time, drop_and_create_table, i, list, no_types, none, platform_sql,
     positional_types, s,
@@ -20,6 +17,8 @@ use php_value::vectors::{decode, phpunit_equals};
 use php_value::{Key, PhpArray, Value};
 use php2rust_doctrine_dbal::{ArrayParameterType, ParameterType, WrapperParameterType};
 use test_util::TestConnection;
+
+use crate::{connection_support, test_util};
 
 async fn set_up() -> TestConnection {
     let connection = test_util::connection().await;

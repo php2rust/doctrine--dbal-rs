@@ -8,6 +8,10 @@
 //! Upstream: doctrine/dbal tests/Platforms/MySQL/CollationMetadataProvider/CachingCollationMetadataProviderTest.php
 
 use std::cell::RefCell;
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test reads the calls that the boxed ('static) mock records"
+)]
 use std::rc::Rc;
 
 use php2rust_doctrine_dbal::Exception;
@@ -17,6 +21,10 @@ use php2rust_doctrine_dbal::platforms::mysql::{
 
 /// `createMock(CollationMetadataProvider::class)` with
 /// `->method('getCollationCharset')->willReturn($charset)`.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test reads the calls that the boxed ('static) mock records"
+)]
 struct CollationMetadataProviderMock {
     charset: Option<String>,
     calls: Rc<RefCell<Vec<String>>>,
@@ -30,6 +38,10 @@ impl CollationMetadataProvider for CollationMetadataProviderMock {
 }
 
 /// The body of `testCharsetCaching($collation, $charset)`.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test reads the calls that the boxed ('static) mock records"
+)]
 fn charset_caching(collation: &str, charset: Option<&str>) {
     let calls = Rc::new(RefCell::new(Vec::new()));
     let underlying_provider = CollationMetadataProviderMock {

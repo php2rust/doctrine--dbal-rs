@@ -9,15 +9,13 @@
 //! Upstream: doctrine/dbal tests/Functional/Schema/PostgreSQL/ComparatorTest.php
 #![cfg(feature = "pdo_pgsql")]
 
-use crate::comparator_test_utils;
-use crate::pgsql_support;
-use crate::schema_manager_support;
-
 use comparator_test_utils::{diff_from_actual_to_desired_table, diff_from_desired_to_actual_table};
 use php_value::Value;
 use php2rust_doctrine_dbal::schema::{Column, ColumnEditor, Table};
 use php2rust_doctrine_dbal::types::Types;
 use schema_manager_support::{drop_and_create_table, schema_manager};
+
+use crate::{comparator_test_utils, pgsql_support, schema_manager_support};
 
 /// `testColumnModification($initializeColumn, $modifyColumn)`.
 async fn test_column_modification(

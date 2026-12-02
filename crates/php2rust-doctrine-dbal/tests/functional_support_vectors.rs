@@ -5,10 +5,10 @@
 //!
 //! Upstream: none
 
-use crate::connection_support;
-
 use connection_support::{build_sql, data, ddl, sql, table_definition};
 use php2rust_doctrine_dbal::platforms::{AbstractPlatform, SQLitePlatform};
+
+use crate::connection_support;
 
 #[test]
 fn sql_is_the_recorded_sqlite_sql() {

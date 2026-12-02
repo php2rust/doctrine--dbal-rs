@@ -10,8 +10,6 @@
 //!
 //! Upstream: doctrine/dbal src/Schema/SchemaEditor.php
 
-use crate::exception::Exception;
-
 use super::array_map::ArrayMap;
 use super::exception;
 use super::name::{Identifier, OptionallyQualifiedName, UnqualifiedName};
@@ -20,6 +18,7 @@ use super::schema_config::SchemaConfig;
 use super::sequence::Sequence;
 use super::table::Table;
 use super::table_editor::TableEditor;
+use crate::exception::Exception;
 
 #[derive(Debug, Clone, Default)]
 pub struct SchemaEditor {

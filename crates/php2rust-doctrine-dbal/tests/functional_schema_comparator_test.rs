@@ -10,10 +10,6 @@
 //!
 //! Upstream: doctrine/dbal tests/Functional/Schema/ComparatorTest.php
 
-use crate::comparator_test_utils;
-use crate::schema_manager_support;
-use crate::test_util;
-
 use comparator_test_utils::{
     assert_diff_not_empty, diff_from_actual_to_desired_table, diff_from_desired_to_actual_table,
 };
@@ -25,6 +21,8 @@ use php2rust_doctrine_dbal::types::{self, Types};
 use schema_manager_support::{
     assert_unqualified_name_equals, drop_and_create_table, platform, schema_manager,
 };
+
+use crate::{comparator_test_utils, schema_manager_support, test_util};
 
 /// `defaultValueProvider()`.
 fn default_value_provider() -> Vec<(&'static str, Value)> {

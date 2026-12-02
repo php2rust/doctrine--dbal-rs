@@ -8,14 +8,13 @@
 //!
 //! Upstream: doctrine/dbal tests/Functional/ExceptionTest.php
 
-use crate::connection_support;
-use crate::test_util;
-
 use connection_support::{
     array, create_table_sql, ddl, drop_and_create_table, i, no_types, none, s,
 };
 use php_value::Value;
 use php2rust_doctrine_dbal::{DriverManager, Exception};
+
+use crate::{connection_support, test_util};
 
 #[tokio::test]
 async fn testPrimaryConstraintViolationException() {

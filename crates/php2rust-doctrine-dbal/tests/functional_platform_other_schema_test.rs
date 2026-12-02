@@ -8,14 +8,14 @@
 //!
 //! Upstream: doctrine/dbal tests/Functional/Platform/OtherSchemaTest.php
 
-use crate::schema_manager_support;
-
 use php_value::vectors::phpunit_equals;
 use php_value::{PhpArray, Value};
 use php2rust_doctrine_dbal::schema::{AbstractSchemaManager, Index, Table};
 use php2rust_doctrine_dbal::types::Types;
 use php2rust_doctrine_dbal::{DriverManager, ParameterTypes};
 use schema_manager_support::{column, drop_and_create_table, exec, sqlite};
+
+use crate::schema_manager_support;
 
 #[tokio::test]
 async fn testATableCanBeCreatedInAnotherSchema() {

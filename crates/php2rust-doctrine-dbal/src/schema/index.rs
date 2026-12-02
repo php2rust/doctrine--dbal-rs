@@ -10,16 +10,15 @@ use std::ops::Deref;
 
 use php_value::{Key, PhpArray, Value};
 
-use crate::deprecations;
-use crate::exception::Exception;
-use crate::platforms::AbstractPlatform;
-
 use super::abstract_asset::{AbstractAsset, AssetKind, NameParser, trim_quotes};
 use super::array_map::ArrayMap;
 use super::exception::{self, invalid_state};
 use super::identifier::Identifier;
 use super::index_editor::IndexEditor;
 use super::name::{Name, UnqualifiedName, parse_unqualified_name};
+use crate::deprecations;
+use crate::exception::Exception;
+use crate::platforms::AbstractPlatform;
 
 /// The type of an index.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -66,6 +65,10 @@ impl IndexedColumn {
 
 /// `Doctrine\DBAL\Schema\Index`.
 #[derive(Debug, Clone, PartialEq)]
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "independent flags that mirror PHP's properties"
+)]
 pub struct Index {
     asset: AbstractAsset,
     /// `$_columns`: the column names as given, each an `Identifier`.
@@ -87,6 +90,10 @@ impl Index {
     pub const CLASS: &'static str = "Doctrine\\DBAL\\Schema\\Index";
 
     /// `new Index($name, $columns, $isUnique, $isPrimary, $flags, $options)`.
+    #[expect(
+        clippy::fn_params_excessive_bools,
+        reason = "mirrors the bool parameters of PHP's constructor"
+    )]
     pub fn new<C, F>(
         name: Option<&str>,
         columns: C,

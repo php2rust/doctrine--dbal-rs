@@ -6,14 +6,13 @@
 
 use std::ops::Deref;
 
-use crate::deprecations;
-use crate::exception::Exception;
-
 use super::abstract_asset::{AbstractAsset, AssetKind, NameParser};
 use super::exception::invalid_state;
 use super::name::{Name, OptionallyQualifiedName};
 use super::sequence_editor::SequenceEditor;
 use super::table::Table;
+use crate::deprecations;
+use crate::exception::Exception;
 
 const LINK_EDIT: &str = "https://github.com/doctrine/dbal/pull/7115";
 const LINK_CACHE: &str = "https://github.com/doctrine/dbal/pull/7108";

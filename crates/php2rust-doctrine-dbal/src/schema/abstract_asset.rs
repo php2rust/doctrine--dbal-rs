@@ -15,14 +15,13 @@
 
 use std::fmt::Write as _;
 
-use crate::deprecations;
-use crate::exception::Exception;
-use crate::platforms::AbstractPlatform;
-
 use super::exception::{self, invalid_state};
 use super::name::{
     Identifier, Name, parse_generic_name, parse_optionally_qualified_name, parse_unqualified_name,
 };
+use crate::deprecations;
+use crate::exception::Exception;
+use crate::platforms::AbstractPlatform;
 
 /// Which `AbstractAsset` subclass an asset is.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -61,6 +60,10 @@ impl NameParser {
 
 /// The state of `AbstractAsset` and its named subclasses.
 #[derive(Debug, Clone, PartialEq)]
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "independent flags that mirror PHP's properties"
+)]
 pub struct AbstractAsset {
     class: &'static str,
     kind: AssetKind,

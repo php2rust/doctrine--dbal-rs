@@ -5,14 +5,15 @@
 //!
 //! Upstream: doctrine/dbal tests/Types/JsonObjectTest.php
 
-use crate::common;
-use crate::types_support;
-
 use common::{bytes, provider};
-use php_value::{PhpArray, PhpString, Value, object::StdClass, php_array, vectors::phpunit_equals};
+use php_value::object::StdClass;
+use php_value::vectors::phpunit_equals;
+use php_value::{PhpArray, PhpString, Value, php_array};
 use php2rust_doctrine_dbal::ParameterType;
 use php2rust_doctrine_dbal::types::{ConversionError, JsonObjectType, Type};
 use types_support::{StubPlatform, provider_value};
+
+use crate::{common, types_support};
 
 fn set_up() -> (StubPlatform, JsonObjectType) {
     (StubPlatform::new(), JsonObjectType)

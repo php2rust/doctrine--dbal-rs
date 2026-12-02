@@ -75,7 +75,7 @@ impl TableConfiguration {
         }
     }
 
-    pub fn get_max_identifier_length(&self) -> i64 {
+    pub fn get_max_identifier_length(self) -> i64 {
         self.max_identifier_length
     }
 }

@@ -12,7 +12,14 @@
 
 use php_value::{Key, PhpArray, Value};
 
-use crate::deprecations;
+use super::abstract_schema_manager::{AbstractSchemaManager, Row, field, field_text, isset};
+use super::array_map::ArrayMap;
+use super::column::Column;
+use super::comparator_config::ComparatorConfig;
+use super::foreign_key_constraint::ForeignKeyConstraint;
+use super::schema::Schema;
+use super::table_diff::{TableDiff, TableDiffParts};
+use super::view::View;
 use crate::exception::Exception;
 use crate::platforms::sqlite::preg::{
     group, preg_match, preg_match_all, preg_replace, rtrim_newlines,
@@ -23,16 +30,7 @@ use crate::platforms::sqlite::{
 };
 use crate::platforms::{AbstractPlatform, SQLitePlatform};
 use crate::types::Types;
-use crate::{Connection, ParameterTypes};
-
-use super::abstract_schema_manager::{AbstractSchemaManager, Row, field, field_text, isset};
-use super::array_map::ArrayMap;
-use super::column::Column;
-use super::comparator_config::ComparatorConfig;
-use super::foreign_key_constraint::ForeignKeyConstraint;
-use super::schema::Schema;
-use super::table_diff::{TableDiff, TableDiffParts};
-use super::view::View;
+use crate::{Connection, ParameterTypes, deprecations};
 
 type R<T> = Result<T, Exception>;
 
@@ -414,7 +412,7 @@ impl<'c> AbstractSchemaManager<'c> for SQLiteSchemaManager<'c> {
                 };
 
                 list.push(ForeignKeyData {
-                    id: id.clone(),
+                    id,
                     name: value(&row, "constraint_name"),
                     local: Vec::new(),
                     foreign: Vec::new(),

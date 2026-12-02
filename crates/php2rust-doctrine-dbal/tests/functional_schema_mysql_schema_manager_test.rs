@@ -15,13 +15,7 @@
 //! Upstream: doctrine/dbal tests/Functional/Schema/MySQL/CustomType.php
 #![cfg(feature = "pdo_mysql")]
 
-use crate::mysql_support;
-use crate::schema_manager_functional_support;
-use crate::schema_manager_support;
-use crate::test_util;
-
 use std::sync::Arc;
-use test_util::TestConnection;
 
 use php_value::vectors::phpunit_equals;
 use php_value::{Key, PhpArray, PhpString, Value};
@@ -41,6 +35,9 @@ use schema_manager_functional_support::SchemaManagerFunctionalTestCase;
 use schema_manager_support::{
     assert_index_list_equals, column, drop_and_create_table, platform, schema_manager,
 };
+use test_util::TestConnection;
+
+use crate::{mysql_support, schema_manager_functional_support, schema_manager_support, test_util};
 
 /// `PointType`.
 #[derive(Debug)]

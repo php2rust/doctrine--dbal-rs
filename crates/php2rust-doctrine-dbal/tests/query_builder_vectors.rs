@@ -6,8 +6,6 @@
 //!
 //! Upstream: none
 
-use crate::common;
-
 use common::{DefaultPlatform, StubPlatform, TestConnection, data, ordered_types, wrapper_type};
 use php_value::vectors::{base64, decode};
 use php_value::{Key, PhpArray, Value};
@@ -18,6 +16,8 @@ use php2rust_doctrine_dbal::{
     ArrayParameterType, ConnectionStandIn, Exception, ParameterType, WrapperParameterType,
 };
 use serde_json::Value as Json;
+
+use crate::common;
 
 /// What a call gave: PHP's `["ok"]`, `["sql", base64]`, `["value", typed]`
 /// or `["throws", class, message]`.

@@ -5,15 +5,15 @@
 //!
 //! Upstream: doctrine/dbal tests/Types/DateIntervalTest.php
 
-use crate::common;
-use crate::types_support;
-
 use std::sync::Arc;
 
 use common::provider;
-use php_value::{Value, date_interval::DateInterval};
+use php_value::Value;
+use php_value::date_interval::DateInterval;
 use php2rust_doctrine_dbal::types::{ConversionError, DateIntervalType, Type};
 use types_support::{StubPlatform, provider_value};
+
+use crate::{common, types_support};
 
 fn set_up() -> (StubPlatform, DateIntervalType) {
     (StubPlatform::new(), DateIntervalType)

@@ -12,9 +12,6 @@
 //! Upstream: doctrine/dbal tests/Platforms/DB2PlatformTest.php
 //! Upstream: doctrine/dbal tests/Platforms/AbstractPlatformTestCase.php
 
-use crate::common;
-use crate::platforms_support;
-
 use common::text;
 use php_value::{PhpArray, Value, php_array};
 use php2rust_doctrine_dbal::platforms::{AbstractPlatform, DB2Platform};
@@ -26,6 +23,8 @@ use platforms_support::{
     AbstractPlatformTestCase, assert_invalid_column_declaration, column, expect_deprecation, index,
     pk, rows, sql,
 };
+
+use crate::{common, platforms_support};
 
 /// `DB2PlatformTest`.
 struct Case;

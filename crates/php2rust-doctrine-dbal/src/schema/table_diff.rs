@@ -10,9 +10,6 @@
 //!
 //! Upstream: doctrine/dbal src/Schema/TableDiff.php src/Schema/IndexRename.php
 
-use crate::deprecations;
-use crate::exception::Exception;
-
 use super::column::Column;
 use super::column_diff::ColumnDiff;
 use super::exception::invalid_state;
@@ -20,6 +17,8 @@ use super::foreign_key_constraint::ForeignKeyConstraint;
 use super::index::Index;
 use super::name::UnqualifiedName;
 use super::table::Table;
+use crate::deprecations;
+use crate::exception::Exception;
 
 /// The arguments of `new TableDiff()` after `$oldTable`; `Default` gives
 /// PHP's default arguments.

@@ -12,7 +12,9 @@
 use php_value::{PhpArray, PhpString, Value};
 
 use super::{ConversionError, ConversionException, Type, Types};
-use crate::{ParameterType, exception::Exception, platforms::AbstractPlatform};
+use crate::ParameterType;
+use crate::exception::Exception;
+use crate::platforms::AbstractPlatform;
 
 /// Type that maps an SQL BINARY/VARBINARY to a PHP string.
 #[derive(Debug, Default)]

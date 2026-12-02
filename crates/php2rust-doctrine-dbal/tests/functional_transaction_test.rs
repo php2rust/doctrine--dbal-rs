@@ -6,12 +6,11 @@
 //!
 //! Upstream: doctrine/dbal tests/Functional/TransactionTest.php
 
-use crate::connection_support;
-use crate::test_util;
-
 use connection_support::{array, drop_and_create_table, i, no_types, none};
 use php_value::Value;
 use php2rust_doctrine_dbal::{Connection, Exception};
+
+use crate::{connection_support, test_util};
 
 /// `(string) $value` of a count.
 fn string(value: Option<Value>) -> String {

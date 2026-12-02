@@ -4,12 +4,12 @@
 //!
 //! Upstream: doctrine/dbal tests/Schema/SequenceTest.php
 
-use crate::schema_support;
-
 use php2rust_doctrine_dbal::schema::name::Identifier;
 use php2rust_doctrine_dbal::schema::{Column, PrimaryKeyConstraint, Sequence, Table};
 use php2rust_doctrine_dbal::types::Types;
 use schema_support::expect_deprecation;
+
+use crate::schema_support;
 
 fn autoincrement_table(column_name: &str) -> Table {
     Table::editor()

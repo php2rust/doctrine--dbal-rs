@@ -9,9 +9,9 @@
 //! Upstream: doctrine/dbal tests/Functional/Driver/PDO/PDOSubclassTest.php
 #![cfg(feature = "pdo_pgsql")]
 
-use crate::pgsql_support;
-
 use php2rust_doctrine_dbal::driver::pdo_pgsql;
+
+use crate::pgsql_support;
 
 #[tokio::test]
 async fn testPgSQLSubclass() {

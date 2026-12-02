@@ -7,10 +7,9 @@
 //! Upstream: doctrine/dbal src/Schema/PrimaryKeyConstraint.php
 //! Upstream: doctrine/dbal src/Schema/PrimaryKeyConstraintEditor.php
 
-use crate::exception::Exception;
-
 use super::exception;
 use super::name::UnqualifiedName;
+use crate::exception::Exception;
 
 /// `Doctrine\DBAL\Schema\PrimaryKeyConstraint`.
 #[derive(Debug, Clone, PartialEq)]

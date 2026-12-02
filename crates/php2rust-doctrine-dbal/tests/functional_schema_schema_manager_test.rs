@@ -9,10 +9,6 @@
 //!
 //! Upstream: doctrine/dbal tests/Functional/Schema/SchemaManagerTest.php
 
-use crate::schema_manager_support;
-use crate::test_util;
-
-use php2rust_doctrine_dbal::deprecations;
 use php2rust_doctrine_dbal::schema::metadata::MetadataProvider;
 use php2rust_doctrine_dbal::schema::name::{OptionallyQualifiedName, UnqualifiedName};
 use php2rust_doctrine_dbal::schema::{
@@ -20,11 +16,13 @@ use php2rust_doctrine_dbal::schema::{
     UniqueConstraint,
 };
 use php2rust_doctrine_dbal::types::Types;
-use php2rust_doctrine_dbal::{Connection, Exception};
+use php2rust_doctrine_dbal::{Connection, Exception, deprecations};
 use schema_manager_support::{
     assert_index_equals, column, drop_and_create_table, drop_table_if_exists, exec, foreign_key,
     index, platform, primary_key, schema_manager, to_quoted_unqualified_name,
 };
+
+use crate::{schema_manager_support, test_util};
 
 const LINK_6768: &str = "https://github.com/doctrine/dbal/pull/6768";
 const NOT_SUPPORTED: &str = "Doctrine\\DBAL\\Platforms\\Exception\\NotSupported";

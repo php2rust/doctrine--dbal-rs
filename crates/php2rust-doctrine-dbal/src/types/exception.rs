@@ -10,7 +10,8 @@
 //! Upstream: doctrine/dbal src/Types/Exception/TypeNotRegistered.php src/Types/Exception/TypesAlreadyExists.php
 //! Upstream: doctrine/dbal src/Types/Exception/UnknownColumnType.php
 
-use std::{fmt, sync::Arc};
+use std::fmt;
+use std::sync::Arc;
 
 use php_value::Thrown;
 
