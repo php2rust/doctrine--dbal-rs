@@ -21,6 +21,7 @@ use std::sync::Arc;
 
 use php_value::{Key, PhpArray, PhpString, Value};
 
+use crate::connections::PrimaryReadReplicaConnection;
 use crate::driver::api::ExceptionConverter;
 use crate::driver::{BoxFuture, Connection as DriverConnection, Driver, PlatformBox, pdo_sqlite};
 use crate::{Configuration, Connection, Exception, Query, ServerVersionProvider};
@@ -125,10 +126,13 @@ impl DriverManager {
             driver = middleware.wrap(driver);
         }
         if let Some(wrapper_class) = params.get(&Key::from("wrapperClass")) {
-            let is_connection = wrapper_class
-                .as_string()
-                .is_some_and(|class| class.as_bytes() == Connection::CLASS.as_bytes());
-            if !is_connection {
+            // is_a($wrapperClass, Connection::class, true): the connection
+            // classes are `Connection` and `PrimaryReadReplicaConnection`.
+            let class = wrapper_class.as_string().map(|class| class.as_bytes());
+            if class == Some(PrimaryReadReplicaConnection::CLASS.as_bytes()) {
+                return PrimaryReadReplicaConnection::new(params, driver, Some(config));
+            }
+            if class != Some(Connection::CLASS.as_bytes()) {
                 let name = wrapper_class.to_php_string().unwrap_or_default();
                 return Err(Exception::invalid_wrapper_class(name.as_bytes()));
             }

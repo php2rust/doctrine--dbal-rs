@@ -17,6 +17,10 @@ mod column_case;
 mod configuration;
 mod connection;
 mod connection_stand_in;
+/// Doctrine\DBAL\Connections.
+pub mod connections {
+    pub use crate::connection::PrimaryReadReplicaConnection;
+}
 pub mod driver;
 mod driver_manager;
 pub mod exception;
