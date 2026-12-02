@@ -42,6 +42,8 @@ impl std::fmt::Debug for DriverClass {
 /// The class of the `SQLite` driver.
 pub const PDO_SQLITE_DRIVER: &str = "Doctrine\\DBAL\\Driver\\PDO\\SQLite\\Driver";
 
+/// The class of the mysqli driver.
+pub const MYSQLI_DRIVER: &str = "Doctrine\\DBAL\\Driver\\Mysqli\\Driver";
 /// The class of the sqlite3 driver.
 pub const SQLITE3_DRIVER: &str = "Doctrine\\DBAL\\Driver\\SQLite3\\Driver";
 
@@ -59,7 +61,7 @@ const DRIVER_MAP: [(&str, &str); 11] = [
     ("oci8", "Doctrine\\DBAL\\Driver\\OCI8\\Driver"),
     ("ibm_db2", "Doctrine\\DBAL\\Driver\\IBMDB2\\Driver"),
     ("pdo_sqlsrv", "Doctrine\\DBAL\\Driver\\PDO\\SQLSrv\\Driver"),
-    ("mysqli", "Doctrine\\DBAL\\Driver\\Mysqli\\Driver"),
+    ("mysqli", MYSQLI_DRIVER),
     ("pgsql", "Doctrine\\DBAL\\Driver\\PgSQL\\Driver"),
     ("sqlsrv", "Doctrine\\DBAL\\Driver\\SQLSrv\\Driver"),
     ("sqlite3", SQLITE3_DRIVER),
@@ -183,6 +185,10 @@ impl DriverManager {
         if driver_class.as_bytes() == PDO_MYSQL_DRIVER.as_bytes() {
             return Ok(Arc::new(crate::driver::pdo_mysql::Driver::new()));
         }
+        #[cfg(feature = "mysqli")]
+        if driver_class.as_bytes() == MYSQLI_DRIVER.as_bytes() {
+            return Ok(Arc::new(crate::driver::mysqli::Driver::new()));
+        }
         #[cfg(feature = "pdo_pgsql")]
         if driver_class.as_bytes() == PDO_PGSQL_DRIVER.as_bytes() {
             return Ok(Arc::new(crate::driver::pdo_pgsql::Driver::new()));
@@ -213,6 +219,8 @@ impl NotPortedDriver {
     fn refusal(&self) -> Exception {
         let reason = if self.class == PDO_MYSQL_DRIVER {
             "needs the pdo_mysql cargo feature"
+        } else if self.class == MYSQLI_DRIVER {
+            "needs the mysqli cargo feature"
         } else if self.class == PDO_PGSQL_DRIVER {
             "needs the pdo_pgsql cargo feature"
         } else {

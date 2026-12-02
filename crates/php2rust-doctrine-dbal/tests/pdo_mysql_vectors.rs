@@ -91,9 +91,12 @@ async fn server(test: &str) -> Option<(test_util::TestConnection, &'static serde
     Some((live, &data[key]))
 }
 
-/// A fresh connection with the parameters (`DriverManager::getConnection()`).
+/// A fresh connection with the parameters (`DriverManager::getConnection()`),
+/// on `pdo_mysql` whatever driver the URL names.
 fn fresh(params: &PhpArray) -> Connection {
-    DriverManager::get_connection(params.clone(), None).unwrap()
+    let mut params = params.clone();
+    params.insert("driver", Value::string("pdo_mysql"));
+    DriverManager::get_connection(params, None).unwrap()
 }
 
 fn texts(json: &serde_json::Value) -> Vec<String> {

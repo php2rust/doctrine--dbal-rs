@@ -9,6 +9,7 @@
 #   scripts/record.sh dbal-sqlite3     tests/data/sqlite3.json (the sqlite3 driver: the connection cases and the SQLite3 extension)
 #   scripts/record.sh dbal-pdo-mysql   tests/data/pdo_mysql.json (pdo_mysql on live MySQL 8.4 and MariaDB 11.4, keyed "mysql"/"mariadb")
 #   scripts/record.sh dbal-mysqli      tests/data/mysqli.json (mysqli on the same servers, keyed the same way)
+#   scripts/record.sh dbal-pgsql       tests/data/pgsql.json (the pgsql extension on live PostgreSQL 17)
 #   scripts/record.sh all              all of them
 #
 # Run scripts/fetch-upstream.sh first: the recorders load doctrine/dbal and
@@ -25,6 +26,10 @@ fi
 
 oracle() { docker compose -f oracle/compose.yaml run --rm -T "${oracle_env[@]}" php "$@"; }
 oracle_env=()
+
+# The server of the pgsql vectors, as the oracle container reaches it
+# (README.md starts it on the host on 5432).
+DBAL_RECORD_PGSQL_URL=${DBAL_RECORD_PGSQL_URL:-postgres://postgres:postgres@host.docker.internal:5432/doctrine_tests}
 
 # The servers of the pdo_mysql vectors, as the oracle container reaches
 # them (README.md starts them on the host: MySQL on 3306, MariaDB on 3307).
@@ -83,6 +88,7 @@ case "${1:-}" in
     dbal-sqlite3) record doctrine_dbal_sqlite3.php "$data/sqlite3.json" ;;
     dbal-pdo-mysql) record_pdo_mysql "$data/pdo_mysql.json" ;;
     dbal-mysqli) record_pdo_mysql "$data/mysqli.json" doctrine_dbal_mysqli.php ;;
-    all) record doctrine_dbal.php "$data/php.json"; record doctrine_dbal_connection.php "$data/connection.json"; record doctrine_dbal_mysql_schema.php "$data/mysql_schema.json"; record doctrine_dbal_postgresql_schema.php "$data/postgresql_schema.json"; record doctrine_dbal_sqlite3.php "$data/sqlite3.json"; record_pdo_mysql "$data/pdo_mysql.json"; record_pdo_mysql "$data/mysqli.json" doctrine_dbal_mysqli.php ;;
-    *) echo "usage: scripts/record.sh dbal|dbal-connection|dbal-mysql-schema|dbal-pgsql-schema|dbal-sqlite3|dbal-pdo-mysql|dbal-mysqli|all" >&2; exit 2 ;;
+    dbal-pgsql) oracle_env=(-e "DBAL_TEST_PGSQL_URL=$DBAL_RECORD_PGSQL_URL"); record doctrine_dbal_pgsql.php "$data/pgsql.json" ;;
+    all) record doctrine_dbal.php "$data/php.json"; record doctrine_dbal_connection.php "$data/connection.json"; record doctrine_dbal_mysql_schema.php "$data/mysql_schema.json"; record doctrine_dbal_postgresql_schema.php "$data/postgresql_schema.json"; record doctrine_dbal_sqlite3.php "$data/sqlite3.json"; record_pdo_mysql "$data/pdo_mysql.json"; record_pdo_mysql "$data/mysqli.json" doctrine_dbal_mysqli.php; oracle_env=(-e "DBAL_TEST_PGSQL_URL=$DBAL_RECORD_PGSQL_URL"); record doctrine_dbal_pgsql.php "$data/pgsql.json" ;;
+    *) echo "usage: scripts/record.sh dbal|dbal-connection|dbal-mysql-schema|dbal-pgsql-schema|dbal-sqlite3|dbal-pdo-mysql|dbal-mysqli|dbal-pgsql|all" >&2; exit 2 ;;
 esac

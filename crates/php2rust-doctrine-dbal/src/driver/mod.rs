@@ -31,8 +31,10 @@ pub mod enable_foreign_keys;
 mod fetch_utils;
 pub mod ibm_db2;
 pub mod middleware;
+#[cfg(feature = "mysqli")]
+pub mod mysqli;
 pub mod oci8;
-#[cfg(feature = "pdo_mysql")]
+#[cfg(any(feature = "pdo_mysql", feature = "mysqli"))]
 pub mod pdo_mysql;
 #[cfg(feature = "pdo_pgsql")]
 pub mod pdo_pgsql;

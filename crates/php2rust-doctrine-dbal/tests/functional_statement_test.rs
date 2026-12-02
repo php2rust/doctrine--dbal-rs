@@ -164,6 +164,13 @@ async fn testReuseStatementWithReboundValue() {
 
 #[tokio::test]
 async fn testBindInvalidNamedParameter() {
+    if test_util::is_driver_one_of(&["ibm_db2", "mysqli", "pgsql", "sqlsrv"]) {
+        test_util::mark_test_skipped(
+            "testBindInvalidNamedParameter",
+            "The driver does not support named statement parameters",
+        );
+        return;
+    }
     if test_util::is_driver_one_of(&["sqlite3"]) {
         test_util::mark_test_skipped(
             "testBindInvalidNamedParameter",
@@ -234,16 +241,20 @@ async fn testExecWithRedundantParameters() {
         .prepare(&platform_sql(&connection, "dummy_select").await)
         .await
         .unwrap();
-    // we want to make sure the exception is thrown by the DBAL code, not by
-    // PHPUnit due to a PHP-level error, but the wrapper connection wraps
-    // everything in a DBAL exception
     let e = async {
         stmt.bind_string(1, Value::Null)?;
         stmt.execute_query().await
     }
     .await
     .unwrap_err();
-    assert!(e.is_instance_of("Doctrine\\DBAL\\Exception"));
+    if test_util::is_driver_one_of(&["mysqli"]) {
+        assert!(e.is_instance_of("Error"), "{e}");
+    } else {
+        // we want to make sure the exception is thrown by the DBAL code,
+        // not by PHPUnit due to a PHP-level error, but the wrapper
+        // connection wraps everything in a DBAL exception
+        assert!(e.is_instance_of("Doctrine\\DBAL\\Exception"));
+    }
 }
 
 #[tokio::test]

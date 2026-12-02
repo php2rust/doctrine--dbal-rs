@@ -118,6 +118,10 @@ DBAL_TEST_MYSQL_URL=mysql://root:root@127.0.0.1:3306/doctrine_tests \
 then the same `cargo test` line.) Stop the server with
 `docker rm -f dbal-mysql`.
 
+A `mysqli://` URL (`mysqli://root:root@127.0.0.1:3306/doctrine_tests`)
+runs the same tests on the mysqli driver; build them with
+`--features mysqli` (or `--all-features`).
+
 With the variable set, the whole functional suite (the tests/Functional
 ports, which run on `pdo_sqlite` in memory without it) runs on that
 server too, as upstream picks the connection from `phpunit.xml`

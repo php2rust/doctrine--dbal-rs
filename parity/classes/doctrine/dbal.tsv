@@ -54,22 +54,22 @@ src/Driver/Middleware/AbstractConnectionMiddleware.php	AbstractConnectionMiddlew
 src/Driver/Middleware/AbstractDriverMiddleware.php	AbstractDriverMiddleware	28	ported	crates/php2rust-doctrine-dbal/src/driver/middleware/abstract_driver_middleware.rs crates/php2rust-doctrine-dbal/src/driver/middleware/mod.rs
 src/Driver/Middleware/AbstractResultMiddleware.php	AbstractResultMiddleware	59	ported	crates/php2rust-doctrine-dbal/src/driver/middleware/abstract_result_middleware.rs crates/php2rust-doctrine-dbal/src/driver/middleware/mod.rs
 src/Driver/Middleware/AbstractStatementMiddleware.php	AbstractStatementMiddleware	19	ported	crates/php2rust-doctrine-dbal/src/driver/middleware/abstract_statement_middleware.rs crates/php2rust-doctrine-dbal/src/driver/middleware/mod.rs
-src/Driver/Mysqli/Connection.php	Connection	84	pending	
-src/Driver/Mysqli/Driver.php	Driver	81	pending	
-src/Driver/Mysqli/Exception/ConnectionError.php	ConnectionError	18	pending	
-src/Driver/Mysqli/Exception/ConnectionFailed.php	ConnectionFailed	13	pending	
-src/Driver/Mysqli/Exception/FailedReadingStreamOffset.php	FailedReadingStreamOffset	11	pending	
-src/Driver/Mysqli/Exception/HostRequired.php	HostRequired	10	pending	
-src/Driver/Mysqli/Exception/InvalidCharset.php	InvalidCharset	19	pending	
-src/Driver/Mysqli/Exception/InvalidOption.php	InvalidOption	13	pending	
-src/Driver/Mysqli/Exception/NonStreamResourceUsedAsLargeObject.php	NonStreamResourceUsedAsLargeObject	13	pending	
-src/Driver/Mysqli/Exception/StatementError.php	StatementError	13	pending	
-src/Driver/Mysqli/Initializer.php	Initializer	8	pending	
-src/Driver/Mysqli/Initializer/Charset.php	Charset	20	pending	
-src/Driver/Mysqli/Initializer/Options.php	Options	20	pending	
-src/Driver/Mysqli/Initializer/Secure.php	Secure	21	pending	
-src/Driver/Mysqli/Result.php	Result	95	pending	
-src/Driver/Mysqli/Statement.php	Statement	114	pending	
+src/Driver/Mysqli/Connection.php	Connection	84	ported	crates/php2rust-doctrine-dbal/src/driver/mysqli/connection.rs
+src/Driver/Mysqli/Driver.php	Driver	81	ported	crates/php2rust-doctrine-dbal/src/driver/mysqli/mod.rs
+src/Driver/Mysqli/Exception/ConnectionError.php	ConnectionError	18	ported	crates/php2rust-doctrine-dbal/src/driver/mysqli/exception.rs
+src/Driver/Mysqli/Exception/ConnectionFailed.php	ConnectionFailed	13	ported	crates/php2rust-doctrine-dbal/src/driver/mysqli/exception.rs
+src/Driver/Mysqli/Exception/FailedReadingStreamOffset.php	FailedReadingStreamOffset	11	ported	crates/php2rust-doctrine-dbal/src/driver/mysqli/exception.rs
+src/Driver/Mysqli/Exception/HostRequired.php	HostRequired	10	ported	crates/php2rust-doctrine-dbal/src/driver/mysqli/exception.rs
+src/Driver/Mysqli/Exception/InvalidCharset.php	InvalidCharset	19	ported	crates/php2rust-doctrine-dbal/src/driver/mysqli/exception.rs
+src/Driver/Mysqli/Exception/InvalidOption.php	InvalidOption	13	ported	crates/php2rust-doctrine-dbal/src/driver/mysqli/exception.rs
+src/Driver/Mysqli/Exception/NonStreamResourceUsedAsLargeObject.php	NonStreamResourceUsedAsLargeObject	13	ported	crates/php2rust-doctrine-dbal/src/driver/mysqli/exception.rs
+src/Driver/Mysqli/Exception/StatementError.php	StatementError	13	ported	crates/php2rust-doctrine-dbal/src/driver/mysqli/exception.rs
+src/Driver/Mysqli/Initializer.php	Initializer	8	ported	crates/php2rust-doctrine-dbal/src/driver/mysqli/mod.rs
+src/Driver/Mysqli/Initializer/Charset.php	Charset	20	ported	crates/php2rust-doctrine-dbal/src/driver/mysqli/mod.rs
+src/Driver/Mysqli/Initializer/Options.php	Options	20	ported	crates/php2rust-doctrine-dbal/src/driver/mysqli/mod.rs
+src/Driver/Mysqli/Initializer/Secure.php	Secure	21	ported	crates/php2rust-doctrine-dbal/src/driver/mysqli/mod.rs
+src/Driver/Mysqli/Result.php	Result	95	ported	crates/php2rust-doctrine-dbal/src/driver/mysqli/result.rs
+src/Driver/Mysqli/Statement.php	Statement	114	ported	crates/php2rust-doctrine-dbal/src/driver/mysqli/statement.rs
 src/Driver/OCI8/Connection.php	Connection	82	pending	
 src/Driver/OCI8/ConvertPositionalToNamedPlaceholders.php	ConvertPositionalToNamedPlaceholders	33	ported	crates/php2rust-doctrine-dbal/src/driver/oci8/convert_positional_to_named_placeholders.rs
 src/Driver/OCI8/Driver.php	Driver	39	pending	

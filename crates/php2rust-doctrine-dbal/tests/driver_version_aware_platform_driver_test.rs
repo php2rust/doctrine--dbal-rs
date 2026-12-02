@@ -1,14 +1,16 @@
 //! Port of tests/Driver/VersionAwarePlatformDriverTest.php: the `MySQL`
-//! cases on the `pdo_mysql` driver (the `pdo_mysql` cargo feature). The
-//! data provider's cases run in one test, in order.
-//! `testMalformedMariaDBVersionThrows()` asks the `mysqli` driver, which
-//! is not ported; the method it tests is `AbstractMySQLDriver`'s, which
-//! `pdo_mysql` shares, so it asks `pdo_mysql`.
+//! cases on the mysqli driver (the `mysqli` cargo feature) and on the
+//! `pdo_mysql` driver (the `pdo_mysql` cargo feature). The data
+//! provider's cases run in one test, in order.
 //!
 //! Upstream: doctrine/dbal tests/Driver/VersionAwarePlatformDriverTest.php
-#![cfg(feature = "pdo_mysql")]
+#![cfg(any(feature = "pdo_mysql", feature = "mysqli"))]
 
-use php2rust_doctrine_dbal::driver::{Driver, pdo_mysql};
+use php2rust_doctrine_dbal::driver::Driver;
+#[cfg(feature = "mysqli")]
+use php2rust_doctrine_dbal::driver::mysqli;
+#[cfg(feature = "pdo_mysql")]
+use php2rust_doctrine_dbal::driver::pdo_mysql;
 use php2rust_doctrine_dbal::{Exception, StaticServerVersionProvider};
 
 /// `mySQLVersionProvider()`.
@@ -65,6 +67,20 @@ async fn assert_driver_instantiates_database_platform(
     assert_eq!(expected_class, platform.class(), "{version}");
 }
 
+#[cfg(feature = "mysqli")]
+#[tokio::test]
+async fn testMySQLi() {
+    for (version, expected_class) in MYSQL_VERSIONS {
+        assert_driver_instantiates_database_platform(
+            &mysqli::Driver::new(),
+            version,
+            expected_class,
+        )
+        .await;
+    }
+}
+
+#[cfg(feature = "pdo_mysql")]
 #[tokio::test]
 async fn testPDOMySQL() {
     for (version, expected_class) in MYSQL_VERSIONS {
@@ -77,9 +93,10 @@ async fn testPDOMySQL() {
     }
 }
 
+#[cfg(feature = "mysqli")]
 #[tokio::test]
 async fn testMalformedMariaDBVersionThrows() {
-    let driver = pdo_mysql::Driver::new();
+    let driver = mysqli::Driver::new();
     let version_provider = StaticServerVersionProvider::new("mariadb-invalid");
 
     let e: Exception = driver
