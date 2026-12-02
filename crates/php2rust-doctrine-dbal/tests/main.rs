@@ -92,6 +92,7 @@ mod functional_platform_other_schema_test;
 mod functional_platform_platform_restrictions_test;
 mod functional_platform_quoting_test;
 mod functional_platform_rename_column_test;
+mod functional_portability_test;
 mod functional_query_query_builder_test;
 mod functional_result_metadata_test;
 mod functional_result_test;

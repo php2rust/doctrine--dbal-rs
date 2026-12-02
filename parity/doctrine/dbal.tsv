@@ -393,12 +393,12 @@ tests/Functional/Platform/QuotingTest.php	QuotingTest::testQuoteStringLiteral	po
 tests/Functional/Platform/RenameColumnTest.php	RenameColumnTest::testColumnPositionRetainedAfterExplicitRenaming	ported	crates/php2rust-doctrine-dbal/tests/functional_platform_rename_column_test.rs::testColumnPositionRetainedAfterExplicitRenaming
 tests/Functional/Platform/RenameColumnTest.php	RenameColumnTest::testColumnPositionRetainedAfterImplicitRenaming	ported	crates/php2rust-doctrine-dbal/tests/functional_platform_rename_column_test.rs::testColumnPositionRetainedAfterImplicitRenaming
 tests/Functional/Platform/RenameColumnTest.php	RenameColumnTest::testRenameColumToQuoted	ported	crates/php2rust-doctrine-dbal/tests/functional_platform_rename_column_test.rs::testRenameColumToQuoted
-tests/Functional/PortabilityTest.php	PortabilityTest::testCaseConversion	pending	
-tests/Functional/PortabilityTest.php	PortabilityTest::testCaseConversionColumnName	pending	
-tests/Functional/PortabilityTest.php	PortabilityTest::testFetchAllNullColumn	pending	
-tests/Functional/PortabilityTest.php	PortabilityTest::testFetchColumn	pending	
-tests/Functional/PortabilityTest.php	PortabilityTest::testFullFetchMode	pending	
-tests/Functional/PortabilityTest.php	PortabilityTest::testGetDatabaseName	pending	
+tests/Functional/PortabilityTest.php	PortabilityTest::testCaseConversion	ported	crates/php2rust-doctrine-dbal/tests/functional_portability_test.rs::testCaseConversion
+tests/Functional/PortabilityTest.php	PortabilityTest::testCaseConversionColumnName	ported	crates/php2rust-doctrine-dbal/tests/functional_portability_test.rs::testCaseConversionColumnName
+tests/Functional/PortabilityTest.php	PortabilityTest::testFetchAllNullColumn	ported	crates/php2rust-doctrine-dbal/tests/functional_portability_test.rs::testFetchAllNullColumn
+tests/Functional/PortabilityTest.php	PortabilityTest::testFetchColumn	ported	crates/php2rust-doctrine-dbal/tests/functional_portability_test.rs::testFetchColumn
+tests/Functional/PortabilityTest.php	PortabilityTest::testFullFetchMode	ported	crates/php2rust-doctrine-dbal/tests/functional_portability_test.rs::testFullFetchMode
+tests/Functional/PortabilityTest.php	PortabilityTest::testGetDatabaseName	ported	crates/php2rust-doctrine-dbal/tests/functional_portability_test.rs::testGetDatabaseName
 tests/Functional/PrimaryReadReplicaConnectionTest.php	PrimaryReadReplicaConnectionTest::testInheritCharsetFromPrimary	pending	
 tests/Functional/PrimaryReadReplicaConnectionTest.php	PrimaryReadReplicaConnectionTest::testKeepReplicaBeginTransactionStaysOnPrimary	pending	
 tests/Functional/PrimaryReadReplicaConnectionTest.php	PrimaryReadReplicaConnectionTest::testKeepReplicaInsertStaysOnPrimary	pending	
