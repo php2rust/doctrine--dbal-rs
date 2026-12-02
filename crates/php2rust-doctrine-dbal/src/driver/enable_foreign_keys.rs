@@ -28,7 +28,7 @@ impl EnableForeignKeys {
 struct EnableForeignKeysDriver(AbstractDriverMiddleware);
 
 impl Driver for EnableForeignKeysDriver {
-    fn class(&self) -> &str {
+    fn class(&self) -> &'static str {
         "Doctrine\\DBAL\\Driver\\Middleware\\AbstractDriverMiddleware@anonymous"
     }
 
