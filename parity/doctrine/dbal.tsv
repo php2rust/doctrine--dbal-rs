@@ -43,7 +43,7 @@ tests/ConnectionTest.php	ConnectionTest::testGetDriver	ported	crates/php2rust-do
 tests/ConnectionTest.php	ConnectionTest::testIsAutoCommit	ported	crates/php2rust-doctrine-dbal/tests/connection_test.rs::testIsAutoCommit
 tests/ConnectionTest.php	ConnectionTest::testIsConnected	ported	crates/php2rust-doctrine-dbal/tests/connection_test.rs::testIsConnected
 tests/ConnectionTest.php	ConnectionTest::testIsRollbackOnlyNoActiveTransactionThrowsException	ported	crates/php2rust-doctrine-dbal/tests/connection_test.rs::testIsRollbackOnlyNoActiveTransactionThrowsException
-tests/ConnectionTest.php	ConnectionTest::testItFailsDuringCommitBeforeTouchingDb	pending	the sqlite3 driver is not ported
+tests/ConnectionTest.php	ConnectionTest::testItFailsDuringCommitBeforeTouchingDb	pending	an anonymous subclass of Connection overrides commit() and rollBack(); a Rust Connection has no subclasses (the sqlite3 driver is not ported either)
 tests/ConnectionTest.php	ConnectionTest::testItPreservesTheOriginalExceptionOnRollbackFailure	ported	crates/php2rust-doctrine-dbal/tests/connection_test.rs::testItPreservesTheOriginalExceptionOnRollbackFailure
 tests/ConnectionTest.php	ConnectionTest::testNoTransactionActiveByDefault	ported	crates/php2rust-doctrine-dbal/tests/connection_test.rs::testNoTransactionActiveByDefault
 tests/ConnectionTest.php	ConnectionTest::testPlatformDetectionDoesNotTriggerConnectionIfNotRequiredByTheDriver	ported	crates/php2rust-doctrine-dbal/tests/connection_test.rs::testPlatformDetectionDoesNotTriggerConnectionIfNotRequiredByTheDriver
@@ -108,7 +108,7 @@ tests/Driver/VersionAwarePlatformDriverTest.php	VersionAwarePlatformDriverTest::
 tests/Driver/VersionAwarePlatformDriverTest.php	VersionAwarePlatformDriverTest::testPDOPgSQL	ported	crates/php2rust-doctrine-dbal/tests/driver_version_aware_platform_driver_pgsql_test.rs::testPDOPgSQL
 tests/Driver/VersionAwarePlatformDriverTest.php	VersionAwarePlatformDriverTest::testPgSQL	pending	the PgSQL driver is not ported
 tests/DriverManagerTest.php	DriverManagerTest::testCheckParams	ported	crates/php2rust-doctrine-dbal/tests/driver_manager_test.rs::testCheckParams
-tests/DriverManagerTest.php	DriverManagerTest::testCustomWrapper	pending	the sqlite3 driver is not ported
+tests/DriverManagerTest.php	DriverManagerTest::testCustomWrapper	pending	its wrapperClass is a stub subclass of Connection; a Rust Connection has no subclasses (the sqlite3 driver is not ported either)
 tests/DriverManagerTest.php	DriverManagerTest::testDatabaseUrl	ported	crates/php2rust-doctrine-dbal/tests/driver_manager_test.rs::testDatabaseUrl
 tests/DriverManagerTest.php	DriverManagerTest::testDefaultWrapper	ported	crates/php2rust-doctrine-dbal/tests/driver_manager_test.rs::testDefaultWrapper
 tests/DriverManagerTest.php	DriverManagerTest::testInvalidDriver	ported	crates/php2rust-doctrine-dbal/tests/driver_manager_test.rs::testInvalidDriver
@@ -131,14 +131,14 @@ tests/Functional/BinaryDataAccessTest.php	BinaryDataAccessTest::testNativeArrayL
 tests/Functional/BinaryDataAccessTest.php	BinaryDataAccessTest::testPrepareWithBindValue	ported	crates/php2rust-doctrine-dbal/tests/functional_binary_data_access_test.rs::testPrepareWithBindValue
 tests/Functional/BinaryDataAccessTest.php	BinaryDataAccessTest::testPrepareWithFetchAllAssociative	ported	crates/php2rust-doctrine-dbal/tests/functional_binary_data_access_test.rs::testPrepareWithFetchAllAssociative
 tests/Functional/BinaryDataAccessTest.php	BinaryDataAccessTest::testPrepareWithFetchOne	ported	crates/php2rust-doctrine-dbal/tests/functional_binary_data_access_test.rs::testPrepareWithFetchOne
-tests/Functional/BlobTest.php	BlobTest::testBindParamProcessesStream	pending	
-tests/Functional/BlobTest.php	BlobTest::testBlobBindingDoesNotOverwritePrevious	pending	
+tests/Functional/BlobTest.php	BlobTest::testBindParamProcessesStream	pending	BlobType::convertToPHPValue() gives a stream resource, and php_value::Value has no resources
+tests/Functional/BlobTest.php	BlobTest::testBlobBindingDoesNotOverwritePrevious	pending	BlobType::convertToPHPValue() gives a stream resource, and php_value::Value has no resources
 tests/Functional/BlobTest.php	BlobTest::testInsert	ported	crates/php2rust-doctrine-dbal/tests/functional_blob_test.rs::testInsert
 tests/Functional/BlobTest.php	BlobTest::testInsertNull	ported	crates/php2rust-doctrine-dbal/tests/functional_blob_test.rs::testInsertNull
-tests/Functional/BlobTest.php	BlobTest::testInsertProcessesStream	pending	
-tests/Functional/BlobTest.php	BlobTest::testSelect	pending	
-tests/Functional/BlobTest.php	BlobTest::testUpdate	pending	
-tests/Functional/BlobTest.php	BlobTest::testUpdateProcessesStream	pending	
+tests/Functional/BlobTest.php	BlobTest::testInsertProcessesStream	pending	BlobType::convertToPHPValue() gives a stream resource, and php_value::Value has no resources
+tests/Functional/BlobTest.php	BlobTest::testSelect	pending	BlobType::convertToPHPValue() gives a stream resource, and php_value::Value has no resources
+tests/Functional/BlobTest.php	BlobTest::testUpdate	pending	BlobType::convertToPHPValue() gives a stream resource, and php_value::Value has no resources
+tests/Functional/BlobTest.php	BlobTest::testUpdateProcessesStream	pending	BlobType::convertToPHPValue() gives a stream resource, and php_value::Value has no resources
 tests/Functional/BooleanBindingTest.php	BooleanBindingTest::testBooleanParameterInsert	ported	crates/php2rust-doctrine-dbal/tests/functional_boolean_binding_test.rs::testBooleanParameterInsert
 tests/Functional/BooleanBindingTest.php	BooleanBindingTest::testBooleanTypeInsert	ported	crates/php2rust-doctrine-dbal/tests/functional_boolean_binding_test.rs::testBooleanTypeInsert
 tests/Functional/Connection/ConnectionLostTest.php	ConnectionLostTest::testConnectionLost	ported	crates/php2rust-doctrine-dbal/tests/functional_connection_connection_lost_test.rs::testConnectionLost
@@ -225,28 +225,28 @@ tests/Functional/DataAccessTest.php	DataAccessTest::testSubstringExpression	port
 tests/Functional/DataAccessTest.php	DataAccessTest::testTrimExpression	ported	crates/php2rust-doctrine-dbal/tests/functional_data_access_test.rs::testTrimExpression
 tests/Functional/Driver/DBAL6024Test.php	DBAL6024Test::testDropPrimaryKey	ported	crates/php2rust-doctrine-dbal/tests/functional_driver_dbal6024_test.rs::testDropPrimaryKey
 tests/Functional/Driver/DBAL6044Test.php	DBAL6044Test::testUnloggedTables	ported	crates/php2rust-doctrine-dbal/tests/functional_driver_dbal6044_test.rs::testUnloggedTables
-tests/Functional/Driver/IBMDB2/DriverTest.php	DriverTest::testConnectsWithoutDatabaseNameParameter	pending	
-tests/Functional/Driver/IBMDB2/DriverTest.php	DriverTest::testProvidesAccessToTheNativeConnection	pending	
-tests/Functional/Driver/IBMDB2/DriverTest.php	DriverTest::testReturnsDatabaseNameWithoutDatabaseNameParameter	pending	
-tests/Functional/Driver/Mysqli/ConnectionTest.php	ConnectionTest::testInvalidCharset	pending	
-tests/Functional/Driver/Mysqli/ConnectionTest.php	ConnectionTest::testSupportedDriverOptions	pending	
-tests/Functional/Driver/Mysqli/ConnectionTest.php	ConnectionTest::testUnsupportedDriverOption	pending	
-tests/Functional/Driver/Mysqli/DriverTest.php	DriverTest::testConnectsWithoutDatabaseNameParameter	pending	
-tests/Functional/Driver/Mysqli/DriverTest.php	DriverTest::testProvidesAccessToTheNativeConnection	pending	
-tests/Functional/Driver/Mysqli/DriverTest.php	DriverTest::testReturnsDatabaseNameWithoutDatabaseNameParameter	pending	
-tests/Functional/Driver/Mysqli/StatementTest.php	StatementTest::testStatementsAreDeallocatedProperly	pending	
-tests/Functional/Driver/OCI8/DriverTest.php	DriverTest::testConnectsWithoutDatabaseNameParameter	pending	
-tests/Functional/Driver/OCI8/DriverTest.php	DriverTest::testProvidesAccessToTheNativeConnection	pending	
-tests/Functional/Driver/OCI8/DriverTest.php	DriverTest::testReturnsDatabaseNameWithoutDatabaseNameParameter	pending	
-tests/Functional/Driver/OCI8/ResultTest.php	ResultTest::testTruncatedFetch	pending	
-tests/Functional/Driver/OCI8/StatementTest.php	StatementTest::testBindPositionalParameter	pending	
-tests/Functional/Driver/OCI8/StatementTest.php	StatementTest::testQueryConversion	pending	
+tests/Functional/Driver/IBMDB2/DriverTest.php	DriverTest::testConnectsWithoutDatabaseNameParameter	pending	the ibm_db2 driver is not ported (needs ext-ibm_db2 and a live Db2 server)
+tests/Functional/Driver/IBMDB2/DriverTest.php	DriverTest::testProvidesAccessToTheNativeConnection	pending	the ibm_db2 driver is not ported (needs ext-ibm_db2 and a live Db2 server)
+tests/Functional/Driver/IBMDB2/DriverTest.php	DriverTest::testReturnsDatabaseNameWithoutDatabaseNameParameter	pending	the ibm_db2 driver is not ported (needs ext-ibm_db2 and a live Db2 server)
+tests/Functional/Driver/Mysqli/ConnectionTest.php	ConnectionTest::testInvalidCharset	pending	the mysqli driver is not ported (pdo_mysql is the MySQL driver)
+tests/Functional/Driver/Mysqli/ConnectionTest.php	ConnectionTest::testSupportedDriverOptions	pending	the mysqli driver is not ported (pdo_mysql is the MySQL driver)
+tests/Functional/Driver/Mysqli/ConnectionTest.php	ConnectionTest::testUnsupportedDriverOption	pending	the mysqli driver is not ported (pdo_mysql is the MySQL driver)
+tests/Functional/Driver/Mysqli/DriverTest.php	DriverTest::testConnectsWithoutDatabaseNameParameter	pending	the mysqli driver is not ported (pdo_mysql is the MySQL driver)
+tests/Functional/Driver/Mysqli/DriverTest.php	DriverTest::testProvidesAccessToTheNativeConnection	pending	the mysqli driver is not ported (pdo_mysql is the MySQL driver)
+tests/Functional/Driver/Mysqli/DriverTest.php	DriverTest::testReturnsDatabaseNameWithoutDatabaseNameParameter	pending	the mysqli driver is not ported (pdo_mysql is the MySQL driver)
+tests/Functional/Driver/Mysqli/StatementTest.php	StatementTest::testStatementsAreDeallocatedProperly	pending	the mysqli driver is not ported (pdo_mysql is the MySQL driver)
+tests/Functional/Driver/OCI8/DriverTest.php	DriverTest::testConnectsWithoutDatabaseNameParameter	pending	the oci8 driver is not ported (needs ext-oci8 and a live Oracle server)
+tests/Functional/Driver/OCI8/DriverTest.php	DriverTest::testProvidesAccessToTheNativeConnection	pending	the oci8 driver is not ported (needs ext-oci8 and a live Oracle server)
+tests/Functional/Driver/OCI8/DriverTest.php	DriverTest::testReturnsDatabaseNameWithoutDatabaseNameParameter	pending	the oci8 driver is not ported (needs ext-oci8 and a live Oracle server)
+tests/Functional/Driver/OCI8/ResultTest.php	ResultTest::testTruncatedFetch	pending	the oci8 driver is not ported (needs ext-oci8 and a live Oracle server)
+tests/Functional/Driver/OCI8/StatementTest.php	StatementTest::testBindPositionalParameter	pending	the oci8 driver is not ported (needs ext-oci8 and a live Oracle server)
+tests/Functional/Driver/OCI8/StatementTest.php	StatementTest::testQueryConversion	pending	the oci8 driver is not ported (needs ext-oci8 and a live Oracle server)
 tests/Functional/Driver/PDO/MySQL/DriverTest.php	DriverTest::testConnectsWithoutDatabaseNameParameter	ported	crates/php2rust-doctrine-dbal/tests/functional_driver_pdo_mysql_driver_test.rs::testConnectsWithoutDatabaseNameParameter
 tests/Functional/Driver/PDO/MySQL/DriverTest.php	DriverTest::testProvidesAccessToTheNativeConnection	ported	crates/php2rust-doctrine-dbal/tests/functional_driver_pdo_mysql_driver_test.rs::testProvidesAccessToTheNativeConnection
 tests/Functional/Driver/PDO/MySQL/DriverTest.php	DriverTest::testReturnsDatabaseNameWithoutDatabaseNameParameter	ported	crates/php2rust-doctrine-dbal/tests/functional_driver_pdo_mysql_driver_test.rs::testReturnsDatabaseNameWithoutDatabaseNameParameter
-tests/Functional/Driver/PDO/OCI/DriverTest.php	DriverTest::testConnectsWithoutDatabaseNameParameter	pending	
-tests/Functional/Driver/PDO/OCI/DriverTest.php	DriverTest::testProvidesAccessToTheNativeConnection	pending	
-tests/Functional/Driver/PDO/OCI/DriverTest.php	DriverTest::testReturnsDatabaseNameWithoutDatabaseNameParameter	pending	
+tests/Functional/Driver/PDO/OCI/DriverTest.php	DriverTest::testConnectsWithoutDatabaseNameParameter	pending	the pdo_oci driver is not ported (needs a live Oracle server)
+tests/Functional/Driver/PDO/OCI/DriverTest.php	DriverTest::testProvidesAccessToTheNativeConnection	pending	the pdo_oci driver is not ported (needs a live Oracle server)
+tests/Functional/Driver/PDO/OCI/DriverTest.php	DriverTest::testReturnsDatabaseNameWithoutDatabaseNameParameter	pending	the pdo_oci driver is not ported (needs a live Oracle server)
 tests/Functional/Driver/PDO/PDOSubclassTest.php	PDOSubclassTest::testMySQLSubclass	ported	crates/php2rust-doctrine-dbal/tests/functional_driver_pdo_pdo_subclass_test.rs::testMySQLSubclass
 tests/Functional/Driver/PDO/PDOSubclassTest.php	PDOSubclassTest::testPgSQLSubclass	ported	crates/php2rust-doctrine-dbal/tests/functional_driver_pdo_pdo_subclass_pgsql_test.rs::testPgSQLSubclass
 tests/Functional/Driver/PDO/PDOSubclassTest.php	PDOSubclassTest::testSQLiteSubclass	ported	crates/php2rust-doctrine-dbal/tests/functional_driver_pdo_pdo_subclass_test.rs::testSQLiteSubclass
@@ -255,11 +255,11 @@ tests/Functional/Driver/PDO/PgSQL/DriverTest.php	DriverTest::testConnectsWithApp
 tests/Functional/Driver/PDO/PgSQL/DriverTest.php	DriverTest::testConnectsWithoutDatabaseNameParameter	ported	crates/php2rust-doctrine-dbal/tests/functional_driver_pdo_pgsql_driver_test.rs::testConnectsWithoutDatabaseNameParameter
 tests/Functional/Driver/PDO/PgSQL/DriverTest.php	DriverTest::testProvidesAccessToTheNativeConnection	ported	crates/php2rust-doctrine-dbal/tests/functional_driver_pdo_pgsql_driver_test.rs::testProvidesAccessToTheNativeConnection
 tests/Functional/Driver/PDO/PgSQL/DriverTest.php	DriverTest::testReturnsDatabaseNameWithoutDatabaseNameParameter	ported	crates/php2rust-doctrine-dbal/tests/functional_driver_pdo_pgsql_driver_test.rs::testReturnsDatabaseNameWithoutDatabaseNameParameter
-tests/Functional/Driver/PDO/SQLSrv/DriverTest.php	DriverTest::testConnectionOptions	pending	
-tests/Functional/Driver/PDO/SQLSrv/DriverTest.php	DriverTest::testConnectsWithoutDatabaseNameParameter	pending	
-tests/Functional/Driver/PDO/SQLSrv/DriverTest.php	DriverTest::testDriverOptions	pending	
-tests/Functional/Driver/PDO/SQLSrv/DriverTest.php	DriverTest::testProvidesAccessToTheNativeConnection	pending	
-tests/Functional/Driver/PDO/SQLSrv/DriverTest.php	DriverTest::testReturnsDatabaseNameWithoutDatabaseNameParameter	pending	
+tests/Functional/Driver/PDO/SQLSrv/DriverTest.php	DriverTest::testConnectionOptions	pending	the pdo_sqlsrv driver is not ported (needs a live SQL Server)
+tests/Functional/Driver/PDO/SQLSrv/DriverTest.php	DriverTest::testConnectsWithoutDatabaseNameParameter	pending	the pdo_sqlsrv driver is not ported (needs a live SQL Server)
+tests/Functional/Driver/PDO/SQLSrv/DriverTest.php	DriverTest::testDriverOptions	pending	the pdo_sqlsrv driver is not ported (needs a live SQL Server)
+tests/Functional/Driver/PDO/SQLSrv/DriverTest.php	DriverTest::testProvidesAccessToTheNativeConnection	pending	the pdo_sqlsrv driver is not ported (needs a live SQL Server)
+tests/Functional/Driver/PDO/SQLSrv/DriverTest.php	DriverTest::testReturnsDatabaseNameWithoutDatabaseNameParameter	pending	the pdo_sqlsrv driver is not ported (needs a live SQL Server)
 tests/Functional/Driver/PDO/SQLite/DriverTest.php	DriverTest::testConnectsWithoutDatabaseNameParameter	ported	crates/php2rust-doctrine-dbal/tests/functional_driver_pdo_sqlite_driver_test.rs::testConnectsWithoutDatabaseNameParameter
 tests/Functional/Driver/PDO/SQLite/DriverTest.php	DriverTest::testProvidesAccessToTheNativeConnection	ported	crates/php2rust-doctrine-dbal/tests/functional_driver_pdo_sqlite_driver_test.rs::testProvidesAccessToTheNativeConnection
 tests/Functional/Driver/PDO/SQLite/DriverTest.php	DriverTest::testReturnsDatabaseNameWithoutDatabaseNameParameter	ported	crates/php2rust-doctrine-dbal/tests/functional_driver_pdo_sqlite_driver_test.rs::testReturnsDatabaseNameWithoutDatabaseNameParameter
@@ -276,14 +276,14 @@ tests/Functional/Driver/PgSQL/ResultTest.php	ResultTest::testTypeConversionFetch
 tests/Functional/Driver/PgSQL/ResultTest.php	ResultTest::testTypeConversionFetchOne	pending	the PgSQL driver is not ported
 tests/Functional/Driver/PgSQL/ResultTest.php	ResultTest::testTypeConversionWithDuplicateFieldNames	pending	the PgSQL driver is not ported
 tests/Functional/Driver/PgSQL/StatementTest.php	StatementTest::testStatementsAreDeallocatedProperly	pending	the PgSQL driver is not ported
-tests/Functional/Driver/SQLSrv/DriverTest.php	DriverTest::testConnectsWithoutDatabaseNameParameter	pending	
-tests/Functional/Driver/SQLSrv/DriverTest.php	DriverTest::testProvidesAccessToTheNativeConnection	pending	
-tests/Functional/Driver/SQLSrv/DriverTest.php	DriverTest::testReturnsDatabaseNameWithoutDatabaseNameParameter	pending	
-tests/Functional/Driver/SQLite3/DriverTest.php	DriverTest::testAmbiguousParams	pending	
-tests/Functional/Driver/SQLite3/DriverTest.php	DriverTest::testConnectsWithoutDatabaseNameParameter	pending	
-tests/Functional/Driver/SQLite3/DriverTest.php	DriverTest::testMissingMandatoryParams	pending	
-tests/Functional/Driver/SQLite3/DriverTest.php	DriverTest::testProvidesAccessToTheNativeConnection	pending	
-tests/Functional/Driver/SQLite3/DriverTest.php	DriverTest::testReturnsDatabaseNameWithoutDatabaseNameParameter	pending	
+tests/Functional/Driver/SQLSrv/DriverTest.php	DriverTest::testConnectsWithoutDatabaseNameParameter	pending	the sqlsrv driver is not ported (needs a live SQL Server)
+tests/Functional/Driver/SQLSrv/DriverTest.php	DriverTest::testProvidesAccessToTheNativeConnection	pending	the sqlsrv driver is not ported (needs a live SQL Server)
+tests/Functional/Driver/SQLSrv/DriverTest.php	DriverTest::testReturnsDatabaseNameWithoutDatabaseNameParameter	pending	the sqlsrv driver is not ported (needs a live SQL Server)
+tests/Functional/Driver/SQLite3/DriverTest.php	DriverTest::testAmbiguousParams	pending	the sqlite3 driver is not ported (pdo_sqlite is the SQLite driver)
+tests/Functional/Driver/SQLite3/DriverTest.php	DriverTest::testConnectsWithoutDatabaseNameParameter	pending	the sqlite3 driver is not ported (pdo_sqlite is the SQLite driver)
+tests/Functional/Driver/SQLite3/DriverTest.php	DriverTest::testMissingMandatoryParams	pending	the sqlite3 driver is not ported (pdo_sqlite is the SQLite driver)
+tests/Functional/Driver/SQLite3/DriverTest.php	DriverTest::testProvidesAccessToTheNativeConnection	pending	the sqlite3 driver is not ported (pdo_sqlite is the SQLite driver)
+tests/Functional/Driver/SQLite3/DriverTest.php	DriverTest::testReturnsDatabaseNameWithoutDatabaseNameParameter	pending	the sqlite3 driver is not ported (pdo_sqlite is the SQLite driver)
 tests/Functional/ExceptionTest.php	ExceptionTest::testConnectionExceptionSqLite	ported	crates/php2rust-doctrine-dbal/tests/functional_exception_test.rs::testConnectionExceptionSqLite
 tests/Functional/ExceptionTest.php	ExceptionTest::testInvalidFieldNameException	ported	crates/php2rust-doctrine-dbal/tests/functional_exception_test.rs::testInvalidFieldNameException
 tests/Functional/ExceptionTest.php	ExceptionTest::testInvalidHost	ported	crates/php2rust-doctrine-dbal/tests/functional_exception_test.rs::testInvalidHost
@@ -454,49 +454,49 @@ tests/Functional/Schema/ComparatorTest.php	ComparatorTest::testDefaultValueCompa
 tests/Functional/Schema/ComparatorTest.php	ComparatorTest::testFloatDefaultValueComparisonConverges	ported	crates/php2rust-doctrine-dbal/tests/functional_schema_comparator_test.rs::testFloatDefaultValueComparisonConverges
 tests/Functional/Schema/ComparatorTest.php	ComparatorTest::testRenameColumnComparison	ported	crates/php2rust-doctrine-dbal/tests/functional_schema_comparator_test.rs::testRenameColumnComparison
 tests/Functional/Schema/CustomIntrospectionTest.php	CustomIntrospectionTest::testCustomColumnIntrospection	ported	crates/php2rust-doctrine-dbal/tests/functional_schema_custom_introspection_test.rs::testCustomColumnIntrospection
-tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testAlterIntrospectedTablePreservesIndexesAndForeignKeys	pending	
-tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testAlterTableScenario	pending	
-tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testChangeColumnsTypeWithDefaultValue	pending	
-tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testChangeIndexWithForeignKeys	pending	
-tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testColumnDefaultLifecycle	pending	
-tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testCommentInTable	pending	
-tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testComparisonWithAutoDetectedSequenceDefinition	pending	
-tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testCreateAndListSequences	pending	
-tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testCreateAndListViews	pending	
-tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testCreateSequence	pending	
-tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testDefaultSchemaName	pending	
-tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testDiffListTableColumns	pending	
-tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testDoesNotListIndexesImplicitlyCreatedByForeignKeys	pending	
-tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testDropAndCreateIndex	pending	
-tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testDropAndCreateUniqueConstraint	pending	
-tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testDropColumnWithDefault	pending	
-tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testGenerateAnIndexWithPartialColumnLength	pending	
-tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testGetNonExistingTable	pending	
-tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testIntrospectDatabaseNames	pending	
-tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testIntrospectReservedKeywordTableViaListTableDetails	pending	
-tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testIntrospectReservedKeywordTableViaListTables	pending	
-tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testListSchemaNames	pending	
-tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testListSequences	pending	
-tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testListTableColumns	pending	
-tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testListTableColumnsWithFixedStringColumn	pending	
-tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testListTableDetailsWithFullQualifiedTableName	pending	
-tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testListTableFloatTypeColumns	pending	
-tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testListTableIndexes	pending	
-tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testListTableWithBinary	pending	
-tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testListTableWithBlob	pending	
-tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testListTables	pending	
-tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testListTablesDoesNotIncludeViews	pending	
-tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testListTablesWithFilter	pending	
-tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testMigrateSchema	pending	
-tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testPrimaryKeyAutoIncrement	pending	
-tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testQuotedIdentifiers	pending	
-tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testRenameIndexUsedInForeignKeyConstraint	pending	
-tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testRenameTable	pending	
-tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testSchemaIntrospection	pending	
-tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testSwitchPrimaryKeyOrder	pending	
-tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testTableInNamespace	pending	
-tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testTableWithSchema	pending	
-tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testUpdateSchemaWithForeignKeyRenaming	pending	
+tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testAlterIntrospectedTablePreservesIndexesAndForeignKeys	pending	needs a live Db2 server and the ibm_db2 driver, not ported
+tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testAlterTableScenario	pending	needs a live Db2 server and the ibm_db2 driver, not ported
+tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testChangeColumnsTypeWithDefaultValue	pending	needs a live Db2 server and the ibm_db2 driver, not ported
+tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testChangeIndexWithForeignKeys	pending	needs a live Db2 server and the ibm_db2 driver, not ported
+tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testColumnDefaultLifecycle	pending	needs a live Db2 server and the ibm_db2 driver, not ported
+tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testCommentInTable	pending	needs a live Db2 server and the ibm_db2 driver, not ported
+tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testComparisonWithAutoDetectedSequenceDefinition	pending	needs a live Db2 server and the ibm_db2 driver, not ported
+tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testCreateAndListSequences	pending	needs a live Db2 server and the ibm_db2 driver, not ported
+tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testCreateAndListViews	pending	needs a live Db2 server and the ibm_db2 driver, not ported
+tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testCreateSequence	pending	needs a live Db2 server and the ibm_db2 driver, not ported
+tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testDefaultSchemaName	pending	needs a live Db2 server and the ibm_db2 driver, not ported
+tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testDiffListTableColumns	pending	needs a live Db2 server and the ibm_db2 driver, not ported
+tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testDoesNotListIndexesImplicitlyCreatedByForeignKeys	pending	needs a live Db2 server and the ibm_db2 driver, not ported
+tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testDropAndCreateIndex	pending	needs a live Db2 server and the ibm_db2 driver, not ported
+tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testDropAndCreateUniqueConstraint	pending	needs a live Db2 server and the ibm_db2 driver, not ported
+tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testDropColumnWithDefault	pending	needs a live Db2 server and the ibm_db2 driver, not ported
+tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testGenerateAnIndexWithPartialColumnLength	pending	needs a live Db2 server and the ibm_db2 driver, not ported
+tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testGetNonExistingTable	pending	needs a live Db2 server and the ibm_db2 driver, not ported
+tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testIntrospectDatabaseNames	pending	needs a live Db2 server and the ibm_db2 driver, not ported
+tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testIntrospectReservedKeywordTableViaListTableDetails	pending	needs a live Db2 server and the ibm_db2 driver, not ported
+tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testIntrospectReservedKeywordTableViaListTables	pending	needs a live Db2 server and the ibm_db2 driver, not ported
+tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testListSchemaNames	pending	needs a live Db2 server and the ibm_db2 driver, not ported
+tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testListSequences	pending	needs a live Db2 server and the ibm_db2 driver, not ported
+tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testListTableColumns	pending	needs a live Db2 server and the ibm_db2 driver, not ported
+tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testListTableColumnsWithFixedStringColumn	pending	needs a live Db2 server and the ibm_db2 driver, not ported
+tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testListTableDetailsWithFullQualifiedTableName	pending	needs a live Db2 server and the ibm_db2 driver, not ported
+tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testListTableFloatTypeColumns	pending	needs a live Db2 server and the ibm_db2 driver, not ported
+tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testListTableIndexes	pending	needs a live Db2 server and the ibm_db2 driver, not ported
+tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testListTableWithBinary	pending	needs a live Db2 server and the ibm_db2 driver, not ported
+tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testListTableWithBlob	pending	needs a live Db2 server and the ibm_db2 driver, not ported
+tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testListTables	pending	needs a live Db2 server and the ibm_db2 driver, not ported
+tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testListTablesDoesNotIncludeViews	pending	needs a live Db2 server and the ibm_db2 driver, not ported
+tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testListTablesWithFilter	pending	needs a live Db2 server and the ibm_db2 driver, not ported
+tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testMigrateSchema	pending	needs a live Db2 server and the ibm_db2 driver, not ported
+tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testPrimaryKeyAutoIncrement	pending	needs a live Db2 server and the ibm_db2 driver, not ported
+tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testQuotedIdentifiers	pending	needs a live Db2 server and the ibm_db2 driver, not ported
+tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testRenameIndexUsedInForeignKeyConstraint	pending	needs a live Db2 server and the ibm_db2 driver, not ported
+tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testRenameTable	pending	needs a live Db2 server and the ibm_db2 driver, not ported
+tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testSchemaIntrospection	pending	needs a live Db2 server and the ibm_db2 driver, not ported
+tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testSwitchPrimaryKeyOrder	pending	needs a live Db2 server and the ibm_db2 driver, not ported
+tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testTableInNamespace	pending	needs a live Db2 server and the ibm_db2 driver, not ported
+tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testTableWithSchema	pending	needs a live Db2 server and the ibm_db2 driver, not ported
+tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testUpdateSchemaWithForeignKeyRenaming	pending	needs a live Db2 server and the ibm_db2 driver, not ported
 tests/Functional/Schema/DefaultValueTest.php	DefaultValueTest::testEscapedDefaultValueCanBeInserted	ported	crates/php2rust-doctrine-dbal/tests/functional_schema_default_value_test.rs::testEscapedDefaultValueCanBeInserted
 tests/Functional/Schema/DefaultValueTest.php	DefaultValueTest::testEscapedDefaultValueCanBeIntrospected	ported	crates/php2rust-doctrine-dbal/tests/functional_schema_default_value_test.rs::testEscapedDefaultValueCanBeIntrospected
 tests/Functional/Schema/ForeignKeyConstraintTest.php	ForeignKeyConstraintTest::testColumnIntrospection	ported	crates/php2rust-doctrine-dbal/tests/functional_schema_foreign_key_constraint_test.rs::testColumnIntrospection
@@ -580,55 +580,55 @@ tests/Functional/Schema/MySQLSchemaManagerTest.php	MySQLSchemaManagerTest::testS
 tests/Functional/Schema/MySQLSchemaManagerTest.php	MySQLSchemaManagerTest::testTableInNamespace	n/a: upstream does not run it on MySQL (markTestSkipped: Schema definition is not supported by this platform.)	
 tests/Functional/Schema/MySQLSchemaManagerTest.php	MySQLSchemaManagerTest::testTableWithSchema	n/a: upstream does not run it on MySQL (markTestSkipped: The currently used database platform does not support schemas.)	
 tests/Functional/Schema/MySQLSchemaManagerTest.php	MySQLSchemaManagerTest::testUpdateSchemaWithForeignKeyRenaming	ported	crates/php2rust-doctrine-dbal/tests/functional_schema_mysql_schema_manager_test.rs::testUpdateSchemaWithForeignKeyRenaming
-tests/Functional/Schema/Oracle/ComparatorTest.php	ComparatorTest::testChangeBinaryColumnFixed	pending	
-tests/Functional/Schema/OracleSchemaManagerTest.php	OracleSchemaManagerTest::testAlterIntrospectedTablePreservesIndexesAndForeignKeys	pending	
-tests/Functional/Schema/OracleSchemaManagerTest.php	OracleSchemaManagerTest::testAlterTableColumnNotNull	pending	
-tests/Functional/Schema/OracleSchemaManagerTest.php	OracleSchemaManagerTest::testAlterTableScenario	pending	
-tests/Functional/Schema/OracleSchemaManagerTest.php	OracleSchemaManagerTest::testChangeColumnsTypeWithDefaultValue	pending	
-tests/Functional/Schema/OracleSchemaManagerTest.php	OracleSchemaManagerTest::testChangeIndexWithForeignKeys	pending	
-tests/Functional/Schema/OracleSchemaManagerTest.php	OracleSchemaManagerTest::testColumnDefaultLifecycle	pending	
-tests/Functional/Schema/OracleSchemaManagerTest.php	OracleSchemaManagerTest::testCommentInTable	pending	
-tests/Functional/Schema/OracleSchemaManagerTest.php	OracleSchemaManagerTest::testComparisonWithAutoDetectedSequenceDefinition	pending	
-tests/Functional/Schema/OracleSchemaManagerTest.php	OracleSchemaManagerTest::testCreateAndListSequences	pending	
-tests/Functional/Schema/OracleSchemaManagerTest.php	OracleSchemaManagerTest::testCreateAndListViews	pending	
-tests/Functional/Schema/OracleSchemaManagerTest.php	OracleSchemaManagerTest::testCreateSequence	pending	
-tests/Functional/Schema/OracleSchemaManagerTest.php	OracleSchemaManagerTest::testDefaultSchemaName	pending	
-tests/Functional/Schema/OracleSchemaManagerTest.php	OracleSchemaManagerTest::testDiffListTableColumns	pending	
-tests/Functional/Schema/OracleSchemaManagerTest.php	OracleSchemaManagerTest::testDoesNotListIndexesImplicitlyCreatedByForeignKeys	pending	
-tests/Functional/Schema/OracleSchemaManagerTest.php	OracleSchemaManagerTest::testDropAndCreateIndex	pending	
-tests/Functional/Schema/OracleSchemaManagerTest.php	OracleSchemaManagerTest::testDropAndCreateUniqueConstraint	pending	
-tests/Functional/Schema/OracleSchemaManagerTest.php	OracleSchemaManagerTest::testDropColumnWithDefault	pending	
-tests/Functional/Schema/OracleSchemaManagerTest.php	OracleSchemaManagerTest::testGenerateAnIndexWithPartialColumnLength	pending	
-tests/Functional/Schema/OracleSchemaManagerTest.php	OracleSchemaManagerTest::testGetNonExistingTable	pending	
-tests/Functional/Schema/OracleSchemaManagerTest.php	OracleSchemaManagerTest::testIntrospectDatabaseNames	pending	
-tests/Functional/Schema/OracleSchemaManagerTest.php	OracleSchemaManagerTest::testIntrospectReservedKeywordTableViaListTableDetails	pending	
-tests/Functional/Schema/OracleSchemaManagerTest.php	OracleSchemaManagerTest::testIntrospectReservedKeywordTableViaListTables	pending	
-tests/Functional/Schema/OracleSchemaManagerTest.php	OracleSchemaManagerTest::testListSchemaNames	pending	
-tests/Functional/Schema/OracleSchemaManagerTest.php	OracleSchemaManagerTest::testListSequences	pending	
-tests/Functional/Schema/OracleSchemaManagerTest.php	OracleSchemaManagerTest::testListTableColumns	pending	
-tests/Functional/Schema/OracleSchemaManagerTest.php	OracleSchemaManagerTest::testListTableColumnsSameTableNamesInDifferentSchemas	pending	
-tests/Functional/Schema/OracleSchemaManagerTest.php	OracleSchemaManagerTest::testListTableColumnsWithFixedStringColumn	pending	
-tests/Functional/Schema/OracleSchemaManagerTest.php	OracleSchemaManagerTest::testListTableDateTypeColumns	pending	
-tests/Functional/Schema/OracleSchemaManagerTest.php	OracleSchemaManagerTest::testListTableDetailsWithFullQualifiedTableName	pending	
-tests/Functional/Schema/OracleSchemaManagerTest.php	OracleSchemaManagerTest::testListTableFloatTypeColumns	pending	
-tests/Functional/Schema/OracleSchemaManagerTest.php	OracleSchemaManagerTest::testListTableIndexes	pending	
-tests/Functional/Schema/OracleSchemaManagerTest.php	OracleSchemaManagerTest::testListTableIndexesPrimaryKeyConstraintNameDiffersFromIndexName	pending	
-tests/Functional/Schema/OracleSchemaManagerTest.php	OracleSchemaManagerTest::testListTableWithBinary	pending	
-tests/Functional/Schema/OracleSchemaManagerTest.php	OracleSchemaManagerTest::testListTableWithBlob	pending	
-tests/Functional/Schema/OracleSchemaManagerTest.php	OracleSchemaManagerTest::testListTables	pending	
-tests/Functional/Schema/OracleSchemaManagerTest.php	OracleSchemaManagerTest::testListTablesDoesNotIncludeViews	pending	
-tests/Functional/Schema/OracleSchemaManagerTest.php	OracleSchemaManagerTest::testListTablesWithFilter	pending	
-tests/Functional/Schema/OracleSchemaManagerTest.php	OracleSchemaManagerTest::testMigrateSchema	pending	
-tests/Functional/Schema/OracleSchemaManagerTest.php	OracleSchemaManagerTest::testPrimaryKeyAutoIncrement	pending	
-tests/Functional/Schema/OracleSchemaManagerTest.php	OracleSchemaManagerTest::testQuotedIdentifiers	pending	
-tests/Functional/Schema/OracleSchemaManagerTest.php	OracleSchemaManagerTest::testQuotedTableNameRemainsQuotedInSchema	pending	
-tests/Functional/Schema/OracleSchemaManagerTest.php	OracleSchemaManagerTest::testRenameIndexUsedInForeignKeyConstraint	pending	
-tests/Functional/Schema/OracleSchemaManagerTest.php	OracleSchemaManagerTest::testRenameTable	pending	
-tests/Functional/Schema/OracleSchemaManagerTest.php	OracleSchemaManagerTest::testSchemaIntrospection	pending	
-tests/Functional/Schema/OracleSchemaManagerTest.php	OracleSchemaManagerTest::testSwitchPrimaryKeyOrder	pending	
-tests/Functional/Schema/OracleSchemaManagerTest.php	OracleSchemaManagerTest::testTableInNamespace	pending	
-tests/Functional/Schema/OracleSchemaManagerTest.php	OracleSchemaManagerTest::testTableWithSchema	pending	
-tests/Functional/Schema/OracleSchemaManagerTest.php	OracleSchemaManagerTest::testUpdateSchemaWithForeignKeyRenaming	pending	
+tests/Functional/Schema/Oracle/ComparatorTest.php	ComparatorTest::testChangeBinaryColumnFixed	pending	needs a live Oracle server and the oci8 or pdo_oci driver, not ported
+tests/Functional/Schema/OracleSchemaManagerTest.php	OracleSchemaManagerTest::testAlterIntrospectedTablePreservesIndexesAndForeignKeys	pending	needs a live Oracle server and the oci8 or pdo_oci driver, not ported
+tests/Functional/Schema/OracleSchemaManagerTest.php	OracleSchemaManagerTest::testAlterTableColumnNotNull	pending	needs a live Oracle server and the oci8 or pdo_oci driver, not ported
+tests/Functional/Schema/OracleSchemaManagerTest.php	OracleSchemaManagerTest::testAlterTableScenario	pending	needs a live Oracle server and the oci8 or pdo_oci driver, not ported
+tests/Functional/Schema/OracleSchemaManagerTest.php	OracleSchemaManagerTest::testChangeColumnsTypeWithDefaultValue	pending	needs a live Oracle server and the oci8 or pdo_oci driver, not ported
+tests/Functional/Schema/OracleSchemaManagerTest.php	OracleSchemaManagerTest::testChangeIndexWithForeignKeys	pending	needs a live Oracle server and the oci8 or pdo_oci driver, not ported
+tests/Functional/Schema/OracleSchemaManagerTest.php	OracleSchemaManagerTest::testColumnDefaultLifecycle	pending	needs a live Oracle server and the oci8 or pdo_oci driver, not ported
+tests/Functional/Schema/OracleSchemaManagerTest.php	OracleSchemaManagerTest::testCommentInTable	pending	needs a live Oracle server and the oci8 or pdo_oci driver, not ported
+tests/Functional/Schema/OracleSchemaManagerTest.php	OracleSchemaManagerTest::testComparisonWithAutoDetectedSequenceDefinition	pending	needs a live Oracle server and the oci8 or pdo_oci driver, not ported
+tests/Functional/Schema/OracleSchemaManagerTest.php	OracleSchemaManagerTest::testCreateAndListSequences	pending	needs a live Oracle server and the oci8 or pdo_oci driver, not ported
+tests/Functional/Schema/OracleSchemaManagerTest.php	OracleSchemaManagerTest::testCreateAndListViews	pending	needs a live Oracle server and the oci8 or pdo_oci driver, not ported
+tests/Functional/Schema/OracleSchemaManagerTest.php	OracleSchemaManagerTest::testCreateSequence	pending	needs a live Oracle server and the oci8 or pdo_oci driver, not ported
+tests/Functional/Schema/OracleSchemaManagerTest.php	OracleSchemaManagerTest::testDefaultSchemaName	pending	needs a live Oracle server and the oci8 or pdo_oci driver, not ported
+tests/Functional/Schema/OracleSchemaManagerTest.php	OracleSchemaManagerTest::testDiffListTableColumns	pending	needs a live Oracle server and the oci8 or pdo_oci driver, not ported
+tests/Functional/Schema/OracleSchemaManagerTest.php	OracleSchemaManagerTest::testDoesNotListIndexesImplicitlyCreatedByForeignKeys	pending	needs a live Oracle server and the oci8 or pdo_oci driver, not ported
+tests/Functional/Schema/OracleSchemaManagerTest.php	OracleSchemaManagerTest::testDropAndCreateIndex	pending	needs a live Oracle server and the oci8 or pdo_oci driver, not ported
+tests/Functional/Schema/OracleSchemaManagerTest.php	OracleSchemaManagerTest::testDropAndCreateUniqueConstraint	pending	needs a live Oracle server and the oci8 or pdo_oci driver, not ported
+tests/Functional/Schema/OracleSchemaManagerTest.php	OracleSchemaManagerTest::testDropColumnWithDefault	pending	needs a live Oracle server and the oci8 or pdo_oci driver, not ported
+tests/Functional/Schema/OracleSchemaManagerTest.php	OracleSchemaManagerTest::testGenerateAnIndexWithPartialColumnLength	pending	needs a live Oracle server and the oci8 or pdo_oci driver, not ported
+tests/Functional/Schema/OracleSchemaManagerTest.php	OracleSchemaManagerTest::testGetNonExistingTable	pending	needs a live Oracle server and the oci8 or pdo_oci driver, not ported
+tests/Functional/Schema/OracleSchemaManagerTest.php	OracleSchemaManagerTest::testIntrospectDatabaseNames	pending	needs a live Oracle server and the oci8 or pdo_oci driver, not ported
+tests/Functional/Schema/OracleSchemaManagerTest.php	OracleSchemaManagerTest::testIntrospectReservedKeywordTableViaListTableDetails	pending	needs a live Oracle server and the oci8 or pdo_oci driver, not ported
+tests/Functional/Schema/OracleSchemaManagerTest.php	OracleSchemaManagerTest::testIntrospectReservedKeywordTableViaListTables	pending	needs a live Oracle server and the oci8 or pdo_oci driver, not ported
+tests/Functional/Schema/OracleSchemaManagerTest.php	OracleSchemaManagerTest::testListSchemaNames	pending	needs a live Oracle server and the oci8 or pdo_oci driver, not ported
+tests/Functional/Schema/OracleSchemaManagerTest.php	OracleSchemaManagerTest::testListSequences	pending	needs a live Oracle server and the oci8 or pdo_oci driver, not ported
+tests/Functional/Schema/OracleSchemaManagerTest.php	OracleSchemaManagerTest::testListTableColumns	pending	needs a live Oracle server and the oci8 or pdo_oci driver, not ported
+tests/Functional/Schema/OracleSchemaManagerTest.php	OracleSchemaManagerTest::testListTableColumnsSameTableNamesInDifferentSchemas	pending	needs a live Oracle server and the oci8 or pdo_oci driver, not ported
+tests/Functional/Schema/OracleSchemaManagerTest.php	OracleSchemaManagerTest::testListTableColumnsWithFixedStringColumn	pending	needs a live Oracle server and the oci8 or pdo_oci driver, not ported
+tests/Functional/Schema/OracleSchemaManagerTest.php	OracleSchemaManagerTest::testListTableDateTypeColumns	pending	needs a live Oracle server and the oci8 or pdo_oci driver, not ported
+tests/Functional/Schema/OracleSchemaManagerTest.php	OracleSchemaManagerTest::testListTableDetailsWithFullQualifiedTableName	pending	needs a live Oracle server and the oci8 or pdo_oci driver, not ported
+tests/Functional/Schema/OracleSchemaManagerTest.php	OracleSchemaManagerTest::testListTableFloatTypeColumns	pending	needs a live Oracle server and the oci8 or pdo_oci driver, not ported
+tests/Functional/Schema/OracleSchemaManagerTest.php	OracleSchemaManagerTest::testListTableIndexes	pending	needs a live Oracle server and the oci8 or pdo_oci driver, not ported
+tests/Functional/Schema/OracleSchemaManagerTest.php	OracleSchemaManagerTest::testListTableIndexesPrimaryKeyConstraintNameDiffersFromIndexName	pending	needs a live Oracle server and the oci8 or pdo_oci driver, not ported
+tests/Functional/Schema/OracleSchemaManagerTest.php	OracleSchemaManagerTest::testListTableWithBinary	pending	needs a live Oracle server and the oci8 or pdo_oci driver, not ported
+tests/Functional/Schema/OracleSchemaManagerTest.php	OracleSchemaManagerTest::testListTableWithBlob	pending	needs a live Oracle server and the oci8 or pdo_oci driver, not ported
+tests/Functional/Schema/OracleSchemaManagerTest.php	OracleSchemaManagerTest::testListTables	pending	needs a live Oracle server and the oci8 or pdo_oci driver, not ported
+tests/Functional/Schema/OracleSchemaManagerTest.php	OracleSchemaManagerTest::testListTablesDoesNotIncludeViews	pending	needs a live Oracle server and the oci8 or pdo_oci driver, not ported
+tests/Functional/Schema/OracleSchemaManagerTest.php	OracleSchemaManagerTest::testListTablesWithFilter	pending	needs a live Oracle server and the oci8 or pdo_oci driver, not ported
+tests/Functional/Schema/OracleSchemaManagerTest.php	OracleSchemaManagerTest::testMigrateSchema	pending	needs a live Oracle server and the oci8 or pdo_oci driver, not ported
+tests/Functional/Schema/OracleSchemaManagerTest.php	OracleSchemaManagerTest::testPrimaryKeyAutoIncrement	pending	needs a live Oracle server and the oci8 or pdo_oci driver, not ported
+tests/Functional/Schema/OracleSchemaManagerTest.php	OracleSchemaManagerTest::testQuotedIdentifiers	pending	needs a live Oracle server and the oci8 or pdo_oci driver, not ported
+tests/Functional/Schema/OracleSchemaManagerTest.php	OracleSchemaManagerTest::testQuotedTableNameRemainsQuotedInSchema	pending	needs a live Oracle server and the oci8 or pdo_oci driver, not ported
+tests/Functional/Schema/OracleSchemaManagerTest.php	OracleSchemaManagerTest::testRenameIndexUsedInForeignKeyConstraint	pending	needs a live Oracle server and the oci8 or pdo_oci driver, not ported
+tests/Functional/Schema/OracleSchemaManagerTest.php	OracleSchemaManagerTest::testRenameTable	pending	needs a live Oracle server and the oci8 or pdo_oci driver, not ported
+tests/Functional/Schema/OracleSchemaManagerTest.php	OracleSchemaManagerTest::testSchemaIntrospection	pending	needs a live Oracle server and the oci8 or pdo_oci driver, not ported
+tests/Functional/Schema/OracleSchemaManagerTest.php	OracleSchemaManagerTest::testSwitchPrimaryKeyOrder	pending	needs a live Oracle server and the oci8 or pdo_oci driver, not ported
+tests/Functional/Schema/OracleSchemaManagerTest.php	OracleSchemaManagerTest::testTableInNamespace	pending	needs a live Oracle server and the oci8 or pdo_oci driver, not ported
+tests/Functional/Schema/OracleSchemaManagerTest.php	OracleSchemaManagerTest::testTableWithSchema	pending	needs a live Oracle server and the oci8 or pdo_oci driver, not ported
+tests/Functional/Schema/OracleSchemaManagerTest.php	OracleSchemaManagerTest::testUpdateSchemaWithForeignKeyRenaming	pending	needs a live Oracle server and the oci8 or pdo_oci driver, not ported
 tests/Functional/Schema/PostgreSQL/AlterColumnCollationTest.php	AlterColumnCollationTest::testAlterColumnCollation	ported	crates/php2rust-doctrine-dbal/tests/functional_schema_postgresql_alter_column_collation_test.rs::testAlterColumnCollation
 tests/Functional/Schema/PostgreSQL/ComparatorTest.php	ComparatorTest::testCompareBinariesOfDifferentLength	ported	crates/php2rust-doctrine-dbal/tests/functional_schema_postgresql_comparator_test.rs::testCompareBinariesOfDifferentLength
 tests/Functional/Schema/PostgreSQL/ComparatorTest.php	ComparatorTest::testCompareBinaryAndBlob	ported	crates/php2rust-doctrine-dbal/tests/functional_schema_postgresql_comparator_test.rs::testCompareBinaryAndBlob
@@ -699,53 +699,53 @@ tests/Functional/Schema/PostgreSQLSchemaManagerTest.php	PostgreSQLSchemaManagerT
 tests/Functional/Schema/PostgreSQLSchemaManagerTest.php	PostgreSQLSchemaManagerTest::testTableInNamespace	ported	crates/php2rust-doctrine-dbal/tests/functional_schema_postgresql_schema_manager_inherited_test.rs::testTableInNamespace
 tests/Functional/Schema/PostgreSQLSchemaManagerTest.php	PostgreSQLSchemaManagerTest::testTableWithSchema	ported	crates/php2rust-doctrine-dbal/tests/functional_schema_postgresql_schema_manager_inherited_test.rs::testTableWithSchema
 tests/Functional/Schema/PostgreSQLSchemaManagerTest.php	PostgreSQLSchemaManagerTest::testUpdateSchemaWithForeignKeyRenaming	ported	crates/php2rust-doctrine-dbal/tests/functional_schema_postgresql_schema_manager_inherited_test.rs::testUpdateSchemaWithForeignKeyRenaming
-tests/Functional/Schema/SQLServerSchemaManagerTest.php	SQLServerSchemaManagerTest::testAlterIntrospectedTablePreservesIndexesAndForeignKeys	pending	
-tests/Functional/Schema/SQLServerSchemaManagerTest.php	SQLServerSchemaManagerTest::testAlterTableScenario	pending	
-tests/Functional/Schema/SQLServerSchemaManagerTest.php	SQLServerSchemaManagerTest::testChangeColumnsTypeWithDefaultValue	pending	
-tests/Functional/Schema/SQLServerSchemaManagerTest.php	SQLServerSchemaManagerTest::testChangeIndexWithForeignKeys	pending	
-tests/Functional/Schema/SQLServerSchemaManagerTest.php	SQLServerSchemaManagerTest::testColumnCollation	pending	
-tests/Functional/Schema/SQLServerSchemaManagerTest.php	SQLServerSchemaManagerTest::testColumnDefaultLifecycle	pending	
-tests/Functional/Schema/SQLServerSchemaManagerTest.php	SQLServerSchemaManagerTest::testCommentInTable	pending	
-tests/Functional/Schema/SQLServerSchemaManagerTest.php	SQLServerSchemaManagerTest::testComparisonWithAutoDetectedSequenceDefinition	pending	
-tests/Functional/Schema/SQLServerSchemaManagerTest.php	SQLServerSchemaManagerTest::testCreateAndListSequences	pending	
-tests/Functional/Schema/SQLServerSchemaManagerTest.php	SQLServerSchemaManagerTest::testCreateAndListViews	pending	
-tests/Functional/Schema/SQLServerSchemaManagerTest.php	SQLServerSchemaManagerTest::testCreateSequence	pending	
-tests/Functional/Schema/SQLServerSchemaManagerTest.php	SQLServerSchemaManagerTest::testDefaultConstraints	pending	
-tests/Functional/Schema/SQLServerSchemaManagerTest.php	SQLServerSchemaManagerTest::testDefaultSchemaName	pending	
-tests/Functional/Schema/SQLServerSchemaManagerTest.php	SQLServerSchemaManagerTest::testDiffListTableColumns	pending	
-tests/Functional/Schema/SQLServerSchemaManagerTest.php	SQLServerSchemaManagerTest::testDoesNotListIndexesImplicitlyCreatedByForeignKeys	pending	
-tests/Functional/Schema/SQLServerSchemaManagerTest.php	SQLServerSchemaManagerTest::testDropAndCreateIndex	pending	
-tests/Functional/Schema/SQLServerSchemaManagerTest.php	SQLServerSchemaManagerTest::testDropAndCreateUniqueConstraint	pending	
-tests/Functional/Schema/SQLServerSchemaManagerTest.php	SQLServerSchemaManagerTest::testDropColumnWithDefault	pending	
-tests/Functional/Schema/SQLServerSchemaManagerTest.php	SQLServerSchemaManagerTest::testGenerateAnIndexWithPartialColumnLength	pending	
-tests/Functional/Schema/SQLServerSchemaManagerTest.php	SQLServerSchemaManagerTest::testGetNonExistingTable	pending	
-tests/Functional/Schema/SQLServerSchemaManagerTest.php	SQLServerSchemaManagerTest::testIntrospectDatabaseNames	pending	
-tests/Functional/Schema/SQLServerSchemaManagerTest.php	SQLServerSchemaManagerTest::testIntrospectReservedKeywordTableViaListTableDetails	pending	
-tests/Functional/Schema/SQLServerSchemaManagerTest.php	SQLServerSchemaManagerTest::testIntrospectReservedKeywordTableViaListTables	pending	
-tests/Functional/Schema/SQLServerSchemaManagerTest.php	SQLServerSchemaManagerTest::testListSchemaNames	pending	
-tests/Functional/Schema/SQLServerSchemaManagerTest.php	SQLServerSchemaManagerTest::testListSequences	pending	
-tests/Functional/Schema/SQLServerSchemaManagerTest.php	SQLServerSchemaManagerTest::testListTableColumns	pending	
-tests/Functional/Schema/SQLServerSchemaManagerTest.php	SQLServerSchemaManagerTest::testListTableColumnsWithFixedStringColumn	pending	
-tests/Functional/Schema/SQLServerSchemaManagerTest.php	SQLServerSchemaManagerTest::testListTableDetailsWithFullQualifiedTableName	pending	
-tests/Functional/Schema/SQLServerSchemaManagerTest.php	SQLServerSchemaManagerTest::testListTableFloatTypeColumns	pending	
-tests/Functional/Schema/SQLServerSchemaManagerTest.php	SQLServerSchemaManagerTest::testListTableIndexes	pending	
-tests/Functional/Schema/SQLServerSchemaManagerTest.php	SQLServerSchemaManagerTest::testListTableWithBinary	pending	
-tests/Functional/Schema/SQLServerSchemaManagerTest.php	SQLServerSchemaManagerTest::testListTableWithBlob	pending	
-tests/Functional/Schema/SQLServerSchemaManagerTest.php	SQLServerSchemaManagerTest::testListTables	pending	
-tests/Functional/Schema/SQLServerSchemaManagerTest.php	SQLServerSchemaManagerTest::testListTablesDoesNotIncludeViews	pending	
-tests/Functional/Schema/SQLServerSchemaManagerTest.php	SQLServerSchemaManagerTest::testListTablesWithFilter	pending	
-tests/Functional/Schema/SQLServerSchemaManagerTest.php	SQLServerSchemaManagerTest::testMigrateSchema	pending	
-tests/Functional/Schema/SQLServerSchemaManagerTest.php	SQLServerSchemaManagerTest::testNvarcharMaxIsLengthMinus1	pending	
-tests/Functional/Schema/SQLServerSchemaManagerTest.php	SQLServerSchemaManagerTest::testPkOrdering	pending	
-tests/Functional/Schema/SQLServerSchemaManagerTest.php	SQLServerSchemaManagerTest::testPrimaryKeyAutoIncrement	pending	
-tests/Functional/Schema/SQLServerSchemaManagerTest.php	SQLServerSchemaManagerTest::testQuotedIdentifiers	pending	
-tests/Functional/Schema/SQLServerSchemaManagerTest.php	SQLServerSchemaManagerTest::testRenameIndexUsedInForeignKeyConstraint	pending	
-tests/Functional/Schema/SQLServerSchemaManagerTest.php	SQLServerSchemaManagerTest::testRenameTable	pending	
-tests/Functional/Schema/SQLServerSchemaManagerTest.php	SQLServerSchemaManagerTest::testSchemaIntrospection	pending	
-tests/Functional/Schema/SQLServerSchemaManagerTest.php	SQLServerSchemaManagerTest::testSwitchPrimaryKeyOrder	pending	
-tests/Functional/Schema/SQLServerSchemaManagerTest.php	SQLServerSchemaManagerTest::testTableInNamespace	pending	
-tests/Functional/Schema/SQLServerSchemaManagerTest.php	SQLServerSchemaManagerTest::testTableWithSchema	pending	
-tests/Functional/Schema/SQLServerSchemaManagerTest.php	SQLServerSchemaManagerTest::testUpdateSchemaWithForeignKeyRenaming	pending	
+tests/Functional/Schema/SQLServerSchemaManagerTest.php	SQLServerSchemaManagerTest::testAlterIntrospectedTablePreservesIndexesAndForeignKeys	pending	needs a live SQL Server and the sqlsrv or pdo_sqlsrv driver, not ported
+tests/Functional/Schema/SQLServerSchemaManagerTest.php	SQLServerSchemaManagerTest::testAlterTableScenario	pending	needs a live SQL Server and the sqlsrv or pdo_sqlsrv driver, not ported
+tests/Functional/Schema/SQLServerSchemaManagerTest.php	SQLServerSchemaManagerTest::testChangeColumnsTypeWithDefaultValue	pending	needs a live SQL Server and the sqlsrv or pdo_sqlsrv driver, not ported
+tests/Functional/Schema/SQLServerSchemaManagerTest.php	SQLServerSchemaManagerTest::testChangeIndexWithForeignKeys	pending	needs a live SQL Server and the sqlsrv or pdo_sqlsrv driver, not ported
+tests/Functional/Schema/SQLServerSchemaManagerTest.php	SQLServerSchemaManagerTest::testColumnCollation	pending	needs a live SQL Server and the sqlsrv or pdo_sqlsrv driver, not ported
+tests/Functional/Schema/SQLServerSchemaManagerTest.php	SQLServerSchemaManagerTest::testColumnDefaultLifecycle	pending	needs a live SQL Server and the sqlsrv or pdo_sqlsrv driver, not ported
+tests/Functional/Schema/SQLServerSchemaManagerTest.php	SQLServerSchemaManagerTest::testCommentInTable	pending	needs a live SQL Server and the sqlsrv or pdo_sqlsrv driver, not ported
+tests/Functional/Schema/SQLServerSchemaManagerTest.php	SQLServerSchemaManagerTest::testComparisonWithAutoDetectedSequenceDefinition	pending	needs a live SQL Server and the sqlsrv or pdo_sqlsrv driver, not ported
+tests/Functional/Schema/SQLServerSchemaManagerTest.php	SQLServerSchemaManagerTest::testCreateAndListSequences	pending	needs a live SQL Server and the sqlsrv or pdo_sqlsrv driver, not ported
+tests/Functional/Schema/SQLServerSchemaManagerTest.php	SQLServerSchemaManagerTest::testCreateAndListViews	pending	needs a live SQL Server and the sqlsrv or pdo_sqlsrv driver, not ported
+tests/Functional/Schema/SQLServerSchemaManagerTest.php	SQLServerSchemaManagerTest::testCreateSequence	pending	needs a live SQL Server and the sqlsrv or pdo_sqlsrv driver, not ported
+tests/Functional/Schema/SQLServerSchemaManagerTest.php	SQLServerSchemaManagerTest::testDefaultConstraints	pending	needs a live SQL Server and the sqlsrv or pdo_sqlsrv driver, not ported
+tests/Functional/Schema/SQLServerSchemaManagerTest.php	SQLServerSchemaManagerTest::testDefaultSchemaName	pending	needs a live SQL Server and the sqlsrv or pdo_sqlsrv driver, not ported
+tests/Functional/Schema/SQLServerSchemaManagerTest.php	SQLServerSchemaManagerTest::testDiffListTableColumns	pending	needs a live SQL Server and the sqlsrv or pdo_sqlsrv driver, not ported
+tests/Functional/Schema/SQLServerSchemaManagerTest.php	SQLServerSchemaManagerTest::testDoesNotListIndexesImplicitlyCreatedByForeignKeys	pending	needs a live SQL Server and the sqlsrv or pdo_sqlsrv driver, not ported
+tests/Functional/Schema/SQLServerSchemaManagerTest.php	SQLServerSchemaManagerTest::testDropAndCreateIndex	pending	needs a live SQL Server and the sqlsrv or pdo_sqlsrv driver, not ported
+tests/Functional/Schema/SQLServerSchemaManagerTest.php	SQLServerSchemaManagerTest::testDropAndCreateUniqueConstraint	pending	needs a live SQL Server and the sqlsrv or pdo_sqlsrv driver, not ported
+tests/Functional/Schema/SQLServerSchemaManagerTest.php	SQLServerSchemaManagerTest::testDropColumnWithDefault	pending	needs a live SQL Server and the sqlsrv or pdo_sqlsrv driver, not ported
+tests/Functional/Schema/SQLServerSchemaManagerTest.php	SQLServerSchemaManagerTest::testGenerateAnIndexWithPartialColumnLength	pending	needs a live SQL Server and the sqlsrv or pdo_sqlsrv driver, not ported
+tests/Functional/Schema/SQLServerSchemaManagerTest.php	SQLServerSchemaManagerTest::testGetNonExistingTable	pending	needs a live SQL Server and the sqlsrv or pdo_sqlsrv driver, not ported
+tests/Functional/Schema/SQLServerSchemaManagerTest.php	SQLServerSchemaManagerTest::testIntrospectDatabaseNames	pending	needs a live SQL Server and the sqlsrv or pdo_sqlsrv driver, not ported
+tests/Functional/Schema/SQLServerSchemaManagerTest.php	SQLServerSchemaManagerTest::testIntrospectReservedKeywordTableViaListTableDetails	pending	needs a live SQL Server and the sqlsrv or pdo_sqlsrv driver, not ported
+tests/Functional/Schema/SQLServerSchemaManagerTest.php	SQLServerSchemaManagerTest::testIntrospectReservedKeywordTableViaListTables	pending	needs a live SQL Server and the sqlsrv or pdo_sqlsrv driver, not ported
+tests/Functional/Schema/SQLServerSchemaManagerTest.php	SQLServerSchemaManagerTest::testListSchemaNames	pending	needs a live SQL Server and the sqlsrv or pdo_sqlsrv driver, not ported
+tests/Functional/Schema/SQLServerSchemaManagerTest.php	SQLServerSchemaManagerTest::testListSequences	pending	needs a live SQL Server and the sqlsrv or pdo_sqlsrv driver, not ported
+tests/Functional/Schema/SQLServerSchemaManagerTest.php	SQLServerSchemaManagerTest::testListTableColumns	pending	needs a live SQL Server and the sqlsrv or pdo_sqlsrv driver, not ported
+tests/Functional/Schema/SQLServerSchemaManagerTest.php	SQLServerSchemaManagerTest::testListTableColumnsWithFixedStringColumn	pending	needs a live SQL Server and the sqlsrv or pdo_sqlsrv driver, not ported
+tests/Functional/Schema/SQLServerSchemaManagerTest.php	SQLServerSchemaManagerTest::testListTableDetailsWithFullQualifiedTableName	pending	needs a live SQL Server and the sqlsrv or pdo_sqlsrv driver, not ported
+tests/Functional/Schema/SQLServerSchemaManagerTest.php	SQLServerSchemaManagerTest::testListTableFloatTypeColumns	pending	needs a live SQL Server and the sqlsrv or pdo_sqlsrv driver, not ported
+tests/Functional/Schema/SQLServerSchemaManagerTest.php	SQLServerSchemaManagerTest::testListTableIndexes	pending	needs a live SQL Server and the sqlsrv or pdo_sqlsrv driver, not ported
+tests/Functional/Schema/SQLServerSchemaManagerTest.php	SQLServerSchemaManagerTest::testListTableWithBinary	pending	needs a live SQL Server and the sqlsrv or pdo_sqlsrv driver, not ported
+tests/Functional/Schema/SQLServerSchemaManagerTest.php	SQLServerSchemaManagerTest::testListTableWithBlob	pending	needs a live SQL Server and the sqlsrv or pdo_sqlsrv driver, not ported
+tests/Functional/Schema/SQLServerSchemaManagerTest.php	SQLServerSchemaManagerTest::testListTables	pending	needs a live SQL Server and the sqlsrv or pdo_sqlsrv driver, not ported
+tests/Functional/Schema/SQLServerSchemaManagerTest.php	SQLServerSchemaManagerTest::testListTablesDoesNotIncludeViews	pending	needs a live SQL Server and the sqlsrv or pdo_sqlsrv driver, not ported
+tests/Functional/Schema/SQLServerSchemaManagerTest.php	SQLServerSchemaManagerTest::testListTablesWithFilter	pending	needs a live SQL Server and the sqlsrv or pdo_sqlsrv driver, not ported
+tests/Functional/Schema/SQLServerSchemaManagerTest.php	SQLServerSchemaManagerTest::testMigrateSchema	pending	needs a live SQL Server and the sqlsrv or pdo_sqlsrv driver, not ported
+tests/Functional/Schema/SQLServerSchemaManagerTest.php	SQLServerSchemaManagerTest::testNvarcharMaxIsLengthMinus1	pending	needs a live SQL Server and the sqlsrv or pdo_sqlsrv driver, not ported
+tests/Functional/Schema/SQLServerSchemaManagerTest.php	SQLServerSchemaManagerTest::testPkOrdering	pending	needs a live SQL Server and the sqlsrv or pdo_sqlsrv driver, not ported
+tests/Functional/Schema/SQLServerSchemaManagerTest.php	SQLServerSchemaManagerTest::testPrimaryKeyAutoIncrement	pending	needs a live SQL Server and the sqlsrv or pdo_sqlsrv driver, not ported
+tests/Functional/Schema/SQLServerSchemaManagerTest.php	SQLServerSchemaManagerTest::testQuotedIdentifiers	pending	needs a live SQL Server and the sqlsrv or pdo_sqlsrv driver, not ported
+tests/Functional/Schema/SQLServerSchemaManagerTest.php	SQLServerSchemaManagerTest::testRenameIndexUsedInForeignKeyConstraint	pending	needs a live SQL Server and the sqlsrv or pdo_sqlsrv driver, not ported
+tests/Functional/Schema/SQLServerSchemaManagerTest.php	SQLServerSchemaManagerTest::testRenameTable	pending	needs a live SQL Server and the sqlsrv or pdo_sqlsrv driver, not ported
+tests/Functional/Schema/SQLServerSchemaManagerTest.php	SQLServerSchemaManagerTest::testSchemaIntrospection	pending	needs a live SQL Server and the sqlsrv or pdo_sqlsrv driver, not ported
+tests/Functional/Schema/SQLServerSchemaManagerTest.php	SQLServerSchemaManagerTest::testSwitchPrimaryKeyOrder	pending	needs a live SQL Server and the sqlsrv or pdo_sqlsrv driver, not ported
+tests/Functional/Schema/SQLServerSchemaManagerTest.php	SQLServerSchemaManagerTest::testTableInNamespace	pending	needs a live SQL Server and the sqlsrv or pdo_sqlsrv driver, not ported
+tests/Functional/Schema/SQLServerSchemaManagerTest.php	SQLServerSchemaManagerTest::testTableWithSchema	pending	needs a live SQL Server and the sqlsrv or pdo_sqlsrv driver, not ported
+tests/Functional/Schema/SQLServerSchemaManagerTest.php	SQLServerSchemaManagerTest::testUpdateSchemaWithForeignKeyRenaming	pending	needs a live SQL Server and the sqlsrv or pdo_sqlsrv driver, not ported
 tests/Functional/Schema/SQLite/ComparatorTest.php	ComparatorTest::testChangeTableCollation	ported	crates/php2rust-doctrine-dbal/tests/functional_schema_sqlite_comparator_test.rs::testChangeTableCollation
 tests/Functional/Schema/SQLiteSchemaManagerTest.php	SQLiteSchemaManagerTest::testAlterIntrospectedTablePreservesIndexesAndForeignKeys	ported	crates/php2rust-doctrine-dbal/tests/functional_schema_sqlite_schema_manager_test.rs::testAlterIntrospectedTablePreservesIndexesAndForeignKeys
 tests/Functional/Schema/SQLiteSchemaManagerTest.php	SQLiteSchemaManagerTest::testAlterTableScenario	ported	crates/php2rust-doctrine-dbal/tests/functional_schema_sqlite_schema_manager_test.rs::testAlterTableScenario
@@ -840,7 +840,7 @@ tests/Functional/StatementTest.php	StatementTest::testExecWithRedundantParameter
 tests/Functional/StatementTest.php	StatementTest::testExecuteQuery	ported	crates/php2rust-doctrine-dbal/tests/functional_statement_test.rs::testExecuteQuery
 tests/Functional/StatementTest.php	StatementTest::testExecuteStatement	ported	crates/php2rust-doctrine-dbal/tests/functional_statement_test.rs::testExecuteStatement
 tests/Functional/StatementTest.php	StatementTest::testFetchInColumnMode	ported	crates/php2rust-doctrine-dbal/tests/functional_statement_test.rs::testFetchInColumnMode
-tests/Functional/StatementTest.php	StatementTest::testFetchLongBlob	pending	
+tests/Functional/StatementTest.php	StatementTest::testFetchLongBlob	pending	BlobType::convertToPHPValue() gives a stream resource, and php_value::Value has no resources
 tests/Functional/StatementTest.php	StatementTest::testIncompletelyFetchedStatementDoesNotBlockConnection	ported	crates/php2rust-doctrine-dbal/tests/functional_statement_test.rs::testIncompletelyFetchedStatementDoesNotBlockConnection
 tests/Functional/StatementTest.php	StatementTest::testParameterBindingOrder	ported	crates/php2rust-doctrine-dbal/tests/functional_statement_test.rs::testParameterBindingOrder
 tests/Functional/StatementTest.php	StatementTest::testReuseStatementAfterFreeingResult	ported	crates/php2rust-doctrine-dbal/tests/functional_statement_test.rs::testReuseStatementAfterFreeingResult
@@ -858,7 +858,7 @@ tests/Functional/TransactionTest.php	TransactionTest::testNestedTransactionWalkt
 tests/Functional/TransactionTest.php	TransactionTest::testRollbackFailure	ported	crates/php2rust-doctrine-dbal/tests/functional_transaction_test.rs::testRollbackFailure
 tests/Functional/TransactionTest.php	TransactionTest::testTransactionalFailureDuringCallback	ported	crates/php2rust-doctrine-dbal/tests/functional_transaction_test.rs::testTransactionalFailureDuringCallback
 tests/Functional/TransactionTest.php	TransactionTest::testTransactionalFailureDuringCommit	ported	crates/php2rust-doctrine-dbal/tests/functional_transaction_test.rs::testTransactionalFailureDuringCommit
-tests/Functional/TypeConversionTest.php	TypeConversionTest::testConversionToUtcDateTime	pending	
+tests/Functional/TypeConversionTest.php	TypeConversionTest::testConversionToUtcDateTime	pending	sets the default time zone to Europe/Berlin and reads dates in America/Vancouver; php_value has neither named time zones nor a settable default one
 tests/Functional/TypeConversionTest.php	TypeConversionTest::testDecimal	ported	crates/php2rust-doctrine-dbal/tests/functional_type_conversion_test.rs::testDecimal
 tests/Functional/TypeConversionTest.php	TypeConversionTest::testIdempotentConversionToArray	ported	crates/php2rust-doctrine-dbal/tests/functional_type_conversion_test.rs::testIdempotentConversionToArray
 tests/Functional/TypeConversionTest.php	TypeConversionTest::testIdempotentConversionToBoolean	ported	crates/php2rust-doctrine-dbal/tests/functional_type_conversion_test.rs::testIdempotentConversionToBoolean
