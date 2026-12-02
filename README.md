@@ -89,8 +89,10 @@ with `docker rm -f dbal-mysql`.
 ## Live PostgreSQL tests
 
 The tests that need a PostgreSQL server (Functional/Driver/PDO/PgSQL,
-the ported PostgreSQLSchemaManagerTest tests and
-`tests/pdo_pgsql_live_test.rs`) read the server from
+PostgreSQLSchemaManagerTest with the tests it inherits,
+Functional/Schema/PostgreSQL, Functional/Platform/ColumnTest/PostgreSQL,
+the PostgreSQL tests of Functional/SQL/ParserTest and PDOSubclassTest,
+and `tests/pdo_pgsql_live_test.rs`) read the server from
 `DBAL_TEST_PGSQL_URL` and pass with a note on stderr when it is not set,
 so their rows in `parity/doctrine/dbal.tsv` stay `pending` until they are
 run on a machine with a server. Start PostgreSQL 17 in Docker and wait
@@ -111,9 +113,11 @@ DBAL_TEST_PGSQL_URL=postgres://postgres:postgres@127.0.0.1:5432/doctrine_tests \
 
 (PowerShell: `$env:DBAL_TEST_PGSQL_URL = "postgres://postgres:postgres@127.0.0.1:5432/doctrine_tests"`,
 then the same `cargo test` line.) The driver speaks the protocol without
-TLS, which the image accepts with password (SCRAM) authentication. The
-database is created when it is missing; the tests of one file run one
-after the other. Stop the server with `docker rm -f dbal-pgsql`.
+TLS, which the image accepts with password (SCRAM) authentication. As
+upstream's `TestUtil` does once per run, the first test of each test
+file drops the database of the URL (`WITH (FORCE)`) and creates it
+again, so the URL must name a database the tests may own; the tests of
+one file run one after the other. Stop the server with `docker rm -f dbal-pgsql`.
 
 ## Upstream and vectors
 
