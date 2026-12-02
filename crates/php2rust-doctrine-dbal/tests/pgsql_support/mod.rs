@@ -3,9 +3,10 @@
 //! database. The server URL is read from `DBAL_TEST_PGSQL_URL` (for
 //! example `postgres://postgres:postgres@127.0.0.1:5432/doctrine_tests`);
 //! without it each test returns early and passes, with a note on stderr.
-//! The database of the URL is created when it is missing. The tests hold
-//! one lock while they run, as PHPUnit runs them one after the other on
-//! the same database.
+//! As `TestUtil::initializeDatabase()` does once per PHPUnit run, the
+//! database of the URL is dropped and created again by the first test of
+//! each test binary; the tests hold one lock while they run, as PHPUnit
+//! runs them one after the other on the same database.
 //!
 //! Upstream: none
 #![allow(dead_code)]
@@ -19,6 +20,9 @@ use tokio::sync::{Mutex, MutexGuard};
 pub const ENV: &str = "DBAL_TEST_PGSQL_URL";
 
 static LOCK: Mutex<()> = Mutex::const_new(());
+
+/// `TestUtil::$initialized`.
+static INITIALIZED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
 /// A connection to the test database, and the lock the test holds.
 pub struct Live {
@@ -54,7 +58,9 @@ pub fn params(test: &str) -> Option<PhpArray> {
 pub async fn pgsql_with(test: &str, configuration: Option<Configuration>) -> Option<Live> {
     let params = params(test)?;
     let guard = LOCK.lock().await;
-    create_database(&params).await;
+    if !INITIALIZED.swap(true, std::sync::atomic::Ordering::SeqCst) {
+        initialize_database(&params).await;
+    }
     let connection = DriverManager::get_connection(params, configuration).unwrap();
     Some(Live {
         connection,
@@ -68,9 +74,10 @@ pub async fn pgsql(test: &str) -> Option<Live> {
     pgsql_with(test, None).await
 }
 
-/// Creates the database of the parameters if it is missing (`PostgreSQL`
-/// has no `CREATE DATABASE IF NOT EXISTS`).
-async fn create_database(params: &PhpArray) {
+/// `TestUtil::initializeDatabase()`: drops the test database (with the
+/// sessions still on it) and creates it again, on a connection without
+/// `dbname`.
+async fn initialize_database(params: &PhpArray) {
     let Some(Value::String(dbname)) = params.get(&Key::from("dbname")).cloned() else {
         return;
     };
@@ -78,28 +85,18 @@ async fn create_database(params: &PhpArray) {
     let mut server = params.clone();
     server.remove(&Key::from("dbname"));
     let connection = DriverManager::get_connection(server, None).unwrap();
-    let exists = connection
-        .fetch_one(
-            "SELECT 1 FROM pg_database WHERE datname = ?",
-            &PhpArray::list([Value::string(dbname.as_str())]),
-            &ParameterTypes::new(),
-        )
-        .await
-        .unwrap();
-    if exists.is_some() {
-        return;
-    }
     let name = connection
         .get_database_platform()
         .await
         .unwrap()
         .quote_single_identifier(&dbname);
-    connection
-        .execute_statement(
-            &format!("CREATE DATABASE {name}"),
-            &PhpArray::new(),
-            &ParameterTypes::new(),
-        )
-        .await
-        .unwrap();
+    for sql in [
+        format!("DROP DATABASE IF EXISTS {name} WITH (FORCE)"),
+        format!("CREATE DATABASE {name}"),
+    ] {
+        connection
+            .execute_statement(&sql, &PhpArray::new(), &ParameterTypes::new())
+            .await
+            .unwrap();
+    }
 }
