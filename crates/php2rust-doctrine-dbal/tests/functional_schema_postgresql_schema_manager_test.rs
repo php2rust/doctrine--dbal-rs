@@ -1,10 +1,11 @@
 //! Port of tests tests/Functional/Schema/PostgreSQLSchemaManagerTest.php
 //! defines, on a live `PostgreSQL` server: the `pdo_pgsql` cargo feature
 //! and `DBAL_TEST_PGSQL_URL` (without the variable each test passes with
-//! a note). The other tests of the class and the ones it inherits from
-//! `SchemaManagerFunctionalTestCase` are not here yet. Names and
-//! assertions are PHPUnit's. The database is kept between runs, so a test
-//! that creates a schema or a view drops it first.
+//! a note). The class's other tests and the ones it inherits from
+//! `SchemaManagerFunctionalTestCase` are in
+//! `functional_schema_postgresql_schema_manager_inherited_test.rs`. Names
+//! and assertions are PHPUnit's. The database is created again for each
+//! test binary, and a test that creates a schema or a view drops it first.
 //!
 //! Upstream: doctrine/dbal tests/Functional/Schema/PostgreSQLSchemaManagerTest.php
 #![cfg(feature = "pdo_pgsql")]
@@ -17,6 +18,7 @@
 
 mod pgsql_support;
 mod schema_manager_support;
+mod test_util;
 
 use php_value::Value;
 use php2rust_doctrine_dbal::schema::{
