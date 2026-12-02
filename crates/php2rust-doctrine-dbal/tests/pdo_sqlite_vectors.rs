@@ -2,8 +2,8 @@
 //! PHP 8.4 (tests/data/connection.json, `scripts/record.sh
 //! dbal-connection`): value types, the binding of each value with
 //! each parameter type, errors and their conversion, `rowCount()`,
-//! `executeStatement()`, `lastInsertId()`, `quote()`, column names and
-//! connection errors.
+//! `executeStatement()`, `lastInsertId()`, `quote()`, column names,
+//! connection errors and `SQLite`'s math functions.
 //!
 //! Upstream: none
 #![allow(

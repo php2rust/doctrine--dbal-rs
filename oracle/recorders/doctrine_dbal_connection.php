@@ -338,6 +338,12 @@ namespace {
             'SELECT 1, -1, 9223372036854775807, 1.5, 0.1, 1e100, -0.0, \'a\', X\'00ff\', NULL',
             'SELECT 1 AS "1", 2 AS a, 3 AS a, 4 AS "0x1", 5 AS "-1", 6 AS "01"',
             'SELECT CAST(1 AS TEXT), CAST(\'2\' AS INTEGER), CAST(\'x\' AS BLOB), 3.0, 1/2, 1.0/2',
+            // SQLite's math functions (SQLITE_ENABLE_MATH_FUNCTIONS).
+            'SELECT SQRT(16), SQRT(2), SQRT(-1), SQRT(NULL), SQRT(\'9\'), SQRT(\'x\'), SQRT(\' 4\'), SQRT(\'4abc\'), SQRT(X\'3136\'), sqrt(4.0)',
+            'SELECT MOD(5, 2), MOD(-5, 2), MOD(5.5, 2), MOD(5, 0), MOD(NULL, 2), POWER(2, 10), POW(2, 0.5), POW(-8, 0.5), ATAN2(1, 1), PI()',
+            'SELECT CEIL(1.2), CEILING(-1.2), FLOOR(1.8), TRUNC(-1.8), CEIL(5), FLOOR(\'2.5\'), FLOOR(\'7\'), TRUNC(NULL), CEIL(9223372036854775807), FLOOR(\'x\')',
+            'SELECT LN(1), LOG(100), LOG10(1000), LOG2(8), LOG(2, 8), LOG(1, 8), LOG(0), LOG(-1), LOG(2, \'8abc\'), LOG(\'x\', 8), LOG(NULL)',
+            'SELECT EXP(0), DEGREES(0), RADIANS(0), SIN(0), COS(0), TAN(0), ACOS(2), ASIN(1), ACOSH(1), ASINH(0), ATANH(0), COSH(0), SINH(0), TANH(0), ATANH(1)',
         ],
         'errors' => [
             'SELECT * FROM no_table',

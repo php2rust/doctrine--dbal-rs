@@ -27,6 +27,8 @@
 //! - `quote()` stops at the first NUL byte and doubles single quotes.
 //! - The database is created when missing; foreign keys stay off and the
 //!   busy timeout is 60 seconds, PDO's defaults.
+//! - `SQLite`'s math functions (`sqrt()`, `mod()`, `ln()`, `pi()`, ...) are
+//!   there, as in PHP's `SQLite` (`math_functions`).
 //!
 //! What PDO does that this driver does not (README.md, Differences): it
 //! reads only the first statement of `prepare()` and `query()` (sqlx runs
@@ -59,6 +61,8 @@ use super::{
 };
 use crate::sql::{Parser, Visitor};
 use crate::{Exception, ParameterType, ServerVersionProvider};
+
+mod math_functions;
 
 /// `Doctrine\DBAL\Driver\PDO\SQLite\Driver`.
 #[derive(Debug, Clone, Copy, Default)]
@@ -162,17 +166,20 @@ fn pdo_exception(error: &sqlx::Error) -> Exception {
 /// `PDO\Exception::new($pdoException)` for an error of `new PDO()`.
 fn connect_error(error: &sqlx::Error) -> Exception {
     match sqlite_error(error) {
-        Some((code, message)) => {
-            let (state, _) = sql_state(code);
-            Exception::driver(
-                Exception::PDO_EXCEPTION,
-                format!("SQLSTATE[{state}] [{code}] {message}"),
-                Some(state.to_owned()),
-                code,
-            )
-        }
+        Some((code, message)) => sqlite_connect_error(code, &message),
         None => Exception::driver(Exception::PDO_EXCEPTION, error.to_string(), None, 0),
     }
+}
+
+/// `connect_error()` for an `SQLite` result code and its message.
+fn sqlite_connect_error(code: i64, message: &str) -> Exception {
+    let (state, _) = sql_state(code);
+    Exception::driver(
+        Exception::PDO_EXCEPTION,
+        format!("SQLSTATE[{state}] [{code}] {message}"),
+        Some(state.to_owned()),
+        code,
+    )
 }
 
 /// A PDO error raised outside `SQLite` (no `SQLSTATE`).
@@ -223,9 +230,17 @@ impl DriverInterface for Driver {
                 .create_if_missing(true)
                 .foreign_keys(false)
                 .busy_timeout(Duration::from_mins(1));
-            let connection = SqliteConnection::connect_with(&options)
+            let mut connection = SqliteConnection::connect_with(&options)
                 .await
                 .map_err(|e| connect_error(&e))?;
+            // The math functions of PHP's SQLite (`sqrt()`, `mod()`, ...).
+            let mut handle = connection
+                .lock_handle()
+                .await
+                .map_err(|e| connect_error(&e))?;
+            math_functions::register(handle.as_raw_handle())
+                .map_err(|(code, message)| sqlite_connect_error(code, &message))?;
+            drop(handle);
             Ok(Arc::new(PdoConnection {
                 inner: Arc::new(Mutex::new(Inner {
                     connection,
