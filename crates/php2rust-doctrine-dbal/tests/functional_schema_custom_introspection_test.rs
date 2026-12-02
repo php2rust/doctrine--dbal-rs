@@ -1,5 +1,6 @@
-//! Port of tests/Functional/Schema/CustomIntrospectionTest.php on
-//! `pdo_sqlite` in memory, with tests/Functional/Schema/Types/MoneyType.php.
+//! Port of tests/Functional/Schema/CustomIntrospectionTest.php on the functional
+//! tests' connection (`tests/test_util`: `pdo_sqlite` in memory, or a
+//! server), with tests/Functional/Schema/Types/MoneyType.php.
 //! Only the SQL declaration of `MoneyType` takes part in the test; its
 //! `Money` value conversions are not ported.
 //!
@@ -13,13 +14,14 @@
 #![allow(non_snake_case)]
 
 mod schema_manager_support;
+mod test_util;
 
 use php_value::{PhpArray, PhpString};
 use php2rust_doctrine_dbal::Exception;
 use php2rust_doctrine_dbal::platforms::AbstractPlatform;
 use php2rust_doctrine_dbal::schema::{AbstractSchemaManager, Table};
 use php2rust_doctrine_dbal::types::{self, Type, TypeArgument, Types};
-use schema_manager_support::{column, drop_and_create_table, schema_manager, sqlite};
+use schema_manager_support::{column, drop_and_create_table, schema_manager};
 use std::sync::Arc;
 
 /// `MoneyType`.
@@ -54,7 +56,7 @@ fn set_up_before_class() {
 #[tokio::test]
 async fn testCustomColumnIntrospection() {
     set_up_before_class();
-    let connection = sqlite();
+    let connection = test_util::connection().await;
 
     let table = Table::editor()
         .set_unquoted_name("test_custom_column_introspection", None)

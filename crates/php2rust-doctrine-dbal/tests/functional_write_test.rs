@@ -1,4 +1,6 @@
-//! Port of tests/Functional/WriteTest.php on `pdo_sqlite` in memory. The
+//! Port of tests/Functional/WriteTest.php on the functional
+//! tests' connection (`tests/test_util`: `pdo_sqlite` in memory, or a
+//! server). The
 //! tables and the empty identity insert are what `SQLitePlatform` builds
 //! (tests/data/connection.json).
 //!
@@ -11,15 +13,17 @@
 #![allow(non_snake_case)]
 
 mod connection_support;
+mod test_util;
 
 use connection_support::{
-    array, date_time, ddl, drop_and_create_table, i, list, named_types, no_types, none,
-    positional_types, s, sql, sqlite,
+    array, create_table_sql, date_time, drop_and_create_table, i, list, named_types, no_types,
+    none, platform_sql, positional_types, s,
 };
 use php_value::{PhpArray, Value};
 use php2rust_doctrine_dbal::{
     Connection, Exception, ParameterType, ParameterTypes, WrapperParameterType,
 };
+use test_util::TestConnection;
 
 /// A numeric `int|string` id as an integer, as `assertGreaterThan()`
 /// compares it.
@@ -31,8 +35,8 @@ fn int(value: &Value) -> i64 {
     }
 }
 
-async fn set_up() -> Connection {
-    let connection = sqlite();
+async fn set_up() -> TestConnection {
+    let connection = test_util::connection().await;
     drop_and_create_table(&connection, "write_table").await;
     connection
         .execute_statement("DELETE FROM write_table", &none(), &no_types())
@@ -262,7 +266,7 @@ async fn testLastInsertId() {
 #[tokio::test]
 async fn testLastInsertIdNewConnection() {
     let _ = set_up().await;
-    let connection = sqlite();
+    let connection = test_util::connection().await;
     let e = connection.last_insert_id().await.unwrap_err();
     assert!(e.is_instance_of(Exception::DRIVER_EXCEPTION));
     assert!(
@@ -272,13 +276,14 @@ async fn testLastInsertIdNewConnection() {
     );
 }
 
-fn date_time_format(value: &Value) -> Value {
+/// `$value->format($platform->getDateTimeFormatString())`.
+async fn date_time_format(connection: &Connection, value: &Value) -> Value {
     let date = value
         .as_object()
         .unwrap()
         .downcast_ref::<php_value::datetime::DateTime>()
         .unwrap();
-    s(&date.format(&sql("datetime_format")))
+    s(&date.format(&platform_sql(connection, "datetime_format").await))
 }
 
 #[tokio::test]
@@ -301,7 +306,10 @@ async fn testInsertWithKeyValueTypes() {
         )
         .await
         .unwrap();
-    assert_eq!(data, Some(date_time_format(&test_string)));
+    assert_eq!(
+        data,
+        Some(date_time_format(&connection, &test_string).await)
+    );
 }
 
 #[tokio::test]
@@ -335,7 +343,10 @@ async fn testUpdateWithKeyValueTypes() {
         )
         .await
         .unwrap();
-    assert_eq!(data, Some(date_time_format(&test_string)));
+    assert_eq!(
+        data,
+        Some(date_time_format(&connection, &test_string).await)
+    );
 }
 
 #[tokio::test]
@@ -383,13 +394,13 @@ async fn testEmptyIdentityInsert() {
     let _ = connection
         .execute_statement("DROP TABLE test_empty_identity", &none(), &no_types())
         .await;
-    for statement in ddl("test_empty_identity") {
+    for statement in create_table_sql(&connection, "test_empty_identity").await {
         connection
             .execute_statement(&statement, &none(), &no_types())
             .await
             .unwrap();
     }
-    let sql = sql("empty_identity_insert");
+    let sql = platform_sql(&connection, "empty_identity_insert").await;
     connection
         .execute_statement(&sql, &none(), &no_types())
         .await

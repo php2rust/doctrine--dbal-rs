@@ -1,5 +1,7 @@
 //! Port of tests/Functional/Types/JsonbTest.php at doctrine/dbal
-//! c435cd7ea33e17d2a89288caf994cf3d4549b879, on `pdo_sqlite` in memory.
+//! c435cd7ea33e17d2a89288caf994cf3d4549b879, on the functional
+//! tests' connection (`tests/test_util`: `pdo_sqlite` in memory, or a
+//! server).
 //!
 //! Upstream: doctrine/dbal tests/Functional/Types/JsonbTest.php
 #![allow(
@@ -11,15 +13,16 @@
 
 mod comparator_test_utils;
 mod schema_manager_support;
+mod test_util;
 
 use comparator_test_utils::{diff_from_actual_to_desired_table, diff_from_desired_to_actual_table};
 use php2rust_doctrine_dbal::schema::Table;
 use php2rust_doctrine_dbal::types::Types;
-use schema_manager_support::{column, drop_and_create_table, schema_manager, sqlite};
+use schema_manager_support::{column, drop_and_create_table, schema_manager};
 
 #[tokio::test]
 async fn testJsonbColumnIntrospection() {
-    let connection = sqlite();
+    let connection = test_util::connection().await;
     let table = Table::editor()
         .set_unquoted_name("test_jsonb", None)
         .set_columns(vec![column("v", Types::JSONB).create().unwrap()])

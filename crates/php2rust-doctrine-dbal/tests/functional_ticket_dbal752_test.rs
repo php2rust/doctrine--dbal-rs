@@ -1,5 +1,7 @@
 //! Port of tests/Functional/Ticket/DBAL752Test.php at doctrine/dbal
-//! c435cd7ea33e17d2a89288caf994cf3d4549b879, on `pdo_sqlite` in memory
+//! c435cd7ea33e17d2a89288caf994cf3d4549b879, on the functional
+//! tests' connection (`tests/test_util`: `pdo_sqlite` in memory, or a
+//! server)
 //! (the only platform upstream runs it on).
 //!
 //! Upstream: doctrine/dbal tests/Functional/Ticket/DBAL752Test.php
@@ -11,9 +13,10 @@
 #![allow(non_snake_case)]
 
 mod schema_manager_support;
+mod test_util;
 
 use php2rust_doctrine_dbal::schema::AbstractSchemaManager;
-use schema_manager_support::{exec, schema_manager, sqlite};
+use schema_manager_support::{exec, schema_manager};
 
 const SMALL_INT: &str = "Doctrine\\DBAL\\Types\\SmallIntType";
 const INTEGER: &str = "Doctrine\\DBAL\\Types\\IntegerType";
@@ -21,7 +24,11 @@ const BIG_INT: &str = "Doctrine\\DBAL\\Types\\BigIntType";
 
 #[tokio::test]
 async fn testUnsignedIntegerDetection() {
-    let connection = sqlite();
+    let connection = test_util::connection().await;
+    if !test_util::is_sqlite(&connection).await {
+        test_util::mark_test_skipped("testUnsignedIntegerDetection", "Related to SQLite only");
+        return;
+    }
     exec(
         &connection,
         r#"CREATE TABLE dbal752_unsigneds (

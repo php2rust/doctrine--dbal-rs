@@ -1,6 +1,7 @@
 //! Port of tests/Functional/Platform/AddColumnWithDefaultTest.php at
-//! doctrine/dbal c435cd7ea33e17d2a89288caf994cf3d4549b879, on
-//! `pdo_sqlite` in memory. Names and assertions are PHPUnit's; the
+//! doctrine/dbal c435cd7ea33e17d2a89288caf994cf3d4549b879, on the functional
+//! tests' connection (`tests/test_util`: `pdo_sqlite` in memory, or a
+//! server). Names and assertions are PHPUnit's; the
 //! `#[TestWith]` cases run in one test, in order.
 //!
 //! Upstream: doctrine/dbal tests/Functional/Platform/AddColumnWithDefaultTest.php
@@ -12,12 +13,13 @@
 #![allow(non_snake_case)]
 
 mod schema_manager_support;
+mod test_util;
 
 use php_value::{PhpArray, Value};
 use php2rust_doctrine_dbal::ParameterTypes;
 use php2rust_doctrine_dbal::schema::{AbstractSchemaManager, CurrentTimestamp, Table};
 use php2rust_doctrine_dbal::types::Types;
-use schema_manager_support::{column, drop_and_create_table, exec, schema_manager, sqlite};
+use schema_manager_support::{column, drop_and_create_table, exec, schema_manager};
 
 /// The `add_default_test` table with its `original_field` column.
 fn add_default_test() -> Table {
@@ -35,7 +37,7 @@ fn add_default_test() -> Table {
 
 #[tokio::test]
 async fn testAddColumnWithDefault() {
-    let connection = sqlite();
+    let connection = test_util::connection().await;
     let schema_manager = schema_manager(&connection).await;
 
     let table = add_default_test();
@@ -92,7 +94,7 @@ async fn testAddColumnWithDefault() {
 #[tokio::test]
 async fn testAddColumnWithCurrentTimestampDefaultToPopulatedTable() {
     for type_name in [Types::DATETIME_MUTABLE, Types::DATETIME_IMMUTABLE] {
-        let connection = sqlite();
+        let connection = test_util::connection().await;
         let schema_manager = schema_manager(&connection).await;
 
         let table = add_default_test();

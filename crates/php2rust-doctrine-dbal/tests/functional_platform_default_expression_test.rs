@@ -1,6 +1,7 @@
 //! Port of tests/Functional/Platform/DefaultExpressionTest.php at
-//! doctrine/dbal c435cd7ea33e17d2a89288caf994cf3d4549b879, on
-//! `pdo_sqlite` in memory. Names and assertions are PHPUnit's;
+//! doctrine/dbal c435cd7ea33e17d2a89288caf994cf3d4549b879, on the functional
+//! tests' connection (`tests/test_util`: `pdo_sqlite` in memory, or a
+//! server). Names and assertions are PHPUnit's;
 //! `assertEquals()` is PHPUnit's loose comparison. The `MySQL` and `Oracle`
 //! skips do not apply on `SQLite`.
 //!
@@ -13,6 +14,7 @@
 #![allow(non_snake_case)]
 
 mod schema_manager_support;
+mod test_util;
 
 use php_value::vectors::phpunit_equals;
 use php_value::{Key, PhpArray, Value};
@@ -21,7 +23,7 @@ use php2rust_doctrine_dbal::schema::{
     CurrentDate, CurrentTime, CurrentTimestamp, DefaultExpression, Table,
 };
 use php2rust_doctrine_dbal::types::Types;
-use schema_manager_support::{column, drop_and_create_table, exec, platform, sqlite};
+use schema_manager_support::{column, drop_and_create_table, exec, platform};
 
 /// `assertDefaultExpression($typeName, $expression)`: `default_value` is
 /// the expression as a PHP object.
@@ -30,7 +32,7 @@ async fn assert_default_expression(
     expression: &dyn DefaultExpression,
     default_value: Value,
 ) {
-    let connection = sqlite();
+    let connection = test_util::connection().await;
     let table = Table::editor()
         .set_unquoted_name("default_expr_test", None)
         .set_columns(vec![
@@ -73,11 +75,25 @@ async fn assert_default_expression(
 
 #[tokio::test]
 async fn testCurrentDate() {
+    if test_util::is_mysql(&*test_util::connection().await).await {
+        test_util::mark_test_skipped("testCurrentDate", "Not supported on MySQL");
+        return;
+    }
     assert_default_expression(Types::DATE_MUTABLE, &CurrentDate, CurrentDate::value()).await;
 }
 
 #[tokio::test]
 async fn testCurrentTime() {
+    let connection = test_util::connection().await;
+    if test_util::is_mysql(&connection).await {
+        test_util::mark_test_skipped("testCurrentTime", "Not supported on MySQL");
+        return;
+    }
+    if test_util::instance_of(&connection, "OraclePlatform").await {
+        test_util::mark_test_skipped("testCurrentTime", "Not supported on Oracle");
+        return;
+    }
+    drop(connection);
     assert_default_expression(Types::TIME_MUTABLE, &CurrentTime, CurrentTime::value()).await;
 }
 

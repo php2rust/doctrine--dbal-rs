@@ -1,8 +1,10 @@
-//! Port of tests/Functional/ExceptionTest.php on `pdo_sqlite` in memory.
-//! The tables are created from the DDL the schema manager creates for
-//! them (tests/data/connection.json). The connection tests of a network
-//! driver (invalid user name, password, host) are skipped upstream on
-//! `SQLite` and stay pending (parity/doctrine/dbal.tsv).
+//! Port of tests/Functional/ExceptionTest.php on the functional tests'
+//! connection (`tests/test_util`: `pdo_sqlite` in memory, or a server).
+//! On `SQLite` the tables are created from the DDL the schema manager
+//! creates for them (tests/data/connection.json). The connection tests of
+//! a network driver (invalid user name, password, host) are skipped
+//! upstream on `SQLite`: they run on a server, and their parity rows stay
+//! pending until they have.
 //!
 //! Upstream: doctrine/dbal tests/Functional/ExceptionTest.php
 #![allow(
@@ -13,14 +15,17 @@
 #![allow(non_snake_case)]
 
 mod connection_support;
+mod test_util;
 
-use connection_support::{array, ddl, drop_and_create_table, i, no_types, none, s, sqlite};
+use connection_support::{
+    array, create_table_sql, ddl, drop_and_create_table, i, no_types, none, s,
+};
 use php_value::Value;
 use php2rust_doctrine_dbal::{DriverManager, Exception};
 
 #[tokio::test]
 async fn testPrimaryConstraintViolationException() {
-    let connection = sqlite();
+    let connection = test_util::connection().await;
     drop_and_create_table(&connection, "duplicatekey_table").await;
     connection
         .insert("duplicatekey_table", &array([("id", i(1))]), &no_types())
@@ -36,7 +41,8 @@ async fn testPrimaryConstraintViolationException() {
 #[tokio::test]
 async fn testTableNotFoundException() {
     let sql = "SELECT * FROM unknown_table";
-    let e = sqlite()
+    let connection = test_util::connection().await;
+    let e = connection
         .execute_query(sql, &none(), &no_types())
         .await
         .unwrap_err();
@@ -46,9 +52,9 @@ async fn testTableNotFoundException() {
 /// `$schemaManager->createTable($table)` twice: the table's DDL twice.
 #[tokio::test]
 async fn testTableExistsException() {
-    let connection = sqlite();
+    let connection = test_util::connection().await;
     let create = async || {
-        for sql in ddl("alreadyexist_table") {
+        for sql in create_table_sql(&connection, "alreadyexist_table").await {
             connection
                 .execute_statement(&sql, &none(), &no_types())
                 .await?;
@@ -62,7 +68,7 @@ async fn testTableExistsException() {
 
 #[tokio::test]
 async fn testNotNullConstraintViolationException() {
-    let connection = sqlite();
+    let connection = test_util::connection().await;
     drop_and_create_table(&connection, "notnull_table").await;
     let e = connection
         .insert(
@@ -77,7 +83,7 @@ async fn testNotNullConstraintViolationException() {
 
 #[tokio::test]
 async fn testInvalidFieldNameException() {
-    let connection = sqlite();
+    let connection = test_util::connection().await;
     drop_and_create_table(&connection, "bad_columnname_table").await;
     let e = connection
         .insert(
@@ -92,7 +98,7 @@ async fn testInvalidFieldNameException() {
 
 #[tokio::test]
 async fn testNonUniqueFieldNameException() {
-    let connection = sqlite();
+    let connection = test_util::connection().await;
     drop_and_create_table(&connection, "ambiguous_list_table_1").await;
     drop_and_create_table(&connection, "ambiguous_list_table_2").await;
     let sql = "SELECT id FROM ambiguous_list_table_1, ambiguous_list_table_2";
@@ -105,7 +111,7 @@ async fn testNonUniqueFieldNameException() {
 
 #[tokio::test]
 async fn testUniqueConstraintViolationException() {
-    let connection = sqlite();
+    let connection = test_util::connection().await;
     drop_and_create_table(&connection, "unique_column_table").await;
     connection
         .insert("unique_column_table", &array([("id", i(5))]), &no_types())
@@ -120,7 +126,7 @@ async fn testUniqueConstraintViolationException() {
 
 #[tokio::test]
 async fn testSyntaxErrorException() {
-    let connection = sqlite();
+    let connection = test_util::connection().await;
     drop_and_create_table(&connection, "syntax_error_table").await;
     let sql = "SELECT id FRO syntax_error_table";
     let e = connection
@@ -161,6 +167,13 @@ fn cleanup_read_only_file(filename: &std::path::Path) {
 /// The schema manager's `createTable()` is the table's DDL.
 #[tokio::test]
 async fn testConnectionExceptionSqLite() {
+    if !test_util::is_sqlite(&*test_util::connection().await).await {
+        test_util::mark_test_skipped(
+            "testConnectionExceptionSqLite",
+            "Only fails this way on sqlite",
+        );
+        return;
+    }
     // Upstream's chmod 0444, written portably (read-only for everyone on
     // Unix; the read-only attribute on Windows).
     let mode = 0o444;
@@ -205,6 +218,46 @@ async fn testConnectionExceptionSqLite() {
         e.message().to_string_lossy().contains(
             "An exception occurred while executing a query: SQLSTATE[HY000]: General error: 8 attempt to write a readonly database"
         ),
+        "{e}"
+    );
+}
+
+#[tokio::test]
+async fn testInvalidUserName() {
+    test_connection_exception("testInvalidUserName", "user", "not_existing").await;
+}
+
+#[tokio::test]
+async fn testInvalidPassword() {
+    test_connection_exception("testInvalidPassword", "password", "really_not").await;
+}
+
+#[tokio::test]
+async fn testInvalidHost() {
+    test_connection_exception("testInvalidHost", "host", "localnope").await;
+}
+
+/// `testConnectionException($params)`: the test's parameters with one
+/// changed.
+async fn test_connection_exception(test: &str, param: &str, value: &str) {
+    let connection = test_util::connection().await;
+    let platform = connection.get_database_platform().await.unwrap();
+
+    if test_util::is_sqlite(&connection).await {
+        test_util::mark_test_skipped(test, "The SQLite driver does not use a network connection");
+        return;
+    }
+
+    let mut params = test_util::get_connection_params();
+    params.insert(param, s(value));
+    let conn = DriverManager::get_connection(params, None).unwrap();
+
+    let e = conn
+        .execute_query(&platform.get_dummy_select_sql("1"), &none(), &no_types())
+        .await
+        .unwrap_err();
+    assert!(
+        e.is_instance_of(Exception::CONNECTION_EXCEPTION_DRIVER),
         "{e}"
     );
 }

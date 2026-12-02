@@ -1,5 +1,7 @@
 //! Port of tests/Functional/BinaryDataAccessTest.php at doctrine/dbal
-//! c435cd7ea33e17d2a89288caf994cf3d4549b879, on `pdo_sqlite` in memory.
+//! c435cd7ea33e17d2a89288caf994cf3d4549b879, on the functional
+//! tests' connection (`tests/test_util`: `pdo_sqlite` in memory, or a
+//! server).
 //! Names and assertions are PHPUnit's. `pdo_sqlite` fetches binary values
 //! as strings, so upstream's `is_resource()` branches have nothing to read.
 //!
@@ -12,6 +14,7 @@
 #![allow(non_snake_case)]
 
 mod schema_manager_support;
+mod test_util;
 
 use php_value::vectors::phpunit_equals;
 use php_value::{Key, PhpArray, PhpString, Value};
@@ -20,7 +23,8 @@ use php2rust_doctrine_dbal::types::Types;
 use php2rust_doctrine_dbal::{
     ArrayParameterType, Connection, ParameterType, ParameterTypes, WrapperParameterType,
 };
-use schema_manager_support::{column, drop_and_create_table, primary_key, sqlite};
+use schema_manager_support::{column, drop_and_create_table, primary_key};
+use test_util::TestConnection;
 
 /// `hex2bin($hex)`.
 fn hex2bin(hex: &str) -> Value {
@@ -57,8 +61,8 @@ fn params() -> PhpArray {
     PhpArray::list([Value::Int(1), hex2bin("C0DEF00D")])
 }
 
-async fn set_up() -> Connection {
-    let connection = sqlite();
+async fn set_up() -> TestConnection {
+    let connection = test_util::connection().await;
     // pdo_sqlite, not pdo_oci.
     let table = Table::editor()
         .set_unquoted_name("binary_fetch_table", None)

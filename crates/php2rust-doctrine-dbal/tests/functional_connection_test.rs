@@ -1,4 +1,6 @@
-//! Port of tests/Functional/ConnectionTest.php on `pdo_sqlite` in memory
+//! Port of tests/Functional/ConnectionTest.php on the functional
+//! tests' connection (`tests/test_util`: `pdo_sqlite` in memory, or a
+//! server)
 //! (the functional suite's default connection). The table comes from the
 //! DDL the schema manager creates for it (tests/data/connection.json).
 //!
@@ -11,8 +13,10 @@
 #![allow(non_snake_case)]
 
 mod connection_support;
+mod test_util;
 
-use connection_support::{array, drop_and_create_table, i, no_types, none, s, sql, sqlite};
+use connection_support::{array, drop_and_create_table, i, no_types, none, platform_sql, s};
+use php_value::vectors::phpunit_equals;
 use php_value::{Key, Value};
 use php2rust_doctrine_dbal::{Connection, DriverManager, Exception};
 
@@ -28,13 +32,13 @@ async fn create_test_table(connection: &Connection) {
 
 #[tokio::test]
 async fn testServerVersion() {
-    let connection = sqlite();
+    let connection = test_util::connection().await;
     assert_ne!(connection.get_server_version().await.unwrap(), "");
 }
 
 #[tokio::test]
 async fn testCommitWithRollbackOnlyThrowsException() {
-    let connection = sqlite();
+    let connection = test_util::connection().await;
     connection.begin_transaction().await.unwrap();
     connection.set_rollback_only().unwrap();
     let e = connection.commit().await.unwrap_err();
@@ -43,7 +47,7 @@ async fn testCommitWithRollbackOnlyThrowsException() {
 
 #[tokio::test]
 async fn testTransactionNestingBehavior() {
-    let connection = sqlite();
+    let connection = test_util::connection().await;
     assert!(
         connection
             .get_database_platform()
@@ -74,16 +78,23 @@ async fn testTransactionNestingBehavior() {
 /// system's temporary directory named for the process.
 #[tokio::test]
 async fn testTransactionNestingLevelIsResetOnReconnect() {
-    let this = sqlite();
+    let this = test_util::connection().await;
+    let sqlite = test_util::is_sqlite(&this).await;
     let path = std::env::temp_dir().join(format!(
         "doctrine_dbal_test_nesting_{}.sqlite",
         std::process::id()
     ));
-    let _ = std::fs::remove_file(&path);
-    let mut params = this.get_params().clone();
-    params.insert("memory", Value::Bool(false));
-    params.insert("path", s(path.to_str().unwrap()));
-    let connection = DriverManager::get_connection(params, None).unwrap();
+    let own;
+    let connection: &Connection = if sqlite {
+        let _ = std::fs::remove_file(&path);
+        let mut params = this.get_params().clone();
+        params.insert("memory", Value::Bool(false));
+        params.insert("path", s(path.to_str().unwrap()));
+        own = DriverManager::get_connection(params, None).unwrap();
+        &own
+    } else {
+        &this
+    };
     this.execute_statement("DROP TABLE IF EXISTS test_nesting", &none(), &no_types())
         .await
         .unwrap();
@@ -110,14 +121,16 @@ async fn testTransactionNestingLevelIsResetOnReconnect() {
         .fetch_one("select count(*) from test_nesting", &none(), &no_types())
         .await
         .unwrap();
-    assert_eq!(count, Some(i(0)));
-    connection.close();
-    let _ = std::fs::remove_file(&path);
+    assert!(phpunit_equals(&i(0), &count.unwrap()));
+    if sqlite {
+        connection.close();
+        let _ = std::fs::remove_file(&path);
+    }
 }
 
 #[tokio::test]
 async fn testTransactionNestingBehaviorWithSavepoints() {
-    let connection = sqlite();
+    let connection = test_util::connection().await;
     create_test_table(&connection).await;
     connection.begin_transaction().await.unwrap();
     assert_eq!(connection.get_transaction_nesting_level(), 1);
@@ -142,7 +155,7 @@ async fn testTransactionNestingBehaviorWithSavepoints() {
 
 #[tokio::test]
 async fn testTransactionIsInactiveAfterConnectionClose() {
-    let connection = sqlite();
+    let connection = test_util::connection().await;
     connection.begin_transaction().await.unwrap();
     connection.close();
     assert!(!connection.is_transaction_active());
@@ -150,7 +163,7 @@ async fn testTransactionIsInactiveAfterConnectionClose() {
 
 #[tokio::test]
 async fn testTransactionBehaviorWithRollback() {
-    let connection = sqlite();
+    let connection = test_util::connection().await;
     create_test_table(&connection).await;
     connection.begin_transaction().await.unwrap();
     assert_eq!(connection.get_transaction_nesting_level(), 1);
@@ -166,7 +179,7 @@ async fn testTransactionBehaviorWithRollback() {
 
 #[tokio::test]
 async fn testTransactionBehaviour() {
-    let connection = sqlite();
+    let connection = test_util::connection().await;
     create_test_table(&connection).await;
     connection.begin_transaction().await.unwrap();
     assert_eq!(connection.get_transaction_nesting_level(), 1);
@@ -180,7 +193,7 @@ async fn testTransactionBehaviour() {
 
 #[tokio::test]
 async fn testTransactionalWithException() {
-    let connection = sqlite();
+    let connection = test_util::connection().await;
     create_test_table(&connection).await;
     let e = connection
         .transactional(async |connection: &Connection| {
@@ -197,7 +210,7 @@ async fn testTransactionalWithException() {
 
 #[tokio::test]
 async fn testTransactionalWithThrowable() {
-    let connection = sqlite();
+    let connection = test_util::connection().await;
     let e = connection
         .transactional(async |conn: &Connection| -> Result<(), Exception> {
             let dummy = conn
@@ -215,7 +228,7 @@ async fn testTransactionalWithThrowable() {
 
 #[tokio::test]
 async fn testTransactional() {
-    let connection = sqlite();
+    let connection = test_util::connection().await;
     create_test_table(&connection).await;
     let res = connection
         .transactional(async |connection: &Connection| {
@@ -231,7 +244,7 @@ async fn testTransactional() {
 
 #[tokio::test]
 async fn testTransactionalReturnValue() {
-    let connection = sqlite();
+    let connection = test_util::connection().await;
     let res = connection
         .transactional(async |_connection: &Connection| Ok(42))
         .await
@@ -241,13 +254,17 @@ async fn testTransactionalReturnValue() {
 
 #[tokio::test]
 async fn testConnectWithoutExplicitDatabaseName() {
-    let this = sqlite();
+    let this = test_util::connection().await;
     let mut params = this.get_params().clone();
     params.remove(&Key::from("dbname"));
     let connection = DriverManager::get_connection(params, None).unwrap();
     assert_eq!(
         connection
-            .fetch_one(&sql("dummy_select"), &none(), &no_types())
+            .fetch_one(
+                &platform_sql(&connection, "dummy_select").await,
+                &none(),
+                &no_types()
+            )
             .await
             .unwrap(),
         Some(i(1))
@@ -256,7 +273,7 @@ async fn testConnectWithoutExplicitDatabaseName() {
 
 #[tokio::test]
 async fn testDeterminesDatabasePlatformWhenConnectingToNonExistentDatabase() {
-    let this = sqlite();
+    let this = test_util::connection().await;
     let mut params = this.get_params().clone();
     params.insert("dbname", s("foo_bar"));
     let connection = DriverManager::get_connection(params.clone(), None).unwrap();
@@ -267,7 +284,8 @@ async fn testDeterminesDatabasePlatformWhenConnectingToNonExistentDatabase() {
 
 #[tokio::test]
 async fn testExceptionOnExecuteStatement() {
-    let e = sqlite()
+    let connection = test_util::connection().await;
+    let e = connection
         .execute_statement("foo", &none(), &no_types())
         .await
         .unwrap_err();
@@ -276,7 +294,8 @@ async fn testExceptionOnExecuteStatement() {
 
 #[tokio::test]
 async fn testExceptionOnExecuteQuery() {
-    let e = sqlite()
+    let connection = test_util::connection().await;
+    let e = connection
         .execute_query("foo", &none(), &no_types())
         .await
         .unwrap_err();
@@ -285,7 +304,7 @@ async fn testExceptionOnExecuteQuery() {
 
 #[tokio::test]
 async fn testExceptionOnPrepareAndExecute() {
-    let connection = sqlite();
+    let connection = test_util::connection().await;
     let e = async { connection.prepare("foo").await?.execute_statement().await }
         .await
         .unwrap_err();

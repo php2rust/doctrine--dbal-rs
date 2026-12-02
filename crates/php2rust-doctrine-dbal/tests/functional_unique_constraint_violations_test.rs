@@ -1,10 +1,12 @@
 //! Port of tests/Functional/UniqueConstraintViolationsTest.php at
-//! doctrine/dbal c435cd7ea33e17d2a89288caf994cf3d4549b879, on
-//! `pdo_sqlite` in memory. Names and assertions are PHPUnit's. The tests
-//! on deferred constraints, which upstream skips on `SQLite`, are not here
-//! (parity marks them n/a); so is `testCommitViolatesConstraintWhileUsing
-//! TransactionNesting`, which skips on them too. A fresh database per test
-//! leaves `tearDown()`'s drop nothing to do.
+//! doctrine/dbal c435cd7ea33e17d2a89288caf994cf3d4549b879, on the functional
+//! tests' connection (`tests/test_util`: `pdo_sqlite` in memory, or a
+//! server). Names and assertions are PHPUnit's. The tests
+//! on deferred constraints, which upstream skips on `SQLite` and `MySQL`,
+//! are not here (parity marks them n/a); so is `testCommitViolatesConstraintWhileUsing
+//! TransactionNesting`, which skips on them too. The connection is the
+//! functional tests' (`tests/test_util`); `tearDown()`'s drop runs before
+//! each test.
 //!
 //! Upstream: doctrine/dbal tests/Functional/UniqueConstraintViolationsTest.php
 #![allow(
@@ -15,18 +17,24 @@
 #![allow(non_snake_case)]
 
 mod schema_manager_support;
+mod test_util;
 
 use php_value::PhpArray;
-use php2rust_doctrine_dbal::schema::{AbstractSchemaManager, Table};
+use php2rust_doctrine_dbal::schema::{AbstractSchemaManager, Table, UniqueConstraint};
 use php2rust_doctrine_dbal::types::Types;
 use php2rust_doctrine_dbal::{Connection, Exception, ParameterTypes};
-use schema_manager_support::{column, exec, schema_manager, sqlite};
+use schema_manager_support::{column, drop_table_if_exists, exec, schema_manager};
+use test_util::TestConnection;
 
 /// `$this->constraintName` on a platform other than Oracle.
 const CONSTRAINT_NAME: &str = "c1_unique";
 
-async fn set_up() -> Connection {
-    let connection = sqlite();
+async fn set_up() -> TestConnection {
+    let connection = test_util::connection().await;
+
+    // `tearDown()`'s drop, before the test: a server keeps the table of a
+    // failed test.
+    drop_table_if_exists(&connection, "unique_constraint_violations").await;
 
     let schema_manager = schema_manager(&connection).await;
 
@@ -40,11 +48,22 @@ async fn set_up() -> Connection {
 
     schema_manager.create_table(&table).await.unwrap();
 
-    // SQLitePlatform
-    let create_constraint = format!(
-        "CREATE UNIQUE INDEX {CONSTRAINT_NAME} ON unique_constraint_violations(unique_field)"
-    );
-    exec(&connection, &create_constraint).await;
+    if test_util::is_sqlite(&connection).await {
+        let create_constraint = format!(
+            "CREATE UNIQUE INDEX {CONSTRAINT_NAME} ON unique_constraint_violations(unique_field)"
+        );
+        exec(&connection, &create_constraint).await;
+    } else {
+        let create_constraint = UniqueConstraint::editor()
+            .set_unquoted_name(CONSTRAINT_NAME)
+            .set_unquoted_column_names(&["unique_field"])
+            .create()
+            .unwrap();
+        schema_manager
+            .create_unique_constraint(&create_constraint, "unique_constraint_violations")
+            .await
+            .unwrap();
+    }
 
     exec(
         &connection,

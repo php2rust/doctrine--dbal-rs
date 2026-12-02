@@ -1,5 +1,7 @@
 //! Port of tests/Functional/ForeignKeyExceptionTest.php at doctrine/dbal
-//! c435cd7ea33e17d2a89288caf994cf3d4549b879, on `pdo_sqlite` in memory.
+//! c435cd7ea33e17d2a89288caf994cf3d4549b879, on the functional
+//! tests' connection (`tests/test_util`: `pdo_sqlite` in memory, or a
+//! server).
 //! Names and assertions are PHPUnit's. tests/TestUtil.php gives `SQLite`
 //! connections the `EnableForeignKeys` middleware; middlewares are not
 //! ported, so the test runs the middleware's `PRAGMA foreign_keys=ON`
@@ -15,14 +17,16 @@
 #![allow(non_snake_case)]
 
 mod schema_manager_support;
+mod test_util;
 
 use php_value::{PhpArray, Value};
 use php2rust_doctrine_dbal::schema::{AbstractSchemaManager, Table};
 use php2rust_doctrine_dbal::types::Types;
 use php2rust_doctrine_dbal::{Connection, Exception, ParameterTypes};
 use schema_manager_support::{
-    column, exec, foreign_key, platform, primary_key, schema_manager, sqlite,
+    column, drop_table_if_exists, exec, foreign_key, platform, primary_key, schema_manager,
 };
+use test_util::TestConnection;
 
 fn row(pairs: &[(&str, i64)]) -> PhpArray {
     let mut data = PhpArray::new();
@@ -32,9 +36,16 @@ fn row(pairs: &[(&str, i64)]) -> PhpArray {
     data
 }
 
-async fn set_up() -> Connection {
-    let connection = sqlite();
-    exec(&connection, "PRAGMA foreign_keys=ON").await;
+async fn set_up() -> TestConnection {
+    let connection = test_util::connection().await;
+    if test_util::is_sqlite(&connection).await {
+        exec(&connection, "PRAGMA foreign_keys=ON").await;
+    }
+
+    // `tearDown()`'s drops, before the test: a server keeps the tables of
+    // a failed test.
+    drop_table_if_exists(&connection, "owning_table").await;
+    drop_table_if_exists(&connection, "constraint_error_table").await;
 
     let schema_manager = schema_manager(&connection).await;
 

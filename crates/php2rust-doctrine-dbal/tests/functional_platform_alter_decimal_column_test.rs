@@ -1,6 +1,7 @@
 //! Port of tests/Functional/Platform/AlterDecimalColumnTest.php at
-//! doctrine/dbal c435cd7ea33e17d2a89288caf994cf3d4549b879, on
-//! `pdo_sqlite` in memory. Names and assertions are PHPUnit's; a data
+//! doctrine/dbal c435cd7ea33e17d2a89288caf994cf3d4549b879, on the functional
+//! tests' connection (`tests/test_util`: `pdo_sqlite` in memory, or a
+//! server). Names and assertions are PHPUnit's; a data
 //! provider's cases run in one test, in order.
 //!
 //! Upstream: doctrine/dbal tests/Functional/Platform/AlterDecimalColumnTest.php
@@ -12,10 +13,11 @@
 #![allow(non_snake_case)]
 
 mod schema_manager_support;
+mod test_util;
 
 use php2rust_doctrine_dbal::schema::{AbstractSchemaManager, Table};
 use php2rust_doctrine_dbal::types::Types;
-use schema_manager_support::{column, drop_and_create_table, schema_manager, sqlite};
+use schema_manager_support::{column, drop_and_create_table, schema_manager};
 
 /// `scaleAndPrecisionProvider()`: new precision, new scale and type, for
 /// `Types::DECIMAL`, then `Types::NUMBER`.
@@ -37,7 +39,7 @@ fn scale_and_precision_provider() -> Vec<(String, i64, i64, &'static str)> {
 #[tokio::test]
 async fn testAlterPrecisionAndScale() {
     for (case, new_precision, new_scale, type_name) in scale_and_precision_provider() {
-        let connection = sqlite();
+        let connection = test_util::connection().await;
         let table = Table::editor()
             .set_unquoted_name("decimal_table", None)
             .set_columns(vec![
