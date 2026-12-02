@@ -1,6 +1,12 @@
 [workspace]
 members = ["crates/php2rust-doctrine-dbal"]
+exclude = ["vendor"]
 resolver = "3"
+
+# The `mysql` crate with `sha256_password` (vendor/mysql/PHP2RUST.md):
+# mysqlnd speaks it, the published crate does not.
+[patch.crates-io]
+mysql = { path = "vendor/mysql" }
 
 # PHP behaviour crates from php2rust-compatibility-tools, pinned to a
 # commit. The alias keeps `php_value::` in code. To work on both
