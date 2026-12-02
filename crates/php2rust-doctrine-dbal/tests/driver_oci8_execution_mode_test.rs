@@ -3,7 +3,6 @@
 //! PHPUnit's.
 //!
 //! Upstream: doctrine/dbal tests/Driver/OCI8/ExecutionModeTest.php
-#![allow(non_snake_case)]
 
 use php2rust_doctrine_dbal::driver::oci8::ExecutionMode;
 

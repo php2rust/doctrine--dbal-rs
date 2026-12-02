@@ -4,15 +4,9 @@
 //! tests/data/connection.json); the SQL Server branches do not apply.
 //!
 //! Upstream: doctrine/dbal tests/Functional/AutoIncrementColumnTest.php
-#![allow(
-    clippy::unwrap_used,
-    clippy::expect_used,
-    reason = "test helpers; a panic is a test failure"
-)]
-#![allow(non_snake_case)]
 
-mod connection_support;
-mod test_util;
+use crate::connection_support;
+use crate::test_util;
 
 use connection_support::{array, drop_and_create_table, i, no_types, none};
 use php_value::Value;

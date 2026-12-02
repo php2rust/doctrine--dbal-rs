@@ -8,14 +8,8 @@
 //! Upstream: doctrine/dbal tests/Functional/Driver/AbstractPostgreSQLDriverTestCase.php
 //! Upstream: doctrine/dbal tests/Functional/Driver/AbstractDriverTestCase.php
 #![cfg(feature = "pdo_pgsql")]
-#![allow(
-    clippy::unwrap_used,
-    reason = "test helpers; a panic is a test failure"
-)]
-#![allow(non_snake_case)]
 
-mod pgsql_support;
-mod test_util;
+use crate::pgsql_support;
 
 use php_value::{Key, Value};
 use php2rust_doctrine_dbal::Connection;

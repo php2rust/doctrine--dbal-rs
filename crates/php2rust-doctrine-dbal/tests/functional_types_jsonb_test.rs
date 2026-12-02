@@ -4,16 +4,10 @@
 //! server).
 //!
 //! Upstream: doctrine/dbal tests/Functional/Types/JsonbTest.php
-#![allow(
-    clippy::unwrap_used,
-    clippy::expect_used,
-    reason = "test helpers; a panic is a test failure"
-)]
-#![allow(non_snake_case)]
 
-mod comparator_test_utils;
-mod schema_manager_support;
-mod test_util;
+use crate::comparator_test_utils;
+use crate::schema_manager_support;
+use crate::test_util;
 
 use comparator_test_utils::{diff_from_actual_to_desired_table, diff_from_desired_to_actual_table};
 use php2rust_doctrine_dbal::schema::Table;

@@ -339,13 +339,25 @@ impl Type for TestType {
     }
 }
 
-pub fn testCaseInsensitiveDoctrineTypeMappingFromType<T: AbstractPlatformTestCase>() {
+/// The registration at the start of
+/// `testCaseInsensitiveDoctrineTypeMappingFromType()`: `overrideType()`
+/// if the type exists, else `addType()`.
+///
+/// The type registry is process-wide and all platform tests run in one
+/// process, so a test that sees no type can find it added by another
+/// before its own `addType()`; it overrides then, as the other branch does.
+pub fn register_test_type() {
     let type_: Arc<dyn Type> = Arc::new(TestType);
-    if types::has_type("testtype") {
-        types::override_type("testtype", TypeArgument::Instance(type_)).unwrap();
-    } else {
-        types::add_type("testtype", TypeArgument::Instance(type_)).unwrap();
+    if !types::has_type("testtype")
+        && types::add_type("testtype", TypeArgument::Instance(Arc::clone(&type_))).is_ok()
+    {
+        return;
     }
+    types::override_type("testtype", TypeArgument::Instance(type_)).unwrap();
+}
+
+pub fn testCaseInsensitiveDoctrineTypeMappingFromType<T: AbstractPlatformTestCase>() {
+    register_test_type();
     assert_eq!(
         T::create_platform()
             .get_doctrine_type_mapping("TeStTyPe")

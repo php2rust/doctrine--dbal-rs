@@ -8,12 +8,6 @@
 //! Upstream: doctrine/dbal tests/Driver/PDO/SQLite/DriverTest.php
 //! Upstream: doctrine/dbal tests/Driver/AbstractSQLiteDriverTestCase.php
 //! Upstream: doctrine/dbal tests/Driver/AbstractDriverTestCase.php
-#![allow(
-    clippy::unwrap_used,
-    clippy::expect_used,
-    reason = "test helpers; a panic is a test failure"
-)]
-#![allow(non_snake_case)]
 
 use php_value::{PhpArray, Value};
 use php2rust_doctrine_dbal::Exception;

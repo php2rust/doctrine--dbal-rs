@@ -5,13 +5,6 @@
 //!
 //! Upstream: doctrine/dbal tests/Schema/Name/OptionallyQualifiedNameTest.php
 
-#![allow(
-    clippy::unwrap_used,
-    clippy::expect_used,
-    reason = "test helpers; a panic is a test failure"
-)]
-#![allow(non_snake_case)]
-
 use php2rust_doctrine_dbal::schema::name::{OptionallyQualifiedName, UnquotedIdentifierFolding};
 
 const NONE: UnquotedIdentifierFolding = UnquotedIdentifierFolding::None;

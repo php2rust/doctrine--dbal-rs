@@ -19,19 +19,13 @@
 //! Upstream: doctrine/dbal tests/Functional/Schema/PostgreSQLSchemaManagerTest.php
 //! Upstream: doctrine/dbal tests/Functional/Schema/SchemaManagerFunctionalTestCase.php
 #![cfg(feature = "pdo_pgsql")]
-#![allow(
-    clippy::unwrap_used,
-    clippy::expect_used,
-    reason = "test helpers; a panic is a test failure"
-)]
-#![allow(non_snake_case)]
 #![allow(clippy::similar_names, reason = "the names are upstream's")]
 #![allow(clippy::too_many_lines, reason = "upstream's tests")]
 
-mod pgsql_support;
-mod schema_manager_functional_support;
-mod schema_manager_support;
-mod test_util;
+use crate::pgsql_support;
+use crate::schema_manager_functional_support;
+use crate::schema_manager_support;
+use crate::test_util;
 
 use std::cmp::Ordering;
 use std::sync::Arc;

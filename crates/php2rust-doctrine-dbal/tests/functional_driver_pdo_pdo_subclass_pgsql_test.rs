@@ -8,15 +8,8 @@
 //!
 //! Upstream: doctrine/dbal tests/Functional/Driver/PDO/PDOSubclassTest.php
 #![cfg(feature = "pdo_pgsql")]
-#![allow(
-    clippy::unwrap_used,
-    clippy::expect_used,
-    reason = "test helpers; a panic is a test failure"
-)]
-#![allow(non_snake_case)]
 
-mod pgsql_support;
-mod test_util;
+use crate::pgsql_support;
 
 use php2rust_doctrine_dbal::driver::pdo_pgsql;
 

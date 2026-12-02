@@ -5,14 +5,7 @@
 //!
 //! Upstream: doctrine/dbal tests/Schema/IndexTest.php
 
-#![allow(
-    clippy::unwrap_used,
-    clippy::expect_used,
-    reason = "test helpers; a panic is a test failure"
-)]
-#![allow(non_snake_case)]
-
-mod schema_support;
+use crate::schema_support;
 
 use php_value::{PhpArray, Value, php_array};
 use php2rust_doctrine_dbal::schema::name::{Identifier, UnqualifiedName};

@@ -3,15 +3,9 @@
 //! `pdo_sqlite` in memory. Names and assertions are PHPUnit's.
 //!
 //! Upstream: doctrine/dbal tests/Functional/Schema/SQLite/ComparatorTest.php
-#![allow(
-    clippy::unwrap_used,
-    clippy::expect_used,
-    reason = "test helpers; a panic is a test failure"
-)]
-#![allow(non_snake_case)]
 
-mod comparator_test_utils;
-mod schema_manager_support;
+use crate::comparator_test_utils;
+use crate::schema_manager_support;
 
 use php2rust_doctrine_dbal::schema::Table;
 use php2rust_doctrine_dbal::types::Types;

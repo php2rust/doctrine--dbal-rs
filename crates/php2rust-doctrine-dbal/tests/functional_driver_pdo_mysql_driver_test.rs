@@ -7,14 +7,8 @@
 //! Upstream: doctrine/dbal tests/Functional/Driver/PDO/MySQL/DriverTest.php
 //! Upstream: doctrine/dbal tests/Functional/Driver/AbstractDriverTestCase.php
 #![cfg(feature = "pdo_mysql")]
-#![allow(
-    clippy::unwrap_used,
-    reason = "test helpers; a panic is a test failure"
-)]
-#![allow(non_snake_case)]
 
-mod mysql_support;
-mod test_util;
+use crate::mysql_support;
 
 use php_value::Key;
 use php2rust_doctrine_dbal::Connection;

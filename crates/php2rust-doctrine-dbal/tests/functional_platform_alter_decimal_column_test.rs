@@ -5,15 +5,9 @@
 //! provider's cases run in one test, in order.
 //!
 //! Upstream: doctrine/dbal tests/Functional/Platform/AlterDecimalColumnTest.php
-#![allow(
-    clippy::unwrap_used,
-    clippy::expect_used,
-    reason = "test helpers; a panic is a test failure"
-)]
-#![allow(non_snake_case)]
 
-mod schema_manager_support;
-mod test_util;
+use crate::schema_manager_support;
+use crate::test_util;
 
 use php2rust_doctrine_dbal::schema::{AbstractSchemaManager, Table};
 use php2rust_doctrine_dbal::types::Types;

@@ -16,17 +16,9 @@
 //! Upstream: doctrine/dbal tests/Platforms/AbstractMySQLPlatformTestCase.php
 //! Upstream: doctrine/dbal tests/Platforms/AbstractPlatformTestCase.php
 
-#![allow(
-    clippy::unwrap_used,
-    clippy::expect_used,
-    reason = "test helpers; a panic is a test failure"
-)]
-#![allow(non_snake_case)]
-
-mod common;
-mod platforms_mariadb_support;
-mod platforms_mysql_support;
-mod platforms_support;
+use crate::platforms_mariadb_support;
+use crate::platforms_mysql_support;
+use crate::platforms_support;
 
 use php2rust_doctrine_dbal::platforms::MariaDB120300Platform;
 use platforms_mysql_support::{MySQLPlatformTestCase, RENAME_INDEX_IN_PLACE, RenameIndexSql};

@@ -3,7 +3,6 @@
 //! PHPUnit's.
 //!
 //! Upstream: doctrine/dbal tests/Portability/OptimizeFlagsTest.php
-#![allow(non_snake_case)]
 
 use php2rust_doctrine_dbal::platforms::{OraclePlatform, SQLitePlatform};
 use php2rust_doctrine_dbal::portability::{Connection, OptimizeFlags};

@@ -6,14 +6,8 @@
 //!
 //! Upstream: doctrine/dbal tests/Functional/Platform/ColumnTest/SQLite.php
 //! Upstream: doctrine/dbal tests/Functional/Platform/AbstractColumnTestCase.php
-#![allow(
-    clippy::unwrap_used,
-    clippy::expect_used,
-    reason = "test helpers; a panic is a test failure"
-)]
-#![allow(non_snake_case)]
 
-mod schema_manager_support;
+use crate::schema_manager_support;
 
 use php_value::{Key, PhpArray, PhpString, Value};
 use php2rust_doctrine_dbal::schema::{Column, ColumnEditor, Table};

@@ -8,16 +8,8 @@
 //! Upstream: doctrine/dbal tests/Platforms/SQLitePlatformTest.php
 //! Upstream: doctrine/dbal tests/Platforms/AbstractPlatformTestCase.php
 
-#![allow(
-    clippy::unwrap_used,
-    clippy::expect_used,
-    reason = "test helpers; a panic is a test failure"
-)]
-#![allow(non_snake_case)]
-
-mod common;
-
-use std::sync::Arc;
+use crate::common;
+use crate::platforms_support;
 
 use common::{array, data, provider, text};
 use php_value::{PhpArray, PhpString, Value, php_array};
@@ -29,7 +21,7 @@ use php2rust_doctrine_dbal::schema::{
     ForeignKeyConstraint, Index, IndexType, PrimaryKeyConstraint, Table, TableDiff, TableDiffParts,
     TypeObject, UniqueConstraint,
 };
-use php2rust_doctrine_dbal::types::{self, Type, TypeArgument, Types};
+use php2rust_doctrine_dbal::types::{self, Types};
 use php2rust_doctrine_dbal::{Exception, TransactionIsolationLevel};
 
 fn platform() -> SQLitePlatform {
@@ -143,35 +135,9 @@ fn testRegisterDoctrineMappingType() {
     );
 }
 
-#[derive(Debug)]
-struct TestType;
-
-impl Type for TestType {
-    fn class(&self) -> &'static str {
-        "Doctrine\\DBAL\\Types\\Type@anonymous"
-    }
-
-    fn get_mapped_database_types(&self, _platform: &dyn AbstractPlatform) -> Vec<PhpString> {
-        vec![sql("TESTTYPE")]
-    }
-
-    fn get_sql_declaration(
-        &self,
-        column: &PhpArray,
-        platform: &dyn AbstractPlatform,
-    ) -> Result<PhpString, Exception> {
-        platform.get_decimal_type_declaration_sql(column)
-    }
-}
-
 #[test]
 fn testCaseInsensitiveDoctrineTypeMappingFromType() {
-    let type_: Arc<dyn Type> = Arc::new(TestType);
-    if types::has_type("testtype") {
-        types::override_type("testtype", TypeArgument::Instance(type_)).unwrap();
-    } else {
-        types::add_type("testtype", TypeArgument::Instance(type_)).unwrap();
-    }
+    platforms_support::register_test_type();
     assert_eq!(
         platform().get_doctrine_type_mapping("TeStTyPe").unwrap(),
         "testtype"

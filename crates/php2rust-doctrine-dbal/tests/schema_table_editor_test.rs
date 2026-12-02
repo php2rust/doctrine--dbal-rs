@@ -8,14 +8,7 @@
 //!
 //! Upstream: doctrine/dbal tests/Schema/TableEditorTest.php
 
-#![allow(
-    clippy::unwrap_used,
-    clippy::expect_used,
-    reason = "test helpers; a panic is a test failure"
-)]
-#![allow(non_snake_case)]
-
-mod schema_support;
+use crate::schema_support;
 
 use php2rust_doctrine_dbal::schema::name::OptionallyQualifiedName;
 use php2rust_doctrine_dbal::schema::{

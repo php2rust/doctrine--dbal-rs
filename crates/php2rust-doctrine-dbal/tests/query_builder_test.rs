@@ -7,14 +7,7 @@
 //!
 //! Upstream: doctrine/dbal tests/Query/QueryBuilderTest.php
 
-#![allow(
-    clippy::unwrap_used,
-    clippy::expect_used,
-    reason = "test helpers; a panic is a test failure"
-)]
-#![allow(non_snake_case)]
-
-mod common;
+use crate::common;
 
 use common::{StubPlatform, TestConnection, provider};
 use php_value::object::StdClass;

@@ -10,16 +10,9 @@
 //! Upstream: doctrine/dbal tests/Functional/Schema/PostgreSQL/AlterColumnCollationTest.php
 //! Upstream: doctrine/dbal tests/Functional/Schema/AlterColumnCollationTestCase.php
 #![cfg(feature = "pdo_pgsql")]
-#![allow(
-    clippy::unwrap_used,
-    clippy::expect_used,
-    reason = "test helpers; a panic is a test failure"
-)]
-#![allow(non_snake_case)]
 
-mod pgsql_support;
-mod schema_manager_support;
-mod test_util;
+use crate::pgsql_support;
+use crate::schema_manager_support;
 
 use php2rust_doctrine_dbal::schema::{AbstractSchemaManager, Column, ColumnEditor, Table};
 use php2rust_doctrine_dbal::types::Types;

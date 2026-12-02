@@ -10,15 +10,8 @@
 //! Upstream: doctrine/dbal tests/Platforms/SQLServerPlatformTest.php
 //! Upstream: doctrine/dbal tests/Platforms/AbstractPlatformTestCase.php
 
-#![allow(
-    clippy::unwrap_used,
-    clippy::expect_used,
-    reason = "test helpers; a panic is a test failure"
-)]
-#![allow(non_snake_case)]
-
-mod common;
-mod platforms_support;
+use crate::common;
+use crate::platforms_support;
 
 use common::bytes;
 use php_value::php_array;

@@ -10,17 +10,11 @@
 //!
 //! Upstream: doctrine/dbal tests/Functional/Schema/SQLiteSchemaManagerTest.php
 //! Upstream: doctrine/dbal tests/Functional/Schema/SchemaManagerFunctionalTestCase.php
-#![allow(
-    clippy::unwrap_used,
-    clippy::expect_used,
-    reason = "test helpers; a panic is a test failure"
-)]
-#![allow(non_snake_case)]
 #![allow(clippy::similar_names, reason = "the names are upstream's")]
 
-mod schema_manager_functional_support;
-mod schema_manager_support;
-mod test_util;
+use crate::schema_manager_functional_support;
+use crate::schema_manager_support;
+use crate::test_util;
 
 use php_value::{Key, PhpArray, Value};
 use php2rust_doctrine_dbal::deprecations;

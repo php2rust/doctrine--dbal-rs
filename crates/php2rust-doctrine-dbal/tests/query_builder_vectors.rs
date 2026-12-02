@@ -6,13 +6,7 @@
 //!
 //! Upstream: none
 
-#![allow(
-    clippy::unwrap_used,
-    clippy::expect_used,
-    reason = "test helpers; a panic is a test failure"
-)]
-
-mod common;
+use crate::common;
 
 use common::{DefaultPlatform, StubPlatform, TestConnection, data, ordered_types, wrapper_type};
 use php_value::vectors::{base64, decode};

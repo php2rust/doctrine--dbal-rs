@@ -5,14 +5,7 @@
 //!
 //! Upstream: doctrine/dbal tests/Types/SmallFloatTest.php
 
-#![allow(
-    clippy::unwrap_used,
-    clippy::expect_used,
-    reason = "test helpers; a panic is a test failure"
-)]
-#![allow(non_snake_case)]
-
-mod types_support;
+use crate::types_support;
 
 use php_value::Value;
 use php2rust_doctrine_dbal::types::{SmallFloatType, Type};

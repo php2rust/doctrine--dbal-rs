@@ -5,15 +5,8 @@
 //!
 //! Upstream: doctrine/dbal tests/Types/DateIntervalTest.php
 
-#![allow(
-    clippy::unwrap_used,
-    clippy::expect_used,
-    reason = "test helpers; a panic is a test failure"
-)]
-#![allow(non_snake_case)]
-
-mod common;
-mod types_support;
+use crate::common;
+use crate::types_support;
 
 use std::sync::Arc;
 

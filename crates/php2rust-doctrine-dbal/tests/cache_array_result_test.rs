@@ -3,8 +3,6 @@
 //! upstream's fixtures (tests/data/cache).
 //!
 //! Upstream: doctrine/dbal tests/Cache/ArrayResultTest.php
-#![allow(non_snake_case)]
-#![allow(clippy::unwrap_used, reason = "tests")]
 
 use php_value::{PhpArray, PhpString, Value};
 use php2rust_doctrine_dbal::Exception;

@@ -14,17 +14,11 @@
 //! Upstream: doctrine/dbal tests/Functional/Schema/MySQL/PointType.php
 //! Upstream: doctrine/dbal tests/Functional/Schema/MySQL/CustomType.php
 #![cfg(feature = "pdo_mysql")]
-#![allow(
-    clippy::unwrap_used,
-    clippy::expect_used,
-    reason = "test helpers; a panic is a test failure"
-)]
-#![allow(non_snake_case)]
 
-mod mysql_support;
-mod schema_manager_functional_support;
-mod schema_manager_support;
-mod test_util;
+use crate::mysql_support;
+use crate::schema_manager_functional_support;
+use crate::schema_manager_support;
+use crate::test_util;
 
 use std::sync::Arc;
 use test_util::TestConnection;

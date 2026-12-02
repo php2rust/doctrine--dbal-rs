@@ -3,11 +3,6 @@
 //!
 //! Upstream: doctrine/dbal tests/Driver/PDO/MySQL/DriverTest.php
 #![cfg(feature = "pdo_mysql")]
-#![allow(
-    clippy::unwrap_used,
-    reason = "test helpers; a panic is a test failure"
-)]
-#![allow(non_snake_case)]
 
 use php_value::{PhpArray, Value};
 use php2rust_doctrine_dbal::Exception;

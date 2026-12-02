@@ -5,12 +5,6 @@
 //!
 //! Upstream: doctrine/dbal tests/Driver/VersionAwarePlatformDriverTest.php
 #![cfg(feature = "pdo_pgsql")]
-#![allow(
-    clippy::unwrap_used,
-    clippy::expect_used,
-    reason = "test helpers; a panic is a test failure"
-)]
-#![allow(non_snake_case)]
 
 use php2rust_doctrine_dbal::StaticServerVersionProvider;
 use php2rust_doctrine_dbal::driver::Driver as _;

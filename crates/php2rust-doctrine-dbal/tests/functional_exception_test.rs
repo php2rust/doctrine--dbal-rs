@@ -7,15 +7,9 @@
 //! pending until they have.
 //!
 //! Upstream: doctrine/dbal tests/Functional/ExceptionTest.php
-#![allow(
-    clippy::unwrap_used,
-    clippy::expect_used,
-    reason = "test helpers; a panic is a test failure"
-)]
-#![allow(non_snake_case)]
 
-mod connection_support;
-mod test_util;
+use crate::connection_support;
+use crate::test_util;
 
 use connection_support::{
     array, create_table_sql, ddl, drop_and_create_table, i, no_types, none, s,

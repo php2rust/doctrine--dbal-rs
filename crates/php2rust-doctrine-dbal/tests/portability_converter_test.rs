@@ -5,12 +5,6 @@
 //! `Value::identical()` (same keys in the same order, identical values).
 //!
 //! Upstream: doctrine/dbal tests/Portability/ConverterTest.php
-#![allow(
-    clippy::unwrap_used,
-    clippy::expect_used,
-    reason = "test helpers; a panic is a test failure"
-)]
-#![allow(non_snake_case)]
 
 use php_value::{PhpArray, Value};
 use php2rust_doctrine_dbal::portability::Converter;

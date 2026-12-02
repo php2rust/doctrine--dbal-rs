@@ -5,14 +5,8 @@
 //!
 //! Upstream: doctrine/dbal tests/Functional/Driver/PDO/PgSQL/ConnectionTest.php
 #![cfg(feature = "pdo_pgsql")]
-#![allow(
-    clippy::unwrap_used,
-    reason = "test helpers; a panic is a test failure"
-)]
-#![allow(non_snake_case)]
 
-mod pgsql_support;
-mod test_util;
+use crate::pgsql_support;
 
 use php_value::{PhpArray, Value};
 use php2rust_doctrine_dbal::{DriverManager, ParameterTypes};
