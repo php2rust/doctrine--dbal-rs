@@ -5,7 +5,7 @@
 //!
 //! Upstream: none
 
-#![forbid(unsafe_code)]
+#![deny(unsafe_code)]
 
 #[cfg(doctest)]
 #[doc = include_str!("../README.md")]

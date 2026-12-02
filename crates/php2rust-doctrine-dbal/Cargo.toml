@@ -10,6 +10,11 @@ description = "Port of the doctrine/dbal database abstraction layer"
 php-value = { workspace = true }
 php-regex = { workspace = true }
 sqlx = { version = "0.9.0", default-features = false, features = ["runtime-tokio", "sqlite"] }
+# The SQLite C API that sqlx is built on, to register the math functions
+# that PHP's SQLite has (driver/pdo_sqlite/math_functions.rs). Only one
+# libsqlite3-sys may link SQLite, so this takes any version that sqlx-sqlite
+# 0.9 accepts and Cargo picks the one sqlx uses.
+libsqlite3-sys = { version = ">=0.30.1, <0.41.0", default-features = false }
 tokio = { version = "1.54.1", features = ["sync"] }
 sha1 = "0.10"
 sha2 = "0.10"

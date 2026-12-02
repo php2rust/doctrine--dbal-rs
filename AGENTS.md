@@ -22,8 +22,11 @@ This repository ports doctrine/dbal to Rust, behaviour for behaviour.
   php2rust-compatibility-tools (php2rust-value), learned from the oracle.
 - Copy behaviour, not style. Use upstream's message texts; never reword
   one. If PHP's behaviour cannot be kept, stop and ask the owner.
-- SQL through sqlx with bound parameters only. No `unsafe`. No
-  `unwrap`/`expect` on anything from a database, a file or the network.
+- SQL through sqlx with bound parameters only. No `unsafe`, except in
+  `driver/pdo_sqlite/math_functions.rs` (the `SQLite` math functions that
+  PHP's `pdo_sqlite` has, registered through the C API as sqlx registers
+  `REGEXP`). No `unwrap`/`expect` on anything from a database, a file or
+  the network.
 - Keep `publish = false` until the owner decides to publish.
 - Run `python scripts/dev_check.py full` before a push. There is no hosted
   CI; do not add GitHub workflows. Tests must also build on Windows.

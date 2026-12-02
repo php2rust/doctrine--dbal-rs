@@ -778,6 +778,7 @@ dependencies = [
  "bytes",
  "fallible-iterator",
  "futures-core",
+ "libsqlite3-sys",
  "php2rust-regex",
  "php2rust-symfony-console",
  "php2rust-value",
