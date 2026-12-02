@@ -1,5 +1,5 @@
 //! The sqlite3 driver (`Doctrine\DBAL\Driver\SQLite3\Driver`), on
-//! rusqlite: what PHP 8.4's SQLite3 extension gives DBAL, as recorded
+//! rusqlite: what PHP 8.4's `SQLite3` extension gives DBAL, as recorded
 //! from PHP (`tests/data/sqlite3.json`, `scripts/record.sh dbal-sqlite3`).
 //!
 //! - `SQLite3::query()` and `SQLite3Stmt::execute()` step the first
@@ -199,8 +199,6 @@ impl DriverInterface for Driver {
 #[derive(Clone)]
 struct Prepared {
     sql: String,
-    /// Whether the SQL has a statement (not only whitespace or comments).
-    has_statement: bool,
     parameter_count: usize,
     /// The named parameters (`:name`) and their indexes.
     names: Vec<(Vec<u8>, usize)>,
@@ -234,7 +232,6 @@ fn prepare(connection: &rusqlite::Connection, sql: &str) -> Result<Option<Prepar
                 .collect();
             Prepared {
                 sql: sql.to_owned(),
-                has_statement: true,
                 parameter_count,
                 names,
                 columns: statement.column_names().map(PhpString::from).collect(),
@@ -242,7 +239,6 @@ fn prepare(connection: &rusqlite::Connection, sql: &str) -> Result<Option<Prepar
         }
         None => Prepared {
             sql: sql.to_owned(),
-            has_statement: false,
             parameter_count: 0,
             names: Vec::new(),
             columns: Vec::new(),
@@ -251,7 +247,7 @@ fn prepare(connection: &rusqlite::Connection, sql: &str) -> Result<Option<Prepar
     Ok(Some(prepared))
 }
 
-/// A value read from `SQLite`, as the SQLite3 extension gives it: text
+/// A value read from `SQLite`, as the `SQLite3` extension gives it: text
 /// to its first NUL byte.
 fn column_value(value: ValueRef<'_>) -> Value {
     match value {

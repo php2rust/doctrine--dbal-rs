@@ -19,6 +19,7 @@
 use std::collections::BTreeSet;
 
 use php_value::{Key, PhpArray, Value};
+use php2rust_doctrine_dbal::driver::EnableForeignKeys;
 use php2rust_doctrine_dbal::schema::AbstractSchemaManager;
 use php2rust_doctrine_dbal::tools::DsnParser;
 use php2rust_doctrine_dbal::{Configuration, Connection, DriverManager, Exception};
@@ -121,7 +122,25 @@ pub fn on_server() -> bool {
 
 /// `TestUtil::getConnection()` with a configuration.
 pub async fn connection_with(configuration: Option<Configuration>) -> TestConnection {
-    connect(get_connection_params(), configuration).await
+    let params = get_connection_params();
+    let configuration = configuration.or_else(|| create_configuration(&params));
+    connect(params, configuration).await
+}
+
+/// `createConfiguration($driver)`: the `EnableForeignKeys` middleware on
+/// `SQLite` (`None`: the default configuration).
+fn create_configuration(params: &PhpArray) -> Option<Configuration> {
+    let Some(Value::String(driver)) = params.get(&Key::from("driver")) else {
+        return None;
+    };
+    match driver.as_bytes() {
+        b"pdo_sqlite" | b"sqlite3" => {
+            let mut configuration = Configuration::new();
+            configuration.set_middlewares(vec![std::sync::Arc::new(EnableForeignKeys)]);
+            Some(configuration)
+        }
+        _ => None,
+    }
 }
 
 /// `TestUtil::getConnection()`: the functional tests' connection.

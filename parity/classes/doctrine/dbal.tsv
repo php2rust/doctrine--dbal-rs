@@ -31,7 +31,7 @@ src/Driver/AbstractPostgreSQLDriver.php	AbstractPostgreSQLDriver	42	ported	crate
 src/Driver/AbstractSQLServerDriver.php	AbstractSQLServerDriver	18	pending	
 src/Driver/AbstractSQLServerDriver/Exception/PortWithoutHost.php	PortWithoutHost	10	pending	
 src/Driver/AbstractSQLiteDriver.php	AbstractSQLiteDriver	18	ported	crates/php2rust-doctrine-dbal/src/driver/abstract_sqlite_driver.rs
-src/Driver/AbstractSQLiteDriver/Middleware/EnableForeignKeys.php	EnableForeignKeys	23	pending	
+src/Driver/AbstractSQLiteDriver/Middleware/EnableForeignKeys.php	EnableForeignKeys	23	ported	crates/php2rust-doctrine-dbal/src/driver/enable_foreign_keys.rs
 src/Driver/Connection.php	Connection	15	ported	crates/php2rust-doctrine-dbal/src/driver/connection.rs
 src/Driver/Exception.php	Exception	7	ported	crates/php2rust-doctrine-dbal/src/exception/driver_exception.rs
 src/Driver/Exception/IdentityColumnsNotSupported.php	IdentityColumnsNotSupported	11	ported	crates/php2rust-doctrine-dbal/src/exception/driver_exception.rs

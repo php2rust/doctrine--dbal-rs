@@ -18,6 +18,7 @@ crates/php2rust-doctrine-dbal/src/driver/api/mysql.rs	doctrine/dbal	src/Driver/A
 crates/php2rust-doctrine-dbal/src/driver/api/postgresql.rs	doctrine/dbal	src/Driver/API/PostgreSQL/ExceptionConverter.php	c435cd7ea33e17d2a89288caf994cf3d4549b879
 crates/php2rust-doctrine-dbal/src/driver/api/sqlite.rs	doctrine/dbal	src/Driver/API/SQLite/ExceptionConverter.php	c435cd7ea33e17d2a89288caf994cf3d4549b879
 crates/php2rust-doctrine-dbal/src/driver/connection.rs	doctrine/dbal	src/Driver/Connection.php	c435cd7ea33e17d2a89288caf994cf3d4549b879
+crates/php2rust-doctrine-dbal/src/driver/enable_foreign_keys.rs	doctrine/dbal	src/Driver/AbstractSQLiteDriver/Middleware/EnableForeignKeys.php	c435cd7ea33e17d2a89288caf994cf3d4549b879
 crates/php2rust-doctrine-dbal/src/driver/fetch_utils.rs	doctrine/dbal	src/Driver/FetchUtils.php	c435cd7ea33e17d2a89288caf994cf3d4549b879
 crates/php2rust-doctrine-dbal/src/driver/ibm_db2/data_source_name.rs	doctrine/dbal	src/Driver/IBMDB2/DataSourceName.php	c435cd7ea33e17d2a89288caf994cf3d4549b879
 crates/php2rust-doctrine-dbal/src/driver/middleware/abstract_connection_middleware.rs	doctrine/dbal	src/Driver/Middleware/AbstractConnectionMiddleware.php	c435cd7ea33e17d2a89288caf994cf3d4549b879

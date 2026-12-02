@@ -1,5 +1,5 @@
 //! `Doctrine\DBAL\Driver\SQLite3\Exception`, and PHP's `SQLite3Exception`
-//! as the SQLite3 extension throws it (exceptions enabled): the result
+//! as the `SQLite3` extension throws it (exceptions enabled): the result
 //! code of `sqlite3_errcode()` (the primary one) and a message.
 //!
 //! Doctrine source copyright (c) Doctrine Project; distributed under MIT.

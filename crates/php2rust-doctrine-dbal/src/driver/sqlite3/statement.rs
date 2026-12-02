@@ -40,7 +40,7 @@ fn convert_param_type(r#type: ParameterType) -> Sqlite3Type {
     }
 }
 
-/// What the SQLite3 extension binds for a value of a `SQLITE3_*` type:
+/// What the `SQLite3` extension binds for a value of a `SQLITE3_*` type:
 /// null for null whatever the type, `(int)` for an integer, the string for
 /// text or a blob.
 fn bind_argument(value: &Value, r#type: Sqlite3Type) -> Result<Bound, Exception> {
@@ -58,17 +58,17 @@ fn bind_argument(value: &Value, r#type: Sqlite3Type) -> Result<Bound, Exception>
 /// `Doctrine\DBAL\Driver\SQLite3\Statement`.
 pub(super) struct Statement {
     connection: Arc<Mutex<Sqlite3>>,
-    statement: Prepared,
+    prepared: Prepared,
     /// The kept values: the parameter number, the value and its type.
     bound: Vec<(i64, Value, Sqlite3Type)>,
 }
 
 impl Statement {
     /// The statement can be only instantiated by its driver connection.
-    pub(super) fn new(connection: Arc<Mutex<Sqlite3>>, statement: Prepared) -> Self {
+    pub(super) fn new(connection: Arc<Mutex<Sqlite3>>, prepared: Prepared) -> Self {
         Self {
             connection,
-            statement,
+            prepared,
             bound: Vec::new(),
         }
     }
@@ -91,7 +91,7 @@ impl DriverStatement for Statement {
                 // sqlite3_bind_parameter_index(): 0 for an unknown name,
                 // which is not kept.
                 let Some(index) = self
-                    .statement
+                    .prepared
                     .names
                     .iter()
                     .find(|(known, _)| *known == name)
@@ -116,7 +116,7 @@ impl DriverStatement for Statement {
             for (number, value, r#type) in &self.bound {
                 let index = usize::try_from(*number)
                     .ok()
-                    .filter(|index| (1..=self.statement.parameter_count).contains(index))
+                    .filter(|index| (1..=self.prepared.parameter_count).contains(index))
                     .ok_or_else(|| {
                         exception::new(exception::sqlite3_exception(
                             SQLITE_RANGE,
@@ -127,14 +127,14 @@ impl DriverStatement for Statement {
             }
 
             let native = lock(&self.connection);
-            step_once(&native.connection, &self.statement, &arguments).map_err(|e| {
+            step_once(&native.connection, &self.prepared, &arguments).map_err(|e| {
                 exception::new(exception::failed(Some("Unable to execute statement"), &e))
             })?;
             let changes = changes(&native.connection);
 
             Ok(Box::new(Sqlite3Result::new(
                 Arc::clone(&self.connection),
-                self.statement.clone(),
+                self.prepared.clone(),
                 arguments,
                 changes,
             )) as Box<dyn DriverResult>)

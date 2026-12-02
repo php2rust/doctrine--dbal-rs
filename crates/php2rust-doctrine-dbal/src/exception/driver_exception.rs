@@ -213,7 +213,7 @@ impl Exception {
     /// `Doctrine\DBAL\Driver\SQLite3\Exception`, what the sqlite3 driver
     /// throws.
     pub const SQLITE3_EXCEPTION: &'static str = "Doctrine\\DBAL\\Driver\\SQLite3\\Exception";
-    /// PHP's `\SQLite3Exception`, what the SQLite3 extension throws.
+    /// PHP's `\SQLite3Exception`, what the `SQLite3` extension throws.
     pub const PHP_SQLITE3_EXCEPTION: &'static str = "SQLite3Exception";
     /// `Doctrine\DBAL\Platforms\Exception\InvalidPlatformVersion`.
     pub const INVALID_PLATFORM_VERSION: &'static str =
