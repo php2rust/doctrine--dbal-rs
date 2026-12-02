@@ -18,6 +18,7 @@
 mod comparator_test_utils;
 mod pgsql_support;
 mod schema_manager_support;
+mod test_util;
 
 use comparator_test_utils::{diff_from_actual_to_desired_table, diff_from_desired_to_actual_table};
 use php_value::Value;

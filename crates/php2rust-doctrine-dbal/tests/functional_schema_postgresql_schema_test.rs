@@ -15,6 +15,7 @@
 
 mod pgsql_support;
 mod schema_manager_support;
+mod test_util;
 
 use php_value::vectors::phpunit_equals;
 use php_value::{Key, PhpArray, Value};

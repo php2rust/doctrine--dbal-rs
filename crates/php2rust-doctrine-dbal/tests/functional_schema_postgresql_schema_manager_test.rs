@@ -18,6 +18,7 @@
 
 mod pgsql_support;
 mod schema_manager_support;
+mod test_util;
 
 use php_value::Value;
 use php2rust_doctrine_dbal::schema::{

@@ -122,9 +122,11 @@ DBAL_TEST_PGSQL_URL=postgres://postgres:postgres@127.0.0.1:5432/doctrine_tests \
 then the same `cargo test` line.) The driver speaks the protocol without
 TLS, which the image accepts with password (SCRAM) authentication. As
 upstream's `TestUtil` does once per run, the first test of each test
-file drops the database of the URL (`WITH (FORCE)`) and creates it
-again, so the URL must name a database the tests may own; the tests of
-one file run one after the other. Stop the server with `docker rm -f dbal-pgsql`.
+file drops the database of the URL and creates it again (through
+`tests/test_util`, as for `MySQL`), so the URL must name a database the
+tests may own; the tests of one file run one after the other.
+`DBAL_TEST_PGSQL_URL` is not in `test_util::SERVERS`: the general
+functional suite does not run on PostgreSQL yet. Stop the server with `docker rm -f dbal-pgsql`.
 
 ## Upstream and vectors
 

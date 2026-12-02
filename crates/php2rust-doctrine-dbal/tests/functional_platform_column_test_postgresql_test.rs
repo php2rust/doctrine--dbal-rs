@@ -19,6 +19,7 @@
 
 mod pgsql_support;
 mod schema_manager_support;
+mod test_util;
 
 use php_value::{Key, PhpArray, PhpString, Value};
 use php2rust_doctrine_dbal::schema::{Column, ColumnEditor, Table};

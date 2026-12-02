@@ -16,6 +16,7 @@
 #![allow(non_snake_case)]
 
 mod pgsql_support;
+mod test_util;
 
 use php2rust_doctrine_dbal::driver::pdo_pgsql;
 
