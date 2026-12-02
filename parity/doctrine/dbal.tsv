@@ -223,8 +223,8 @@ tests/Functional/DataAccessTest.php	DataAccessTest::testQuoteSQLInjection	ported
 tests/Functional/DataAccessTest.php	DataAccessTest::testSqliteDateArithmeticWithDynamicInterval	ported	crates/php2rust-doctrine-dbal/tests/functional_data_access_test.rs::testSqliteDateArithmeticWithDynamicInterval
 tests/Functional/DataAccessTest.php	DataAccessTest::testSubstringExpression	ported	crates/php2rust-doctrine-dbal/tests/functional_data_access_test.rs::testSubstringExpression
 tests/Functional/DataAccessTest.php	DataAccessTest::testTrimExpression	ported	crates/php2rust-doctrine-dbal/tests/functional_data_access_test.rs::testTrimExpression
-tests/Functional/Driver/DBAL6024Test.php	DBAL6024Test::testDropPrimaryKey	pending	
-tests/Functional/Driver/DBAL6044Test.php	DBAL6044Test::testUnloggedTables	pending	
+tests/Functional/Driver/DBAL6024Test.php	DBAL6024Test::testDropPrimaryKey	ported	crates/php2rust-doctrine-dbal/tests/functional_driver_dbal6024_test.rs::testDropPrimaryKey
+tests/Functional/Driver/DBAL6044Test.php	DBAL6044Test::testUnloggedTables	ported	crates/php2rust-doctrine-dbal/tests/functional_driver_dbal6044_test.rs::testUnloggedTables
 tests/Functional/Driver/IBMDB2/DriverTest.php	DriverTest::testConnectsWithoutDatabaseNameParameter	pending	
 tests/Functional/Driver/IBMDB2/DriverTest.php	DriverTest::testProvidesAccessToTheNativeConnection	pending	
 tests/Functional/Driver/IBMDB2/DriverTest.php	DriverTest::testReturnsDatabaseNameWithoutDatabaseNameParameter	pending	
@@ -834,7 +834,7 @@ tests/Functional/Schema/SchemaManagerTest.php	SchemaManagerTest::testIntrospecti
 tests/Functional/Schema/SchemaManagerTest.php	SchemaManagerTest::testIntrospectionWithSchemaNameWithoutSchemaSupport	ported	crates/php2rust-doctrine-dbal/tests/functional_schema_schema_manager_test.rs::testIntrospectionWithSchemaNameWithoutSchemaSupport
 tests/Functional/Schema/SchemaManagerTest.php	SchemaManagerTest::testIntrospectionWithoutSchemaNameWithSchemaSupport	n/a: upstream does not run it on SQLite (markTestSkipped: The platform does not support schemas.)	
 tests/Functional/Schema/SchemaManagerTest.php	SchemaManagerTest::testReplaceIndexBackingForeignKey	ported	crates/php2rust-doctrine-dbal/tests/functional_schema_schema_manager_test.rs::testReplaceIndexBackingForeignKey
-tests/Functional/SequenceTest.php	SequenceTest::testNextValue	pending	
+tests/Functional/SequenceTest.php	SequenceTest::testNextValue	ported	crates/php2rust-doctrine-dbal/tests/functional_sequence_test.rs::testNextValue
 tests/Functional/StatementTest.php	StatementTest::testBindInvalidNamedParameter	ported	crates/php2rust-doctrine-dbal/tests/functional_statement_test.rs::testBindInvalidNamedParameter
 tests/Functional/StatementTest.php	StatementTest::testExecWithRedundantParameters	ported	crates/php2rust-doctrine-dbal/tests/functional_statement_test.rs::testExecWithRedundantParameters
 tests/Functional/StatementTest.php	StatementTest::testExecuteQuery	ported	crates/php2rust-doctrine-dbal/tests/functional_statement_test.rs::testExecuteQuery
