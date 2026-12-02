@@ -22,8 +22,9 @@ use super::{
 use crate::platforms::AbstractPlatform;
 use crate::{ConnectionStandIn, Exception, ParameterType, WrapperParameterType};
 
-/// The type a parameter gets when none is given: the default argument of
-/// `setParameter()`, `createNamedParameter()` and
+/// The type a parameter gets when none is given.
+///
+/// The default argument of `setParameter()`, `createNamedParameter()` and
 /// `createPositionalParameter()`, and what `getParameterType()` gives for
 /// a parameter without one.
 pub const DEFAULT_PARAMETER_TYPE: ParameterType = ParameterType::String;
@@ -922,7 +923,7 @@ impl<'c, C: ConnectionStandIn + ?Sized> QueryBuilder<'c, C> {
     /// Creates a new query builder on the same connection, for a sub
     /// query (`sub()`).
     #[must_use]
-    pub fn sub(&self) -> QueryBuilder<'c, C> {
+    pub fn sub(&self) -> Self {
         self.connection.create_query_builder()
     }
 

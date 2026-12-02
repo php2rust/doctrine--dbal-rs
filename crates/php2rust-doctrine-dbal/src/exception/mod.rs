@@ -1,6 +1,7 @@
-//! Port of Doctrine\DBAL\Exception.php (the interface every DBAL exception
-//! implements) and of the exceptions the platform's column declarations
-//! throw: Exception\InvalidArgumentException.php,
+//! Port of Doctrine\DBAL\Exception.php and the column declaration exceptions.
+//!
+//! Exception.php is the interface every DBAL exception implements; the
+//! platform's column declarations throw Exception\InvalidArgumentException.php,
 //! Exception\InvalidColumnDeclaration.php, Exception\InvalidColumnType.php
 //! and Exception\InvalidColumnType\*.php.
 //!
@@ -37,7 +38,7 @@ mod driver_exception;
 pub struct Exception {
     class: &'static str,
     message: PhpString,
-    previous: Option<Box<Exception>>,
+    previous: Option<Box<Self>>,
     // Slice Connection: `getCode()`, a driver exception's SQLSTATE and a
     // `DriverException`'s query.
     code: i64,
@@ -77,7 +78,7 @@ impl Exception {
     }
 
     #[must_use]
-    pub fn with_previous(mut self, previous: Exception) -> Self {
+    pub fn with_previous(mut self, previous: Self) -> Self {
         self.previous = Some(Box::new(previous));
         self
     }
@@ -93,7 +94,7 @@ impl Exception {
     }
 
     /// `getPrevious()`.
-    pub fn previous(&self) -> Option<&Exception> {
+    pub fn previous(&self) -> Option<&Self> {
         self.previous.as_deref()
     }
 
@@ -134,7 +135,7 @@ impl Exception {
     }
 
     /// `InvalidColumnDeclaration::fromInvalidColumnType($columnName, $e)`.
-    pub fn invalid_column_declaration(column_name: &[u8], previous: Exception) -> Self {
+    pub fn invalid_column_declaration(column_name: &[u8], previous: Self) -> Self {
         let mut message = b"Column \"".to_vec();
         message.extend_from_slice(column_name);
         message.extend_from_slice(b"\" has invalid type");
@@ -218,8 +219,9 @@ impl From<NotSupported> for Exception {
     }
 }
 
-/// The classes and interfaces that a DBAL exception class extends or
-/// implements, directly or through its parents, nearest first (what
+/// The classes and interfaces that a DBAL exception class extends or implements.
+///
+/// Directly or through its parents, nearest first (what
 /// `class_parents()` and `class_implements()` give together, without the
 /// order PHP lists them in). Empty for a class this crate does not throw.
 ///

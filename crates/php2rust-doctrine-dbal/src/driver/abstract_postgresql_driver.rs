@@ -1,5 +1,6 @@
-//! Port of Doctrine\DBAL\Driver\AbstractPostgreSQLDriver.php: the base of
-//! the `PostgreSQL` drivers, which picks the platform from the server
+//! Port of Doctrine\DBAL\Driver\AbstractPostgreSQLDriver.php.
+//!
+//! The base of the `PostgreSQL` drivers, which picks the platform from the server
 //! version. As with [`super::AbstractSQLiteDriver`], the abstract class is
 //! a trait whose provided methods are the class's methods; a `PostgreSQL`
 //! driver forwards its `Driver` methods to them.

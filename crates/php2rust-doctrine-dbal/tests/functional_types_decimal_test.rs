@@ -40,8 +40,7 @@ async fn testInsertAndRetrieveDecimal() {
         let mut data = PhpArray::new();
         data.insert("val", Value::string(expected));
         let types: ParameterTypes =
-            [(Key::from("val"), WrapperParameterType::from(Types::DECIMAL))]
-                .into_iter()
+            std::iter::once((Key::from("val"), WrapperParameterType::from(Types::DECIMAL)))
                 .collect();
         connection
             .insert("decimal_table", &data, &types)

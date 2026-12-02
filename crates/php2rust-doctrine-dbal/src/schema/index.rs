@@ -307,7 +307,7 @@ impl Index {
 
     /// Checks if the other index already fulfills all the indexing and
     /// constraint needs of the current one.
-    pub fn is_fulfilled_by(&self, other: &Index) -> bool {
+    pub fn is_fulfilled_by(&self, other: &Self) -> bool {
         // allow the other index to be equally large only. It being larger is an option
         // but it creates a problem with scenarios of the kind PRIMARY KEY(foo,bar) UNIQUE(foo)
         if other.get_columns().len() != self.get_columns().len() {
@@ -344,7 +344,7 @@ impl Index {
 
     /// Detects if the other index is a non-unique, non primary index that
     /// can be overwritten by this one (deprecated upstream).
-    pub fn overrules(&self, other: &Index) -> bool {
+    pub fn overrules(&self, other: &Self) -> bool {
         deprecations::trigger("https://github.com/doctrine/dbal/pull/6886", || {
             "Doctrine\\DBAL\\Schema\\Index::overrules is deprecated.".to_owned()
         });
@@ -469,7 +469,7 @@ impl Index {
         Some(type_)
     }
 
-    fn same_partial_index(&self, other: &Index) -> bool {
+    fn same_partial_index(&self, other: &Self) -> bool {
         if self.has_option("where")
             && other.has_option("where")
             && let (Some(a), Some(b)) = (self.get_option("where"), other.get_option("where"))
@@ -480,7 +480,7 @@ impl Index {
         !self.has_option("where") && !other.has_option("where")
     }
 
-    fn has_same_column_lengths(&self, other: &Index) -> bool {
+    fn has_same_column_lengths(&self, other: &Self) -> bool {
         let filter = |options: &PhpArray| {
             let mut filtered = PhpArray::new();
             if let Some(Value::Array(lengths)) = options.get(&Key::from("lengths")) {

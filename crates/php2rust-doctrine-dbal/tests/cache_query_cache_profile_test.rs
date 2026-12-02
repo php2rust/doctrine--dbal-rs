@@ -30,11 +30,10 @@ fn set_up() -> Fixture {
     Fixture {
         query_cache_profile: QueryCacheProfile::new(LIFETIME, Some(CACHE_KEY.to_owned()), None),
         params: PhpArray::list([Value::Int(666)]),
-        types: [(
+        types: std::iter::once((
             Key::Int(0),
             WrapperParameterType::Parameter(ParameterType::Integer),
-        )]
-        .into_iter()
+        ))
         .collect(),
         connection_params: pairs(&[
             ("dbname", "database_name"),

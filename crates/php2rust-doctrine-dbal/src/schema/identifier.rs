@@ -13,7 +13,7 @@ use super::name::{GenericName, Name};
 use crate::exception::Exception;
 
 /// `Doctrine\DBAL\Schema\Identifier`.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Identifier {
     asset: AbstractAsset,
 }

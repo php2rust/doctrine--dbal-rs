@@ -57,8 +57,13 @@ def run_checks(commands: list[tuple[str, ...]]) -> int:
 FMT_COMMAND_LIMIT = 16_000
 
 
-def fmt_commands(metadata: dict) -> list[tuple[str, ...]]:
-    """`cargo fmt --check` over all workspace members, in batches."""
+def fmt_commands(metadata: dict, toolchain: str | None = None) -> list[tuple[str, ...]]:
+    """`cargo fmt --check` over all workspace members, in batches.
+
+    `toolchain` (for example "nightly", for rustfmt.toml's unstable
+    options) runs `cargo +<toolchain> fmt`.
+    """
+    cargo_fmt = ("cargo", f"+{toolchain}", "fmt") if toolchain else ("cargo", "fmt")
     members = set(metadata["workspace_members"])
     packages = sorted(
         (p for p in metadata["packages"] if p["id"] in members), key=lambda p: p["name"])
@@ -68,13 +73,14 @@ def fmt_commands(metadata: dict) -> list[tuple[str, ...]]:
     for package in packages:
         length = sum(len(t["src_path"]) + 1 for t in package["targets"])
         if batch and size + length > FMT_COMMAND_LIMIT:
-            commands.append(("cargo", "fmt", "--check", *batch))
+            commands.append((*cargo_fmt, "--check", *batch))
             batch, size = [], 0
         if length > FMT_COMMAND_LIMIT and sys.platform == "win32":
             # Cargo passes all targets of one package to rustfmt together.
             # Split oversized packages by target so CreateProcess stays below
             # the Windows command-line limit, retaining each target's edition.
-            formatter = os.environ.get("RUSTFMT", "rustfmt")
+            formatter = (("rustup", "run", toolchain, "rustfmt") if toolchain
+                         else (os.environ.get("RUSTFMT", "rustfmt"),))
             targets: dict[str, list[str]] = {}
             for target in package["targets"]:
                 edition = target.get("edition", package.get("edition", "2015"))
@@ -84,18 +90,43 @@ def fmt_commands(metadata: dict) -> list[tuple[str, ...]]:
                 chunk_size = 0
                 for path in dict.fromkeys(paths):
                     if chunk and chunk_size + len(path) + 3 > FMT_COMMAND_LIMIT:
-                        commands.append((formatter, "--check", "--edition", edition, *chunk))
+                        commands.append((*formatter, "--check", "--edition", edition, *chunk))
                         chunk, chunk_size = [], 0
                     chunk.append(path)
                     chunk_size += len(path) + 3
                 if chunk:
-                    commands.append((formatter, "--check", "--edition", edition, *chunk))
+                    commands.append((*formatter, "--check", "--edition", edition, *chunk))
             continue
         batch.extend(("-p", package["name"]))
         size += length
     if batch:
-        commands.append(("cargo", "fmt", "--check", *batch))
+        commands.append((*cargo_fmt, "--check", *batch))
     return commands
+
+
+def full_commands(bash: str, fmt_toolchain: str | None = None) -> list[tuple[str, ...]]:
+    """The `full` gate: tool tests, fmt, clippy, tests and the parity checks."""
+    metadata = json.loads(capture(
+        "cargo", "metadata", "--locked", "--no-deps", "--format-version", "1"))
+    return [
+        (sys.executable, "-m", "unittest", "discover", "-s", "scripts", "-p", "test_*.py"),
+        *fmt_commands(metadata, fmt_toolchain),
+        ("cargo", "clippy", "--locked", "--workspace", "--all-targets", "--", "-D", "warnings"),
+        # The optional features (DBAL's `console`, the `pdo_mysql` and
+        # `pdo_pgsql` drivers) build and run too.
+        ("cargo", "clippy", "--locked", "--workspace", "--all-targets", "--all-features",
+         "--", "-D", "warnings"),
+        ("cargo", "test", "--locked", "--workspace", "--all-features", "--no-fail-fast"),
+        *parity_commands(bash),
+    ]
+
+
+def parity_commands(bash: str) -> list[tuple[str, ...]]:
+    return [
+        (bash, "scripts/sources.sh", "--check"),
+        (bash, "scripts/parity-check.sh"),
+        (sys.executable, "scripts/classes.py", "check"),
+    ]
 
 
 def bash_executable(requested: str | None) -> str:
@@ -233,24 +264,9 @@ def main() -> int:
             run("cargo", "test", "--locked", *scope, "--no-fail-fast", *timing)
     elif options.mode in {"full", "parity"}:
         bash = bash_executable(options.bash)
-        commands = []
         if options.mode == "full":
-            commands.extend([
-                (sys.executable, "-m", "unittest", "discover", "-s", "scripts", "-p", "test_*.py"),
-                *fmt_commands(json.loads(capture(
-                    "cargo", "metadata", "--locked", "--no-deps", "--format-version", "1"))),
-                ("cargo", "clippy", "--locked", "--workspace", "--all-targets", "--", "-D", "warnings"),
-                # The optional features (DBAL's `console`, the `pdo_mysql` driver) build and run too.
-                ("cargo", "clippy", "--locked", "--workspace", "--all-targets", "--all-features",
-                 "--", "-D", "warnings"),
-                ("cargo", "test", "--locked", "--workspace", "--all-features", "--no-fail-fast"),
-            ])
-        commands.extend([
-            (bash, "scripts/sources.sh", "--check"),
-            (bash, "scripts/parity-check.sh"),
-            (sys.executable, "scripts/classes.py", "check"),
-        ])
-        return run_checks(commands)
+            return run_checks(full_commands(bash))
+        return run_checks(parity_commands(bash))
     else:
         run("cargo", "tree", "--locked", "--workspace", "--duplicates")
         run("cargo", "tree", "--locked", "--workspace", "-e", "features")

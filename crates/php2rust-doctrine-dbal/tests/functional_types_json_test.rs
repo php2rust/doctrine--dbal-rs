@@ -66,9 +66,7 @@ async fn select(connection: &Connection, id: i64) -> PhpArray {
         .fetch_one(
             "SELECT val FROM json_test_table WHERE id = ?",
             &PhpArray::list([Value::Int(id)]),
-            &[(0_i64.into(), ParameterType::Integer.into())]
-                .into_iter()
-                .collect(),
+            &std::iter::once((0_i64.into(), ParameterType::Integer.into())).collect(),
         )
         .await
         .unwrap()

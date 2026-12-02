@@ -582,8 +582,7 @@ impl AbstractPlatform for SQLitePlatform {
             query_fields.push_str(&self.get_foreign_key_declaration_sql(foreign_key)?);
         }
 
-        let mut table_comment = String::new();
-        if let Some(comment) = options
+        let table_comment = if let Some(comment) = options
             .table
             .get(&Key::from("comment"))
             .filter(|c| !c.is_null())
@@ -594,8 +593,10 @@ impl AbstractPlatform for SQLitePlatform {
                 1,
                 "comment",
             )?;
-            table_comment = Self::get_inline_comment_sql(&comment);
-        }
+            Self::get_inline_comment_sql(&comment)
+        } else {
+            String::new()
+        };
 
         let mut sql = format!("CREATE TABLE {name} {table_comment}({query_fields})");
 

@@ -27,10 +27,7 @@ pub struct DsnParser {
 
 /// `preg_replace('#^((?:pdo-)?sqlite3?):///#', '$1://localhost/', $dsn)`.
 fn sqlite_localhost(dsn: &[u8]) -> Vec<u8> {
-    let mut scheme = 0;
-    if dsn.starts_with(b"pdo-") {
-        scheme = 4;
-    }
+    let mut scheme = if dsn.starts_with(b"pdo-") { 4 } else { 0 };
     if !dsn[scheme..].starts_with(b"sqlite") {
         return dsn.to_vec();
     }
@@ -85,12 +82,13 @@ impl DsnParser {
             return Err(Exception::malformed_dsn());
         };
         let mut params = PhpArray::new();
-        let mut driver: Option<PhpString> = None;
-        if let Some(scheme) = decoded(url.scheme.as_ref()) {
+        let mut driver: Option<PhpString> = if let Some(scheme) = decoded(url.scheme.as_ref()) {
             let value = self.parse_database_url_scheme(&scheme);
             params.insert("driver", Value::String(value.clone()));
-            driver = Some(value);
-        }
+            Some(value)
+        } else {
+            None
+        };
         let host = decoded(url.host.as_ref());
         if let Some(host) = &host {
             params.insert("host", Value::String(host.clone()));

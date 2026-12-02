@@ -4,15 +4,18 @@
 //! fresh database per connection, as upstream does without a
 //! configuration. With one (for example `DBAL_TEST_MYSQL_URL=
 //! mysql://root:root@127.0.0.1:3306/doctrine_tests`) they run on that
-//! server: the first connection of a test binary drops and creates the
-//! URL's database (`initializeDatabase()`), and a test holds one lock
-//! while it runs, as PHPUnit runs the tests one after the other on the
-//! same database.
+//! server: the first connection to a database in the test binary drops
+//! and creates it (`initializeDatabase()`), once per database and run, as
+//! upstream's `TestUtil` does once per PHPUnit run. All integration tests
+//! build as one binary (tests/main.rs), so the lock below is process-wide:
+//! a test of any file holds it while it runs, as PHPUnit runs the tests
+//! one after the other on the same database, and tests of different files
+//! never run on a server's database at the same time.
 //!
 //! Upstream: none
 #![allow(dead_code)]
 
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::collections::BTreeSet;
 
 use php_value::{Key, PhpArray, Value};
 use php2rust_doctrine_dbal::schema::AbstractSchemaManager;
@@ -41,13 +44,16 @@ pub const SERVERS: &[Server] = &[Server {
     enabled: cfg!(feature = "pdo_mysql"),
 }];
 
-static LOCK: Mutex<()> = Mutex::const_new(());
-static INITIALIZED: AtomicBool = AtomicBool::new(false);
+/// The one lock of the server tests (process-wide), and the databases
+/// already dropped and created in this run, by `database_key()`. With
+/// `DBAL_TEST_MYSQL_URL` and `DBAL_TEST_PGSQL_URL` both set, each
+/// server's database is initialized once.
+static LOCK: Mutex<BTreeSet<String>> = Mutex::const_new(BTreeSet::new());
 
 /// A test's connection, and the lock it holds on a server's database.
 pub struct TestConnection {
     pub connection: Connection,
-    _guard: Option<MutexGuard<'static, ()>>,
+    _guard: Option<MutexGuard<'static, BTreeSet<String>>>,
 }
 
 /// A connection of its own (`SQLite` in memory): no lock.
@@ -121,10 +127,9 @@ pub async fn connect(params: PhpArray, configuration: Option<Configuration>) -> 
     let guard = if is_memory(&params) {
         None
     } else {
-        let guard = LOCK.lock().await;
-        if !INITIALIZED.load(Ordering::SeqCst) {
+        let mut guard = LOCK.lock().await;
+        if guard.insert(database_key(&params)) {
             initialize_database(&params).await;
-            INITIALIZED.store(true, Ordering::SeqCst);
         }
         Some(guard)
     };
@@ -132,6 +137,21 @@ pub async fn connect(params: PhpArray, configuration: Option<Configuration>) -> 
         connection: DriverManager::get_connection(params, configuration).unwrap(),
         _guard: guard,
     }
+}
+
+/// The database the parameters name: driver, host, port, socket and
+/// database name.
+fn database_key(params: &PhpArray) -> String {
+    ["driver", "host", "port", "unix_socket", "dbname"]
+        .iter()
+        .map(|key| {
+            params
+                .get(&Key::from(*key))
+                .and_then(Value::to_php_string)
+                .map_or_default(|value| value.to_string_lossy().into_owned())
+        })
+        .collect::<Vec<_>>()
+        .join("\0")
 }
 
 fn is_memory(params: &PhpArray) -> bool {
@@ -239,4 +259,46 @@ pub fn get_privileged_connection() -> Connection {
     let mut params = get_connection_params();
     params.remove(&Key::from("dbname"));
     DriverManager::get_connection(params, None).unwrap()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn params(driver: &str, port: i64, dbname: &str) -> PhpArray {
+        let mut params = PhpArray::new();
+        params.insert("driver", Value::string(driver));
+        params.insert("host", Value::string("127.0.0.1"));
+        params.insert("port", Value::Int(port));
+        params.insert("dbname", Value::string(dbname));
+        params
+    }
+
+    /// Each server's database is initialized once per run: the key tells
+    /// the `MySQL` and `PostgreSQL` databases apart, even with one name.
+    #[test]
+    fn database_key_per_database() {
+        let mysql = params("pdo_mysql", 3306, "doctrine_tests");
+        let pgsql = params("pdo_pgsql", 5432, "doctrine_tests");
+        assert_eq!(database_key(&mysql), database_key(&mysql.clone()));
+        assert_ne!(database_key(&mysql), database_key(&pgsql));
+        assert_ne!(
+            database_key(&mysql),
+            database_key(&params("pdo_mysql", 3306, "other"))
+        );
+
+        let mut initialized = BTreeSet::new();
+        assert!(initialized.insert(database_key(&mysql)));
+        assert!(initialized.insert(database_key(&pgsql)));
+        assert!(!initialized.insert(database_key(&mysql)));
+    }
+
+    /// The lock is one static of the test binary, so tests of different
+    /// files wait for each other: a second lock waits for the first guard.
+    #[tokio::test]
+    async fn one_process_wide_lock() {
+        let guard = LOCK.lock().await;
+        assert!(LOCK.try_lock().is_err());
+        drop(guard);
+    }
 }

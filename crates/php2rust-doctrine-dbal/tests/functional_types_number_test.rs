@@ -43,9 +43,9 @@ async fn testInsertAndRetrieveNumber() {
 
         let mut data = PhpArray::new();
         data.insert("val", Value::Object(Arc::new(expected.clone())));
-        let types: ParameterTypes = [(Key::from("val"), WrapperParameterType::from(Types::NUMBER))]
-            .into_iter()
-            .collect();
+        let types: ParameterTypes =
+            std::iter::once((Key::from("val"), WrapperParameterType::from(Types::NUMBER)))
+                .collect();
         connection
             .insert("number_table", &data, &types)
             .await

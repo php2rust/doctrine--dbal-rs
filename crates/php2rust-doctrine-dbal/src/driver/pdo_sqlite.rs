@@ -1,4 +1,6 @@
-//! The `SQLite` driver, on rusqlite. It stands where Doctrine's
+//! The `SQLite` driver, on rusqlite.
+//!
+//! It stands where Doctrine's
 //! `Driver\PDO\SQLite\Driver` stands (with its `PDO\Connection`,
 //! `PDO\Statement`, `PDO\Result` and `PDO\Exception`), and gives what
 //! `pdo_sqlite` gives in PHP 8.4, as recorded from PHP
@@ -84,8 +86,10 @@ impl AbstractSQLiteDriver for Driver {}
 /// PHP's `PDOException` class, as the `previous` of a `PDO\Exception`.
 pub const PDO_EXCEPTION_CLASS: &str = "PDOException";
 
-/// `PDO\Exception::new($exception)`: `exception` is the `PDOException`
-/// (an [`Exception`] of class [`PDO_EXCEPTION_CLASS`]) and `error_info` its
+/// `PDO\Exception::new($exception)`.
+///
+/// `exception` is the `PDOException` (an [`Exception`] of class
+/// [`PDO_EXCEPTION_CLASS`]) and `error_info` its
 /// `errorInfo` (`[$sqlState, $code]`; `None` when it is `null`). The code
 /// and `SQLSTATE` come from `errorInfo` when it is set, otherwise the code
 /// is the `PDOException`'s and there is no `SQLSTATE`; the `PDOException`
