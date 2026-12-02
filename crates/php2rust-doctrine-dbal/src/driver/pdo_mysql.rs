@@ -11,27 +11,34 @@
 //!   from there), and the statement is closed on the server when it is
 //!   dropped; a named placeholder becomes a `?` (one name used twice
 //!   binds its value twice). A value converts as PDO converts it for its
-//!   type: `NULL` (or a null value) binds null; `INTEGER` and `BOOLEAN`
-//!   bind `(int) $value` (`BOOLEAN` makes an int 0 or 1 first); the other
-//!   types bind `(string) $value`. `query()` and `exec()` send the SQL
+//!   type: `NULL` (or a null value) binds null; `INTEGER` binds
+//!   `(int) $value` and `BOOLEAN` `(int) (bool) $value`; the other types
+//!   bind `(string) $value`. A name the SQL does not have fails when the
+//!   statement executes, as PDO's. `query()` and `exec()` send the SQL
 //!   over the text protocol.
+//! - Of several result sets, `query()` and `execute()` read the first
+//!   (the errors of the others are not seen). `exec()` of a statement
+//!   that returns rows gives `0` and leaves them unread, as PDO does:
+//!   every later statement on the connection then fails with mysqlnd's
+//!   error 2014 (commands out of sync).
 //! - Values come back as mysqlnd gives them in PHP 8.1 and later: integer
-//!   columns (`BIT` and `YEAR` included) as ints (an unsigned `BIGINT`
+//!   columns (`BIT` included; `YEAR` aside) as ints (an unsigned `BIGINT`
 //!   above `PHP_INT_MAX` as a string), `FLOAT` and `DOUBLE` as floats
 //!   (a `FLOAT` read from a prepared statement rounded to 6 significant
 //!   digits, mysqlnd's `FLT_DIG`), `NULL` as null and everything else
 //!   (`DECIMAL`, dates and times too) as strings. A date or time shows
 //!   its fraction of a second with the column's number of digits.
 //! - Errors read `SQLSTATE[<state>]: <description>: <code> <message>`, and
-//!   for a failed connection `SQLSTATE[<state>] [<code>] <message>`; the
+//!   for a failed connection `SQLSTATE[HY000] [<code>] <message>`; the
 //!   code is `MySQL`'s error number, which the exception converter reads.
 //! - `rowCount()` is the number of rows of a result set (results are
 //!   buffered), and otherwise the affected rows. `lastInsertId()` is the
 //!   `AUTO_INCREMENT` value of the last statement, and throws
 //!   `NoIdentityValue` when it is `0`.
 //! - `quote()` is `mysql_real_escape_string()` in single quotes.
-//! - The connection handshake asks for `utf8mb4` (`utf8mb4_general_ci`,
-//!   mysqlnd's default); a `charset` parameter is sent with `SET NAMES`.
+//! - The connection uses `utf8mb4` with the server's default collation
+//!   for it, as mysqlnd's does (`SET NAMES utf8mb4`), or the `charset`
+//!   parameter (`SET NAMES <charset>`).
 //!
 //! The connection is synchronous, as PHP's: every method does its work
 //! when its future is first polled and is then ready. A caller may so run
@@ -155,7 +162,6 @@ fn sql_state_description(state: &str) -> &'static str {
     }
 }
 
-
 /// The operating system's message, without Rust's "(os error N)".
 fn os_message(message: &str) -> String {
     match message.find(" (os error ") {
@@ -168,6 +174,17 @@ fn os_message(message: &str) -> String {
 /// returned: a server error as `MySQL` gives it, a network error as
 /// mysqlnd's client error `network_code`.
 fn mysql_error(error: &mysql::Error, network_code: i64) -> (String, i64, String) {
+    // A lost connection reaches the packet codec on Windows: its source
+    // is the I/O error.
+    if let mysql::Error::CodecError(codec) = error
+        && let Some(io) = std::error::Error::source(codec)
+            .and_then(|source| source.downcast_ref::<std::io::Error>())
+    {
+        return mysql_error(
+            &mysql::Error::IoError(std::io::Error::new(io.kind(), io.to_string())),
+            network_code,
+        );
+    }
     match error {
         mysql::Error::MySqlError(server) => (
             server.state.clone(),
@@ -182,9 +199,11 @@ fn mysql_error(error: &mysql::Error, network_code: i64) -> (String, i64, String)
             };
             ("HY000".to_owned(), network_code, message)
         }
-        mysql::Error::DriverError(mysql::DriverError::CouldNotConnect(Some((_, description, _)))) => {
-            ("HY000".to_owned(), 2002, os_message(description))
-        }
+        mysql::Error::DriverError(mysql::DriverError::CouldNotConnect(Some((
+            _,
+            description,
+            _,
+        )))) => ("HY000".to_owned(), 2002, os_message(description)),
         mysql::Error::DriverError(mysql::DriverError::ConnectTimeout) => {
             ("HY000".to_owned(), 2002, "Connection timed out".to_owned())
         }
@@ -205,7 +224,6 @@ fn statement_error(state: &str, code: i64, message: &str) -> Exception {
     )
 }
 
-
 /// `PDO\Exception::new($pdoException)` for what the `mysql` crate
 /// returned.
 fn pdo_exception(error: &mysql::Error) -> Exception {
@@ -215,12 +233,24 @@ fn pdo_exception(error: &mysql::Error) -> Exception {
 
 /// `PDO\Exception::new($pdoException)` for an error of `new PDO()`.
 fn connect_error(error: &mysql::Error) -> Exception {
-    let (state, code, message) = mysql_error(error, 2002);
+    // mysqlnd reports every connection error under `HY000`, whatever the
+    // server's own `SQLSTATE`.
+    let (_, code, message) = mysql_error(error, 2002);
     Exception::driver(
         Exception::PDO_EXCEPTION,
-        format!("SQLSTATE[{state}] [{code}] {message}"),
-        Some(state),
+        format!("SQLSTATE[HY000] [{code}] {message}"),
+        Some("HY000".to_owned()),
         code,
+    )
+}
+
+/// mysqlnd's `CR_COMMANDS_OUT_OF_SYNC`, as PDO words it: what every
+/// statement gives after `exec()` left a result set unread.
+fn commands_out_of_sync() -> Exception {
+    statement_error(
+        "HY000",
+        2014,
+        "Cannot execute queries while other unbuffered queries are active.  Consider using PDOStatement::fetchAll().  Alternatively, if your code is only ever going to run against mysql, you may enable query buffering by setting the PDO::MYSQL_ATTR_USE_BUFFERED_QUERY attribute.",
     )
 }
 
@@ -241,7 +271,6 @@ fn pdo_error(state: &str, detail: &str) -> Exception {
 fn pdo_message(message: &str) -> Exception {
     Exception::driver(Exception::PDO_EXCEPTION, message, None, 0)
 }
-
 
 /// The largest packet `MySQL` sends or accepts (`max_allowed_packet`'s
 /// maximum). Giving it keeps the `mysql` crate from asking the server.
@@ -287,9 +316,12 @@ impl DriverInterface for Driver {
                 .prefer_socket(false)
                 .stmt_cache_size(0)
                 .max_allowed_packet(Some(MAX_ALLOWED_PACKET));
-            if let Some(charset) = param_text(params, "charset") {
-                options = options.init(vec![format!("SET NAMES {charset}")]);
-            }
+            // The `mysql` crate asks for `utf8mb4_general_ci` in the
+            // handshake; mysqlnd's `utf8mb4` gets the server's default
+            // collation for it (`utf8mb4_0900_ai_ci` on `MySQL` 8), as
+            // `SET NAMES` does.
+            let charset = param_text(params, "charset").unwrap_or_else(|| "utf8mb4".to_owned());
+            options = options.init(vec![format!("SET NAMES {charset}")]);
             let mut connection = Conn::new(options).map_err(|e| connect_error(&e))?;
             let server_version = connection
                 .query_first::<String, _>("SELECT VERSION()")
@@ -300,6 +332,7 @@ impl DriverInterface for Driver {
                     connection,
                     in_transaction: false,
                     last_insert_id: 0,
+                    out_of_sync: false,
                 })),
                 server_version,
             }) as Arc<dyn DriverConnection>)
@@ -326,6 +359,10 @@ pub struct Inner {
     /// `mysql_insert_id()`: the `AUTO_INCREMENT` value of the last
     /// statement.
     last_insert_id: u64,
+    /// `exec()` ran a statement that returned a result set: PDO leaves it
+    /// unread, and mysqlnd refuses every later statement on the
+    /// connection (`CR_COMMANDS_OUT_OF_SYNC`).
+    out_of_sync: bool,
 }
 
 impl Inner {
@@ -436,7 +473,6 @@ fn bound_string(value: &Value) -> Result<Vec<u8>, Exception> {
         })
 }
 
-
 /// A bound value, converted as PDO converts it for its type.
 fn argument(value: &Value, r#type: ParameterType) -> Result<mysql::Value, Exception> {
     if value.is_null() || r#type == ParameterType::Null {
@@ -445,10 +481,8 @@ fn argument(value: &Value, r#type: ParameterType) -> Result<mysql::Value, Except
     Ok(match r#type {
         ParameterType::Null => mysql::Value::NULL,
         ParameterType::Integer => mysql::Value::Int(php_value::numeric::int_cast(value)),
-        ParameterType::Boolean => mysql::Value::Int(match value {
-            Value::Int(i) => i64::from(*i != 0),
-            other => php_value::numeric::int_cast(other),
-        }),
+        // PDO binds `(bool) $value` for `PARAM_BOOL`.
+        ParameterType::Boolean => mysql::Value::Int(i64::from(value.is_truthy())),
         ParameterType::String
         | ParameterType::Ascii
         | ParameterType::Binary
@@ -491,7 +525,6 @@ fn is_integer(r#type: ColumnType) -> bool {
             | ColumnType::MYSQL_TYPE_INT24
             | ColumnType::MYSQL_TYPE_LONG
             | ColumnType::MYSQL_TYPE_LONGLONG
-            | ColumnType::MYSQL_TYPE_YEAR
     )
 }
 
@@ -526,6 +559,11 @@ fn fraction(text: &mut String, micro: u32, decimals: u8) {
 fn binary_value(value: mysql::Value, column: &ColumnInfo) -> Value {
     match value {
         mysql::Value::NULL => Value::Null,
+        // PDO prepares on the client by default, so a `YEAR` comes back
+        // as the text protocol gives it: a string.
+        mysql::Value::Int(i) if column.r#type == ColumnType::MYSQL_TYPE_YEAR => {
+            Value::String(PhpString::from(i.to_string()))
+        }
         mysql::Value::Int(i) => Value::Int(i),
         mysql::Value::UInt(u) => integer(u.to_string()),
         mysql::Value::Float(f) => {
@@ -573,17 +611,38 @@ fn row_values(row: Row, columns: &[ColumnInfo], binary: bool) -> Vec<Value> {
         .collect()
 }
 
-/// Reads every result set of a statement: the first one's columns, rows
-/// and affected rows, and the last one's `AUTO_INCREMENT` value. An error
-/// of any result set is the statement's.
+/// How a statement's result sets are read.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Read {
+    /// `query()` and `execute()`: PDO reads the first result set; the
+    /// others (and their errors) are only seen by `nextRowset()`, which
+    /// DBAL does not call.
+    First,
+    /// `exec()`: a first result set with columns is left unread (and the
+    /// connection out of sync); otherwise every result set is read, and
+    /// an error of any of them is the statement's.
+    All,
+}
+
+/// Reads the result sets of a statement: the first one's columns, rows
+/// and affected rows, and the last read one's `AUTO_INCREMENT` value.
 fn read<T: mysql::prelude::Protocol>(
     mut result: mysql::QueryResult<'_, '_, '_, T>,
     binary: bool,
+    mode: Read,
 ) -> Result<(Ran, u64), Exception> {
     let mut first: Option<Ran> = None;
     let mut last_insert_id = 0;
     while let Some(set) = result.iter() {
-        let columns: Vec<ColumnInfo> = set.columns().as_ref().iter().map(ColumnInfo::from).collect();
+        if first.is_some() && mode == Read::First {
+            break;
+        }
+        let columns: Vec<ColumnInfo> = set
+            .columns()
+            .as_ref()
+            .iter()
+            .map(ColumnInfo::from)
+            .collect();
         let affected_rows = set.affected_rows();
         last_insert_id = set.last_insert_id().unwrap_or(0);
         let mut rows = VecDeque::new();
@@ -613,12 +672,30 @@ fn read<T: mysql::prelude::Protocol>(
 
 /// Runs SQL over the text protocol and reads its first result set.
 fn run(inner: &mut Inner, sql: &str) -> Result<Ran, Exception> {
+    run_with(inner, sql, Read::First)
+}
+
+/// Runs SQL over the text protocol and reads its result sets.
+fn run_with(inner: &mut Inner, sql: &str, mode: Read) -> Result<Ran, Exception> {
+    if inner.out_of_sync {
+        return Err(commands_out_of_sync());
+    }
     inner.last_insert_id = 0;
     let result = inner
         .connection
         .query_iter(sql)
         .map_err(|e| pdo_exception(&e))?;
-    let (ran, last_insert_id) = read(result, false)?;
+    if mode == Read::All && !result.columns().as_ref().is_empty() {
+        // The rows are never read: mysqlnd refuses what follows.
+        drop(result);
+        inner.out_of_sync = true;
+        return Ok(Ran {
+            columns: Vec::new(),
+            rows: VecDeque::new(),
+            affected_rows: 0,
+        });
+    }
+    let (ran, last_insert_id) = read(result, false, mode)?;
     inner.last_insert_id = last_insert_id;
     Ok(ran)
 }
@@ -629,6 +706,9 @@ fn execute(
     statement: &mysql::Statement,
     arguments: Vec<mysql::Value>,
 ) -> Result<Ran, Exception> {
+    if inner.out_of_sync {
+        return Err(commands_out_of_sync());
+    }
     inner.last_insert_id = 0;
     let params = if arguments.is_empty() {
         Params::Empty
@@ -639,7 +719,7 @@ fn execute(
         .connection
         .exec_iter(statement, params)
         .map_err(|e| pdo_exception(&e))?;
-    let (ran, last_insert_id) = read(result, true)?;
+    let (ran, last_insert_id) = read(result, true, Read::First)?;
     inner.last_insert_id = last_insert_id;
     Ok(ran)
 }
@@ -696,15 +776,26 @@ impl DriverConnection for PdoConnection {
             }
             let server_sql = String::from_utf8(placeholders.sql)
                 .map_err(|_| Exception::new(Exception::UNSUPPORTED, "SQL that is not UTF-8"))?;
-            let statement = lock(&self.inner)
-                .connection
-                .prep(&server_sql)
-                .map_err(|e| pdo_exception(&e))?;
+            let mut inner = lock(&self.inner);
+            // Out of sync, the statement fails when it executes, as PDO's
+            // (which prepares on the client) does.
+            let statement = if inner.out_of_sync {
+                None
+            } else {
+                Some(
+                    inner
+                        .connection
+                        .prep(&server_sql)
+                        .map_err(|e| pdo_exception(&e))?,
+                )
+            };
+            drop(inner);
             Ok(Box::new(PdoStatement {
                 inner: Arc::clone(&self.inner),
-                statement: Some(statement),
+                statement,
                 placeholders: placeholders.list,
                 bound: BTreeMap::new(),
+                undefined: false,
             }) as Box<dyn DriverStatement>)
         })
     }
@@ -730,12 +821,8 @@ impl DriverConnection for PdoConnection {
             if sql.is_empty() {
                 return Err(empty_statement("exec", "statement"));
             }
-            let ran = run(&mut lock(&self.inner), sql)?;
-            Ok(if ran.columns.is_empty() {
-                i64::try_from(ran.affected_rows).unwrap_or(i64::MAX)
-            } else {
-                i64::try_from(ran.rows.len()).unwrap_or(i64::MAX)
-            })
+            let ran = run_with(&mut lock(&self.inner), sql, Read::All)?;
+            Ok(i64::try_from(ran.affected_rows).unwrap_or(i64::MAX))
         })
     }
 
@@ -805,6 +892,9 @@ struct PdoStatement {
     placeholders: Vec<Placeholder>,
     /// Bound values by parameter.
     bound: BTreeMap<Key, (Value, ParameterType)>,
+    /// A name was bound that the SQL does not have: PDO fails when the
+    /// statement executes.
+    undefined: bool,
 }
 
 impl Drop for PdoStatement {
@@ -851,7 +941,8 @@ impl DriverStatement for PdoStatement {
                     .placeholders
                     .contains(&Placeholder::Named(name.clone()))
                 {
-                    return Err(pdo_error("HY093", "parameter was not defined"));
+                    self.undefined = true;
+                    return Ok(());
                 }
                 Key::from(PhpString::from(name))
             }
@@ -862,6 +953,9 @@ impl DriverStatement for PdoStatement {
 
     fn execute(&mut self) -> BoxFuture<'_, Result<Box<dyn DriverResult>, Exception>> {
         Box::pin(async move {
+            if self.undefined {
+                return Err(pdo_error("HY093", "parameter was not defined"));
+            }
             let positional = self
                 .placeholders
                 .iter()
@@ -871,7 +965,12 @@ impl DriverStatement for PdoStatement {
                 matches!(key, Key::Int(i) if usize::try_from(*i).map_or(true, |i| i > positional))
             });
             if past_the_end {
-                return Err(parameter_mismatch());
+                // With no placeholder at all PDO counts the parameters.
+                return Err(if self.placeholders.is_empty() {
+                    parameter_mismatch()
+                } else {
+                    pdo_error("HY093", "parameter was not defined")
+                });
             }
             let mut arguments = Vec::with_capacity(self.placeholders.len());
             for placeholder in &self.placeholders {
@@ -884,10 +983,11 @@ impl DriverStatement for PdoStatement {
                 };
                 arguments.push(argument(value, *r#type)?);
             }
+            let mut inner = lock(&self.inner);
             let Some(statement) = &self.statement else {
-                return Err(parameter_mismatch());
+                return Err(commands_out_of_sync());
             };
-            Ok(result(execute(&mut lock(&self.inner), statement, arguments)?))
+            Ok(result(execute(&mut inner, statement, arguments)?))
         })
     }
 }
@@ -982,30 +1082,34 @@ mod tests {
         let bit = column(ColumnType::MYSQL_TYPE_BIT, 0);
         assert!(Value::Int(5).identical(&binary_value(mysql::Value::Bytes(vec![0, 5]), &bit)));
         let date = column(ColumnType::MYSQL_TYPE_DATE, 0);
-        assert!(
-            Value::string("2012-12-12")
-                .identical(&binary_value(mysql::Value::Date(2012, 12, 12, 0, 0, 0, 0), &date))
-        );
+        assert!(Value::string("2012-12-12").identical(&binary_value(
+            mysql::Value::Date(2012, 12, 12, 0, 0, 0, 0),
+            &date
+        )));
         let datetime = column(ColumnType::MYSQL_TYPE_DATETIME, 0);
-        assert!(Value::string("2012-12-12 01:02:03").identical(&binary_value(
-            mysql::Value::Date(2012, 12, 12, 1, 2, 3, 120_000),
-            &datetime
-        )));
+        assert!(
+            Value::string("2012-12-12 01:02:03").identical(&binary_value(
+                mysql::Value::Date(2012, 12, 12, 1, 2, 3, 120_000),
+                &datetime
+            ))
+        );
         let datetime3 = column(ColumnType::MYSQL_TYPE_DATETIME, 3);
-        assert!(Value::string("2012-12-12 01:02:03.120").identical(&binary_value(
-            mysql::Value::Date(2012, 12, 12, 1, 2, 3, 120_000),
-            &datetime3
-        )));
+        assert!(
+            Value::string("2012-12-12 01:02:03.120").identical(&binary_value(
+                mysql::Value::Date(2012, 12, 12, 1, 2, 3, 120_000),
+                &datetime3
+            ))
+        );
         let time2 = column(ColumnType::MYSQL_TYPE_TIME, 2);
         assert!(Value::string("-25:02:03.50").identical(&binary_value(
             mysql::Value::Time(true, 1, 1, 2, 3, 500_000),
             &time2
         )));
         let decimal = column(ColumnType::MYSQL_TYPE_NEWDECIMAL, 3);
-        assert!(
-            Value::string("-2.300")
-                .identical(&binary_value(mysql::Value::Bytes(b"-2.300".to_vec()), &decimal))
-        );
+        assert!(Value::string("-2.300").identical(&binary_value(
+            mysql::Value::Bytes(b"-2.300".to_vec()),
+            &decimal
+        )));
     }
 
     #[test]

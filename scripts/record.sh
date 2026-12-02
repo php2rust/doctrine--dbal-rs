@@ -6,6 +6,7 @@
 #   scripts/record.sh dbal-connection  tests/data/connection.json (pdo_sqlite behaviour, SQLitePlatform SQL and DDL, DsnParser/DriverManager providers)
 #   scripts/record.sh dbal-mysql-schema tests/data/mysql_schema.json (MySQLSchemaManager and MySQLMetadataProvider over a scripted driver)
 #   scripts/record.sh dbal-pgsql-schema tests/data/postgresql_schema.json (PostgreSQLSchemaManager and PostgreSQLMetadataProvider over a scripted driver)
+#   scripts/record.sh dbal-pdo-mysql   tests/data/pdo_mysql.json (pdo_mysql on live MySQL 8.4 and MariaDB 11.4, keyed "mysql"/"mariadb")
 #   scripts/record.sh all              all of them
 #
 # Run scripts/fetch-upstream.sh first: the recorders load doctrine/dbal and
@@ -20,7 +21,43 @@ if [[ ! -d upstream/doctrine/dbal ]]; then
     exit 1
 fi
 
-oracle() { docker compose -f oracle/compose.yaml run --rm -T php "$@"; }
+oracle() { docker compose -f oracle/compose.yaml run --rm -T "${oracle_env[@]}" php "$@"; }
+oracle_env=()
+
+# The servers of the pdo_mysql vectors, as the oracle container reaches
+# them (README.md starts them on the host: MySQL on 3306, MariaDB on 3307).
+DBAL_RECORD_MYSQL_URL=${DBAL_RECORD_MYSQL_URL:-mysql://root:root@host.docker.internal:3306/doctrine_tests}
+DBAL_RECORD_MARIADB_URL=${DBAL_RECORD_MARIADB_URL:-mysql://root:root@host.docker.internal:3307/doctrine_tests}
+
+# record_pdo_mysql OUT: run the pdo_mysql recorder on MySQL and on MariaDB
+# and write both, keyed by the server each one reports, to OUT.
+record_pdo_mysql() {
+    local out=$1 url tmp
+    mkdir -p oracle/out "$(dirname "$out")"
+    local parts=()
+    for url in "$DBAL_RECORD_MYSQL_URL" "$DBAL_RECORD_MARIADB_URL"; do
+        tmp=$(mktemp -p oracle/out)
+        oracle_env=(-e "DBAL_TEST_MYSQL_URL=$url")
+        oracle oracle/recorders/doctrine_dbal_pdo_mysql.php > "$tmp"
+        parts+=("$tmp")
+    done
+    oracle_env=()
+    python - "$out" "${parts[@]}" <<'PY'
+import json, sys
+out = {}
+for path in sys.argv[2:]:
+    with open(path, encoding="utf-8") as f:
+        data = json.load(f)
+    out[data.pop("server")] = data
+if sorted(out) != ["mariadb", "mysql"]:
+    sys.exit(f"expected a mysql and a mariadb recording, got {sorted(out)}")
+with open(sys.argv[1], "w", encoding="utf-8", newline="\n") as f:
+    json.dump(out, f, indent=4, ensure_ascii=False)
+    f.write("\n")
+PY
+    rm -f "${parts[@]}"
+    echo "written to $out"
+}
 
 # record RECORDER OUT: run RECORDER, check that it wrote JSON, move it to OUT.
 record() {
@@ -40,6 +77,7 @@ case "${1:-}" in
     dbal-connection) record doctrine_dbal_connection.php "$data/connection.json" ;;
     dbal-mysql-schema) record doctrine_dbal_mysql_schema.php "$data/mysql_schema.json" ;;
     dbal-pgsql-schema) record doctrine_dbal_postgresql_schema.php "$data/postgresql_schema.json" ;;
-    all) record doctrine_dbal.php "$data/php.json"; record doctrine_dbal_connection.php "$data/connection.json"; record doctrine_dbal_mysql_schema.php "$data/mysql_schema.json"; record doctrine_dbal_postgresql_schema.php "$data/postgresql_schema.json" ;;
-    *) echo "usage: scripts/record.sh dbal|dbal-connection|dbal-mysql-schema|dbal-pgsql-schema|all" >&2; exit 2 ;;
+    dbal-pdo-mysql) record_pdo_mysql "$data/pdo_mysql.json" ;;
+    all) record doctrine_dbal.php "$data/php.json"; record doctrine_dbal_connection.php "$data/connection.json"; record doctrine_dbal_mysql_schema.php "$data/mysql_schema.json"; record doctrine_dbal_postgresql_schema.php "$data/postgresql_schema.json"; record_pdo_mysql "$data/pdo_mysql.json" ;;
+    *) echo "usage: scripts/record.sh dbal|dbal-connection|dbal-mysql-schema|dbal-pgsql-schema|dbal-pdo-mysql|all" >&2; exit 2 ;;
 esac
