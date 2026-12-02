@@ -911,12 +911,12 @@ tests/Functional/WriteTest.php	WriteTest::testUpdate	ported	crates/php2rust-doct
 tests/Functional/WriteTest.php	WriteTest::testUpdateAll	ported	crates/php2rust-doctrine-dbal/tests/functional_write_test.rs::testUpdateAll
 tests/Functional/WriteTest.php	WriteTest::testUpdateWhereIsNull	ported	crates/php2rust-doctrine-dbal/tests/functional_write_test.rs::testUpdateWhereIsNull
 tests/Functional/WriteTest.php	WriteTest::testUpdateWithKeyValueTypes	ported	crates/php2rust-doctrine-dbal/tests/functional_write_test.rs::testUpdateWithKeyValueTypes
-tests/Logging/MiddlewareTest.php	MiddlewareTest::testBeginCommitRollback	pending	Logging\Middleware logs to a psr/log LoggerInterface; its only Rust port is in symfony-rs, which DBAL does not depend on
-tests/Logging/MiddlewareTest.php	MiddlewareTest::testConnectAndDisconnect	pending	Logging\Middleware logs to a psr/log LoggerInterface; its only Rust port is in symfony-rs, which DBAL does not depend on
-tests/Logging/MiddlewareTest.php	MiddlewareTest::testExec	pending	Logging\Middleware logs to a psr/log LoggerInterface; its only Rust port is in symfony-rs, which DBAL does not depend on
-tests/Logging/MiddlewareTest.php	MiddlewareTest::testExecuteStatementWithNamedParameters	pending	Logging\Middleware logs to a psr/log LoggerInterface; its only Rust port is in symfony-rs, which DBAL does not depend on
-tests/Logging/MiddlewareTest.php	MiddlewareTest::testExecuteStatementWithParameters	pending	Logging\Middleware logs to a psr/log LoggerInterface; its only Rust port is in symfony-rs, which DBAL does not depend on
-tests/Logging/MiddlewareTest.php	MiddlewareTest::testQuery	pending	Logging\Middleware logs to a psr/log LoggerInterface; its only Rust port is in symfony-rs, which DBAL does not depend on
+tests/Logging/MiddlewareTest.php	MiddlewareTest::testBeginCommitRollback	ported	crates/php2rust-doctrine-dbal/tests/logging_middleware_test.rs::testBeginCommitRollback
+tests/Logging/MiddlewareTest.php	MiddlewareTest::testConnectAndDisconnect	ported	crates/php2rust-doctrine-dbal/tests/logging_middleware_test.rs::testConnectAndDisconnect
+tests/Logging/MiddlewareTest.php	MiddlewareTest::testExec	ported	crates/php2rust-doctrine-dbal/tests/logging_middleware_test.rs::testExec
+tests/Logging/MiddlewareTest.php	MiddlewareTest::testExecuteStatementWithNamedParameters	ported	crates/php2rust-doctrine-dbal/tests/logging_middleware_test.rs::testExecuteStatementWithNamedParameters
+tests/Logging/MiddlewareTest.php	MiddlewareTest::testExecuteStatementWithParameters	ported	crates/php2rust-doctrine-dbal/tests/logging_middleware_test.rs::testExecuteStatementWithParameters
+tests/Logging/MiddlewareTest.php	MiddlewareTest::testQuery	ported	crates/php2rust-doctrine-dbal/tests/logging_middleware_test.rs::testQuery
 tests/Platforms/DB2PlatformTest.php	DB2PlatformTest::testAlterStringToFixedString	ported	crates/php2rust-doctrine-dbal/tests/platforms_db2_platform_test.rs::testAlterStringToFixedString
 tests/Platforms/DB2PlatformTest.php	DB2PlatformTest::testAlterTableChangeQuotedColumn	ported	crates/php2rust-doctrine-dbal/tests/platforms_db2_platform_test.rs::testAlterTableChangeQuotedColumn
 tests/Platforms/DB2PlatformTest.php	DB2PlatformTest::testAlterTableRenameIndex	ported	crates/php2rust-doctrine-dbal/tests/platforms_db2_platform_test.rs::testAlterTableRenameIndex

@@ -135,6 +135,7 @@ mod functional_types_jsonb_test;
 mod functional_types_number_test;
 mod functional_unique_constraint_violations_test;
 mod functional_write_test;
+mod logging_middleware_test;
 mod mysql_schema_manager_vectors;
 mod parser_test;
 mod parser_vectors;
