@@ -72,6 +72,12 @@ impl Driver {
 
 impl AbstractPostgreSQLDriver for Driver {}
 
+/// `$nativeConnection instanceof \Pdo\Pgsql`: whether a native
+/// connection is the one this driver's connections return.
+pub fn is_pgsql(native_connection: &NativeConnection) -> bool {
+    native_connection.is::<Arc<Mutex<PgConn>>>()
+}
+
 /// `InvalidConfiguration::notAStringOrNull($key, $value)`.
 fn not_a_string_or_null(key: &str, value: &Value) -> Exception {
     Exception::driver(
