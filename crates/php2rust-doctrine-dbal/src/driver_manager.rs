@@ -116,11 +116,14 @@ impl DriverManager {
         driver_classes: &[DriverClass],
     ) -> Result<Connection, Exception> {
         let config = config.unwrap_or_default();
-        let driver = Self::create_driver(
+        let mut driver = Self::create_driver(
             optional_string(&params, "driver", 1, "driver")?,
             optional_string(&params, "driverClass", 2, "driverClass")?,
             driver_classes,
         )?;
+        for middleware in config.get_middlewares() {
+            driver = middleware.wrap(driver);
+        }
         if let Some(wrapper_class) = params.get(&Key::from("wrapperClass")) {
             let is_connection = wrapper_class
                 .as_string()
