@@ -12,7 +12,7 @@ use super::name::UnqualifiedName;
 use crate::exception::Exception;
 
 /// `Doctrine\DBAL\Schema\PrimaryKeyConstraint`.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PrimaryKeyConstraint {
     name: Option<UnqualifiedName>,
     column_names: Vec<UnqualifiedName>,

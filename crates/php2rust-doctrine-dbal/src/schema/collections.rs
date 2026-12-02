@@ -32,7 +32,7 @@ pub trait OptionallyNamedObject {
 }
 
 /// What a set operation threw.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum CollectionError {
     /// `ObjectAlreadyExists`.
     AlreadyExists(UnqualifiedName),
@@ -72,7 +72,7 @@ fn get_key(name: &UnqualifiedName) -> String {
 
 /// A set of objects where each object is uniquely identified by its
 /// unqualified name.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct UnqualifiedNamedObjectSet<E> {
     elements: ArrayMap<E>,
 }
@@ -157,7 +157,7 @@ impl<E: NamedObject> UnqualifiedNamedObjectSet<E> {
 
 /// A set of objects where each object is uniquely identified by its
 /// unqualified name, if it has one; unnamed objects are kept in order.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct OptionallyUnqualifiedNamedObjectSet<E> {
     elements: Vec<E>,
     positions_by_key: Vec<(String, usize)>,

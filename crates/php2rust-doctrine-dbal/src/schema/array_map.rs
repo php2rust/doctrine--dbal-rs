@@ -7,7 +7,7 @@
 //! Upstream: none
 
 /// A PHP array of `V` keyed by strings.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ArrayMap<V> {
     entries: Vec<(String, V)>,
     next_index: i64,

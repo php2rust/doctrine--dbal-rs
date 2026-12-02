@@ -14,7 +14,7 @@ use super::view_editor::ViewEditor;
 use crate::exception::Exception;
 
 /// `Doctrine\DBAL\Schema\View`.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct View {
     asset: AbstractAsset,
     sql: String,

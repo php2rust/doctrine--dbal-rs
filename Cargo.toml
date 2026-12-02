@@ -81,6 +81,8 @@ missing_panics_doc = "warn"
 significant_drop_in_scrutinee = "warn"
 # Build `unwrap_or`/`get_or_insert` defaults only when they are needed.
 or_fun_call = "warn"
+# Derive `Eq` with `PartialEq` where it holds.
+derive_partial_eq_without_eq = "warn"
 
 # Not enabled: exhaustive_enums and exhaustive_structs
 # (#apply-non_exhaustive-to-publicly-exposed-enums). They protect published APIs from

@@ -18,7 +18,7 @@ const LINK_EDIT: &str = "https://github.com/doctrine/dbal/pull/7115";
 const LINK_CACHE: &str = "https://github.com/doctrine/dbal/pull/7108";
 
 /// `Doctrine\DBAL\Schema\Sequence`.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Sequence {
     asset: AbstractAsset,
     allocation_size: i64,
