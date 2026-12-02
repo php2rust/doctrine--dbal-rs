@@ -4,6 +4,10 @@
 //! Doctrine source copyright (c) Doctrine Project; distributed under MIT.
 //!
 //! Upstream: doctrine/dbal src/Logging/Middleware.php
+#![allow(
+    clippy::literal_string_with_formatting_args,
+    reason = "PSR-3 messages hold {placeholder}s that the logger fills"
+)]
 
 mod connection;
 mod driver;

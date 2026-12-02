@@ -3,7 +3,7 @@
 //! functional tests' connection (`tests/test_util`): it runs on
 //! `pdo_mysql` (`DBAL_TEST_MYSQL_URL`) and is skipped on the others, as
 //! upstream skips it off `mysqli` and `pdo_mysql`. The `PostgreSQL` test
-//! of the file is functional_sql_parser_pgsql_test.rs.
+//! of the file is `functional_sql_parser_pgsql_test.rs`.
 //!
 //! Upstream: doctrine/dbal tests/Functional/SQL/ParserTest.php
 

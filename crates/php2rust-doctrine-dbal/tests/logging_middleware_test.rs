@@ -6,6 +6,11 @@
 //!
 //! Upstream: doctrine/dbal tests/Logging/MiddlewareTest.php
 
+#![allow(
+    clippy::literal_string_with_formatting_args,
+    reason = "PSR-3 messages hold {placeholder}s that the logger fills"
+)]
+
 use std::sync::{Arc, Mutex};
 
 use php_value::vectors::phpunit_equals;
@@ -185,7 +190,7 @@ impl Connection for StubConnection {
 struct StubDriver;
 
 impl Driver for StubDriver {
-    fn class(&self) -> &str {
+    fn class(&self) -> &'static str {
         "Stub_Driver"
     }
 

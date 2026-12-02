@@ -112,8 +112,7 @@ async fn count(conn: &Connection) -> Value {
     data[0]
         .iter()
         .find(|(key, _)| key.bytes().eq_ignore_ascii_case(b"num"))
-        .map(|(_, value)| value.clone())
-        .unwrap_or(Value::Null)
+        .map_or(Value::Null, |(_, value)| value.clone())
 }
 
 #[tokio::test]

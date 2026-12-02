@@ -87,7 +87,7 @@ fn assert_fetch_result_row(row: &PhpArray) {
     let test_string = row.get(&Key::from("test_string"));
     assert!(test_string.is_some(), "Case should be lowered.");
     let length = test_string
-        .and_then(|value| value.to_php_string())
+        .and_then(Value::to_php_string)
         .map_or(0, |s| s.as_bytes().len());
     assert_eq!(3, length);
     assert!(matches!(

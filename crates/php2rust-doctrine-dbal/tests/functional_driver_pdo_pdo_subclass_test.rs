@@ -5,7 +5,7 @@
 //! `pdo_mysql` with `DBAL_TEST_MYSQL_URL`); each test is skipped off its
 //! driver, as upstream. `assertInstanceOf(Mysql::class, ...)` is
 //! `pdo_mysql::is_mysql()`, `Sqlite::class` is `pdo_sqlite::is_sqlite()`.
-//! `testPgSQLSubclass` is functional_driver_pdo_pdo_subclass_pgsql_test.rs.
+//! `testPgSQLSubclass` is `functional_driver_pdo_pdo_subclass_pgsql_test.rs`.
 //!
 //! Upstream: doctrine/dbal tests/Functional/Driver/PDO/PDOSubclassTest.php
 

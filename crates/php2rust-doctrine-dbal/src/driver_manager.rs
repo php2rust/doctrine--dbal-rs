@@ -128,7 +128,7 @@ impl DriverManager {
         if let Some(wrapper_class) = params.get(&Key::from("wrapperClass")) {
             // is_a($wrapperClass, Connection::class, true): the connection
             // classes are `Connection` and `PrimaryReadReplicaConnection`.
-            let class = wrapper_class.as_string().map(|class| class.as_bytes());
+            let class = wrapper_class.as_string().map(PhpString::as_bytes);
             if class == Some(PrimaryReadReplicaConnection::CLASS.as_bytes()) {
                 return PrimaryReadReplicaConnection::new(params, driver, Some(config));
             }

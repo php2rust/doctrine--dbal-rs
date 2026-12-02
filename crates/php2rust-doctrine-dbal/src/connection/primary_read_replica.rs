@@ -43,7 +43,12 @@ pub struct PrimaryReadReplicaConnection;
 impl PrimaryReadReplicaConnection {
     pub const CLASS: &'static str = "Doctrine\\DBAL\\Connections\\PrimaryReadReplicaConnection";
 
-    /// `__construct($params, $driver, $config)`.
+    /// `__construct($params, $driver, $config)`: the connection it makes is
+    /// a `Connection`.
+    #[expect(
+        clippy::new_ret_no_self,
+        reason = "PHP's constructor of a Connection subclass; the object is a Connection"
+    )]
     pub fn new(
         mut params: PhpArray,
         driver: Arc<dyn Driver>,
@@ -189,10 +194,9 @@ impl Connection {
             return Ok(conn);
         }
 
-        let mut force_primary_as_replica = false;
-        if self.get_transaction_nesting_level() > 0 {
+        let force_primary_as_replica = self.get_transaction_nesting_level() > 0;
+        if force_primary_as_replica {
             connection_name = Name::Primary;
-            force_primary_as_replica = true;
         }
 
         {
