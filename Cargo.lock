@@ -792,7 +792,7 @@ dependencies = [
 [[package]]
 name = "php2rust-regex"
 version = "0.1.0"
-source = "git+https://github.com/php2rust/compatibility-tools?rev=4585a15ed0263257317cdf818ebcad7ed7542db8#4585a15ed0263257317cdf818ebcad7ed7542db8"
+source = "git+https://github.com/php2rust/compatibility-tools?rev=ef5903a32e4c895fc8ce210a7f713f05e75d02c6#ef5903a32e4c895fc8ce210a7f713f05e75d02c6"
 dependencies = [
  "fancy-regex",
 ]
@@ -800,35 +800,23 @@ dependencies = [
 [[package]]
 name = "php2rust-symfony-console"
 version = "0.1.0"
-source = "git+https://github.com/php2rust/symfony-console-rs?rev=8a0e6960e5fcc28f822ae9fd8131c5b8e5703085#8a0e6960e5fcc28f822ae9fd8131c5b8e5703085"
+source = "git+https://github.com/php2rust/symfony--symfony-rs?rev=a22590bd56307b3c1e5842bce519989ac8c10af5#a22590bd56307b3c1e5842bce519989ac8c10af5"
 dependencies = [
  "fancy-regex",
  "php2rust-symfony-deprecation-contracts",
- "php2rust-symfony-string",
  "php2rust-value",
+ "symfony-string",
 ]
 
 [[package]]
 name = "php2rust-symfony-deprecation-contracts"
 version = "0.1.0"
-source = "git+https://github.com/php2rust/symfony-deprecation-contracts-rs?rev=2089fa1b805329c4e5f0794d51521b5df0a4528c#2089fa1b805329c4e5f0794d51521b5df0a4528c"
-
-[[package]]
-name = "php2rust-symfony-string"
-version = "0.1.0"
-source = "git+https://github.com/php2rust/symfony-console-rs?rev=8a0e6960e5fcc28f822ae9fd8131c5b8e5703085#8a0e6960e5fcc28f822ae9fd8131c5b8e5703085"
-dependencies = [
- "getrandom",
- "php2rust-regex",
- "php2rust-value",
- "unicode-normalization",
- "unicode-segmentation",
-]
+source = "git+https://github.com/php2rust/symfony--symfony-rs?rev=a22590bd56307b3c1e5842bce519989ac8c10af5#a22590bd56307b3c1e5842bce519989ac8c10af5"
 
 [[package]]
 name = "php2rust-value"
 version = "0.1.0"
-source = "git+https://github.com/php2rust/compatibility-tools?rev=4585a15ed0263257317cdf818ebcad7ed7542db8#4585a15ed0263257317cdf818ebcad7ed7542db8"
+source = "git+https://github.com/php2rust/compatibility-tools?rev=ef5903a32e4c895fc8ce210a7f713f05e75d02c6#ef5903a32e4c895fc8ce210a7f713f05e75d02c6"
 dependencies = [
  "serde_json",
 ]
@@ -1289,6 +1277,18 @@ dependencies = [
  "unicode-bidi",
  "unicode-normalization",
  "unicode-properties",
+]
+
+[[package]]
+name = "symfony-string"
+version = "0.1.0"
+source = "git+https://github.com/php2rust/symfony--symfony-rs?rev=a22590bd56307b3c1e5842bce519989ac8c10af5#a22590bd56307b3c1e5842bce519989ac8c10af5"
+dependencies = [
+ "getrandom",
+ "php2rust-regex",
+ "php2rust-value",
+ "unicode-normalization",
+ "unicode-segmentation",
 ]
 
 [[package]]

@@ -90,10 +90,10 @@ impl Type for CustomType {
     }
 }
 
-/// `setUpBeforeClass()`, once for the binary (its tests run on threads).
+/// `setUpBeforeClass()`.
 fn set_up_before_class() {
-    static ONCE: std::sync::Once = std::sync::Once::new();
-    ONCE.call_once(|| {
+    static REGISTER: std::sync::Once = std::sync::Once::new();
+    REGISTER.call_once(|| {
         if !types::has_type("point") {
             types::add_type("point", TypeArgument::Instance(Arc::new(PointType))).unwrap();
         }
