@@ -1579,7 +1579,7 @@ pub async fn testDropAndCreateUniqueConstraint<C: SchemaManagerFunctionalTestCas
         .introspect_table_indexes_by_unquoted_name("test_unique_constraint", None)
         .await
         .unwrap();
-    assert!(indexes.is_empty());
+    assert_eq!(indexes.len(), 0);
 }
 
 pub async fn testPrimaryKeyAutoIncrement<C: SchemaManagerFunctionalTestCase>() {

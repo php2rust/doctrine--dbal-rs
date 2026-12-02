@@ -51,6 +51,10 @@ fn fk_options(on_update: &str, on_delete: &str, deferrable: bool, deferred: bool
 struct Case;
 
 impl SchemaManagerFunctionalTestCase for Case {
+    #[allow(
+        clippy::unused_async_trait_impl,
+        reason = "the trait's connection is async (a server's waits for its lock)"
+    )]
     async fn connection(
         _test: &str,
         configuration: Option<Configuration>,
