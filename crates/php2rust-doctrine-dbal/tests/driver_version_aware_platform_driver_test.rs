@@ -7,11 +7,6 @@
 //!
 //! Upstream: doctrine/dbal tests/Driver/VersionAwarePlatformDriverTest.php
 #![cfg(feature = "pdo_mysql")]
-#![allow(
-    clippy::unwrap_used,
-    reason = "test helpers; a panic is a test failure"
-)]
-#![allow(non_snake_case)]
 
 use php2rust_doctrine_dbal::driver::{Driver, pdo_mysql};
 use php2rust_doctrine_dbal::{Exception, StaticServerVersionProvider};

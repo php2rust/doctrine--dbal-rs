@@ -6,15 +6,9 @@
 //!
 //! Upstream: doctrine/dbal tests/Functional/Schema/CustomIntrospectionTest.php
 //! Upstream: doctrine/dbal tests/Functional/Schema/Types/MoneyType.php
-#![allow(
-    clippy::unwrap_used,
-    clippy::expect_used,
-    reason = "test helpers; a panic is a test failure"
-)]
-#![allow(non_snake_case)]
 
-mod schema_manager_support;
-mod test_util;
+use crate::schema_manager_support;
+use crate::test_util;
 
 use php_value::{PhpArray, PhpString};
 use php2rust_doctrine_dbal::Exception;
@@ -46,11 +40,14 @@ impl Type for MoneyType {
     }
 }
 
-/// `setUpBeforeClass()`.
+/// `setUpBeforeClass()`: once, as PHPUnit runs it once for the class.
 fn set_up_before_class() {
-    if !types::has_type(MoneyType::NAME) {
-        types::add_type(MoneyType::NAME, TypeArgument::Instance(Arc::new(MoneyType))).unwrap();
-    }
+    static REGISTER: std::sync::Once = std::sync::Once::new();
+    REGISTER.call_once(|| {
+        if !types::has_type(MoneyType::NAME) {
+            types::add_type(MoneyType::NAME, TypeArgument::Instance(Arc::new(MoneyType))).unwrap();
+        }
+    });
 }
 
 #[tokio::test]

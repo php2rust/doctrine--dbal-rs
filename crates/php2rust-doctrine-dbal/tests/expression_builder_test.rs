@@ -5,14 +5,7 @@
 //!
 //! Upstream: doctrine/dbal tests/Query/Expression/ExpressionBuilderTest.php
 
-#![allow(
-    clippy::unwrap_used,
-    clippy::expect_used,
-    reason = "test helpers; a panic is a test failure"
-)]
-#![allow(non_snake_case)]
-
-mod common;
+use crate::common;
 
 use common::{StubPlatform, TestConnection, expression_parts, provider, text};
 use php2rust_doctrine_dbal::ConnectionStandIn;

@@ -3,7 +3,6 @@
 //! PHPUnit's.
 //!
 //! Upstream: doctrine/dbal tests/Exception/DriverRequiredTest.php
-#![allow(non_snake_case)]
 
 use php2rust_doctrine_dbal::Exception;
 

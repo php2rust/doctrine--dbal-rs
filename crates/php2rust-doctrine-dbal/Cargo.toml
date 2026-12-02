@@ -5,6 +5,13 @@ edition = "2024"
 license = "MIT"
 publish = false
 description = "Port of the doctrine/dbal database abstraction layer"
+# The integration tests build as one binary (tests/main.rs) instead of one
+# per file: one link and one set of build artifacts.
+autotests = false
+
+[[test]]
+name = "integration"
+path = "tests/main.rs"
 
 [dependencies]
 php-value = { workspace = true }

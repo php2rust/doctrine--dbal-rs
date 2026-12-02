@@ -1,7 +1,6 @@
 //! Port of tests/Schema/Metadata/UniqueConstraintColumnMetadataRowTest.php.
 //!
 //! Upstream: doctrine/dbal tests/Schema/Metadata/UniqueConstraintColumnMetadataRowTest.php
-#![allow(non_snake_case)]
 
 use php2rust_doctrine_dbal::Exception;
 use php2rust_doctrine_dbal::schema::metadata::UniqueConstraintColumnMetadataRow;

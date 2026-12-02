@@ -8,14 +8,8 @@
 //! bound with its binding type, after the type's conversion).
 //!
 //! Upstream: doctrine/dbal tests/ConnectionTest.php
-#![allow(
-    clippy::unwrap_used,
-    clippy::expect_used,
-    reason = "test helpers; a panic is a test failure"
-)]
-#![allow(non_snake_case)]
 
-mod connection_support;
+use crate::connection_support;
 
 use connection_support::{
     Script, TestDriver, array, i, list, named_types, no_types, none, positional_types, s,

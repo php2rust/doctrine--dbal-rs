@@ -7,13 +7,6 @@
 //!
 //! Upstream: doctrine/dbal tests/Platforms/MySQL/CollationMetadataProvider/CachingCollationMetadataProviderTest.php
 
-#![allow(
-    clippy::unwrap_used,
-    clippy::expect_used,
-    reason = "test helpers; a panic is a test failure"
-)]
-#![allow(non_snake_case)]
-
 use std::cell::RefCell;
 use std::rc::Rc;
 

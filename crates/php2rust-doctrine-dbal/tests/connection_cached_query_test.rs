@@ -7,14 +7,8 @@
 //! (serialized and by reference) run in one test each, in order.
 //!
 //! Upstream: doctrine/dbal tests/Connection/CachedQueryTest.php
-#![allow(
-    clippy::unwrap_used,
-    clippy::expect_used,
-    reason = "test helpers; a panic is a test failure"
-)]
-#![allow(non_snake_case)]
 
-mod connection_support;
+use crate::connection_support;
 
 use std::sync::Arc;
 

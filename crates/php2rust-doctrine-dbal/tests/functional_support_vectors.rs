@@ -4,13 +4,8 @@
 //! with PHP (tests/data/connection.json).
 //!
 //! Upstream: none
-#![allow(
-    clippy::unwrap_used,
-    clippy::expect_used,
-    reason = "test helpers; a panic is a test failure"
-)]
 
-mod connection_support;
+use crate::connection_support;
 
 use connection_support::{build_sql, data, ddl, sql, table_definition};
 use php2rust_doctrine_dbal::platforms::{AbstractPlatform, SQLitePlatform};

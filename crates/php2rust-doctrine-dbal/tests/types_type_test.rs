@@ -5,14 +5,7 @@
 //!
 //! Upstream: doctrine/dbal tests/Types/TypeTest.php tests/Types/TypeWithConstructor.php
 
-#![allow(
-    clippy::unwrap_used,
-    clippy::expect_used,
-    reason = "test helpers; a panic is a test failure"
-)]
-#![allow(non_snake_case)]
-
-mod common;
+use crate::common;
 
 use std::sync::Arc;
 

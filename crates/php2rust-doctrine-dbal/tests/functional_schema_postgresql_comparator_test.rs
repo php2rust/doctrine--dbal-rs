@@ -8,17 +8,10 @@
 //!
 //! Upstream: doctrine/dbal tests/Functional/Schema/PostgreSQL/ComparatorTest.php
 #![cfg(feature = "pdo_pgsql")]
-#![allow(
-    clippy::unwrap_used,
-    clippy::expect_used,
-    reason = "test helpers; a panic is a test failure"
-)]
-#![allow(non_snake_case)]
 
-mod comparator_test_utils;
-mod pgsql_support;
-mod schema_manager_support;
-mod test_util;
+use crate::comparator_test_utils;
+use crate::pgsql_support;
+use crate::schema_manager_support;
 
 use comparator_test_utils::{diff_from_actual_to_desired_table, diff_from_desired_to_actual_table};
 use php_value::Value;

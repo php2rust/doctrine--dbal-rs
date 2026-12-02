@@ -7,12 +7,6 @@
 //! queries the call ran (SQL and parameters) and its outcome.
 //!
 //! Upstream: none
-#![allow(
-    clippy::unwrap_used,
-    clippy::expect_used,
-    reason = "test helpers; a panic is a test failure"
-)]
-#![allow(non_snake_case)]
 
 use std::sync::{Arc, Mutex};
 

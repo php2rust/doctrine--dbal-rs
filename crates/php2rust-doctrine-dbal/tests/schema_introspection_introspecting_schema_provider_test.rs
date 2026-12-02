@@ -3,12 +3,6 @@
 //! rows and does not implement the optional unique constraint methods.
 //!
 //! Upstream: doctrine/dbal tests/Schema/Introspection/IntrospectingSchemaProviderTest.php
-#![allow(
-    clippy::unwrap_used,
-    clippy::expect_used,
-    reason = "test helpers; a panic is a test failure"
-)]
-#![allow(non_snake_case)]
 
 use php2rust_doctrine_dbal::Exception;
 use php2rust_doctrine_dbal::deprecations;

@@ -1,7 +1,6 @@
 //! Port of tests/ConfigurationTest.php.
 //!
 //! Upstream: doctrine/dbal tests/ConfigurationTest.php
-#![allow(non_snake_case)]
 
 use php2rust_doctrine_dbal::Configuration;
 

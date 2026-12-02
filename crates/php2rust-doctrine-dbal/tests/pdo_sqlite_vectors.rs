@@ -6,14 +6,8 @@
 //! connection errors and `SQLite`'s math functions.
 //!
 //! Upstream: none
-#![allow(
-    clippy::unwrap_used,
-    clippy::expect_used,
-    reason = "test helpers; a panic is a test failure"
-)]
-#![allow(non_snake_case)]
 
-mod connection_support;
+use crate::connection_support;
 
 use connection_support::{assert_outcome, data, no_types, none, sqlite, text};
 use php_value::vectors::decode;

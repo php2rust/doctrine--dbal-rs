@@ -6,13 +6,6 @@
 //!
 //! Upstream: doctrine/dbal tests/Schema/AbstractOptionallyNamedObjectTest.php
 
-#![allow(
-    clippy::unwrap_used,
-    clippy::expect_used,
-    reason = "test helpers; a panic is a test failure"
-)]
-#![allow(non_snake_case)]
-
 use php2rust_doctrine_dbal::schema::{AbstractAsset, AssetKind, NameParser};
 
 const CLASS: &str = "Doctrine\\DBAL\\Schema\\AbstractOptionallyNamedObject@anonymous";

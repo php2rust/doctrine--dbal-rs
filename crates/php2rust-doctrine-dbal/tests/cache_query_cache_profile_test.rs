@@ -1,7 +1,6 @@
 //! Port of tests/Cache/QueryCacheProfileTest.php.
 //!
 //! Upstream: doctrine/dbal tests/Cache/QueryCacheProfileTest.php
-#![allow(non_snake_case)]
 
 use php_value::vars::parse_str;
 use php_value::{Key, PhpArray, Value};

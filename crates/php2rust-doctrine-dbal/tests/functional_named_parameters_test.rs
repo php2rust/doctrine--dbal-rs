@@ -4,16 +4,10 @@
 //! (tests/data/connection.json).
 //!
 //! Upstream: doctrine/dbal tests/Functional/NamedParametersTest.php
-#![allow(
-    clippy::unwrap_used,
-    clippy::expect_used,
-    reason = "test helpers; a panic is a test failure"
-)]
-#![allow(non_snake_case)]
 
-mod common;
-mod connection_support;
-mod test_util;
+use crate::common;
+use crate::connection_support;
+use crate::test_util;
 
 use connection_support::{array, data, drop_and_create_table, i, no_types};
 use php_value::vectors::{decode, phpunit_equals};
