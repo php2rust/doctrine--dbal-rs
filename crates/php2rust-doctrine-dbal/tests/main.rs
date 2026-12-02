@@ -112,6 +112,7 @@ mod functional_schema_schema_manager_test;
 mod functional_schema_sqlite_comparator_test;
 mod functional_schema_sqlite_schema_manager_test;
 mod functional_sequence_test;
+mod functional_sql_builder_create_and_drop_schema_objects_sql_builder_test;
 mod functional_sql_parser_pgsql_test;
 mod functional_sql_parser_test;
 mod functional_statement_test;
