@@ -15,7 +15,7 @@ use crate::pgsql_support;
 
 #[tokio::test]
 async fn testPgSQLSubclass() {
-    let Some(connection) = pgsql_support::pgsql("testPgSQLSubclass").await else {
+    let Some(connection) = pgsql_support::pdo_pgsql("testPgSQLSubclass").await else {
         return;
     };
 

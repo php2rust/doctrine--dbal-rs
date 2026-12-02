@@ -50,16 +50,31 @@ pub async fn pgsql_with(test: &str, configuration: Option<Configuration>) -> Opt
     Some(test_util::connect(params(test)?, configuration).await)
 }
 
-/// Whether the server's connection is on the pgsql driver
-/// (`TestUtil::isDriverOneOf('pgsql')`): a note when it is not.
-pub fn is_pgsql_driver(test: &str, params: &PhpArray) -> bool {
-    let is_pgsql = params
+/// Whether the server's connection is on the driver
+/// (`TestUtil::isDriverOneOf($driver)`): a note when it is not.
+pub fn is_driver(test: &str, params: &PhpArray, driver: &str) -> bool {
+    let is = params
         .get(&php_value::Key::from("driver"))
-        .is_some_and(|driver| driver.identical(&php_value::Value::string("pgsql")));
-    if !is_pgsql {
-        eprintln!("{test}: skipped, This test requires the pgsql driver.");
+        .is_some_and(|value| value.identical(&php_value::Value::string(driver)));
+    if !is {
+        eprintln!("{test}: skipped, This test requires the {driver} driver.");
     }
-    is_pgsql
+    is
+}
+
+/// Whether the server's connection is on the pgsql driver.
+pub fn is_pgsql_driver(test: &str, params: &PhpArray) -> bool {
+    is_driver(test, params, "pgsql")
+}
+
+/// `TestUtil::getConnection()` for a test that upstream runs only on
+/// `pdo_pgsql`: `None` (with a note) on another driver.
+pub async fn pdo_pgsql(test: &str) -> Option<Live> {
+    let params = params(test)?;
+    if !is_driver(test, &params, "pdo_pgsql") {
+        return None;
+    }
+    Some(test_util::connect(params, None).await)
 }
 
 /// `TestUtil::getConnection()`: the functional tests' connection, or
