@@ -9,13 +9,18 @@ description = "Port of the doctrine/dbal database abstraction layer"
 [dependencies]
 php-value = { workspace = true }
 php-regex = { workspace = true }
-sqlx = { version = "0.9.0", default-features = false, features = ["runtime-tokio", "sqlite"] }
-# The SQLite C API that sqlx is built on, to register the math functions
-# that PHP's SQLite has (driver/pdo_sqlite/math_functions.rs). Only one
-# libsqlite3-sys may link SQLite, so this takes any version that sqlx-sqlite
-# 0.9 accepts and Cargo picks the one sqlx uses.
-libsqlite3-sys = { version = ">=0.30.1, <0.41.0", default-features = false }
-tokio = { version = "1.54.1", features = ["sync"] }
+# The pdo_mysql driver's MySQL client.
+sqlx = { version = "0.9.0", default-features = false, features = ["runtime-tokio"], optional = true }
+# The pdo_sqlite driver: a synchronous SQLite connection, so that a lazy
+# load can run where PHP code reads a property (doctrine--orm-rs PLAN.md,
+# D1). SQLite is bundled, as in sqlx.
+rusqlite = { version = "0.43.0", default-features = false, features = ["bundled"] }
+# The SQLite C API under rusqlite, to register the math functions that PHP's
+# SQLite has (driver/pdo_sqlite/math_functions.rs). Only one libsqlite3-sys
+# may link SQLite; this is the one rusqlite 0.43 uses.
+libsqlite3-sys = { version = "0.40.0", default-features = false }
+# The drivers on sockets (pdo_mysql, pdo_pgsql) and the console.
+tokio = { version = "1.54.1", features = ["sync"], optional = true }
 sha1 = "0.10"
 sha2 = "0.10"
 futures-core = { version = "0.3.34", optional = true }
@@ -29,13 +34,14 @@ fallible-iterator = { version = "0.2", optional = true }
 [features]
 # The `Tools\Console` commands, on symfony-console (upstream suggests
 # symfony/console for them).
-console = ["dep:symfony-console", "tokio/rt", "tokio/rt-multi-thread"]
+console = ["dep:symfony-console", "dep:tokio", "tokio/rt", "tokio/rt-multi-thread"]
 # The pdo_mysql driver (sqlx's MySQL client; RSA for caching_sha2_password
 # without TLS, the default of MySQL 8.4).
-pdo_mysql = ["sqlx/mysql-rsa", "dep:futures-core"]
+pdo_mysql = ["dep:sqlx", "dep:tokio", "sqlx/mysql", "sqlx/mysql-rsa", "dep:futures-core"]
 # The pdo_pgsql driver (Driver\PDO\PgSQL\Driver) over TCP or a Unix socket.
 pdo_pgsql = [
     "dep:postgres-protocol",
+    "dep:tokio",
     "dep:bytes",
     "dep:fallible-iterator",
     "tokio/net",
@@ -46,7 +52,7 @@ pdo_pgsql = [
 [dev-dependencies]
 php-value = { workspace = true, features = ["vectors"] }
 serde_json = "1.0.154"
-tokio = { version = "1.54.1", features = ["macros", "rt"] }
+tokio = { version = "1.54.1", features = ["macros", "rt", "sync"] }
 
 [lints]
 workspace = true

@@ -3,7 +3,7 @@
 //!
 //! PHP instantiates the class names it is given. Here a driver class is a
 //! [`DriverClass`]: the name and how to build it. `pdo_sqlite` (and its
-//! class, `Doctrine\DBAL\Driver\PDO\SQLite\Driver`) builds the sqlx `SQLite`
+//! class, `Doctrine\DBAL\Driver\PDO\SQLite\Driver`) builds the rusqlite `SQLite`
 //! driver, `pdo_mysql` the sqlx `MySQL` driver when the `pdo_mysql`
 //! cargo feature is on, and `pdo_pgsql` the `PostgreSQL` driver when the `pdo_pgsql`
 //! cargo feature is on; the other drivers of the map are known by name but not ported:

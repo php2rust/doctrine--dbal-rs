@@ -4,7 +4,7 @@
 //! `getDatabasePlatform()`; here an adapter gives the connection's
 //! `getServerVersion()`. PHP leaves the case of column names to PDO
 //! (`PDO::ATTR_CASE`) when the native connection is a `PDO` object. No
-//! native connection here is one (the `pdo_sqlite` driver is on sqlx), so
+//! native connection here is one (the `pdo_sqlite` driver is on rusqlite), so
 //! the converter changes the case, which gives the same column names.
 //!
 //! Doctrine source copyright (c) Doctrine Project; distributed under MIT.
