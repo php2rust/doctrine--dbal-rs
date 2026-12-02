@@ -77,7 +77,14 @@ impl Statement {
             values.push(if value.is_null() {
                 mysql::Value::NULL
             } else if types[index] == PARAMETER_TYPE_INTEGER {
-                mysql::Value::Int(php_value::numeric::int_cast(value))
+                match value {
+                    // mysqlnd sends a float that does not fit an int as
+                    // its string.
+                    Value::Float(f) if !fits_int(*f) => {
+                        mysql::Value::Bytes(php_value::numeric::float_to_string(*f).into_bytes())
+                    }
+                    _ => mysql::Value::Int(php_value::numeric::int_cast(value)),
+                }
             } else {
                 // A `LARGE_OBJECT` that is not a stream resource binds as
                 // a string (`PARAMETER_TYPE_BINARY` becomes `'s'`).
@@ -89,7 +96,7 @@ impl Statement {
 
     /// `execute()`: runs the statement and reads its result
     /// (`mysqli_stmt::get_result()`).
-    pub(super) fn execute_now(&mut self) -> std::result::Result<Box<dyn DriverResult>, Exception> {
+    pub(super) fn execute_now(&self) -> std::result::Result<Box<dyn DriverResult>, Exception> {
         let values = if self.bound_values.is_empty() {
             Vec::new()
         } else {
@@ -155,6 +162,15 @@ impl Drop for Statement {
     }
 }
 
+/// `ZEND_DOUBLE_FITS_LONG()`.
+#[expect(
+    clippy::cast_precision_loss,
+    reason = "PHP compares the float with the int limits as floats"
+)]
+fn fits_int(f: f64) -> bool {
+    !(f >= i64::MAX as f64 || f < i64::MIN as f64)
+}
+
 /// `convertParameterType()`.
 fn convert_parameter_type(r#type: ParameterType) -> u8 {
     match r#type {
@@ -174,8 +190,13 @@ impl DriverStatement for Statement {
         value: Value,
         r#type: ParameterType,
     ) -> std::result::Result<(), Exception> {
+        // `assert(is_int($param))` is off (`zend.assertions`, as in the
+        // PHP the vectors come from): `$param - 1` refuses a name.
         let Key::Int(param) = param else {
-            return Err(Exception::new("AssertionError", "assert(is_int($param))"));
+            return Err(Exception::new(
+                Exception::TYPE_ERROR,
+                "Unsupported operand types: string - int",
+            ));
         };
         let param = *param;
         // `$this->types[$param - 1] = ...`: PHP pads the string with

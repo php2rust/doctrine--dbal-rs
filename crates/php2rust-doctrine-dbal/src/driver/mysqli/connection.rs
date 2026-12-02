@@ -38,6 +38,31 @@ impl Connection {
     /// `mysqli::prepare()`; an error is `ConnectionError`.
     fn prepare_now(&self, sql: &str) -> Result<Statement, Exception> {
         let mut native = lock(&self.connection);
+        if has_named_parameter(sql.as_bytes()) {
+            // The server refuses `:name`; the `mysql` crate would rewrite
+            // it as `?`. Its own prepare gives the server's error.
+            native.insert_id = 0;
+            let mut text = b"PREPARE dbal_mysqli_check FROM '".to_vec();
+            text.extend(escape(sql.as_bytes()));
+            text.push(b'\'');
+            let text = String::from_utf8_lossy(&text).into_owned();
+            match native.connection.query_drop(text) {
+                Err(e) => {
+                    return Err(exception::connection_error(SqlException::from_mysql(
+                        &e, 2006,
+                    )));
+                }
+                Ok(()) => {
+                    let _ = native
+                        .connection
+                        .query_drop("DEALLOCATE PREPARE dbal_mysqli_check");
+                    return Err(Exception::new(
+                        Exception::UNSUPPORTED,
+                        "SQL with a `:name` outside quotes, which the mysql crate reads as a named parameter",
+                    ));
+                }
+            }
+        }
         let statement = native.connection.prep(sql).map_err(|e| {
             native.insert_id = 0;
             exception::connection_error(SqlException::from_mysql(&e, 2006))
@@ -45,6 +70,59 @@ impl Connection {
         drop(native);
         Ok(Statement::new(Arc::clone(&self.connection), statement))
     }
+}
+
+/// Whether the `mysql` crate reads a named parameter in the SQL (its
+/// `ParsedNamedParams` rule): a `:` and a lowercase letter or `_`, outside
+/// quotes and comments.
+fn has_named_parameter(sql: &[u8]) -> bool {
+    let mut i = 0;
+    while i < sql.len() {
+        match sql[i] {
+            b':' if matches!(sql.get(i + 1), Some(b'a'..=b'z' | b'_')) => return true,
+            quote @ (b'\'' | b'"') => {
+                i += 1;
+                while i < sql.len() && sql[i] != quote {
+                    if sql[i] == b'\\' {
+                        i += 1;
+                    }
+                    i += 1;
+                }
+            }
+            b'`' => {
+                i += 1;
+                while i < sql.len() && sql[i] != b'`' {
+                    i += 1;
+                }
+            }
+            b'#' => {
+                while i < sql.len() && sql[i] != b'\n' {
+                    i += 1;
+                }
+            }
+            b'-' if sql.get(i + 1) == Some(&b'-')
+                && sql
+                    .get(i + 2)
+                    .is_some_and(|c| c.is_ascii_whitespace() && *c != b'\n') =>
+            {
+                while i < sql.len() && sql[i] != b'\n' {
+                    i += 1;
+                }
+            }
+            b'/' if sql.get(i + 1) == Some(&b'*')
+                && !matches!(sql.get(i + 2), Some(b'!' | b'+')) =>
+            {
+                i += 2;
+                while i + 1 < sql.len() && !(sql[i] == b'*' && sql[i + 1] == b'/') {
+                    i += 1;
+                }
+                i += 1;
+            }
+            _ => {}
+        }
+        i += 1;
+    }
+    false
 }
 
 /// Whether the SQL has a `;` before its end (trailing `;` and spaces
@@ -112,10 +190,7 @@ impl DriverConnection for Connection {
         &'a self,
         sql: &'a str,
     ) -> BoxFuture<'a, Result<Box<dyn DriverResult>, Exception>> {
-        Box::pin(async move {
-            let mut statement = self.prepare_now(sql)?;
-            statement.execute_now()
-        })
+        Box::pin(async move { self.prepare_now(sql)?.execute_now() })
     }
 
     fn quote(&self, value: &[u8]) -> PhpString {
@@ -187,7 +262,19 @@ impl DriverConnection for Connection {
 
 #[cfg(test)]
 mod tests {
-    use super::has_inner_semicolon;
+    use super::{has_inner_semicolon, has_named_parameter};
+
+    #[test]
+    fn finds_named_parameters() {
+        assert!(has_named_parameter(b"SELECT :foo"));
+        assert!(has_named_parameter(b"SELECT ?, :_a"));
+        assert!(!has_named_parameter(b"SELECT ':foo', ?"));
+        assert!(!has_named_parameter(b"SET @a := 1"));
+        assert!(!has_named_parameter(b"SELECT 1 -- :foo\n"));
+        assert!(!has_named_parameter(b"SELECT /* :foo */ 1"));
+        assert!(!has_named_parameter(b"SELECT `:foo`"));
+        assert!(!has_named_parameter(b"SELECT :Foo"));
+    }
 
     #[test]
     fn finds_several_statements() {

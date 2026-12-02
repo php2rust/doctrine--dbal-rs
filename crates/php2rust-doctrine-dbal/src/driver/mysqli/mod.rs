@@ -1,8 +1,8 @@
-//! The mysqli driver (`Doctrine\DBAL\Driver\Mysqli\Driver`), on the
-//! `mysql` crate (rust-mysql-simple; the `mysqli` cargo feature): what
-//! PHP 8.4's mysqli (mysqlnd) gives DBAL, as recorded from PHP on
-//! `MySQL` 8.4 and `MariaDB` 11.4 (`tests/data/mysqli.json`,
-//! `scripts/record.sh dbal-mysqli`).
+//! The mysqli driver (`Doctrine\DBAL\Driver\Mysqli\Driver`), on the `mysql` crate.
+//!
+//! It gives what PHP 8.4's mysqli (mysqlnd) gives DBAL, as recorded from
+//! PHP on `MySQL` 8.4 and `MariaDB` 11.4 (the `mysqli` cargo feature;
+//! `tests/data/mysqli.json`, `scripts/record.sh dbal-mysqli`).
 //!
 //! - Errors are `mysqli_sql_exception`s (PHP's default report mode) with
 //!   the server's or mysqlnd's message, `SQLSTATE` and error number; the
@@ -16,7 +16,10 @@
 //! - SQL of several statements fails with the server's syntax error, as
 //!   mysqli does not enable them. The `mysql` crate always does, so
 //!   `exec()` first asks the server to prepare SQL with a `;` inside it,
-//!   and gives that syntax error.
+//!   and gives that syntax error. The crate also reads `:name` as a
+//!   named parameter, which the server refuses: `prepare()` asks the
+//!   server to prepare such SQL as text first (`PREPARE ... FROM`), and
+//!   gives its syntax error.
 //! - `lastInsertId()` is an int: the `AUTO_INCREMENT` value of the last
 //!   statement, `NoIdentityValue` when it is 0.
 //! - The connection uses `utf8mb4` with the server's default collation

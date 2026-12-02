@@ -1,5 +1,6 @@
-//! The exceptions of the mysqli driver (`Doctrine\DBAL\Driver\Mysqli\
-//! Exception\*`), and PHP's `mysqli_sql_exception` as mysqli throws it
+//! The exceptions of the mysqli driver (`Doctrine\DBAL\Driver\Mysqli\Exception\*`).
+//!
+//! PHP's `mysqli_sql_exception` is here as mysqli throws it
 //! (`MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT`, PHP's default): the
 //! message, `SQLSTATE` and error number of the server or of mysqlnd.
 //!
