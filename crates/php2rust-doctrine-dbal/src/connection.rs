@@ -410,7 +410,9 @@ impl Connection {
 
     /// Gets the currently active transaction isolation level.
     pub async fn get_transaction_isolation(&self) -> StdResult<TransactionIsolationLevel> {
-        if let Some(level) = self.state().transaction_isolation_level {
+        // Copy the level out: the state lock is released before the return.
+        let cached = self.state().transaction_isolation_level;
+        if let Some(level) = cached {
             return Ok(level);
         }
         let level = self
