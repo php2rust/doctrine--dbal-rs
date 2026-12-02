@@ -15,9 +15,10 @@ history. PHP's own behaviour (values, arrays, dates) comes from
 **Status.** Work in progress: see the crate's contract table in
 [crates/php2rust-doctrine-dbal/README.md](crates/php2rust-doctrine-dbal/README.md)
 and the test manifest `parity/doctrine/dbal.tsv` (`ported`, `n/a` or
-`pending` for every upstream test). The SQLite driver runs on sqlx, and
-so does the MySQL driver (`pdo_mysql`, behind the `pdo_mysql` cargo
-feature, so that the default build has no MySQL client). Not
+`pending` for every upstream test). The SQLite driver runs on rusqlite,
+synchronously as PHP's does; the MySQL driver runs on sqlx (`pdo_mysql`,
+behind the `pdo_mysql` cargo feature, so that the default build has no
+MySQL client). Not
 published to crates.io (`publish = false`); use a git dependency pinned to
 a commit:
 

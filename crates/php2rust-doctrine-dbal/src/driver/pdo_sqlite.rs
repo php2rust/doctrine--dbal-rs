@@ -1,4 +1,4 @@
-//! The `SQLite` driver, on sqlx. It stands where Doctrine's
+//! The `SQLite` driver, on rusqlite. It stands where Doctrine's
 //! `Driver\PDO\SQLite\Driver` stands (with its `PDO\Connection`,
 //! `PDO\Statement`, `PDO\Result` and `PDO\Exception`), and gives what
 //! `pdo_sqlite` gives in PHP 8.4, as recorded from PHP
@@ -18,6 +18,8 @@
 //!   `SQLSTATE[HY000] [14] unable to open database file`. A parameter
 //!   bound past the statement's parameters, or by an unknown name, fails
 //!   at execution with `25 column index out of range`.
+//! - `prepare()` and `query()` read the first statement of the SQL;
+//!   `exec()` runs them all.
 //! - `rowCount()` is 0 for a statement that returned rows and otherwise
 //!   `SQLite`'s `changes()` (the last INSERT, UPDATE or DELETE on the
 //!   connection, as `sqlite3_changes()` gives it); `exec()` gives
@@ -30,11 +32,15 @@
 //! - `SQLite`'s math functions (`sqrt()`, `mod()`, `ln()`, `pi()`, ...) are
 //!   there, as in PHP's `SQLite` (`math_functions`).
 //!
+//! The connection is synchronous, as PHP's: every method does its work
+//! when its future is first polled and is then ready. A caller may so run
+//! a DBAL call to the end without an async runtime, which the ORM does to
+//! load a lazy object where PHP code reads one of its properties
+//! (doctrine--orm-rs PLAN.md, D1). A query blocks the thread that polls it,
+//! as it blocks PHP.
+//!
 //! What PDO does that this driver does not (README.md, Differences): it
-//! reads only the first statement of `prepare()` and `query()` (sqlx runs
-//! them all); it binds a string that is not UTF-8 as TEXT (sqlx cannot;
-//! such a value is refused); it reads `driverOptions` as PDO attributes
-//! (they are ignored).
+//! reads `driverOptions` as PDO attributes (they are ignored).
 //!
 //! Doctrine source copyright (c) Doctrine Project; distributed under MIT.
 //!
@@ -43,16 +49,13 @@
 //! Upstream: doctrine/dbal src/Driver/PDO/Exception.php src/Driver/PDO/Exception/InvalidConfiguration.php
 
 use std::collections::{BTreeMap, VecDeque};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
 
 use php_value::{Key, PhpArray, PhpString, Value};
-use sqlx::sqlite::{SqliteArguments, SqliteConnectOptions, SqliteConnection, SqliteRow};
-use sqlx::{
-    Arguments, AssertSqlSafe, Column, Connection as _, Decode, Executor, Row, SqlSafeStr, Sqlite,
-    Statement, TypeInfo, ValueRef,
-};
-use tokio::sync::Mutex;
+use rusqlite::fallible_iterator::FallibleIterator as _;
+use rusqlite::types::{ToSqlOutput, ValueRef};
+use rusqlite::{Batch, OpenFlags, ToSql};
 
 use super::api::ExceptionConverter;
 use super::{
@@ -124,15 +127,17 @@ fn isset<'a>(params: &'a PhpArray, key: &str) -> Option<&'a Value> {
 }
 
 /// The primary result code and message of a `SQLite` error.
-fn sqlite_error(error: &sqlx::Error) -> Option<(i64, String)> {
-    let sqlx::Error::Database(database) = error else {
-        return None;
+fn sqlite_error(error: &rusqlite::Error) -> Option<(i64, String)> {
+    let (failure, message) = match error {
+        rusqlite::Error::SqliteFailure(failure, message) => (failure, message.clone()),
+        // A preparing error, with where in the SQL it is (PDO gives only
+        // `sqlite3_errmsg()`).
+        rusqlite::Error::SqlInputError { error, msg, .. } => (error, Some(msg.clone())),
+        _ => return None,
     };
-    let code = database
-        .code()
-        .and_then(|code| code.parse::<i64>().ok())
-        .map_or(1, |code| code & 0xff);
-    Some((code, database.message().to_owned()))
+    let code = i64::from(failure.extended_code & 0xff);
+    let message = message.unwrap_or_else(|| failure.to_string());
+    Some((code, message))
 }
 
 /// The `SQLSTATE` and its description that `pdo_sqlite` gives a result code.
@@ -155,8 +160,8 @@ fn statement_error(code: i64, message: &str) -> Exception {
     )
 }
 
-/// `PDO\Exception::new($pdoException)` for what sqlx returned.
-fn pdo_exception(error: &sqlx::Error) -> Exception {
+/// `PDO\Exception::new($pdoException)` for what rusqlite returned.
+fn pdo_exception(error: &rusqlite::Error) -> Exception {
     match sqlite_error(error) {
         Some((code, message)) => statement_error(code, &message),
         None => Exception::driver(Exception::PDO_EXCEPTION, error.to_string(), None, 0),
@@ -164,7 +169,7 @@ fn pdo_exception(error: &sqlx::Error) -> Exception {
 }
 
 /// `PDO\Exception::new($pdoException)` for an error of `new PDO()`.
-fn connect_error(error: &sqlx::Error) -> Exception {
+fn connect_error(error: &rusqlite::Error) -> Exception {
     match sqlite_error(error) {
         Some((code, message)) => sqlite_connect_error(code, &message),
         None => Exception::driver(Exception::PDO_EXCEPTION, error.to_string(), None, 0),
@@ -187,6 +192,57 @@ fn pdo_message(message: &str) -> Exception {
     Exception::driver(Exception::PDO_EXCEPTION, message, None, 0)
 }
 
+/// `new PDO('sqlite:...')`: opens the database as `pdo_sqlite` does.
+fn open(params: &PhpArray) -> Result<rusqlite::Connection, Exception> {
+    for key in ["user", "password"] {
+        if let Some(value) = isset(params, key)
+            && !matches!(value, Value::String(_))
+        {
+            return Err(not_a_string_or_null(key, value));
+        }
+    }
+    // `constructPdoDsn()`: the path, else `:memory:` when `memory` is set
+    // (whatever its value), else SQLite's temporary database.
+    let filename: Vec<u8> = if let Some(path) = isset(params, "path") {
+        path.to_php_string()
+            .ok_or_else(|| Exception::new(Exception::UNSUPPORTED, "a path that is not a string"))?
+            .as_bytes()
+            .to_vec()
+    } else if isset(params, "memory").is_some() {
+        b":memory:".to_vec()
+    } else {
+        Vec::new()
+    };
+    let path = php_value::path::to_path(&filename).ok_or_else(|| {
+        Exception::new(
+            Exception::UNSUPPORTED,
+            "a path that this system cannot name",
+        )
+    })?;
+    // `pdo_sqlite`: `sqlite3_open_v2()` with READWRITE | CREATE.
+    let flags = OpenFlags::SQLITE_OPEN_READ_WRITE
+        | OpenFlags::SQLITE_OPEN_CREATE
+        | OpenFlags::SQLITE_OPEN_NO_MUTEX;
+    let connection = rusqlite::Connection::open_with_flags(&path, flags).map_err(|e| {
+        // rusqlite appends `: <path>` to `sqlite3_errmsg()`; PDO does not.
+        let suffix = format!(": {}", path.to_string_lossy());
+        match e {
+            rusqlite::Error::SqliteFailure(failure, Some(message)) => {
+                let message = message.strip_suffix(&suffix).unwrap_or(&message).to_owned();
+                connect_error(&rusqlite::Error::SqliteFailure(failure, Some(message)))
+            }
+            e => connect_error(&e),
+        }
+    })?;
+    connection
+        .busy_timeout(Duration::from_mins(1))
+        .map_err(|e| connect_error(&e))?;
+    // The math functions of PHP's SQLite (`sqrt()`, `mod()`, ...).
+    math_functions::register(&connection)
+        .map_err(|(code, message)| sqlite_connect_error(code, &message))?;
+    Ok(connection)
+}
+
 impl DriverInterface for Driver {
     fn class(&self) -> &str {
         Self::CLASS
@@ -197,50 +253,7 @@ impl DriverInterface for Driver {
         params: &'a PhpArray,
     ) -> BoxFuture<'a, Result<Arc<dyn DriverConnection>, Exception>> {
         Box::pin(async move {
-            for key in ["user", "password"] {
-                if let Some(value) = isset(params, key)
-                    && !matches!(value, Value::String(_))
-                {
-                    return Err(not_a_string_or_null(key, value));
-                }
-            }
-            // `constructPdoDsn()`: the path, else `:memory:` when `memory`
-            // is set (whatever its value), else SQLite's temporary
-            // database.
-            let filename: Vec<u8> = if let Some(path) = isset(params, "path") {
-                path.to_php_string()
-                    .ok_or_else(|| {
-                        Exception::new(Exception::UNSUPPORTED, "a path that is not a string")
-                    })?
-                    .as_bytes()
-                    .to_vec()
-            } else if isset(params, "memory").is_some() {
-                b":memory:".to_vec()
-            } else {
-                Vec::new()
-            };
-            let path = php_value::path::to_path(&filename).ok_or_else(|| {
-                Exception::new(
-                    Exception::UNSUPPORTED,
-                    "a path that this system cannot name",
-                )
-            })?;
-            let options = SqliteConnectOptions::new()
-                .filename(path)
-                .create_if_missing(true)
-                .foreign_keys(false)
-                .busy_timeout(Duration::from_mins(1));
-            let mut connection = SqliteConnection::connect_with(&options)
-                .await
-                .map_err(|e| connect_error(&e))?;
-            // The math functions of PHP's SQLite (`sqrt()`, `mod()`, ...).
-            let mut handle = connection
-                .lock_handle()
-                .await
-                .map_err(|e| connect_error(&e))?;
-            math_functions::register(handle.as_raw_handle())
-                .map_err(|(code, message)| sqlite_connect_error(code, &message))?;
-            drop(handle);
+            let connection = open(params)?;
             Ok(Arc::new(PdoConnection {
                 inner: Arc::new(Mutex::new(Inner {
                     connection,
@@ -262,10 +275,24 @@ impl DriverInterface for Driver {
     }
 }
 
-struct Inner {
-    connection: SqliteConnection,
+/// The `SQLite` connection (PHP's `PDO` object) and PDO's transaction flag.
+pub struct Inner {
+    connection: rusqlite::Connection,
     /// PDO's own transaction flag.
     in_transaction: bool,
+}
+
+impl Inner {
+    /// The rusqlite connection.
+    pub fn connection(&self) -> &rusqlite::Connection {
+        &self.connection
+    }
+}
+
+/// The connection, for one call. No lock is held across an await: every
+/// call takes it and gives it back when it is first polled.
+fn lock(inner: &Mutex<Inner>) -> MutexGuard<'_, Inner> {
+    inner.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
 /// `Doctrine\DBAL\Driver\PDO\Connection` on a `SQLite` database.
@@ -273,8 +300,8 @@ struct PdoConnection {
     inner: Arc<Mutex<Inner>>,
 }
 
-/// A SQL text rewritten for sqlx: `:name` placeholders become `?N`, `N`
-/// being the index `SQLite` gives the name (its first occurrence).
+/// A SQL text with its `:name` placeholders rewritten as `?N`, `N` being
+/// the index `SQLite` gives the name (its first occurrence).
 #[derive(Default)]
 struct Placeholders {
     sql: Vec<u8>,
@@ -309,8 +336,8 @@ impl Visitor for Placeholders {
     }
 }
 
-/// What preparing a statement gives: the SQL sqlx runs, its named
-/// parameters, its parameter count and its column names.
+/// What preparing a statement gives: the SQL to run, its named parameters,
+/// its parameter count and its column names.
 struct Prepared {
     sql: String,
     names: Vec<(Vec<u8>, usize)>,
@@ -318,7 +345,18 @@ struct Prepared {
     columns: Vec<PhpString>,
 }
 
-async fn prepare(inner: &mut Inner, sql: &str) -> Result<Prepared, Exception> {
+/// The first statement of `sql`, as `sqlite3_prepare_v2()` reads it for
+/// PDO (`None` when there is only whitespace or comments).
+fn first_statement<'c>(
+    connection: &'c rusqlite::Connection,
+    sql: &str,
+) -> Result<Option<rusqlite::Statement<'c>>, Exception> {
+    Batch::new(connection, sql)
+        .next()
+        .map_err(|e| pdo_exception(&e))
+}
+
+fn prepare(connection: &rusqlite::Connection, sql: &str) -> Result<Prepared, Exception> {
     let mut placeholders = Placeholders::default();
     let Ok(()) = Parser::new(false).parse(sql.as_bytes(), &mut placeholders);
     let (sql, names) = if placeholders.names.is_empty() {
@@ -329,20 +367,13 @@ async fn prepare(inner: &mut Inner, sql: &str) -> Result<Prepared, Exception> {
             .map_err(|_| Exception::new(Exception::UNSUPPORTED, "SQL that is not UTF-8"))?;
         (rewritten, placeholders.names)
     };
-    let statement = (&mut inner.connection)
-        .prepare(AssertSqlSafe(sql.clone()).into_sql_str())
-        .await
-        .map_err(|e| pdo_exception(&e))?;
-    let parameter_count = match statement.parameters() {
-        Some(sqlx::Either::Right(count)) => count,
-        Some(sqlx::Either::Left(types)) => types.len(),
-        None => 0,
+    let (parameter_count, columns) = match first_statement(connection, &sql)? {
+        Some(statement) => (
+            statement.parameter_count(),
+            statement.column_names().map(PhpString::from).collect(),
+        ),
+        None => (0, Vec::new()),
     };
-    let columns = statement
-        .columns()
-        .iter()
-        .map(|column| PhpString::from(column.name()))
-        .collect();
     Ok(Prepared {
         sql,
         names,
@@ -352,48 +383,52 @@ async fn prepare(inner: &mut Inner, sql: &str) -> Result<Prepared, Exception> {
 }
 
 /// A value read from `SQLite`, as `pdo_sqlite` gives it.
-fn column_value(row: &SqliteRow, index: usize) -> Result<Value, Exception> {
-    let decode_error = |e: sqlx::error::BoxDynError| {
-        Exception::driver(Exception::PDO_EXCEPTION, e.to_string(), None, 0)
-    };
-    let raw = row.try_get_raw(index).map_err(|e| pdo_exception(&e))?;
-    if raw.is_null() {
-        return Ok(Value::Null);
+fn column_value(value: ValueRef<'_>) -> Value {
+    match value {
+        ValueRef::Null => Value::Null,
+        ValueRef::Integer(i) => Value::Int(i),
+        ValueRef::Real(f) => Value::Float(f),
+        ValueRef::Text(bytes) | ValueRef::Blob(bytes) => Value::String(PhpString::from(bytes)),
     }
-    let storage = raw.type_info().name().to_owned();
-    Ok(match storage.as_str() {
-        "INTEGER" => Value::Int(<i64 as Decode<Sqlite>>::decode(raw).map_err(decode_error)?),
-        "REAL" => Value::Float(<f64 as Decode<Sqlite>>::decode(raw).map_err(decode_error)?),
-        _ => Value::String(PhpString::from(
-            <Vec<u8> as Decode<Sqlite>>::decode(raw).map_err(decode_error)?,
-        )),
-    })
 }
 
-/// Runs a statement and reads its rows into a result.
-async fn run(
-    inner: &mut Inner,
+/// `SQLite`'s `changes()`.
+fn changes(connection: &rusqlite::Connection) -> i64 {
+    i64::try_from(connection.changes()).unwrap_or(i64::MAX)
+}
+
+/// Runs the first statement of `sql` with its arguments and reads its rows
+/// into a result.
+fn run(
+    connection: &rusqlite::Connection,
     sql: &str,
-    arguments: SqliteArguments,
+    arguments: &[Bound],
     columns: Vec<PhpString>,
 ) -> Result<Box<dyn DriverResult>, Exception> {
-    let rows = sqlx::query_with(AssertSqlSafe(sql.to_owned()), arguments)
-        .fetch_all(&mut inner.connection)
-        .await
-        .map_err(|e| pdo_exception(&e))?;
-    let row_count = if rows.is_empty() {
-        changes(inner).await?
+    let mut values = VecDeque::new();
+    if let Some(mut statement) = first_statement(connection, sql)? {
+        for (index, argument) in arguments.iter().enumerate() {
+            statement
+                .raw_bind_parameter(index + 1, argument)
+                .map_err(|e| pdo_exception(&e))?;
+        }
+        let count = statement.column_count();
+        let mut rows = statement.raw_query();
+        while let Some(row) = rows.next().map_err(|e| pdo_exception(&e))? {
+            let mut row_values = Vec::with_capacity(count);
+            for index in 0..count {
+                row_values.push(column_value(
+                    row.get_ref(index).map_err(|e| pdo_exception(&e))?,
+                ));
+            }
+            values.push_back(row_values);
+        }
+    }
+    let row_count = if values.is_empty() {
+        changes(connection)
     } else {
         0
     };
-    let mut values = VecDeque::with_capacity(rows.len());
-    for row in &rows {
-        let mut row_values = Vec::with_capacity(columns.len());
-        for index in 0..row.columns().len() {
-            row_values.push(column_value(row, index)?);
-        }
-        values.push_back(row_values);
-    }
     Ok(Box::new(PdoResult {
         columns,
         rows: values,
@@ -403,21 +438,12 @@ async fn run(
     }))
 }
 
-/// `SQLite`'s `changes()`.
-async fn changes(inner: &mut Inner) -> Result<i64, Exception> {
-    sqlx::query_scalar::<Sqlite, i64>("SELECT changes()")
-        .fetch_one(&mut inner.connection)
-        .await
-        .map_err(|e| pdo_exception(&e))
-}
-
 /// Executes `BEGIN`, `COMMIT` or `ROLLBACK`.
-async fn transaction_statement(inner: &mut Inner, sql: &'static str) -> Result<(), Exception> {
-    (&mut inner.connection)
-        .execute(sql)
-        .await
-        .map_err(|e| pdo_exception(&e))?;
-    Ok(())
+fn transaction_statement(inner: &Inner, sql: &'static str) -> Result<(), Exception> {
+    inner
+        .connection
+        .execute_batch(sql)
+        .map_err(|e| pdo_exception(&e))
 }
 
 /// PDO's `ValueError` for an empty statement.
@@ -437,8 +463,7 @@ impl DriverConnection for PdoConnection {
             if sql.is_empty() {
                 return Err(empty_statement("prepare", "query"));
             }
-            let mut inner = self.inner.lock().await;
-            let prepared = prepare(&mut inner, sql).await?;
+            let prepared = prepare(&lock(&self.inner).connection, sql)?;
             Ok(Box::new(PdoStatement {
                 inner: Arc::clone(&self.inner),
                 prepared,
@@ -456,15 +481,9 @@ impl DriverConnection for PdoConnection {
             if sql.is_empty() {
                 return Err(empty_statement("query", "query"));
             }
-            let mut inner = self.inner.lock().await;
-            let prepared = prepare(&mut inner, sql).await?;
-            run(
-                &mut inner,
-                &prepared.sql,
-                SqliteArguments::default(),
-                prepared.columns,
-            )
-            .await
+            let inner = lock(&self.inner);
+            let prepared = prepare(&inner.connection, sql)?;
+            run(&inner.connection, &prepared.sql, &[], prepared.columns)
         })
     }
 
@@ -487,22 +506,19 @@ impl DriverConnection for PdoConnection {
             if sql.is_empty() {
                 return Err(empty_statement("exec", "statement"));
             }
-            let mut inner = self.inner.lock().await;
-            (&mut inner.connection)
-                .execute(AssertSqlSafe(sql.to_owned()))
-                .await
+            let inner = lock(&self.inner);
+            // `sqlite3_exec()`: every statement of the SQL.
+            inner
+                .connection
+                .execute_batch(sql)
                 .map_err(|e| pdo_exception(&e))?;
-            changes(&mut inner).await
+            Ok(changes(&inner.connection))
         })
     }
 
     fn last_insert_id(&self) -> BoxFuture<'_, Result<Value, Exception>> {
         Box::pin(async move {
-            let mut inner = self.inner.lock().await;
-            let id = sqlx::query_scalar::<Sqlite, i64>("SELECT last_insert_rowid()")
-                .fetch_one(&mut inner.connection)
-                .await
-                .map_err(|e| pdo_exception(&e))?;
+            let id = lock(&self.inner).connection.last_insert_rowid();
             // pdo_sqlite returns '0' when there is none.
             if id == 0 {
                 return Err(Exception::no_identity_value(None));
@@ -513,11 +529,11 @@ impl DriverConnection for PdoConnection {
 
     fn begin_transaction(&self) -> BoxFuture<'_, Result<(), Exception>> {
         Box::pin(async move {
-            let mut inner = self.inner.lock().await;
+            let mut inner = lock(&self.inner);
             if inner.in_transaction {
                 return Err(pdo_message("There is already an active transaction"));
             }
-            transaction_statement(&mut inner, "BEGIN").await?;
+            transaction_statement(&inner, "BEGIN")?;
             inner.in_transaction = true;
             Ok(())
         })
@@ -525,11 +541,11 @@ impl DriverConnection for PdoConnection {
 
     fn commit(&self) -> BoxFuture<'_, Result<(), Exception>> {
         Box::pin(async move {
-            let mut inner = self.inner.lock().await;
+            let mut inner = lock(&self.inner);
             if !inner.in_transaction {
                 return Err(pdo_message("There is no active transaction"));
             }
-            transaction_statement(&mut inner, "COMMIT").await?;
+            transaction_statement(&inner, "COMMIT")?;
             inner.in_transaction = false;
             Ok(())
         })
@@ -537,27 +553,21 @@ impl DriverConnection for PdoConnection {
 
     fn roll_back(&self) -> BoxFuture<'_, Result<(), Exception>> {
         Box::pin(async move {
-            let mut inner = self.inner.lock().await;
+            let mut inner = lock(&self.inner);
             if !inner.in_transaction {
                 return Err(pdo_message("There is no active transaction"));
             }
             inner.in_transaction = false;
-            transaction_statement(&mut inner, "ROLLBACK").await
+            transaction_statement(&inner, "ROLLBACK")
         })
     }
 
     fn get_server_version(&self) -> BoxFuture<'_, Result<String, Exception>> {
-        Box::pin(async move {
-            let mut inner = self.inner.lock().await;
-            sqlx::query_scalar::<Sqlite, String>("SELECT sqlite_version()")
-                .fetch_one(&mut inner.connection)
-                .await
-                .map_err(|e| pdo_exception(&e))
-        })
+        Box::pin(async move { Ok(rusqlite::version().to_owned()) })
     }
 
     /// The `SQLite` connection (PHP's `PDO` object): the mutex that holds
-    /// the sqlx connection and PDO's transaction flag.
+    /// the rusqlite connection and PDO's transaction flag.
     fn get_native_connection(&self) -> NativeConnection {
         Arc::clone(&self.inner) as NativeConnection
     }
@@ -577,8 +587,20 @@ struct PdoStatement {
 enum Bound {
     Null,
     Int(i64),
-    Text(String),
+    Text(Vec<u8>),
     Blob(Vec<u8>),
+}
+
+impl ToSql for Bound {
+    fn to_sql(&self) -> rusqlite::Result<ToSqlOutput<'_>> {
+        Ok(ToSqlOutput::Borrowed(match self {
+            Self::Null => ValueRef::Null,
+            Self::Int(i) => ValueRef::Integer(*i),
+            // The bytes as they are, UTF-8 or not, as PDO binds them.
+            Self::Text(text) => ValueRef::Text(text),
+            Self::Blob(blob) => ValueRef::Blob(blob),
+        }))
+    }
 }
 
 /// `(string) $value` as PDO converts a bound value.
@@ -612,26 +634,9 @@ fn bind_argument(value: &Value, r#type: ParameterType) -> Result<Bound, Exceptio
             Value::Int(i) => Bound::Int(i64::from(*i != 0)),
             other => Bound::Int(php_value::numeric::int_cast(other)),
         },
-        ParameterType::String | ParameterType::Ascii => {
-            Bound::Text(String::from_utf8(bound_string(value)?).map_err(|_| {
-                Exception::new(
-                    Exception::UNSUPPORTED,
-                    "a string that is not UTF-8 bound as TEXT (sqlx binds text as UTF-8)",
-                )
-            })?)
-        }
+        ParameterType::String | ParameterType::Ascii => Bound::Text(bound_string(value)?),
         ParameterType::Binary | ParameterType::LargeObject => Bound::Blob(bound_string(value)?),
     })
-}
-
-fn add_argument(arguments: &mut SqliteArguments, bound: Bound) -> Result<(), Exception> {
-    let added = match bound {
-        Bound::Null => arguments.add(Option::<i64>::None),
-        Bound::Int(i) => arguments.add(i),
-        Bound::Text(text) => arguments.add(text),
-        Bound::Blob(blob) => arguments.add(blob),
-    };
-    added.map_err(|e| Exception::driver(Exception::PDO_EXCEPTION, e.to_string(), None, 0))
 }
 
 impl DriverStatement for PdoStatement {
@@ -677,22 +682,19 @@ impl DriverStatement for PdoStatement {
             if self.out_of_range {
                 return Err(statement_error(25, "column index out of range"));
             }
-            let mut arguments = SqliteArguments::default();
+            let mut arguments = Vec::with_capacity(self.prepared.parameter_count);
             for index in 1..=self.prepared.parameter_count {
-                let bound = match self.bound.get(&index) {
+                arguments.push(match self.bound.get(&index) {
                     Some((value, r#type)) => bind_argument(value, *r#type)?,
                     None => Bound::Null,
-                };
-                add_argument(&mut arguments, bound)?;
+                });
             }
-            let mut inner = self.inner.lock().await;
             run(
-                &mut inner,
+                &lock(&self.inner).connection,
                 &self.prepared.sql,
-                arguments,
+                &arguments,
                 self.prepared.columns.clone(),
             )
-            .await
         })
     }
 }

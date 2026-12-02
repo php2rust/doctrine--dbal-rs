@@ -1,9 +1,9 @@
 //! `SQLite`'s built-in math functions (`sqrt()`, `ln()`, `pi()`, ...), on
 //! every connection. PHP's `pdo_sqlite` links an `SQLite` built with
 //! `SQLITE_ENABLE_MATH_FUNCTIONS`, so the SQL that Doctrine writes for
-//! `SQRT`, `MOD` and the like runs there; the `SQLite` that sqlx bundles is
-//! built without them. This module registers them again as application
-//! functions, the way sqlx registers its own `REGEXP`.
+//! `SQRT`, `MOD` and the like runs there; the `SQLite` that rusqlite
+//! bundles is built without them. This module registers them again as
+//! application functions.
 //!
 //! Each function does what `SQLite`'s `func.c` does: an argument that is
 //! not a number (NULL, or text or a blob that does not look like one) makes
@@ -16,7 +16,10 @@
 //! `tests/pdo_sqlite_vectors.rs` checks them against PHP's answers.
 //!
 //! This is the crate's only `unsafe` code: the `SQLite` C API through
-//! `libsqlite3-sys`, the bindings that sqlx itself uses.
+//! `libsqlite3-sys`, the bindings that rusqlite itself uses. (rusqlite's
+//! safe function API reads an argument's storage class; these functions
+//! need `sqlite3_value_numeric_type()`, which reads text that looks like a
+//! number as one.)
 //!
 //! Upstream: none
 
@@ -87,10 +90,15 @@ const FLAGS: c_int = ffi::SQLITE_UTF8 | ffi::SQLITE_DETERMINISTIC | ffi::SQLITE_
 type Function =
     unsafe extern "C" fn(*mut ffi::sqlite3_context, c_int, *mut *mut ffi::sqlite3_value);
 
-/// Registers the functions on `db`, a connection that sqlx holds locked.
-/// Fails with the first result code that is not `SQLITE_OK`, and its
-/// `sqlite3_errstr()` text.
-pub(super) fn register(db: ptr::NonNull<ffi::sqlite3>) -> Result<(), (i64, String)> {
+/// Registers the functions on `connection`. Fails with the first result
+/// code that is not `SQLITE_OK`, and its `sqlite3_errstr()` text.
+pub(super) fn register(connection: &rusqlite::Connection) -> Result<(), (i64, String)> {
+    // SAFETY: the handle is used only while `connection` is borrowed, and
+    // only to register functions, which rusqlite does not track.
+    let handle = unsafe { connection.handle() };
+    let Some(db) = ptr::NonNull::new(handle) else {
+        return Err((21, "bad parameter or other API misuse".to_owned()));
+    };
     let tables: [(&[Unary], c_int, Function); 3] =
         [(&MATH1, 1, math1), (&CEILING, 1, ceiling), (&LOG1, 1, log1)];
     for (table, n_arg, function) in tables {
