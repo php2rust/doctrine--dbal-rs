@@ -13,7 +13,7 @@
 //! Upstream: doctrine/dbal src/Types/TimeType.php src/Types/TimeImmutableType.php
 
 use php_value::{
-    PhpArray, PhpString, Thrown, Value,
+    Object, PhpArray, PhpString, Thrown, Value,
     date_create::create_from_format,
     datetime::{DateTime, DateTimeImmutable, TimeZone},
 };
@@ -89,13 +89,38 @@ pub(super) fn format_date(
     } else {
         mutable(value).map(DateTime::get)
     };
-    match date {
-        Some(date) => Ok(Value::from(date.format(&format()))),
-        None => Err(ConversionException::invalid_type(
-            value,
-            class,
-            &["null", date_class(immutable_class)],
-            None,
+    if let Some(date) = date {
+        return Ok(Value::from(date.format(&format())));
+    }
+    if let Some(object) = subclass(value, immutable_class) {
+        return call_format(object, format());
+    }
+    Err(ConversionException::invalid_type(
+        value,
+        class,
+        &["null", date_class(immutable_class)],
+        None,
+    )
+    .into())
+}
+
+/// An object of a user class that extends `DateTime` (or
+/// `DateTimeImmutable`): `$value instanceof DateTime` holds for it, and
+/// its own methods (`format()`) answer for it.
+fn subclass(value: &Value, immutable_class: bool) -> Option<&Object> {
+    value
+        .as_object()
+        .filter(|object| object.instance_of(date_class(immutable_class)))
+}
+
+/// `$object->format($format)` on an object of a user class.
+fn call_format(object: &Object, format: String) -> Result<Value, ConversionError> {
+    match object.call_method("format", &[Value::from(format)]) {
+        Some(result) => Ok(result?),
+        None => Err(Thrown::new(
+            "Error",
+            format!("Call to undefined method {}::format()", object.class()),
+            0,
         )
         .into()),
     }
@@ -109,6 +134,7 @@ pub(super) fn passes_through(value: &Value, immutable_class: bool) -> bool {
         } else {
             mutable(value).is_some()
         }
+        || subclass(value, immutable_class).is_some()
 }
 
 /// `DateTime(Immutable)::createFromFormat($format, $value[, $zone])` or
