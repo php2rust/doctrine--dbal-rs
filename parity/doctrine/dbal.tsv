@@ -141,9 +141,9 @@ tests/Functional/BlobTest.php	BlobTest::testUpdate	pending
 tests/Functional/BlobTest.php	BlobTest::testUpdateProcessesStream	pending	
 tests/Functional/BooleanBindingTest.php	BooleanBindingTest::testBooleanParameterInsert	ported	crates/php2rust-doctrine-dbal/tests/functional_boolean_binding_test.rs::testBooleanParameterInsert
 tests/Functional/BooleanBindingTest.php	BooleanBindingTest::testBooleanTypeInsert	ported	crates/php2rust-doctrine-dbal/tests/functional_boolean_binding_test.rs::testBooleanTypeInsert
-tests/Functional/Connection/ConnectionLostTest.php	ConnectionLostTest::testConnectionLost	pending	
-tests/Functional/Connection/ErrorHandlingTest.php	ErrorHandlingTest::testPreparedStatementFailsOnBrokenConnection	pending	
-tests/Functional/Connection/ErrorHandlingTest.php	ErrorHandlingTest::testQueryFailsOnBrokenConnection	pending	
+tests/Functional/Connection/ConnectionLostTest.php	ConnectionLostTest::testConnectionLost	ported	crates/php2rust-doctrine-dbal/tests/functional_connection_connection_lost_test.rs::testConnectionLost
+tests/Functional/Connection/ErrorHandlingTest.php	ErrorHandlingTest::testPreparedStatementFailsOnBrokenConnection	ported	crates/php2rust-doctrine-dbal/tests/functional_connection_error_handling_test.rs::testPreparedStatementFailsOnBrokenConnection
+tests/Functional/Connection/ErrorHandlingTest.php	ErrorHandlingTest::testQueryFailsOnBrokenConnection	ported	crates/php2rust-doctrine-dbal/tests/functional_connection_error_handling_test.rs::testQueryFailsOnBrokenConnection
 tests/Functional/Connection/FetchEmptyTest.php	FetchEmptyTest::testFetchAllAssociative	ported	crates/php2rust-doctrine-dbal/tests/functional_connection_fetch_empty_test.rs::testFetchAllAssociative
 tests/Functional/Connection/FetchEmptyTest.php	FetchEmptyTest::testFetchAllNumeric	ported	crates/php2rust-doctrine-dbal/tests/functional_connection_fetch_empty_test.rs::testFetchAllNumeric
 tests/Functional/Connection/FetchEmptyTest.php	FetchEmptyTest::testFetchAssociative	ported	crates/php2rust-doctrine-dbal/tests/functional_connection_fetch_empty_test.rs::testFetchAssociative

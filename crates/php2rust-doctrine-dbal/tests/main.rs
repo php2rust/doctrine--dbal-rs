@@ -55,6 +55,8 @@ mod functional_auto_increment_column_test;
 mod functional_binary_data_access_test;
 mod functional_blob_test;
 mod functional_boolean_binding_test;
+mod functional_connection_connection_lost_test;
+mod functional_connection_error_handling_test;
 mod functional_connection_fetch_empty_test;
 mod functional_connection_fetch_test;
 mod functional_connection_test;
