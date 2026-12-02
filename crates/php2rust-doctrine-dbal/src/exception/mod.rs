@@ -97,8 +97,8 @@ impl Exception {
         self.previous.as_deref()
     }
 
-    /// `$e instanceof $class`, for the classes and interfaces above and
-    /// those of `driver_exception.rs`.
+    /// `$e instanceof $class`: the class itself or one of its
+    /// [`ancestors()`].
     pub fn is_instance_of(&self, class: &str) -> bool {
         class_is_a(self.class, class)
     }
@@ -218,53 +218,71 @@ impl From<NotSupported> for Exception {
     }
 }
 
-/// `is_a($sub, $class, true)`: the classes above, then (Slice Connection)
-/// the parents that `driver_exception.rs` lists.
-fn class_is_a(sub: &str, class: &str) -> bool {
-    if sub == class {
-        return true;
+/// The classes and interfaces that a DBAL exception class extends or
+/// implements, directly or through its parents, nearest first (what
+/// `class_parents()` and `class_implements()` give together, without the
+/// order PHP lists them in). Empty for a class this crate does not throw.
+///
+/// For a caller that keeps its own class table, as PHP's `instanceof` on a
+/// DBAL exception that crossed into another package needs.
+pub fn ancestors(class: &str) -> Vec<&'static str> {
+    let mut found: Vec<&'static str> = Vec::new();
+    let mut index = 0;
+    let mut current = class;
+    loop {
+        for parent in parents(current) {
+            if parent != class && !found.contains(&parent) {
+                found.push(parent);
+            }
+        }
+        let Some(&next) = found.get(index) else {
+            return found;
+        };
+        current = next;
+        index += 1;
     }
-    // Slice SQLite platform: the Schema and Platforms exceptions.
-    if crate::schema::exception::ancestors(sub).contains(&class) {
-        return true;
-    }
-    let column_type = [
-        Exception::COLUMN_LENGTH_REQUIRED,
-        Exception::COLUMN_PRECISION_REQUIRED,
-        Exception::COLUMN_SCALE_REQUIRED,
-        Exception::COLUMN_VALUES_REQUIRED,
-    ]
-    .contains(&sub);
-    let query = [
-        QueryExceptionKind::Query,
-        QueryExceptionKind::NonUniqueAlias,
-        QueryExceptionKind::UnknownAlias,
-    ]
-    .iter()
-    .any(|kind| kind.class() == sub);
-    let dbal = column_type
-        || query
-        || [
-            Exception::INVALID_ARGUMENT_EXCEPTION,
-            Exception::INVALID_COLUMN_DECLARATION,
-            NotSupported::CLASS,
+}
+
+/// The direct parents (class and interfaces) of `class`, from the tables of
+/// each slice.
+fn parents(class: &str) -> impl Iterator<Item = &'static str> {
+    const DBAL: &str = r"Doctrine\DBAL\Exception";
+    const INVALID_COLUMN_TYPE: &str = r"Doctrine\DBAL\Exception\InvalidColumnType";
+    let own: &'static [&'static str] = match class {
+        Exception::COLUMN_LENGTH_REQUIRED
+        | Exception::COLUMN_PRECISION_REQUIRED
+        | Exception::COLUMN_SCALE_REQUIRED
+        | Exception::COLUMN_VALUES_REQUIRED => &[INVALID_COLUMN_TYPE],
+        INVALID_COLUMN_TYPE | Exception::INVALID_COLUMN_DECLARATION => &["LogicException", DBAL],
+        DBAL => &["Throwable"],
+        _ if class == NotSupported::CLASS => &[DBAL],
+        _ if [
+            QueryExceptionKind::NonUniqueAlias,
+            QueryExceptionKind::UnknownAlias,
         ]
-        .contains(&sub);
-    if driver_exception::parents(sub)
         .iter()
-        .chain(crate::cache::cache_exception::parents(sub))
-        .any(|parent| class_is_a(parent, class))
-    {
-        return true;
-    }
-    match class {
-        "Doctrine\\DBAL\\Exception\\InvalidColumnType" => column_type,
-        "Doctrine\\DBAL\\Query\\QueryException" => query,
-        "Doctrine\\DBAL\\Exception" => dbal,
-        "LogicException" => column_type || sub == Exception::INVALID_COLUMN_DECLARATION,
-        "InvalidArgumentException" => sub == Exception::INVALID_ARGUMENT_EXCEPTION,
-        _ => false,
-    }
+        .any(|kind| kind.class() == class) =>
+        {
+            &[QUERY_EXCEPTION]
+        }
+        QUERY_EXCEPTION => &[DBAL],
+        _ => &[],
+    };
+    own.iter()
+        // Slice SQLite platform: the Schema and Platforms exceptions.
+        .chain(crate::schema::exception::ancestors(class))
+        // Slice Connection.
+        .chain(driver_exception::parents(class))
+        .chain(crate::cache::cache_exception::parents(class))
+        .copied()
+}
+
+/// `Query\QueryException::class`.
+const QUERY_EXCEPTION: &str = r"Doctrine\DBAL\Query\QueryException";
+
+/// `is_a($sub, $class, true)`.
+fn class_is_a(sub: &str, class: &str) -> bool {
+    sub == class || ancestors(sub).contains(&class)
 }
 
 // Slice Connection: what `Connection` lets through from the layers below.
