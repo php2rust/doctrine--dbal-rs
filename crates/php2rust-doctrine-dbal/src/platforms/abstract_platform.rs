@@ -465,6 +465,34 @@ pub trait AbstractPlatform: AsDynPlatform {
         })
     }
 
+    /// `registerDoctrineTypeMapping()` on a `dyn AbstractPlatform`, such as
+    /// a connection's platform: the same steps as
+    /// [`register_doctrine_type_mapping`](Self::register_doctrine_type_mapping).
+    /// A platform without state keeps no mapping, as there.
+    fn register_doctrine_type_mapping_dyn(
+        &self,
+        db_type: &str,
+        doctrine_type: &str,
+    ) -> Result<(), Exception> {
+        let Some(state) = self.platform_state() else {
+            self.initialize_all_doctrine_type_mappings()?;
+            if !types::has_type(doctrine_type) {
+                return Err(TypesException::TypeNotFound(doctrine_type.to_owned()).into());
+            }
+            return Ok(());
+        };
+        state.with_type_mapping(|| self.initialize_all_doctrine_type_mappings(), |_| ())?;
+        if !types::has_type(doctrine_type) {
+            return Err(TypesException::TypeNotFound(doctrine_type.to_owned()).into());
+        }
+        state.with_type_mapping(
+            || self.initialize_all_doctrine_type_mappings(),
+            |mapping| {
+                mapping.insert(db_type.to_ascii_lowercase(), doctrine_type.to_owned());
+            },
+        )
+    }
+
     /// Gets the Doctrine type that is mapped for the given database
     /// column type.
     fn get_doctrine_type_mapping(&self, db_type: &str) -> Result<String, Exception>
