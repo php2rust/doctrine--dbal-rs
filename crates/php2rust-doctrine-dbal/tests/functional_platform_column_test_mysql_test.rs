@@ -10,22 +10,14 @@
 //! Upstream: doctrine/dbal tests/Functional/Platform/ColumnTest/MySQL.php
 //! Upstream: doctrine/dbal tests/Functional/Platform/AbstractColumnTestCase.php
 #![cfg(feature = "pdo_mysql")]
-#![allow(
-    clippy::unwrap_used,
-    clippy::expect_used,
-    reason = "test helpers; a panic is a test failure"
-)]
-#![allow(non_snake_case)]
-
-mod mysql_support;
-mod schema_manager_support;
-mod test_util;
 
 use php_value::{Key, PhpArray, PhpString, Value};
 use php2rust_doctrine_dbal::schema::{Column, ColumnEditor, Table};
 use php2rust_doctrine_dbal::types::Types;
 use php2rust_doctrine_dbal::{ParameterType, ParameterTypes};
 use schema_manager_support::{drop_and_create_table, platform};
+
+use crate::{mysql_support, schema_manager_support};
 
 /// `string1Provider()`.
 const STRING1: [(&str, &str); 2] = [("ansi", "Z"), ("unicode", "Я")];

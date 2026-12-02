@@ -33,23 +33,20 @@ pub fn sqlite() -> Connection {
     sqlite_with(None)
 }
 
-/// The unquoted identifier folding of the tests' platform, which
-/// `toQuotedIdentifier()` reads from `$this->connection`: noted when a
-/// test asks for the platform or a schema manager (the tests of one file
-/// all run on one platform). `None` before: names are kept as they are.
-static FOLDING: std::sync::Mutex<Option<UnquotedIdentifierFolding>> = std::sync::Mutex::new(None);
+// The unquoted identifier folding of the test's platform, which
+// `toQuotedIdentifier()` reads from `$this->connection`: noted when the
+// test asks for the platform or a schema manager. Each test runs on its
+// own thread. `None` before: names are kept as they are.
+thread_local! {
+    static FOLDING: std::cell::Cell<Option<UnquotedIdentifierFolding>> = const { std::cell::Cell::new(None) };
+}
 
 fn folding() -> Option<UnquotedIdentifierFolding> {
-    *FOLDING
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner)
+    FOLDING.get()
 }
 
 fn note_folding(platform: &(dyn AbstractPlatform + Send + Sync)) {
-    *FOLDING
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner) =
-        Some(platform.get_unquoted_identifier_folding());
+    FOLDING.set(Some(platform.get_unquoted_identifier_folding()));
 }
 
 /// `$this->connection->createSchemaManager()`.

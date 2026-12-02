@@ -24,6 +24,7 @@
 
 use std::fmt::Write as _;
 use std::io;
+use std::io::{Read as _, Write as _};
 use std::time::Duration;
 
 use bytes::BytesMut;
@@ -32,7 +33,6 @@ use postgres_protocol::authentication::md5_hash;
 use postgres_protocol::authentication::sasl::{ChannelBinding, SCRAM_SHA_256, ScramSha256};
 use postgres_protocol::message::backend::{ErrorResponseBody, Message, RowDescriptionBody};
 use postgres_protocol::message::frontend;
-use std::io::{Read as _, Write as _};
 
 /// `PGRES_EMPTY_QUERY`.
 pub(super) const PGRES_EMPTY_QUERY: i64 = 0;
@@ -182,6 +182,10 @@ pub(super) struct Param {
 }
 
 /// A connection to the server (libpq's `PGconn`).
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "independent flags of libpq's connection state"
+)]
 pub(super) struct PgConn {
     stream: Box<dyn Stream>,
     buffer: BytesMut,

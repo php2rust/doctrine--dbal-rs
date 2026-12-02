@@ -13,24 +13,20 @@
 //!
 //! Upstream: none
 #![cfg(feature = "pdo_mysql")]
-#![allow(
-    clippy::unwrap_used,
-    clippy::expect_used,
-    reason = "test helpers; a panic is a test failure"
-)]
-#![allow(non_snake_case)]
-
-mod connection_support;
-mod mysql_support;
-mod test_util;
 
 use connection_support::{no_types, none, text};
 use php_value::vectors::decode;
 use php_value::{Key, PhpArray, Value};
 use php2rust_doctrine_dbal::{Connection, DriverManager, Exception, ParameterType};
 
+use crate::{connection_support, mysql_support, test_util};
+
 /// `connection_support::assert_outcome`, but noted in `FAILURES` so that
 /// a test reports every case that differs, not only the first.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "a test helper: collects each differing case instead of stopping at the first"
+)]
 fn assert_outcome(context: &str, expected: &serde_json::Value, actual: Result<Value, Exception>) {
     let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
         connection_support::assert_outcome(context, expected, actual);

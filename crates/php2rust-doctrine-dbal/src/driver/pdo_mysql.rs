@@ -1,5 +1,7 @@
 //! The `MySQL` driver, on the `mysql` crate (rust-mysql-simple; the
-//! `pdo_mysql` cargo feature). It stands where Doctrine's
+//! `pdo_mysql` cargo feature).
+//!
+//! It stands where Doctrine's
 //! `Driver\PDO\MySQL\Driver` stands (with its `PDO\Connection`,
 //! `PDO\Statement` and `PDO\Result`), and gives what `pdo_mysql`
 //! (mysqlnd) gives in PHP 8.4 with its defaults:
@@ -352,6 +354,10 @@ impl DriverInterface for Driver {
 }
 
 /// The `MySQL` connection (PHP's `PDO` object).
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "independent flags of PHP's PDO connection state"
+)]
 pub struct Inner {
     connection: Conn,
     /// PDO's own transaction flag.
@@ -374,6 +380,10 @@ impl Inner {
 
 /// The connection, for one call. No lock is held across an await: every
 /// call takes it and gives it back when it is first polled.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "keeps the state of a lock poisoned by a panic elsewhere, as before: PHP has no locks to poison"
+)]
 fn lock(inner: &Mutex<Inner>) -> MutexGuard<'_, Inner> {
     inner.lock().unwrap_or_else(PoisonError::into_inner)
 }
@@ -568,7 +578,7 @@ fn binary_value(value: mysql::Value, column: &ColumnInfo) -> Value {
         mysql::Value::UInt(u) => integer(u.to_string()),
         mysql::Value::Float(f) => {
             // `mysql_float_to_double()` with `FLT_DIG` (6) digits.
-            Value::Float(format!("{f:.5e}").parse().unwrap_or(f64::from(f)))
+            Value::Float(format!("{f:.5e}").parse().unwrap_or_else(|_| f64::from(f)))
         }
         mysql::Value::Double(d) => Value::Float(d),
         mysql::Value::Date(year, month, day, hour, minute, second, micro) => {

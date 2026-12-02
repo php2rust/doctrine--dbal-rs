@@ -244,6 +244,10 @@ impl DriverInterface for Driver {
 
 /// The connection, for one call. No lock is held across an await: every
 /// call takes it and gives it back when it is first polled.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "keeps the state of a lock poisoned by a panic elsewhere, as before: PHP has no locks to poison"
+)]
 fn lock(inner: &Mutex<PgConn>) -> MutexGuard<'_, PgConn> {
     inner.lock().unwrap_or_else(PoisonError::into_inner)
 }
@@ -255,6 +259,10 @@ struct PdoConnection {
 
 /// The SQL that `PQexecParams()` runs: placeholders as `$n`, `names` the
 /// `$n` of each `:name`, and PDO's escaped `??` as `?`.
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "independent flags of PDO's placeholder scanner"
+)]
 #[derive(Default)]
 struct Placeholders {
     sql: Vec<u8>,
