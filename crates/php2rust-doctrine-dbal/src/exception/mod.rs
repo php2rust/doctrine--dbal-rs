@@ -38,7 +38,7 @@ mod driver_exception;
 pub struct Exception {
     class: &'static str,
     message: PhpString,
-    previous: Option<Box<Exception>>,
+    previous: Option<Box<Self>>,
     // Slice Connection: `getCode()`, a driver exception's SQLSTATE and a
     // `DriverException`'s query.
     code: i64,
@@ -78,7 +78,7 @@ impl Exception {
     }
 
     #[must_use]
-    pub fn with_previous(mut self, previous: Exception) -> Self {
+    pub fn with_previous(mut self, previous: Self) -> Self {
         self.previous = Some(Box::new(previous));
         self
     }
@@ -94,7 +94,7 @@ impl Exception {
     }
 
     /// `getPrevious()`.
-    pub fn previous(&self) -> Option<&Exception> {
+    pub fn previous(&self) -> Option<&Self> {
         self.previous.as_deref()
     }
 
@@ -135,7 +135,7 @@ impl Exception {
     }
 
     /// `InvalidColumnDeclaration::fromInvalidColumnType($columnName, $e)`.
-    pub fn invalid_column_declaration(column_name: &[u8], previous: Exception) -> Self {
+    pub fn invalid_column_declaration(column_name: &[u8], previous: Self) -> Self {
         let mut message = b"Column \"".to_vec();
         message.extend_from_slice(column_name);
         message.extend_from_slice(b"\" has invalid type");

@@ -827,7 +827,7 @@ impl Connection {
     /// reason than one where the database already rolled back.
     pub async fn transactional<T, F>(&self, func: F) -> StdResult<T>
     where
-        F: AsyncFnOnce(&Connection) -> StdResult<T>,
+        F: AsyncFnOnce(&Self) -> StdResult<T>,
     {
         self.begin_transaction().await?;
         let res = match func(self).await {
@@ -1243,7 +1243,7 @@ impl Connection {
 impl ServerVersionProvider for Connection {
     /// The version of the database server, from the driver connection.
     fn get_server_version(&self) -> BoxFuture<'_, StdResult<String>> {
-        Box::pin(Connection::get_server_version(self))
+        Box::pin(Self::get_server_version(self))
     }
 }
 
@@ -1258,7 +1258,7 @@ impl ConnectionStandIn for Connection {
         if let Some(platform) = self.platform.get() {
             return Ok(platform.as_ref());
         }
-        poll_once(Connection::get_database_platform(self)).unwrap_or_else(|| {
+        poll_once(Self::get_database_platform(self)).unwrap_or_else(|| {
             Err(Exception::new(
                 Exception::UNSUPPORTED,
                 "the database platform needs the database: await \

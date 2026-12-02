@@ -923,7 +923,7 @@ impl<'c, C: ConnectionStandIn + ?Sized> QueryBuilder<'c, C> {
     /// Creates a new query builder on the same connection, for a sub
     /// query (`sub()`).
     #[must_use]
-    pub fn sub(&self) -> QueryBuilder<'c, C> {
+    pub fn sub(&self) -> Self {
         self.connection.create_query_builder()
     }
 
