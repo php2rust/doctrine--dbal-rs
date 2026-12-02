@@ -9,6 +9,7 @@
 //! Doctrine source copyright (c) Doctrine Project; distributed under MIT.
 //!
 //! Upstream: doctrine/dbal src/Schema/Introspection/IntrospectingSchemaProvider.php
+//! Upstream: doctrine/dbal src/Schema/SchemaProvider.php
 //! Upstream: doctrine/dbal src/Schema/Introspection/MetadataProcessor/ForeignKeyConstraintColumnMetadataProcessor.php
 //! Upstream: doctrine/dbal src/Schema/Introspection/MetadataProcessor/IndexColumnMetadataProcessor.php
 //! Upstream: doctrine/dbal src/Schema/Introspection/MetadataProcessor/PrimaryKeyConstraintColumnMetadataProcessor.php
@@ -278,6 +279,11 @@ impl ViewMetadataProcessor {
 /// match the behavior of the platforms that do not support schemas.
 ///
 /// `@internal` Should be used only by `AbstractSchemaManager`.
+///
+/// Its methods are the `SchemaProvider` interface. Upstream has no other
+/// implementation of that interface, and `AbstractSchemaManager` creates
+/// only this one, so the methods are this struct's own and no trait stands
+/// for the interface.
 #[derive(Debug)]
 pub struct IntrospectingSchemaProvider<M> {
     metadata_provider: M,

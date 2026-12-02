@@ -87,7 +87,7 @@ src/Driver/PDO/Exception.php	Exception	18	ported	crates/php2rust-doctrine-dbal/s
 src/Driver/PDO/Exception/InvalidConfiguration.php	InvalidConfiguration	16	ported	crates/php2rust-doctrine-dbal/src/driver/pdo_sqlite.rs
 src/Driver/PDO/MySQL/Driver.php	Driver	62	ported	crates/php2rust-doctrine-dbal/src/driver/pdo_mysql.rs
 src/Driver/PDO/OCI/Driver.php	Driver	50	pending	
-src/Driver/PDO/PDOConnect.php	PDOConnect	21	pending	
+src/Driver/PDO/PDOConnect.php	PDOConnect	21	ported	crates/php2rust-doctrine-dbal/src/driver/pdo_sqlite.rs
 src/Driver/PDO/PgSQL/Driver.php	Driver	92	ported	crates/php2rust-doctrine-dbal/src/driver/pdo_pgsql/mod.rs
 src/Driver/PDO/Result.php	Result	88	ported	crates/php2rust-doctrine-dbal/src/driver/pdo_sqlite.rs
 src/Driver/PDO/SQLSrv/Connection.php	Connection	22	pending	
@@ -370,7 +370,7 @@ src/Schema/SchemaDiff.php	SchemaDiff	65	ported	crates/php2rust-doctrine-dbal/src
 src/Schema/SchemaEditor.php	SchemaEditor	210	ported	crates/php2rust-doctrine-dbal/src/schema/schema_editor.rs
 src/Schema/SchemaException.php	SchemaException	6	ported	crates/php2rust-doctrine-dbal/src/schema/exception.rs
 src/Schema/SchemaManagerFactory.php	SchemaManagerFactory	7	ported	crates/php2rust-doctrine-dbal/src/schema/schema_manager_factory.rs
-src/Schema/SchemaProvider.php	SchemaProvider	20	pending	
+src/Schema/SchemaProvider.php	SchemaProvider	20	ported	crates/php2rust-doctrine-dbal/src/schema/introspection.rs
 src/Schema/Sequence.php	Sequence	126	ported	crates/php2rust-doctrine-dbal/src/schema/sequence.rs
 src/Schema/SequenceEditor.php	SequenceEditor	59	ported	crates/php2rust-doctrine-dbal/src/schema/sequence_editor.rs
 src/Schema/Table.php	Table	876	ported	crates/php2rust-doctrine-dbal/src/schema/table.rs

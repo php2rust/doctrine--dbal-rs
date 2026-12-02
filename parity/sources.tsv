@@ -41,6 +41,7 @@ crates/php2rust-doctrine-dbal/src/driver/pdo_sqlite.rs	doctrine/dbal	src/Driver/
 crates/php2rust-doctrine-dbal/src/driver/pdo_sqlite.rs	doctrine/dbal	src/Driver/PDO/Result.php	c435cd7ea33e17d2a89288caf994cf3d4549b879
 crates/php2rust-doctrine-dbal/src/driver/pdo_sqlite.rs	doctrine/dbal	src/Driver/PDO/Exception.php	c435cd7ea33e17d2a89288caf994cf3d4549b879
 crates/php2rust-doctrine-dbal/src/driver/pdo_sqlite.rs	doctrine/dbal	src/Driver/PDO/Exception/InvalidConfiguration.php	c435cd7ea33e17d2a89288caf994cf3d4549b879
+crates/php2rust-doctrine-dbal/src/driver/pdo_sqlite.rs	doctrine/dbal	src/Driver/PDO/PDOConnect.php	c435cd7ea33e17d2a89288caf994cf3d4549b879
 crates/php2rust-doctrine-dbal/src/driver/result.rs	doctrine/dbal	src/Driver/Result.php	c435cd7ea33e17d2a89288caf994cf3d4549b879
 crates/php2rust-doctrine-dbal/src/driver/sqlite3/connection.rs	doctrine/dbal	src/Driver/SQLite3/Connection.php	c435cd7ea33e17d2a89288caf994cf3d4549b879
 crates/php2rust-doctrine-dbal/src/driver/sqlite3/exception.rs	doctrine/dbal	src/Driver/SQLite3/Exception.php	c435cd7ea33e17d2a89288caf994cf3d4549b879
@@ -255,6 +256,7 @@ crates/php2rust-doctrine-dbal/src/schema/index.rs	doctrine/dbal	src/Schema/Index
 crates/php2rust-doctrine-dbal/src/schema/index.rs	doctrine/dbal	src/Schema/Index/IndexedColumn.php	c435cd7ea33e17d2a89288caf994cf3d4549b879
 crates/php2rust-doctrine-dbal/src/schema/index_editor.rs	doctrine/dbal	src/Schema/IndexEditor.php	c435cd7ea33e17d2a89288caf994cf3d4549b879
 crates/php2rust-doctrine-dbal/src/schema/introspection.rs	doctrine/dbal	src/Schema/Introspection/IntrospectingSchemaProvider.php	c435cd7ea33e17d2a89288caf994cf3d4549b879
+crates/php2rust-doctrine-dbal/src/schema/introspection.rs	doctrine/dbal	src/Schema/SchemaProvider.php	c435cd7ea33e17d2a89288caf994cf3d4549b879
 crates/php2rust-doctrine-dbal/src/schema/introspection.rs	doctrine/dbal	src/Schema/Introspection/MetadataProcessor/ForeignKeyConstraintColumnMetadataProcessor.php	c435cd7ea33e17d2a89288caf994cf3d4549b879
 crates/php2rust-doctrine-dbal/src/schema/introspection.rs	doctrine/dbal	src/Schema/Introspection/MetadataProcessor/IndexColumnMetadataProcessor.php	c435cd7ea33e17d2a89288caf994cf3d4549b879
 crates/php2rust-doctrine-dbal/src/schema/introspection.rs	doctrine/dbal	src/Schema/Introspection/MetadataProcessor/PrimaryKeyConstraintColumnMetadataProcessor.php	c435cd7ea33e17d2a89288caf994cf3d4549b879
