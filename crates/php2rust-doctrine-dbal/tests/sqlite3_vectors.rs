@@ -3,7 +3,7 @@
 //! binding of each value with each parameter type, errors and their
 //! conversion, values, `rowCount()`, `executeStatement()`,
 //! `lastInsertId()`, `quote()`, column names, connection errors, and what
-//! the SQLite3 extension does that those leave open ("extra").
+//! the `SQLite3` extension does that those leave open ("extra").
 //!
 //! Upstream: none
 
@@ -239,8 +239,9 @@ async fn driver_connection() -> std::sync::Arc<dyn php2rust_doctrine_dbal::drive
         .unwrap()
 }
 
-/// What the SQLite3 extension does that the cases above leave open.
+/// What the `SQLite3` extension does that the cases above leave open.
 #[tokio::test]
+#[allow(clippy::too_many_lines, reason = "one arm per recorded case")]
 async fn extra() {
     for case in data()["extra"].as_array().unwrap() {
         let step = step_of(&case[0]);
