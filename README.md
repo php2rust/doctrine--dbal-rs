@@ -42,13 +42,21 @@ When the change is merged there, update `rev` in the root `Cargo.toml`.
 There is no hosted CI. Run the checks locally:
 
 ```sh
-python scripts/dev_check.py full     # fmt, clippy -D warnings, tests, parity
+python scripts/port_check.py         # every gate, from any directory
 ```
+
+`port_check.py` runs `cargo +nightly fmt --check` (rustfmt.toml has
+nightly-only options), clippy with `-D warnings` without and with
+`--all-features`, `cargo test --workspace --all-features` (the live
+database tests skip without their URL), the script tests and the
+sources, parity and classes checks. It reuses `dev_check.py full`, which
+runs the same with the pinned toolchain's `cargo fmt`. Every check runs
+even after a failure; the failures are listed at the end.
 
 or one at a time:
 
 ```sh
-cargo fmt --check
+cargo +nightly fmt --all --check
 cargo clippy --workspace --all-targets -- -D warnings
 cargo clippy --workspace --all-targets --all-features -- -D warnings
 cargo test --workspace --all-features
@@ -57,8 +65,9 @@ bash scripts/parity-check.sh         # parity/doctrine/dbal.tsv against the test
 python scripts/classes.py check      # parity/classes/ against parity/sources.tsv
 ```
 
-`full` also runs clippy and the tests with `--all-features` (the
-`pdo_mysql` driver and its tests).
+`full` and `port_check.py` also run clippy and the tests with
+`--all-features` (the `console` commands and the `pdo_mysql` and
+`pdo_pgsql` drivers and their tests).
 
 ## Live MySQL tests
 
