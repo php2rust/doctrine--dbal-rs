@@ -70,7 +70,7 @@ async fn testProvidesAccessToTheNativeConnection() {
     // An object: the driver's connection (PHP's PDO).
     assert!(
         native_connection
-            .downcast_ref::<tokio::sync::Mutex<php2rust_doctrine_dbal::driver::pdo_mysql::Inner>>()
+            .downcast_ref::<std::sync::Mutex<php2rust_doctrine_dbal::driver::pdo_mysql::Inner>>()
             .is_some()
     );
 }

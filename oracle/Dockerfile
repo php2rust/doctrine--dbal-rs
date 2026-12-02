@@ -5,7 +5,7 @@ FROM php:8.4.27-cli-bookworm
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends libicu-dev libsqlite3-dev \
-    && docker-php-ext-install intl pdo_sqlite \
+    && docker-php-ext-install intl pdo_sqlite pdo_mysql \
     && rm -rf /var/lib/apt/lists/*
 
 # /work is this repository (read-only); recorders load doctrine/dbal from

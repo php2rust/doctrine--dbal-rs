@@ -24,6 +24,7 @@
 
 use std::fmt::Write as _;
 use std::io;
+use std::io::{Read as _, Write as _};
 use std::time::Duration;
 
 use bytes::BytesMut;
@@ -32,7 +33,6 @@ use postgres_protocol::authentication::md5_hash;
 use postgres_protocol::authentication::sasl::{ChannelBinding, SCRAM_SHA_256, ScramSha256};
 use postgres_protocol::message::backend::{ErrorResponseBody, Message, RowDescriptionBody};
 use postgres_protocol::message::frontend;
-use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt};
 
 /// `PGRES_EMPTY_QUERY`.
 pub(super) const PGRES_EMPTY_QUERY: i64 = 0;
@@ -106,10 +106,34 @@ pub(super) struct ConnInfo {
     pub connect_timeout: u64,
 }
 
-/// A stream to the server.
-trait Stream: AsyncRead + AsyncWrite + Unpin + Send {}
+/// A blocking stream to the server: a TCP or a Unix socket.
+trait Stream: io::Read + io::Write + Send {
+    /// The longest a read or a write may wait (`None`: no limit).
+    fn set_timeout(&self, timeout: Option<Duration>) -> io::Result<()>;
+}
 
-impl<T: AsyncRead + AsyncWrite + Unpin + Send> Stream for T {}
+impl Stream for std::net::TcpStream {
+    fn set_timeout(&self, timeout: Option<Duration>) -> io::Result<()> {
+        self.set_read_timeout(timeout)?;
+        self.set_write_timeout(timeout)
+    }
+}
+
+#[cfg(unix)]
+impl Stream for std::os::unix::net::UnixStream {
+    fn set_timeout(&self, timeout: Option<Duration>) -> io::Result<()> {
+        self.set_read_timeout(timeout)?;
+        self.set_write_timeout(timeout)
+    }
+}
+
+/// A read or a write that waited past its timeout.
+fn timed_out(error: &io::Error) -> bool {
+    matches!(
+        error.kind(),
+        io::ErrorKind::WouldBlock | io::ErrorKind::TimedOut
+    )
+}
 
 /// A result column: `PQfname()` and `PQftype()`.
 #[derive(Debug, Clone)]
@@ -158,6 +182,10 @@ pub(super) struct Param {
 }
 
 /// A connection to the server (libpq's `PGconn`).
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "independent flags of libpq's connection state"
+)]
 pub(super) struct PgConn {
     stream: Box<dyn Stream>,
     buffer: BytesMut,
@@ -166,6 +194,8 @@ pub(super) struct PgConn {
     transaction_status: u8,
     /// The connection is lost.
     bad: bool,
+    /// A read or a write timed out (while connecting).
+    timed_out: bool,
 }
 
 impl std::fmt::Debug for PgConn {
@@ -380,7 +410,7 @@ fn columns(body: &RowDescriptionBody) -> Result<Vec<Field>, PgError> {
 
 impl PgConn {
     /// `PQconnectdb()`: on failure, the error has libpq's message.
-    pub async fn connect(info: &ConnInfo) -> Result<Self, PgError> {
+    pub fn connect(info: &ConnInfo) -> Result<Self, PgError> {
         if let Some(mode) = &info.sslmode
             && !matches!(mode.as_str(), "disable" | "allow" | "prefer")
         {
@@ -418,7 +448,7 @@ impl PgConn {
         let timeout = Duration::from_secs(info.connect_timeout.max(2));
 
         let mut errors = String::new();
-        for (target, stream) in open_streams(host.as_deref(), &port, port_number, timeout).await? {
+        for (target, stream) in open_streams(host.as_deref(), &port, port_number, timeout)? {
             let stream = match stream {
                 Ok(stream) => stream,
                 Err(message) => {
@@ -432,35 +462,48 @@ impl PgConn {
                 parameters: Vec::new(),
                 transaction_status: b'I',
                 bad: false,
+                timed_out: false,
             };
-            let startup =
-                tokio::time::timeout(timeout, connection.startup(&user, &dbname, info)).await;
+            // `connect_timeout` bounds each read and write of the startup;
+            // the connection then waits as long as the server takes.
+            let startup = connection
+                .stream
+                .set_timeout(Some(timeout))
+                .map_err(|e| io_error(&e, false))
+                .and_then(|()| connection.startup(&user, &dbname, info))
+                .and_then(|()| {
+                    connection
+                        .stream
+                        .set_timeout(None)
+                        .map_err(|e| io_error(&e, false))
+                });
             match startup {
-                Ok(Ok(())) => return Ok(connection),
-                Ok(Err(error)) => {
-                    let _ = write!(errors, "{target} failed: {}", error.message);
-                }
-                Err(_) => {
+                Ok(()) => return Ok(connection),
+                Err(_) if connection.timed_out => {
                     let _ = writeln!(errors, "{target} failed: timeout expired");
+                }
+                Err(error) => {
+                    let _ = write!(errors, "{target} failed: {}", error.message);
                 }
             }
         }
         Err(PgError::libpq(errors))
     }
 
-    async fn send(&mut self, buffer: &[u8]) -> Result<(), PgError> {
-        let written = self.stream.write_all(buffer).await;
+    fn send(&mut self, buffer: &[u8]) -> Result<(), PgError> {
+        let written = self.stream.write_all(buffer);
         let flushed = match written {
-            Ok(()) => self.stream.flush().await,
+            Ok(()) => self.stream.flush(),
             Err(e) => Err(e),
         };
         flushed.map_err(|e| {
             self.bad = true;
+            self.timed_out = timed_out(&e);
             io_error(&e, false)
         })
     }
 
-    async fn read_message(&mut self) -> Result<Message, PgError> {
+    fn read_message(&mut self) -> Result<Message, PgError> {
         loop {
             match Message::parse(&mut self.buffer) {
                 Ok(Some(message)) => return Ok(message),
@@ -470,32 +513,35 @@ impl PgConn {
                     return Err(protocol_error(&e));
                 }
             }
-            match self.stream.read_buf(&mut self.buffer).await {
+            let mut chunk = [0; 8192];
+            match self.stream.read(&mut chunk) {
                 Ok(0) => {
                     self.bad = true;
                     return Err(PgError::libpq(SERVER_CLOSED));
                 }
-                Ok(_) => {}
+                Ok(read) => self.buffer.extend_from_slice(&chunk[..read]),
+                Err(e) if e.kind() == io::ErrorKind::Interrupted => {}
                 Err(e) => {
                     self.bad = true;
+                    self.timed_out = timed_out(&e);
                     return Err(io_error(&e, true));
                 }
             }
         }
     }
 
-    async fn startup(&mut self, user: &str, dbname: &str, info: &ConnInfo) -> Result<(), PgError> {
+    fn startup(&mut self, user: &str, dbname: &str, info: &ConnInfo) -> Result<(), PgError> {
         let mut parameters = vec![("user", user), ("database", dbname)];
         if let Some(name) = &info.application_name {
             parameters.push(("application_name", name.as_str()));
         }
         let mut buffer = BytesMut::new();
         frontend::startup_message(parameters, &mut buffer).map_err(|e| protocol_error(&e))?;
-        self.send(&buffer).await?;
+        self.send(&buffer)?;
 
         let mut scram: Option<ScramSha256> = None;
         loop {
-            match self.read_message().await? {
+            match self.read_message()? {
                 Message::AuthenticationOk
                 | Message::BackendKeyData(_)
                 | Message::NoticeResponse(_) => {}
@@ -504,7 +550,7 @@ impl PgConn {
                     let mut buffer = BytesMut::new();
                     frontend::password_message(password.as_bytes(), &mut buffer)
                         .map_err(|e| protocol_error(&e))?;
-                    self.send(&buffer).await?;
+                    self.send(&buffer)?;
                 }
                 Message::AuthenticationMd5Password(body) => {
                     let password = Self::password(info)?;
@@ -512,7 +558,7 @@ impl PgConn {
                     let mut buffer = BytesMut::new();
                     frontend::password_message(hash.as_bytes(), &mut buffer)
                         .map_err(|e| protocol_error(&e))?;
-                    self.send(&buffer).await?;
+                    self.send(&buffer)?;
                 }
                 Message::AuthenticationSasl(body) => {
                     let mut mechanisms = body.mechanisms();
@@ -531,7 +577,7 @@ impl PgConn {
                     let mut buffer = BytesMut::new();
                     frontend::sasl_initial_response(SCRAM_SHA_256, state.message(), &mut buffer)
                         .map_err(|e| protocol_error(&e))?;
-                    self.send(&buffer).await?;
+                    self.send(&buffer)?;
                     scram = Some(state);
                 }
                 Message::AuthenticationSaslContinue(body) => {
@@ -544,7 +590,7 @@ impl PgConn {
                     let mut buffer = BytesMut::new();
                     frontend::sasl_response(state.message(), &mut buffer)
                         .map_err(|e| protocol_error(&e))?;
-                    self.send(&buffer).await?;
+                    self.send(&buffer)?;
                 }
                 Message::AuthenticationSaslFinal(body) => {
                     let Some(state) = scram.as_mut() else {
@@ -607,19 +653,19 @@ impl PgConn {
 
     /// `PQexec()`: the simple query protocol; the result of the last
     /// statement, or the first error.
-    pub async fn exec(&mut self, sql: &str) -> Result<PgResult, PgError> {
+    pub fn exec(&mut self, sql: &str) -> Result<PgResult, PgError> {
         if self.bad {
             return Err(PgError::libpq("no connection to the server\n"));
         }
         let mut buffer = BytesMut::new();
         frontend::query(sql, &mut buffer).map_err(|e| protocol_error(&e))?;
-        self.send(&buffer).await?;
-        self.read_results(sql).await
+        self.send(&buffer)?;
+        self.read_results(sql)
     }
 
     /// `PQexecParams()`: the unnamed statement, its parameters of unknown
     /// type, text results.
-    pub async fn exec_params(&mut self, sql: &str, params: &[Param]) -> Result<PgResult, PgError> {
+    pub fn exec_params(&mut self, sql: &str, params: &[Param]) -> Result<PgResult, PgError> {
         if self.bad {
             return Err(PgError::libpq("no connection to the server\n"));
         }
@@ -653,17 +699,17 @@ impl PgConn {
         frontend::describe(b'P', "", &mut buffer).map_err(|e| protocol_error(&e))?;
         frontend::execute("", 0, &mut buffer).map_err(|e| protocol_error(&e))?;
         frontend::sync(&mut buffer);
-        self.send(&buffer).await?;
-        self.read_results(sql).await
+        self.send(&buffer)?;
+        self.read_results(sql)
     }
 
     /// Reads up to `ReadyForQuery`: the last result, or the first error.
-    async fn read_results(&mut self, query: &str) -> Result<PgResult, PgError> {
+    fn read_results(&mut self, query: &str) -> Result<PgResult, PgError> {
         let mut error: Option<PgError> = None;
         let mut last: Option<Result<PgResult, PgError>> = None;
         let mut current = PgResult::default();
         loop {
-            let message = match self.read_message().await {
+            let message = match self.read_message() {
                 Ok(message) => message,
                 Err(e) => return Err(error.unwrap_or(e)),
             };
@@ -766,14 +812,17 @@ impl PgConn {
     }
 }
 
+/// A stream to one address, or the reason it could not be opened.
+type Opened = Result<Box<dyn Stream>, String>;
+
 /// The streams `PQconnectdb()` tries, with the text that names each in
 /// its messages (`connection to server at "host" (address), port N`).
-async fn open_streams(
+fn open_streams(
     host: Option<&str>,
     port: &str,
     port_number: u16,
     timeout: Duration,
-) -> Result<Vec<(String, Result<Box<dyn Stream>, String>)>, PgError> {
+) -> Result<Vec<(String, Opened)>, PgError> {
     let host = match host {
         Some(host) => host.to_owned(),
         None => default_socket_directory(),
@@ -782,12 +831,12 @@ async fn open_streams(
     if host.starts_with('/') {
         let path = format!("{host}/.s.PGSQL.{port}");
         let target = format!("connection to server on socket \"{path}\"");
-        return Ok(vec![(target, connect_socket(&path, timeout).await)]);
+        return Ok(vec![(target, connect_socket(&path, timeout))]);
     }
 
     let is_address = host.parse::<std::net::IpAddr>().is_ok();
     let addresses: Vec<std::net::SocketAddr> =
-        match tokio::net::lookup_host((host.as_str(), port_number)).await {
+        match std::net::ToSocketAddrs::to_socket_addrs(&(host.as_str(), port_number)) {
             Ok(addresses) => addresses.collect(),
             Err(e) => {
                 return Err(PgError::libpq(format!(
@@ -807,18 +856,17 @@ async fn open_streams(
                 address.ip()
             )
         };
-        let stream =
-            match tokio::time::timeout(timeout, tokio::net::TcpStream::connect(address)).await {
-                Ok(Ok(stream)) => {
-                    let _ = stream.set_nodelay(true);
-                    Ok(Box::new(stream) as Box<dyn Stream>)
-                }
-                Ok(Err(e)) => Err(format!(
-                    "{}\n\tIs the server running on that host and accepting TCP/IP connections?\n",
-                    strerror(&e)
-                )),
-                Err(_) => Err("timeout expired\n".to_owned()),
-            };
+        let stream = match std::net::TcpStream::connect_timeout(&address, timeout) {
+            Ok(stream) => {
+                let _ = stream.set_nodelay(true);
+                Ok(Box::new(stream) as Box<dyn Stream>)
+            }
+            Err(e) if timed_out(&e) => Err("timeout expired\n".to_owned()),
+            Err(e) => Err(format!(
+                "{}\n\tIs the server running on that host and accepting TCP/IP connections?\n",
+                strerror(&e)
+            )),
+        };
         streams.push((target, stream));
     }
     Ok(streams)
@@ -834,20 +882,19 @@ fn default_socket_directory() -> String {
 }
 
 #[cfg(unix)]
-async fn connect_socket(path: &str, timeout: Duration) -> Result<Box<dyn Stream>, String> {
-    match tokio::time::timeout(timeout, tokio::net::UnixStream::connect(path)).await {
-        Ok(Ok(stream)) => Ok(Box::new(stream)),
-        Ok(Err(e)) => Err(format!(
+fn connect_socket(path: &str, _timeout: Duration) -> Result<Box<dyn Stream>, String> {
+    // A local socket connects at once or fails: there is nothing to time.
+    match std::os::unix::net::UnixStream::connect(path) {
+        Ok(stream) => Ok(Box::new(stream)),
+        Err(e) => Err(format!(
             "{}\n\tIs the server running locally and accepting connections on that socket?\n",
             strerror(&e)
         )),
-        Err(_) => Err("timeout expired\n".to_owned()),
     }
 }
 
 #[cfg(not(unix))]
-#[allow(clippy::unused_async, reason = "matches the async Unix implementation")]
-async fn connect_socket(_path: &str, _timeout: Duration) -> Result<Box<dyn Stream>, String> {
+fn connect_socket(_path: &str, _timeout: Duration) -> Result<Box<dyn Stream>, String> {
     Err("Unix-domain sockets are not supported on this platform\n".to_owned())
 }
 
@@ -977,37 +1024,45 @@ mod tests {
     }
 
     /// Reads one frontend message (tag and body) from the mock's socket.
-    async fn frontend_message(socket: &mut tokio::net::TcpStream) -> (u8, Vec<u8>) {
-        let tag = socket.read_u8().await.unwrap();
-        let length = socket.read_u32().await.unwrap();
+    fn read_u32(socket: &mut std::net::TcpStream) -> u32 {
+        let mut bytes = [0; 4];
+        socket.read_exact(&mut bytes).unwrap();
+        u32::from_be_bytes(bytes)
+    }
+
+    fn frontend_message(socket: &mut std::net::TcpStream) -> (u8, Vec<u8>) {
+        let mut tag = [0; 1];
+        socket.read_exact(&mut tag).unwrap();
+        let tag = tag[0];
+        let length = read_u32(socket);
         let mut body = vec![0; usize::try_from(length - 4).unwrap()];
-        socket.read_exact(&mut body).await.unwrap();
+        socket.read_exact(&mut body).unwrap();
         (tag, body)
     }
 
     /// A mock backend: MD5 authentication, then one extended-protocol
     /// query answered with a row, then a simple query answered with an
     /// error.
-    #[tokio::test]
+    #[test]
     #[allow(
         clippy::too_many_lines,
         reason = "the mock's script and the client's calls"
     )]
-    async fn speaks_the_protocol_with_a_mock_backend() {
-        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    fn speaks_the_protocol_with_a_mock_backend() {
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
         let port = listener.local_addr().unwrap().port();
-        let backend = tokio::spawn(async move {
-            let (mut socket, _) = listener.accept().await.unwrap();
+        let backend = std::thread::spawn(move || {
+            let (mut socket, _) = listener.accept().unwrap();
             // The startup message has no tag.
-            let length = socket.read_u32().await.unwrap();
+            let length = read_u32(&mut socket);
             let mut startup = vec![0; usize::try_from(length - 4).unwrap()];
-            socket.read_exact(&mut startup).await.unwrap();
+            socket.read_exact(&mut startup).unwrap();
             assert!(startup.windows(4).any(|w| w == b"user"));
 
             let mut md5 = 5u32.to_be_bytes().to_vec();
             md5.extend_from_slice(&[1, 2, 3, 4]);
-            socket.write_all(&backend(b'R', &md5)).await.unwrap();
-            let (tag, body) = frontend_message(&mut socket).await;
+            socket.write_all(&backend(b'R', &md5)).unwrap();
+            let (tag, body) = frontend_message(&mut socket);
             assert_eq!(tag, b'p');
             assert_eq!(body, cstr(&md5_hash(b"u", b"secret", [1, 2, 3, 4])));
 
@@ -1016,12 +1071,12 @@ mod tests {
             status.extend(cstr("17.2 (Debian 17.2-1.pgdg120+1)"));
             reply.extend(backend(b'S', &status));
             reply.extend(backend(b'Z', b"I"));
-            socket.write_all(&reply).await.unwrap();
+            socket.write_all(&reply).unwrap();
 
             // Parse, Bind, Describe, Execute, Sync.
             let mut tags = Vec::new();
             loop {
-                let (tag, _) = frontend_message(&mut socket).await;
+                let (tag, _) = frontend_message(&mut socket);
                 tags.push(tag);
                 if tag == b'S' {
                     break;
@@ -1048,9 +1103,9 @@ mod tests {
             reply.extend(backend(b'D', &row));
             reply.extend(backend(b'C', &cstr("SELECT 1")));
             reply.extend(backend(b'Z', b"T"));
-            socket.write_all(&reply).await.unwrap();
+            socket.write_all(&reply).unwrap();
 
-            let (tag, body) = frontend_message(&mut socket).await;
+            let (tag, body) = frontend_message(&mut socket);
             assert_eq!(tag, b'Q');
             assert_eq!(body, cstr("SELEC 1"));
             let mut error = Vec::new();
@@ -1067,7 +1122,7 @@ mod tests {
             error.push(0);
             let mut reply = backend(b'E', &error);
             reply.extend(backend(b'Z', b"E"));
-            socket.write_all(&reply).await.unwrap();
+            socket.write_all(&reply).unwrap();
         });
 
         let info = ConnInfo {
@@ -1079,7 +1134,7 @@ mod tests {
             connect_timeout: 5,
             ..ConnInfo::default()
         };
-        let mut connection = PgConn::connect(&info).await.unwrap();
+        let mut connection = PgConn::connect(&info).unwrap();
         assert_eq!(
             connection.parameter_status("server_version"),
             Some("17.2 (Debian 17.2-1.pgdg120+1)")
@@ -1094,7 +1149,6 @@ mod tests {
                     binary: false,
                 }],
             )
-            .await
             .unwrap();
         assert!(result.tuples);
         assert_eq!(result.fields.len(), 2);
@@ -1103,19 +1157,19 @@ mod tests {
         assert_eq!(result.cmd_tuples(), "1");
         assert!(connection.in_transaction());
 
-        let error = connection.exec("SELEC 1").await.unwrap_err();
+        let error = connection.exec("SELEC 1").unwrap_err();
         assert_eq!(error.sql_state.as_deref(), Some("42601"));
         assert_eq!(
             error.message,
             "ERROR:  syntax error at or near \"SELEC\"\nLINE 1: SELEC 1\n        ^\n"
         );
-        backend.await.unwrap();
+        backend.join().unwrap();
     }
 
-    #[tokio::test]
-    async fn a_refused_connection_names_the_server() {
+    #[test]
+    fn a_refused_connection_names_the_server() {
         // A port nothing listens on: bind one and drop it.
-        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
         let port = listener.local_addr().unwrap().port();
         drop(listener);
         let info = ConnInfo {
@@ -1125,7 +1179,7 @@ mod tests {
             connect_timeout: 5,
             ..ConnInfo::default()
         };
-        let error = PgConn::connect(&info).await.unwrap_err();
+        let error = PgConn::connect(&info).unwrap_err();
         assert_eq!(
             error.message,
             format!(

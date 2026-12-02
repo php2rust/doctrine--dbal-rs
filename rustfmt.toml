@@ -13,3 +13,6 @@ format_macro_matchers = true
 
 # Not from the guide: std, external crates, then this crate, as the code already does.
 group_imports = "StdExternalCrate"
+
+# vendor/ holds a patched copy of a published crate, kept in its own style.
+ignore = ["vendor"]

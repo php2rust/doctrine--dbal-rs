@@ -9,7 +9,9 @@
 
 use php_value::{Key, PhpArray, Value};
 use php2rust_doctrine_dbal::platforms::AbstractPlatform;
-use php2rust_doctrine_dbal::schema::name::{OptionallyQualifiedName, UnqualifiedName};
+use php2rust_doctrine_dbal::schema::name::{
+    OptionallyQualifiedName, UnqualifiedName, UnquotedIdentifierFolding,
+};
 use php2rust_doctrine_dbal::schema::{
     AbstractSchemaManager, Column, ColumnEditor, ForeignKeyConstraint, Index, IndexedColumn,
     PrimaryKeyConstraint, SchemaManager, Table,
@@ -31,14 +33,33 @@ pub fn sqlite() -> Connection {
     sqlite_with(None)
 }
 
+// The unquoted identifier folding of the test's platform, which
+// `toQuotedIdentifier()` reads from `$this->connection`: noted when the
+// test asks for the platform or a schema manager. Each test runs on its
+// own thread. `None` before: names are kept as they are.
+thread_local! {
+    static FOLDING: std::cell::Cell<Option<UnquotedIdentifierFolding>> = const { std::cell::Cell::new(None) };
+}
+
+fn folding() -> Option<UnquotedIdentifierFolding> {
+    FOLDING.get()
+}
+
+fn note_folding(platform: &(dyn AbstractPlatform + Send + Sync)) {
+    FOLDING.set(Some(platform.get_unquoted_identifier_folding()));
+}
+
 /// `$this->connection->createSchemaManager()`.
 pub async fn schema_manager(connection: &Connection) -> SchemaManager<'_> {
+    note_folding(connection.get_database_platform().await.unwrap());
     connection.create_schema_manager().await.unwrap()
 }
 
 /// `$this->connection->getDatabasePlatform()`.
 pub async fn platform(connection: &Connection) -> &(dyn AbstractPlatform + Send + Sync) {
-    connection.get_database_platform().await.unwrap()
+    let platform = connection.get_database_platform().await.unwrap();
+    note_folding(platform);
+    platform
 }
 
 /// `$this->connection->executeStatement($sql)`.
@@ -200,7 +221,16 @@ pub fn lower(names: Vec<String>) -> Vec<String> {
 
 /// `toQuotedUnqualifiedName($name)`: `SQLite` does not fold.
 pub fn to_quoted_unqualified_name(name: &UnqualifiedName) -> UnqualifiedName {
-    UnqualifiedName::quoted(name.get_identifier().get_value()).unwrap()
+    // `toQuotedIdentifier()`: an unquoted name folded as the platform
+    // folds it.
+    let identifier = name.get_identifier();
+    match folding() {
+        Some(folding) if !identifier.is_quoted() => {
+            UnqualifiedName::quoted(&folding.fold_unquoted_identifier(identifier.get_value()))
+                .unwrap()
+        }
+        _ => UnqualifiedName::quoted(identifier.get_value()).unwrap(),
+    }
 }
 
 /// `toQuotedIndex($index)`.
@@ -237,13 +267,13 @@ pub fn assert_index_equals(expected: &Index, actual: &Index) {
 pub fn assert_index_list_equals(expected: &[Index], actual: &[Index]) {
     let sorted = |indexes: &[Index]| {
         let mut quoted: Vec<Index> = indexes.iter().map(to_quoted_index).collect();
+        let folding = folding().unwrap_or(UnquotedIdentifierFolding::None);
         quoted.sort_by_key(|index| {
             index
                 .get_object_name()
                 .unwrap()
                 .get_identifier()
-                .get_value()
-                .to_owned()
+                .to_normalized_value(folding)
         });
         quoted
     };

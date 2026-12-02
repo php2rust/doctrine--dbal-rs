@@ -7,3 +7,6 @@ services:
     image: php2rust-doctrine-dbal-oracle:8.4.27
     volumes:
       - ..:/work:ro
+    # The pdo_mysql recorder reaches the servers started on the host.
+    extra_hosts:
+      - host.docker.internal:host-gateway
