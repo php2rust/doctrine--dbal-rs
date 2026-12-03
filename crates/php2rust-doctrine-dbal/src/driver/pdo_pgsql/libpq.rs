@@ -7,8 +7,9 @@
 //!   SCRAM-SHA-256 authentication, and the server's parameters
 //!   (`server_version`, `standard_conforming_strings`, ...). There is no
 //!   TLS: `sslmode` `disable`, `allow` and `prefer` connect in plain text
-//!   (as libpq does with a server that refuses TLS), the other modes are
-//!   refused.
+//!   (as libpq does with a server that refuses TLS), the other modes send
+//!   libpq's `SSLRequest` and fail (with libpq's message when the server
+//!   refuses TLS).
 //! - `PQexec()`: the simple query protocol, several statements allowed;
 //!   the last result is kept.
 //! - `PQexecParams()`: the extended protocol on the unnamed statement:
@@ -417,10 +418,13 @@ impl PgConn {
     /// `PQconnectdb()`: on failure, the error has libpq's message.
     pub fn connect(info: &ConnInfo) -> Result<Self, PgError> {
         if let Some(mode) = &info.sslmode
-            && !matches!(mode.as_str(), "disable" | "allow" | "prefer")
+            && !matches!(
+                mode.as_str(),
+                "disable" | "allow" | "prefer" | "require" | "verify-ca" | "verify-full"
+            )
         {
             return Err(PgError::libpq(format!(
-                "sslmode value \"{mode}\" needs TLS, which this driver does not support\n"
+                "invalid sslmode value: \"{mode}\"\n"
             )));
         }
 
@@ -537,6 +541,12 @@ impl PgConn {
     }
 
     fn startup(&mut self, user: &str, dbname: &str, info: &ConnInfo) -> Result<(), PgError> {
+        if matches!(
+            info.sslmode.as_deref(),
+            Some("require" | "verify-ca" | "verify-full")
+        ) {
+            self.require_ssl()?;
+        }
         let mut parameters = vec![("user", user), ("database", dbname)];
         if let Some(name) = &info.application_name {
             parameters.push(("application_name", name.as_str()));
@@ -623,6 +633,27 @@ impl PgConn {
                 }
             }
         }
+    }
+
+    /// libpq's `SSLRequest` for an `sslmode` that requires TLS: the
+    /// server's refusal is libpq's error; its consent is refused here, as
+    /// this driver has no TLS.
+    fn require_ssl(&mut self) -> Result<(), PgError> {
+        let mut buffer = BytesMut::new();
+        frontend::ssl_request(&mut buffer);
+        self.send(&buffer)?;
+        let mut answer = [0_u8; 1];
+        self.stream
+            .read_exact(&mut answer)
+            .map_err(|e| io_error(&e, true))?;
+        Err(PgError::libpq(match answer[0] {
+            b'N' => "server does not support SSL, but SSL was required\n".to_owned(),
+            b'S' => "SSL is not supported by this driver\n".to_owned(),
+            other => format!(
+                "received invalid response to SSL negotiation: {}\n",
+                char::from(other)
+            ),
+        }))
     }
 
     fn password(info: &ConnInfo) -> Result<String, PgError> {

@@ -151,6 +151,7 @@ mod parser_vectors;
 mod pdo_mysql_vectors;
 mod pdo_pgsql_live_test;
 mod pdo_sqlite_vectors;
+mod pgsql_vectors;
 mod platforms_db2_platform_test;
 mod platforms_mariadb1052_platform_test;
 mod platforms_mariadb110700_platform_test;
