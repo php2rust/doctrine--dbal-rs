@@ -107,14 +107,40 @@ impl PoolValue {
     }
 }
 
+/// A test's mock of `CacheItemInterface` (`createMock()`).
+///
+/// It sees the calls of `get()` and `set()` on the item it observes. A
+/// pool mock gives an item with its
+/// observer, and knows it again by that observer in `save()`
+/// ([`CacheItem::is_observed_by`]), as `identicalTo($cacheItem)` does.
+pub trait CacheItemObserver: Debug + Send + Sync {
+    /// `get()` was called.
+    fn get(&self, _item: &CacheItem) {}
+
+    /// `set($value)` was called.
+    fn set(&self, _item: &CacheItem, _value: &PoolValue) {}
+}
+
 /// `Psr\Cache\CacheItemInterface`.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone)]
 pub struct CacheItem {
     key: String,
     value: Option<PoolValue>,
     is_hit: bool,
     /// `expiresAfter()`, in seconds.
     lifetime: Option<i64>,
+    /// The test's mock that sees the calls ([`CacheItem::with_observer`]).
+    observer: Option<Arc<dyn CacheItemObserver>>,
+}
+
+/// The item's data; the observer is not part of it.
+impl PartialEq for CacheItem {
+    fn eq(&self, other: &Self) -> bool {
+        self.key == other.key
+            && self.value == other.value
+            && self.is_hit == other.is_hit
+            && self.lifetime == other.lifetime
+    }
 }
 
 impl CacheItem {
@@ -125,7 +151,23 @@ impl CacheItem {
             is_hit: value.is_some(),
             value,
             lifetime: None,
+            observer: None,
         }
+    }
+
+    /// The item with `observer` seeing its `get()` and `set()` calls.
+    #[must_use]
+    pub fn with_observer(mut self, observer: Arc<dyn CacheItemObserver>) -> Self {
+        self.observer = Some(observer);
+        self
+    }
+
+    /// Whether `observer` is this item's observer: a pool mock knows the
+    /// item it gave out.
+    pub fn is_observed_by(&self, observer: &Arc<dyn CacheItemObserver>) -> bool {
+        self.observer
+            .as_ref()
+            .is_some_and(|own| Arc::ptr_eq(own, observer))
     }
 
     pub fn get_key(&self) -> &str {
@@ -138,12 +180,18 @@ impl CacheItem {
 
     /// `get()`: the value, or `None` for a miss.
     pub fn get(&self) -> Option<&PoolValue> {
+        if let Some(observer) = &self.observer {
+            observer.get(self);
+        }
         self.value.as_ref()
     }
 
     /// `set($value)`.
     #[must_use]
     pub fn set(mut self, value: PoolValue) -> Self {
+        if let Some(observer) = &self.observer {
+            observer.set(&self, &value);
+        }
         self.value = Some(value);
         self
     }
