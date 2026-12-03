@@ -1,6 +1,8 @@
-//! The pdo_sqlsrv driver (`Doctrine\DBAL\Driver\PDO\SQLSrv\Driver`, the
-//! `pdo_sqlsrv` cargo feature), on what Microsoft's ODBC driver gives
-//! PHP's pdo_sqlsrv extension (`abstract_sqlserver_driver::odbc`, over
+//! The `pdo_sqlsrv` driver (`Doctrine\DBAL\Driver\PDO\SQLSrv\Driver`, the
+//! `pdo_sqlsrv` cargo feature).
+//!
+//! It runs on what Microsoft's ODBC driver gives
+//! PHP's `pdo_sqlsrv` extension (`abstract_sqlserver_driver::odbc`, over
 //! tiberius).
 //!
 //! `connect()` builds the DSN `sqlsrv:server=<host>[,<port>]` with the
@@ -79,7 +81,7 @@ impl Pdo {
     }
 }
 
-/// `$nativeConnection` is a `PDO` connected by pdo_sqlsrv.
+/// `$nativeConnection` is a `PDO` connected by `pdo_sqlsrv`.
 pub fn is_pdo_sqlsrv(native_connection: &NativeConnection) -> bool {
     native_connection.is::<Pdo>()
 }
@@ -103,7 +105,7 @@ pub(crate) fn pdo_exception(diags: &[Diag]) -> Exception {
     }
 }
 
-/// An error pdo_sqlsrv raises itself (`IMSSP`), with its code.
+/// An error `pdo_sqlsrv` raises itself (`IMSSP`), with its code.
 pub(crate) fn imssp(code: i64, message: &str) -> Exception {
     Exception::driver(
         Exception::PDO_EXCEPTION,
@@ -187,8 +189,8 @@ impl DriverInterface for Driver {
             }
 
             let mut options = connect_options(server, &dsn_options);
-            options.user = Some(isset(params, "user").map(text).unwrap_or_default());
-            options.password = Some(isset(params, "password").map(text).unwrap_or_default());
+            options.user = Some(isset(params, "user").map_or_default(text));
+            options.password = Some(isset(params, "password").map_or_default(text));
 
             let connection =
                 OdbcConnection::connect(&options).map_err(|diags| pdo_exception(&diags))?;

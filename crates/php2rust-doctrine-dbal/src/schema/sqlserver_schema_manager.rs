@@ -87,7 +87,7 @@ fn lower_keys(row: &Row) -> Row {
 fn parse_default_expression(value: &str) -> R<Value> {
     let mut value = value.to_owned();
     while let Some(matches) = preg_match(r"/^\((.*)\)$/s", &value)? {
-        value = group(&matches, 1).unwrap_or("").to_owned();
+        group(&matches, 1).unwrap_or("").clone_into(&mut value);
     }
 
     if value == "NULL" {
@@ -378,16 +378,12 @@ WHERE  name NOT IN('guest', 'INFORMATION_SCHEMA', 'sys')",
                     length /= 2;
                 }
             }
-            "varchar" => {
-                // TEXT type is returned as VARCHAR(MAX) with a length of -1
-                if length == -1 {
-                    "text".clone_into(&mut db_type);
-                }
+            // TEXT type is returned as VARCHAR(MAX) with a length of -1
+            "varchar" if length == -1 => {
+                "text".clone_into(&mut db_type);
             }
-            "varbinary" => {
-                if length == -1 {
-                    "blob".clone_into(&mut db_type);
-                }
+            "varbinary" if length == -1 => {
+                "blob".clone_into(&mut db_type);
             }
             _ => {}
         }

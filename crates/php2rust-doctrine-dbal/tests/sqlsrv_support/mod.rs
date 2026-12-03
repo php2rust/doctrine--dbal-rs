@@ -1,9 +1,9 @@
 //! Helpers of the tests that need a live SQL Server: what
 //! tests/TestUtil.php gives them when `phpunit.xml` names a sqlsrv or
-//! pdo_sqlsrv database. The server URL is read from
+//! `pdo_sqlsrv` database. The server URL is read from
 //! `DBAL_TEST_SQLSRV_URL` (for example
 //! `sqlsrv://sa:Doctrine2018@127.0.0.1:1433/doctrine_tests`, or
-//! `pdo-sqlsrv://...` for the pdo_sqlsrv driver; the `pdo_sqlsrv` feature
+//! `pdo-sqlsrv://...` for the `pdo_sqlsrv` driver; the `pdo_sqlsrv` feature
 //! builds both); without it each test returns early and passes, with a
 //! note on stderr. The server's self-signed certificate is trusted
 //! (`driverOptions[TrustServerCertificate]`, as the CI of upstream sets

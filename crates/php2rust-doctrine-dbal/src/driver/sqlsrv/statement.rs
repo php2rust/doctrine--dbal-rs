@@ -164,7 +164,7 @@ impl Statement {
         })
     }
 
-    pub(super) fn execute_now(&mut self) -> Result<SqlSrvResult, Exception> {
+    pub(super) fn execute_now(&self) -> Result<SqlSrvResult, Exception> {
         let converted = placeholders::convert(&self.sql, false);
         let mut params = Vec::with_capacity(converted.count);
         for position in 1..=converted.count {

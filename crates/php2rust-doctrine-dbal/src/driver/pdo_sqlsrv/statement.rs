@@ -1,7 +1,7 @@
 //! `Doctrine\DBAL\Driver\PDO\SQLSrv\Statement`: a `PDOStatement` of
-//! pdo_sqlsrv, `execute()` as ODBC's `sp_prepexec`.
+//! `pdo_sqlsrv`, `execute()` as ODBC's `sp_prepexec`.
 //!
-//! PDO turns each `:name` into a `?`; a value binds as pdo_sqlsrv binds
+//! PDO turns each `:name` into a `?`; a value binds as `pdo_sqlsrv` binds
 //! it: `NULL` (or a null value) as `varchar(max)`, `INTEGER` and `BOOLEAN`
 //! by the PHP type (`BOOLEAN` an int as `(bool)`), a string as `nvarchar`
 //! (UTF-8), `STRING` its `(string)` as `nvarchar`, `ASCII` as `varchar`;
@@ -67,7 +67,7 @@ fn binary(value: &Value) -> Result<Param, Exception> {
     })
 }
 
-/// The parameter pdo_sqlsrv binds for a value of a DBAL type.
+/// The parameter `pdo_sqlsrv` binds for a value of a DBAL type.
 fn param(value: &Value, r#type: ParameterType) -> Result<Param, Exception> {
     let null = || Param {
         value: ColumnData::String(None),
@@ -124,7 +124,7 @@ impl Statement {
         }
     }
 
-    pub(super) fn execute_now(&mut self) -> Result<PdoResult, Exception> {
+    pub(super) fn execute_now(&self) -> Result<PdoResult, Exception> {
         let mut params = Vec::with_capacity(self.converted.count);
         for position in 1..=self.converted.count {
             let Some(param) = self.bound.get(&position) else {

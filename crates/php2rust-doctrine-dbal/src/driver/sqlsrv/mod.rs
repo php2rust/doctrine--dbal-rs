@@ -54,8 +54,7 @@ pub(crate) fn isset<'a>(params: &'a PhpArray, key: &str) -> Option<&'a Value> {
 pub(crate) fn text(value: &Value) -> String {
     value
         .to_php_string()
-        .map(|text| text.to_string_lossy().into_owned())
-        .unwrap_or_default()
+        .map_or_default(|text| text.to_string_lossy().into_owned())
 }
 
 /// The server name: `host` or `host,port`.

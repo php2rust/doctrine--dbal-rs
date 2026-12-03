@@ -1,9 +1,9 @@
 //! `Doctrine\DBAL\Driver\PDO\SQLSrv\Connection`: `PDO\Connection` on a
-//! pdo_sqlsrv `PDO`.
+//! `pdo_sqlsrv` `PDO`.
 //!
 //! `exec()` gives the row count of the SQL's last statement (`0` for a
 //! result set or a statement without one); `query()` and `prepare()` run
-//! through `sp_prepexec`, as pdo_sqlsrv prepares every statement.
+//! through `sp_prepexec`, as `pdo_sqlsrv` prepares every statement.
 //!
 //! Doctrine source copyright (c) Doctrine Project; distributed under MIT.
 //!
@@ -61,7 +61,7 @@ impl DriverConnection for Connection {
             if sql.is_empty() {
                 return Err(empty_statement("query", "query"));
             }
-            let mut statement = Statement::new(Arc::clone(&self.pdo), sql);
+            let statement = Statement::new(Arc::clone(&self.pdo), sql);
             Ok(Box::new(statement.execute_now()?) as Box<dyn DriverResult>)
         })
     }

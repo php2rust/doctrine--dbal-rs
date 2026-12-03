@@ -56,7 +56,7 @@ pub const PDO_PGSQL_DRIVER: &str = "Doctrine\\DBAL\\Driver\\PDO\\PgSQL\\Driver";
 
 /// The class of the sqlsrv driver.
 pub const SQLSRV_DRIVER: &str = "Doctrine\\DBAL\\Driver\\SQLSrv\\Driver";
-/// The class of the pdo_sqlsrv driver.
+/// The class of the `pdo_sqlsrv` driver.
 pub const PDO_SQLSRV_DRIVER: &str = "Doctrine\\DBAL\\Driver\\PDO\\SQLSrv\\Driver";
 
 /// List of supported drivers and their mappings to the driver classes.

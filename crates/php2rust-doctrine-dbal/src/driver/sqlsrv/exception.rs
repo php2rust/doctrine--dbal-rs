@@ -4,6 +4,8 @@
 //!
 //! Upstream: doctrine/dbal src/Driver/SQLSrv/Exception/Error.php
 
+use std::fmt::Write as _;
+
 use crate::Exception;
 use crate::driver::abstract_sqlserver_driver::odbc::Diag;
 
@@ -15,18 +17,19 @@ pub(crate) fn error(diags: &[Diag]) -> Exception {
     let mut sql_state = None;
     let mut code = 0;
     for diag in diags {
-        message.push_str(&format!(
-            "SQLSTATE [{}, {}]: {}\n",
+        let _ = writeln!(
+            message,
+            "SQLSTATE [{}, {}]: {}",
             diag.sql_state, diag.code, diag.message
-        ));
+        );
         sql_state.get_or_insert_with(|| diag.sql_state.clone());
         if code == 0 {
             code = diag.code;
         }
     }
     if message.is_empty() {
-        message =
-            "SQL Server error occurred but no error message was retrieved from driver.".to_owned();
+        "SQL Server error occurred but no error message was retrieved from driver."
+            .clone_into(&mut message);
     }
     Exception::driver(Exception::SQLSRV_ERROR, message.trim_end(), sql_state, code)
 }

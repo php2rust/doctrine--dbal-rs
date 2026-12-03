@@ -1,6 +1,6 @@
 //! Port of tests/Functional/Driver/PDO/SQLSrv/DriverTest.php and the tests
 //! it inherits from tests/Functional/Driver/AbstractDriverTestCase.php, on
-//! a live SQL Server (`DBAL_TEST_SQLSRV_URL` naming the pdo_sqlsrv driver;
+//! a live SQL Server (`DBAL_TEST_SQLSRV_URL` naming the `pdo_sqlsrv` driver;
 //! otherwise each test passes with a note).
 //!
 //! Upstream: doctrine/dbal tests/Functional/Driver/PDO/SQLSrv/DriverTest.php
@@ -16,7 +16,7 @@ use php2rust_doctrine_dbal::driver::{Connection as DriverConnection, Driver as _
 
 use crate::sqlsrv_support::{self, Live};
 
-/// `setUp()`: the pdo_sqlsrv driver only.
+/// `setUp()`: the `pdo_sqlsrv` driver only.
 async fn set_up(test: &str) -> Option<Live> {
     sqlsrv_support::on_driver(test, "pdo_sqlsrv").await
 }

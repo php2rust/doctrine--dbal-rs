@@ -1,5 +1,5 @@
-//! The sqlsrv and pdo_sqlsrv drivers (on what Microsoft's ODBC driver
-//! gives PHP) against what the sqlsrv and pdo_sqlsrv extensions give
+//! The sqlsrv and `pdo_sqlsrv` drivers (on what Microsoft's ODBC driver
+//! gives PHP) against what the sqlsrv and `pdo_sqlsrv` extensions give
 //! through DBAL in PHP 8.4 on a live SQL Server
 //! (`tests/data/sqlsrv.json`, `scripts/record.sh dbal-sqlsrv`): the
 //! binding of each value with each parameter type, value types, errors
@@ -337,7 +337,7 @@ fn lob() -> Value {
     let stream = php_value::stream::fopen(b"php://memory", b"r+")
         .unwrap()
         .unwrap();
-    php_value::stream::fwrite(&stream, &[b'x'; 20000]).unwrap();
+    php_value::stream::fwrite(&stream, &vec![b'x'; 20000]).unwrap();
     php_value::stream::rewind(&stream).unwrap();
     Value::Resource(stream)
 }
@@ -497,8 +497,7 @@ async fn step(connection: &Connection, driver: &str, step: &PhpArray) -> Result<
                 let bytes = row
                     .get(&Key::Int(0))
                     .and_then(Value::as_string)
-                    .map(|s| s.as_bytes().to_vec())
-                    .unwrap_or_default();
+                    .map_or_else(Vec::new, |s| s.as_bytes().to_vec());
                 let length = i64::try_from(bytes.len()).unwrap();
                 Value::Array(PhpArray::list([
                     Value::Int(length),
@@ -563,6 +562,10 @@ async fn sequence() {
 }
 
 #[tokio::test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "one case per recorded connection error"
+)]
 async fn connectErrors() {
     let Some((live, data)) = server("connectErrors").await else {
         return;

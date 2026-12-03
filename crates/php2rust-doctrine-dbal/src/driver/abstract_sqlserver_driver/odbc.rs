@@ -1,6 +1,8 @@
 //! What Microsoft's ODBC Driver 18 for SQL Server gives PHP's sqlsrv and
-//! pdo_sqlsrv extensions, on tiberius (TDS in Rust, `vendor/tiberius`) over
-//! a blocking std socket: each call finishes when it is first polled.
+//! `pdo_sqlsrv` extensions, on tiberius.
+//!
+//! Tiberius (TDS in Rust, `vendor/tiberius`) runs over a blocking std
+//! socket: each call finishes when it is first polled.
 //!
 //! As recorded from PHP 8.4 (`tests/data/sqlsrv.json`, `scripts/record.sh
 //! dbal-sqlsrv`):
@@ -31,6 +33,7 @@
 //! Upstream: none
 
 use std::borrow::Cow;
+use std::fmt::Write as _;
 use std::net::TcpStream;
 
 use futures_util::io::AllowStdIo;
@@ -113,6 +116,10 @@ type Stream = AllowStdIo<TcpStream>;
 
 /// What `sqlsrv_connect()` and `new PDO('sqlsrv:...')` pass to ODBC.
 #[derive(Debug, Clone, Default)]
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "ODBC's yes/no connection options"
+)]
 pub struct ConnectOptions {
     /// `Server`: `host`, `host,port` or `host\instance`.
     pub server: String,
@@ -460,10 +467,9 @@ fn read(stream: tiberius::Result<tiberius::QueryStream<'_>>) -> Result<Execution
         let item = futures_executor::block_on(stream.try_next());
         let item = match item {
             Ok(Some(item)) => item,
-            Ok(None) => break,
             // The stream ends with the first error the server sent, which
             // is already a message.
-            Err(tiberius::error::Error::Server(_)) => break,
+            Ok(None) | Err(tiberius::error::Error::Server(_)) => break,
             Err(error) => return Err(link_failure(&error)),
         };
         match item {
@@ -576,7 +582,7 @@ fn time_text(increments: u64, scale: u8) -> String {
         seconds % 60
     );
     if scale > 0 {
-        text.push_str(&format!(".{fraction:0width$}", width = usize::from(scale)));
+        let _ = write!(text, ".{fraction:0width$}", width = usize::from(scale));
     }
     text
 }
@@ -585,6 +591,10 @@ fn time_text(increments: u64, scale: u8) -> String {
 const DAYS_TO_1900: i64 = 693_595;
 
 /// The text ODBC gives a date or time value, or `None` for another one.
+#[expect(
+    clippy::option_option,
+    reason = "a temporal type's value or null, or not a temporal type"
+)]
 fn temporal_text(data: &ColumnData<'_>) -> Option<Option<String>> {
     Some(match data {
         ColumnData::Date(value) => value.map(|date| date_text(i64::from(date.days()))),
@@ -720,7 +730,7 @@ pub fn float_text(value: f64, digits: usize) -> String {
     text
 }
 
-/// A value as `SQL_C_CHAR` text (what pdo_sqlsrv gives for every column,
+/// A value as `SQL_C_CHAR` text (what `pdo_sqlsrv` gives for every column,
 /// and sqlsrv for those it does not convert): `None` for `NULL`, the
 /// bytes otherwise.
 pub fn char_value(data: &ColumnData<'_>) -> Option<Vec<u8>> {

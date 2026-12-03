@@ -1,4 +1,4 @@
-//! `Doctrine\DBAL\Driver\PDO\Result` on a pdo_sqlsrv statement: its first
+//! `Doctrine\DBAL\Driver\PDO\Result` on a `pdo_sqlsrv` statement: its first
 //! result, read into memory. Every value comes back as its text (binary
 //! columns as their bytes), `NULL` as null; fetching from a result without
 //! columns fails (`IMSSP`, `-15`). `rowCount()` is `-1` while rows are
@@ -15,7 +15,7 @@ use crate::Exception;
 use crate::driver::Result as DriverResult;
 use crate::driver::abstract_sqlserver_driver::odbc::{Outcome, RowSet, char_value};
 
-/// `PDO\Result` of pdo_sqlsrv.
+/// `PDO\Result` of `pdo_sqlsrv`.
 pub(super) struct Result {
     outcome: Outcome,
     /// The next row of a result set.

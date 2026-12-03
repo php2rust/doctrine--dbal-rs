@@ -413,7 +413,7 @@ impl<'c> AbstractSchemaManager<'c> for SchemaManager<'c> {
     }
 
     fn validate_table_name(&self, input: &str, method_name: &str) {
-        each!(self, m => m.validate_table_name(input, method_name))
+        each!(self, m => m.validate_table_name(input, method_name));
     }
 
     async fn fetch_table_columns(

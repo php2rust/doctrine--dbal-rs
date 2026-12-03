@@ -75,7 +75,7 @@ fn parse_default_expression(
 ) -> Result<Option<String>, Exception> {
     let mut value = value.to_owned();
     while let Some(matches) = preg_match(r"/^\((.*)\)$/s", &value)? {
-        value = group(&matches, 1).unwrap_or("").to_owned();
+        group(&matches, 1).unwrap_or("").clone_into(&mut value);
     }
 
     if value == "NULL" {
@@ -252,16 +252,12 @@ ORDER BY scm.name,
                     length /= 2;
                 }
             }
-            "varchar" => {
-                // TEXT type is returned as VARCHAR(MAX) with a length of -1
-                if length == -1 {
-                    "text".clone_into(&mut db_type);
-                }
+            // TEXT type is returned as VARCHAR(MAX) with a length of -1
+            "varchar" if length == -1 => {
+                "text".clone_into(&mut db_type);
             }
-            "varbinary" => {
-                if length == -1 {
-                    "blob".clone_into(&mut db_type);
-                }
+            "varbinary" if length == -1 => {
+                "blob".clone_into(&mut db_type);
             }
             _ => {}
         }
