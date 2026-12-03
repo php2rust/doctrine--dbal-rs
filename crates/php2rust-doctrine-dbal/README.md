@@ -132,7 +132,7 @@ these cases. The owner decided not to copy these limits (PLAN.md, decision 21).
   `Connection::executeQuery()` to check that it gets the profile; here
   the builder runs on a connection whose configuration has a result
   cache, and the second run reads the cached rows.
-- QueryBuilderTest `testExecuteStatement` stays pending: it
+- QueryBuilderTest `testExecuteStatement` is n/a: it
   passes named parameters to `?` placeholders, which only a mocked
   `Connection::executeStatement()` accepts (a real one throws
   `MissingPositionalParameter`), and `Connection` cannot be mocked here.
@@ -171,11 +171,11 @@ these cases. The owner decided not to copy these limits (PLAN.md, decision 21).
   (`ConversionError::Unsupported`) where PHP opens a `php://temp` stream.
   The upstream tests that read a stream (BinaryTest, JsonTest,
   JsonObjectTest `testJsonResourceConvertsToPHPValue`, a `tmpfile()` row of
-  ConversionExceptionTest) stay pending.
+  ConversionExceptionTest) are n/a.
 - No recursive values: `json_encode()`'s recursion error cannot happen, so
-  JsonTest and JsonObjectTest `testSerializationFailure` stay pending.
+  JsonTest and JsonObjectTest `testSerializationFailure` are n/a.
 - No IANA time zones: DateTest `testDateRestsSummerTimeAffection`
-  (Europe/Berlin) stays pending; the UTC date-time tests that use
+  (Europe/Berlin) is n/a; the UTC date-time tests that use
   America/New_York use the fixed offset -05:00, which gives the same
   answers for the January dates they convert.
 - Date and interval texts outside what php-value reads (relative words,
@@ -226,7 +226,7 @@ these cases. The owner decided not to copy these limits (PLAN.md, decision 21).
 - `wrapperClass` must be `Doctrine\DBAL\Connection`: Rust has no
   `Connection` subclasses, so any other class is refused with
   `InvalidWrapperClass` (DriverManagerTest `testCustomWrapper` and
-  ConnectionTest `testItFailsDuringCommitBeforeTouchingDb` stay pending).
+  ConnectionTest `testItFailsDuringCommitBeforeTouchingDb` are n/a).
   A custom `driverClass` is registered with `DriverManager::get_connection_with()`
   (a `DriverClass`), and a DSN's driver class must be declared to
   `DsnParser`.
@@ -283,7 +283,7 @@ these cases. The owner decided not to copy these limits (PLAN.md, decision 21).
   prepare SQL with an inner `;` first and gives its syntax error, as
   mysqli's single-statement query does. The socket and network messages
   are those of `pdo_mysql` above. Functional/Driver/Mysqli/StatementTest
-  stays pending: it reads the closed `mysqli_stmt` through reflection.
+  is n/a: it reads the closed `mysqli_stmt` through reflection.
 - `pgsql` (the `pgsql` feature) runs on the protocol code of `pdo_pgsql`
   above, with its limits (no TLS: `sslmode` `require` and stricter fail,
   with libpq's message when the server has no TLS either; `gssencmode`
@@ -297,7 +297,7 @@ these cases. The owner decided not to copy these limits (PLAN.md, decision 21).
   connection string's closure. `quote()` does not check that the value
   is valid in the client encoding (libpq returns an error for an
   incomplete character). Functional/Driver/PgSQL/StatementTest and
-  ResultTest `testResultIsFreedOnDestruct` stay pending: they read the
+  ResultTest `testResultIsFreedOnDestruct` are n/a: they read the
   statement name through reflection and call `pg_query()` on the native
   connection.
 - Parameter types are a `BTreeMap` (integer keys first), so
@@ -326,7 +326,7 @@ these cases. The owner decided not to copy these limits (PLAN.md, decision 21).
   (`createSchemaManager()` uses the default factory; ConnectionTest's
   factory test `testCustomSchemaManagerFactory` stays pending),
   the deprecation notices. A `BlobType` stream cannot be read
-  (StatementTest `testFetchLongBlob` pending).
+  (StatementTest `testFetchLongBlob` n/a).
 - Pending because upstream skips or needs other platforms on `SQLite`:
   functional ConnectionTest's three savepoints-not-supported tests and
   `testPersistentConnection`, TransactionTest's five connection-loss
@@ -436,7 +436,7 @@ these cases. The owner decided not to copy these limits (PLAN.md, decision 21).
   `TableDiff::unsetAddedIndex()` and `unsetDroppedIndex()` remove every
   equal index, and TableTest
   `testAddingFulfillingExplicitIndexOverridingImplicitForeignKeyConstraintIndexWithSameName`
-  stays pending, as its last assertion tells two equal indexes apart by
+  is n/a, as its last assertion tells two equal indexes apart by
   identity.
 - SQL, identifiers and names are UTF-8 `String`s; a non-UTF-8 PHP string
   given as an option or default is refused (`Unsupported`). A non-string
@@ -460,9 +460,9 @@ these cases. The owner decided not to copy these limits (PLAN.md, decision 21).
   before the connection is made. A PHP regular expression that fails to
   match (PHP's warning and `false`) is an exception. Unit
   SQLiteSchemaManagerTest `testListTableForeignKeysDefaultDatabasePassing`
-  stays pending (it stubs `Connection` and intercepts a protected method).
+  is n/a (it stubs `Connection` and intercepts a protected method).
 - AbstractOptionallyNamedObjectTest `testSetAccessToUninitializedName`
-  stays pending: it builds a subclass whose constructor skips
+  is n/a: it builds a subclass whose constructor skips
   `parent::__construct()`, which `AbstractAsset::new()` cannot do.
 - `TransactionIsolationLevel` and `LockMode` are at the crate root, as in
   PHP's namespace.

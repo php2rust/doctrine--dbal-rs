@@ -43,7 +43,7 @@ tests/ConnectionTest.php	ConnectionTest::testGetDriver	ported	crates/php2rust-do
 tests/ConnectionTest.php	ConnectionTest::testIsAutoCommit	ported	crates/php2rust-doctrine-dbal/tests/connection_test.rs::testIsAutoCommit
 tests/ConnectionTest.php	ConnectionTest::testIsConnected	ported	crates/php2rust-doctrine-dbal/tests/connection_test.rs::testIsConnected
 tests/ConnectionTest.php	ConnectionTest::testIsRollbackOnlyNoActiveTransactionThrowsException	ported	crates/php2rust-doctrine-dbal/tests/connection_test.rs::testIsRollbackOnlyNoActiveTransactionThrowsException
-tests/ConnectionTest.php	ConnectionTest::testItFailsDuringCommitBeforeTouchingDb	pending	an anonymous subclass of Connection overrides commit() and rollBack(); a Rust Connection has no subclasses (the sqlite3 driver is not ported either)
+tests/ConnectionTest.php	ConnectionTest::testItFailsDuringCommitBeforeTouchingDb	n/a: Rust representation (owner sign-off 2026-12-03): an anonymous subclass of Connection overrides commit() and rollBack(); a Rust Connection has no subclasses	
 tests/ConnectionTest.php	ConnectionTest::testItPreservesTheOriginalExceptionOnRollbackFailure	ported	crates/php2rust-doctrine-dbal/tests/connection_test.rs::testItPreservesTheOriginalExceptionOnRollbackFailure
 tests/ConnectionTest.php	ConnectionTest::testNoTransactionActiveByDefault	ported	crates/php2rust-doctrine-dbal/tests/connection_test.rs::testNoTransactionActiveByDefault
 tests/ConnectionTest.php	ConnectionTest::testPlatformDetectionDoesNotTriggerConnectionIfNotRequiredByTheDriver	ported	crates/php2rust-doctrine-dbal/tests/connection_test.rs::testPlatformDetectionDoesNotTriggerConnectionIfNotRequiredByTheDriver
@@ -108,7 +108,7 @@ tests/Driver/VersionAwarePlatformDriverTest.php	VersionAwarePlatformDriverTest::
 tests/Driver/VersionAwarePlatformDriverTest.php	VersionAwarePlatformDriverTest::testPDOPgSQL	ported	crates/php2rust-doctrine-dbal/tests/driver_version_aware_platform_driver_pgsql_test.rs::testPDOPgSQL
 tests/Driver/VersionAwarePlatformDriverTest.php	VersionAwarePlatformDriverTest::testPgSQL	ported	crates/php2rust-doctrine-dbal/tests/driver_version_aware_platform_driver_pgsql_test.rs::testPgSQL
 tests/DriverManagerTest.php	DriverManagerTest::testCheckParams	ported	crates/php2rust-doctrine-dbal/tests/driver_manager_test.rs::testCheckParams
-tests/DriverManagerTest.php	DriverManagerTest::testCustomWrapper	pending	its wrapperClass is a stub subclass of Connection; a Rust Connection has no subclasses (the sqlite3 driver is not ported either)
+tests/DriverManagerTest.php	DriverManagerTest::testCustomWrapper	n/a: Rust representation (owner sign-off 2026-12-03): its wrapperClass is a stub subclass of Connection; a Rust Connection has no subclasses	
 tests/DriverManagerTest.php	DriverManagerTest::testDatabaseUrl	ported	crates/php2rust-doctrine-dbal/tests/driver_manager_test.rs::testDatabaseUrl
 tests/DriverManagerTest.php	DriverManagerTest::testDefaultWrapper	ported	crates/php2rust-doctrine-dbal/tests/driver_manager_test.rs::testDefaultWrapper
 tests/DriverManagerTest.php	DriverManagerTest::testInvalidDriver	ported	crates/php2rust-doctrine-dbal/tests/driver_manager_test.rs::testInvalidDriver
@@ -131,14 +131,14 @@ tests/Functional/BinaryDataAccessTest.php	BinaryDataAccessTest::testNativeArrayL
 tests/Functional/BinaryDataAccessTest.php	BinaryDataAccessTest::testPrepareWithBindValue	ported	crates/php2rust-doctrine-dbal/tests/functional_binary_data_access_test.rs::testPrepareWithBindValue
 tests/Functional/BinaryDataAccessTest.php	BinaryDataAccessTest::testPrepareWithFetchAllAssociative	ported	crates/php2rust-doctrine-dbal/tests/functional_binary_data_access_test.rs::testPrepareWithFetchAllAssociative
 tests/Functional/BinaryDataAccessTest.php	BinaryDataAccessTest::testPrepareWithFetchOne	ported	crates/php2rust-doctrine-dbal/tests/functional_binary_data_access_test.rs::testPrepareWithFetchOne
-tests/Functional/BlobTest.php	BlobTest::testBindParamProcessesStream	pending	BlobType::convertToPHPValue() gives a stream resource, and php_value::Value has no resources
-tests/Functional/BlobTest.php	BlobTest::testBlobBindingDoesNotOverwritePrevious	pending	BlobType::convertToPHPValue() gives a stream resource, and php_value::Value has no resources
+tests/Functional/BlobTest.php	BlobTest::testBindParamProcessesStream	n/a: Rust representation (owner sign-off 2026-12-03): BlobType::convertToPHPValue() gives a stream resource, and php_value::Value has no resources	
+tests/Functional/BlobTest.php	BlobTest::testBlobBindingDoesNotOverwritePrevious	n/a: Rust representation (owner sign-off 2026-12-03): BlobType::convertToPHPValue() gives a stream resource, and php_value::Value has no resources	
 tests/Functional/BlobTest.php	BlobTest::testInsert	ported	crates/php2rust-doctrine-dbal/tests/functional_blob_test.rs::testInsert
 tests/Functional/BlobTest.php	BlobTest::testInsertNull	ported	crates/php2rust-doctrine-dbal/tests/functional_blob_test.rs::testInsertNull
-tests/Functional/BlobTest.php	BlobTest::testInsertProcessesStream	pending	BlobType::convertToPHPValue() gives a stream resource, and php_value::Value has no resources
-tests/Functional/BlobTest.php	BlobTest::testSelect	pending	BlobType::convertToPHPValue() gives a stream resource, and php_value::Value has no resources
-tests/Functional/BlobTest.php	BlobTest::testUpdate	pending	BlobType::convertToPHPValue() gives a stream resource, and php_value::Value has no resources
-tests/Functional/BlobTest.php	BlobTest::testUpdateProcessesStream	pending	BlobType::convertToPHPValue() gives a stream resource, and php_value::Value has no resources
+tests/Functional/BlobTest.php	BlobTest::testInsertProcessesStream	n/a: Rust representation (owner sign-off 2026-12-03): BlobType::convertToPHPValue() gives a stream resource, and php_value::Value has no resources	
+tests/Functional/BlobTest.php	BlobTest::testSelect	n/a: Rust representation (owner sign-off 2026-12-03): BlobType::convertToPHPValue() gives a stream resource, and php_value::Value has no resources	
+tests/Functional/BlobTest.php	BlobTest::testUpdate	n/a: Rust representation (owner sign-off 2026-12-03): BlobType::convertToPHPValue() gives a stream resource, and php_value::Value has no resources	
+tests/Functional/BlobTest.php	BlobTest::testUpdateProcessesStream	n/a: Rust representation (owner sign-off 2026-12-03): BlobType::convertToPHPValue() gives a stream resource, and php_value::Value has no resources	
 tests/Functional/BooleanBindingTest.php	BooleanBindingTest::testBooleanParameterInsert	ported	crates/php2rust-doctrine-dbal/tests/functional_boolean_binding_test.rs::testBooleanParameterInsert
 tests/Functional/BooleanBindingTest.php	BooleanBindingTest::testBooleanTypeInsert	ported	crates/php2rust-doctrine-dbal/tests/functional_boolean_binding_test.rs::testBooleanTypeInsert
 tests/Functional/Connection/ConnectionLostTest.php	ConnectionLostTest::testConnectionLost	ported	crates/php2rust-doctrine-dbal/tests/functional_connection_connection_lost_test.rs::testConnectionLost
@@ -234,7 +234,7 @@ tests/Functional/Driver/Mysqli/ConnectionTest.php	ConnectionTest::testUnsupporte
 tests/Functional/Driver/Mysqli/DriverTest.php	DriverTest::testConnectsWithoutDatabaseNameParameter	ported	crates/php2rust-doctrine-dbal/tests/functional_driver_mysqli_driver_test.rs::testConnectsWithoutDatabaseNameParameter
 tests/Functional/Driver/Mysqli/DriverTest.php	DriverTest::testProvidesAccessToTheNativeConnection	ported	crates/php2rust-doctrine-dbal/tests/functional_driver_mysqli_driver_test.rs::testProvidesAccessToTheNativeConnection
 tests/Functional/Driver/Mysqli/DriverTest.php	DriverTest::testReturnsDatabaseNameWithoutDatabaseNameParameter	ported	crates/php2rust-doctrine-dbal/tests/functional_driver_mysqli_driver_test.rs::testReturnsDatabaseNameWithoutDatabaseNameParameter
-tests/Functional/Driver/Mysqli/StatementTest.php	StatementTest::testStatementsAreDeallocatedProperly	pending	needs a closed mysqli_stmt object through reflection, which the Rust statement has no form of
+tests/Functional/Driver/Mysqli/StatementTest.php	StatementTest::testStatementsAreDeallocatedProperly	n/a: Rust representation (owner sign-off 2026-12-03): needs a closed mysqli_stmt object through reflection, which the Rust statement has no form of	
 tests/Functional/Driver/OCI8/DriverTest.php	DriverTest::testConnectsWithoutDatabaseNameParameter	pending	the oci8 driver is not ported (needs ext-oci8 and a live Oracle server)
 tests/Functional/Driver/OCI8/DriverTest.php	DriverTest::testProvidesAccessToTheNativeConnection	pending	the oci8 driver is not ported (needs ext-oci8 and a live Oracle server)
 tests/Functional/Driver/OCI8/DriverTest.php	DriverTest::testReturnsDatabaseNameWithoutDatabaseNameParameter	pending	the oci8 driver is not ported (needs ext-oci8 and a live Oracle server)
@@ -267,7 +267,7 @@ tests/Functional/Driver/PgSQL/DriverTest.php	DriverTest::testConnectsWithApplica
 tests/Functional/Driver/PgSQL/DriverTest.php	DriverTest::testConnectsWithoutDatabaseNameParameter	ported	crates/php2rust-doctrine-dbal/tests/functional_driver_pgsql_driver_test.rs::testConnectsWithoutDatabaseNameParameter
 tests/Functional/Driver/PgSQL/DriverTest.php	DriverTest::testProvidesAccessToTheNativeConnection	ported	crates/php2rust-doctrine-dbal/tests/functional_driver_pgsql_driver_test.rs::testProvidesAccessToTheNativeConnection
 tests/Functional/Driver/PgSQL/DriverTest.php	DriverTest::testReturnsDatabaseNameWithoutDatabaseNameParameter	ported	crates/php2rust-doctrine-dbal/tests/functional_driver_pgsql_driver_test.rs::testReturnsDatabaseNameWithoutDatabaseNameParameter
-tests/Functional/Driver/PgSQL/ResultTest.php	ResultTest::testResultIsFreedOnDestruct	pending	calls pg_query() and pg_result_status() on the native connection; the Rust driver has no PHP pgsql functions for a test to call
+tests/Functional/Driver/PgSQL/ResultTest.php	ResultTest::testResultIsFreedOnDestruct	n/a: Rust representation (owner sign-off 2026-12-03): calls pg_query() and pg_result_status() on the native connection; the Rust driver has no PHP pgsql functions for a test to call	
 tests/Functional/Driver/PgSQL/ResultTest.php	ResultTest::testTypeConversionFetchAllAssociative	ported	crates/php2rust-doctrine-dbal/tests/functional_driver_pgsql_result_test.rs::testTypeConversionFetchAllAssociative
 tests/Functional/Driver/PgSQL/ResultTest.php	ResultTest::testTypeConversionFetchAllNumeric	ported	crates/php2rust-doctrine-dbal/tests/functional_driver_pgsql_result_test.rs::testTypeConversionFetchAllNumeric
 tests/Functional/Driver/PgSQL/ResultTest.php	ResultTest::testTypeConversionFetchAssociative	ported	crates/php2rust-doctrine-dbal/tests/functional_driver_pgsql_result_test.rs::testTypeConversionFetchAssociative
@@ -275,7 +275,7 @@ tests/Functional/Driver/PgSQL/ResultTest.php	ResultTest::testTypeConversionFetch
 tests/Functional/Driver/PgSQL/ResultTest.php	ResultTest::testTypeConversionFetchNumeric	ported	crates/php2rust-doctrine-dbal/tests/functional_driver_pgsql_result_test.rs::testTypeConversionFetchNumeric
 tests/Functional/Driver/PgSQL/ResultTest.php	ResultTest::testTypeConversionFetchOne	ported	crates/php2rust-doctrine-dbal/tests/functional_driver_pgsql_result_test.rs::testTypeConversionFetchOne
 tests/Functional/Driver/PgSQL/ResultTest.php	ResultTest::testTypeConversionWithDuplicateFieldNames	ported	crates/php2rust-doctrine-dbal/tests/functional_driver_pgsql_result_test.rs::testTypeConversionWithDuplicateFieldNames
-tests/Functional/Driver/PgSQL/StatementTest.php	StatementTest::testStatementsAreDeallocatedProperly	pending	needs the statement name through reflection, which the Rust statement does not expose
+tests/Functional/Driver/PgSQL/StatementTest.php	StatementTest::testStatementsAreDeallocatedProperly	n/a: Rust representation (owner sign-off 2026-12-03): needs the statement name through reflection, which the Rust statement does not expose	
 tests/Functional/Driver/SQLSrv/DriverTest.php	DriverTest::testConnectsWithoutDatabaseNameParameter	pending	the sqlsrv driver is not ported (needs a live SQL Server)
 tests/Functional/Driver/SQLSrv/DriverTest.php	DriverTest::testProvidesAccessToTheNativeConnection	pending	the sqlsrv driver is not ported (needs a live SQL Server)
 tests/Functional/Driver/SQLSrv/DriverTest.php	DriverTest::testReturnsDatabaseNameWithoutDatabaseNameParameter	pending	the sqlsrv driver is not ported (needs a live SQL Server)
@@ -840,7 +840,7 @@ tests/Functional/StatementTest.php	StatementTest::testExecWithRedundantParameter
 tests/Functional/StatementTest.php	StatementTest::testExecuteQuery	ported	crates/php2rust-doctrine-dbal/tests/functional_statement_test.rs::testExecuteQuery
 tests/Functional/StatementTest.php	StatementTest::testExecuteStatement	ported	crates/php2rust-doctrine-dbal/tests/functional_statement_test.rs::testExecuteStatement
 tests/Functional/StatementTest.php	StatementTest::testFetchInColumnMode	ported	crates/php2rust-doctrine-dbal/tests/functional_statement_test.rs::testFetchInColumnMode
-tests/Functional/StatementTest.php	StatementTest::testFetchLongBlob	pending	BlobType::convertToPHPValue() gives a stream resource, and php_value::Value has no resources
+tests/Functional/StatementTest.php	StatementTest::testFetchLongBlob	n/a: Rust representation (owner sign-off 2026-12-03): BlobType::convertToPHPValue() gives a stream resource, and php_value::Value has no resources	
 tests/Functional/StatementTest.php	StatementTest::testIncompletelyFetchedStatementDoesNotBlockConnection	ported	crates/php2rust-doctrine-dbal/tests/functional_statement_test.rs::testIncompletelyFetchedStatementDoesNotBlockConnection
 tests/Functional/StatementTest.php	StatementTest::testParameterBindingOrder	ported	crates/php2rust-doctrine-dbal/tests/functional_statement_test.rs::testParameterBindingOrder
 tests/Functional/StatementTest.php	StatementTest::testReuseStatementAfterFreeingResult	ported	crates/php2rust-doctrine-dbal/tests/functional_statement_test.rs::testReuseStatementAfterFreeingResult
@@ -858,7 +858,7 @@ tests/Functional/TransactionTest.php	TransactionTest::testNestedTransactionWalkt
 tests/Functional/TransactionTest.php	TransactionTest::testRollbackFailure	ported	crates/php2rust-doctrine-dbal/tests/functional_transaction_test.rs::testRollbackFailure
 tests/Functional/TransactionTest.php	TransactionTest::testTransactionalFailureDuringCallback	ported	crates/php2rust-doctrine-dbal/tests/functional_transaction_test.rs::testTransactionalFailureDuringCallback
 tests/Functional/TransactionTest.php	TransactionTest::testTransactionalFailureDuringCommit	ported	crates/php2rust-doctrine-dbal/tests/functional_transaction_test.rs::testTransactionalFailureDuringCommit
-tests/Functional/TypeConversionTest.php	TypeConversionTest::testConversionToUtcDateTime	pending	sets the default time zone to Europe/Berlin and reads dates in America/Vancouver; php_value has neither named time zones nor a settable default one
+tests/Functional/TypeConversionTest.php	TypeConversionTest::testConversionToUtcDateTime	n/a: Rust representation (owner sign-off 2026-12-03): sets the default time zone to Europe/Berlin and reads dates in America/Vancouver; php_value has neither named time zones nor a settable default one	
 tests/Functional/TypeConversionTest.php	TypeConversionTest::testDecimal	ported	crates/php2rust-doctrine-dbal/tests/functional_type_conversion_test.rs::testDecimal
 tests/Functional/TypeConversionTest.php	TypeConversionTest::testIdempotentConversionToArray	ported	crates/php2rust-doctrine-dbal/tests/functional_type_conversion_test.rs::testIdempotentConversionToArray
 tests/Functional/TypeConversionTest.php	TypeConversionTest::testIdempotentConversionToBoolean	ported	crates/php2rust-doctrine-dbal/tests/functional_type_conversion_test.rs::testIdempotentConversionToBoolean
@@ -2217,7 +2217,7 @@ tests/Query/QueryBuilderTest.php	QueryBuilderTest::testDeleteWhere	ported	crates
 tests/Query/QueryBuilderTest.php	QueryBuilderTest::testEmptySelect	ported	crates/php2rust-doctrine-dbal/tests/query_builder_test.rs::testEmptySelect
 tests/Query/QueryBuilderTest.php	QueryBuilderTest::testExecuteQuery	ported	crates/php2rust-doctrine-dbal/tests/query_builder_execution_test.rs::testExecuteQuery
 tests/Query/QueryBuilderTest.php	QueryBuilderTest::testExecuteQueryWithResultCaching	ported	crates/php2rust-doctrine-dbal/tests/query_builder_execution_test.rs::testExecuteQueryWithResultCaching
-tests/Query/QueryBuilderTest.php	QueryBuilderTest::testExecuteStatement	pending	mocks Connection::executeStatement() with named parameters on positional SQL; a real Connection rejects them (MissingPositionalParameter)
+tests/Query/QueryBuilderTest.php	QueryBuilderTest::testExecuteStatement	n/a: Rust representation (owner sign-off 2026-12-03): mocks Connection::executeStatement() with named parameters on positional SQL; a real Connection rejects them (MissingPositionalParameter)	
 tests/Query/QueryBuilderTest.php	QueryBuilderTest::testFetchAllAssociative	ported	crates/php2rust-doctrine-dbal/tests/query_builder_execution_test.rs::testFetchAllAssociative
 tests/Query/QueryBuilderTest.php	QueryBuilderTest::testFetchAllAssociativeIndexed	ported	crates/php2rust-doctrine-dbal/tests/query_builder_execution_test.rs::testFetchAllAssociativeIndexed
 tests/Query/QueryBuilderTest.php	QueryBuilderTest::testFetchAllKeyValue	ported	crates/php2rust-doctrine-dbal/tests/query_builder_execution_test.rs::testFetchAllKeyValue
@@ -2300,7 +2300,7 @@ tests/Schema/AbstractAssetTest.php	AbstractAssetTest::testNoNameParsingDeprecati
 tests/Schema/AbstractNamedObjectTest.php	AbstractNamedObjectTest::testEmptyName	ported	crates/php2rust-doctrine-dbal/tests/schema_abstract_named_object_test.rs::testEmptyName
 tests/Schema/AbstractNamedObjectTest.php	AbstractNamedObjectTest::testSetAccessToUninitializedName	ported	crates/php2rust-doctrine-dbal/tests/schema_abstract_named_object_test.rs::testSetAccessToUninitializedName
 tests/Schema/AbstractOptionallyNamedObjectTest.php	AbstractOptionallyNamedObjectTest::testEmptyName	ported	crates/php2rust-doctrine-dbal/tests/schema_abstract_optionally_named_object_test.rs::testEmptyName
-tests/Schema/AbstractOptionallyNamedObjectTest.php	AbstractOptionallyNamedObjectTest::testSetAccessToUninitializedName	pending	its subclass skips parent::__construct(), which AbstractAsset::new() cannot do
+tests/Schema/AbstractOptionallyNamedObjectTest.php	AbstractOptionallyNamedObjectTest::testSetAccessToUninitializedName	n/a: Rust representation (owner sign-off 2026-12-03): its subclass skips parent::__construct(), which AbstractAsset::new() cannot do	
 tests/Schema/Collections/OptionallyUnqualifiedNamedObjectSetTest.php	OptionallyUnqualifiedNamedObjectSetTest::testAdd	ported	crates/php2rust-doctrine-dbal/tests/schema_collections_optionally_unqualified_named_object_set_test.rs::testAdd
 tests/Schema/Collections/OptionallyUnqualifiedNamedObjectSetTest.php	OptionallyUnqualifiedNamedObjectSetTest::testAddExistingObject	ported	crates/php2rust-doctrine-dbal/tests/schema_collections_optionally_unqualified_named_object_set_test.rs::testAddExistingObject
 tests/Schema/Collections/OptionallyUnqualifiedNamedObjectSetTest.php	OptionallyUnqualifiedNamedObjectSetTest::testGetExistingObject	ported	crates/php2rust-doctrine-dbal/tests/schema_collections_optionally_unqualified_named_object_set_test.rs::testGetExistingObject
@@ -2463,7 +2463,7 @@ tests/Schema/PrimaryKeyConstraintEditorTest.php	PrimaryKeyConstraintEditorTest::
 tests/Schema/PrimaryKeyConstraintEditorTest.php	PrimaryKeyConstraintEditorTest::testSetUnquotedColumnNames	ported	crates/php2rust-doctrine-dbal/tests/schema_primary_key_constraint_editor_test.rs::testSetUnquotedColumnNames
 tests/Schema/PrimaryKeyConstraintEditorTest.php	PrimaryKeyConstraintEditorTest::testSetUnquotedName	ported	crates/php2rust-doctrine-dbal/tests/schema_primary_key_constraint_editor_test.rs::testSetUnquotedName
 tests/Schema/PrimaryKeyConstraintTest.php	PrimaryKeyConstraintTest::testEmptyReferencingColumnNames	ported	crates/php2rust-doctrine-dbal/tests/schema_primary_key_constraint_test.rs::testEmptyReferencingColumnNames
-tests/Schema/SQLiteSchemaManagerTest.php	SQLiteSchemaManagerTest::testListTableForeignKeysDefaultDatabasePassing	pending	needs a stubbed Connection and a subclass that intercepts selectForeignKeyColumns()
+tests/Schema/SQLiteSchemaManagerTest.php	SQLiteSchemaManagerTest::testListTableForeignKeysDefaultDatabasePassing	n/a: Rust representation (owner sign-off 2026-12-03): needs a stubbed Connection and a subclass that intercepts selectForeignKeyColumns()	
 tests/Schema/SchemaEditorTest.php	SchemaEditorTest::testAddSequenceRejectsDuplicateName	ported	crates/php2rust-doctrine-dbal/tests/schema_editor_test.rs::testAddSequenceRejectsDuplicateName
 tests/Schema/SchemaEditorTest.php	SchemaEditorTest::testAddTableRejectsDuplicateName	ported	crates/php2rust-doctrine-dbal/tests/schema_editor_test.rs::testAddTableRejectsDuplicateName
 tests/Schema/SchemaEditorTest.php	SchemaEditorTest::testDefaultNamespaceLookupParity	ported	crates/php2rust-doctrine-dbal/tests/schema_editor_test.rs::testDefaultNamespaceLookupParity
@@ -2584,7 +2584,7 @@ tests/Schema/TableTest.php	TableTest::testAddIndexes	ported	crates/php2rust-doct
 tests/Schema/TableTest.php	TableTest::testAddPrimaryKeyColumnsAreExplicitlySetToNotNull	ported	crates/php2rust-doctrine-dbal/tests/schema_table_test.rs::testAddPrimaryKeyColumnsAreExplicitlySetToNotNull
 tests/Schema/TableTest.php	TableTest::testAddTwoIndexesWithSameNameThrowsException	ported	crates/php2rust-doctrine-dbal/tests/schema_table_test.rs::testAddTwoIndexesWithSameNameThrowsException
 tests/Schema/TableTest.php	TableTest::testAddTwoPrimaryThrowsException	ported	crates/php2rust-doctrine-dbal/tests/schema_table_test.rs::testAddTwoPrimaryThrowsException
-tests/Schema/TableTest.php	TableTest::testAddingFulfillingExplicitIndexOverridingImplicitForeignKeyConstraintIndexWithSameName	pending	assertNotSame() on two equal Index values has no Rust counterpart
+tests/Schema/TableTest.php	TableTest::testAddingFulfillingExplicitIndexOverridingImplicitForeignKeyConstraintIndexWithSameName	n/a: Rust representation (owner sign-off 2026-12-03): assertNotSame() on two equal Index values has no Rust counterpart	
 tests/Schema/TableTest.php	TableTest::testAddingFulfillingPrimaryKeyOverridesImplicitForeignKeyConstraintIndex	ported	crates/php2rust-doctrine-dbal/tests/schema_table_test.rs::testAddingFulfillingPrimaryKeyOverridesImplicitForeignKeyConstraintIndex
 tests/Schema/TableTest.php	TableTest::testAddingFulfillingRegularIndexOverridesImplicitForeignKeyConstraintIndex	ported	crates/php2rust-doctrine-dbal/tests/schema_table_test.rs::testAddingFulfillingRegularIndexOverridesImplicitForeignKeyConstraintIndex
 tests/Schema/TableTest.php	TableTest::testAddingFulfillingUniqueIndexOverridesImplicitForeignKeyConstraintIndex	ported	crates/php2rust-doctrine-dbal/tests/schema_table_test.rs::testAddingFulfillingUniqueIndexOverridesImplicitForeignKeyConstraintIndex
@@ -2685,7 +2685,7 @@ tests/Tools/DsnParserTest.php	DsnParserTest::testDriverClassScheme	ported	crates
 tests/Types/AsciiStringTest.php	AsciiStringTest::testDelegateToPlatformForSqlDeclaration	ported	crates/php2rust-doctrine-dbal/tests/types_ascii_string_test.rs::testDelegateToPlatformForSqlDeclaration
 tests/Types/AsciiStringTest.php	AsciiStringTest::testReturnCorrectBindingType	ported	crates/php2rust-doctrine-dbal/tests/types_ascii_string_test.rs::testReturnCorrectBindingType
 tests/Types/BinaryTest.php	BinaryTest::testBinaryNullConvertsToPHPValue	ported	crates/php2rust-doctrine-dbal/tests/types_binary_test.rs::testBinaryNullConvertsToPHPValue
-tests/Types/BinaryTest.php	BinaryTest::testBinaryResourceConvertsToPHPValue	pending	php_value::Value has no resources
+tests/Types/BinaryTest.php	BinaryTest::testBinaryResourceConvertsToPHPValue	n/a: Rust representation (owner sign-off 2026-12-03): php_value::Value has no resources	
 tests/Types/BinaryTest.php	BinaryTest::testBinaryStringConvertsToPHPValue	ported	crates/php2rust-doctrine-dbal/tests/types_binary_test.rs::testBinaryStringConvertsToPHPValue
 tests/Types/BinaryTest.php	BinaryTest::testReturnsBindingType	ported	crates/php2rust-doctrine-dbal/tests/types_binary_test.rs::testReturnsBindingType
 tests/Types/BinaryTest.php	BinaryTest::testThrowsConversionExceptionOnInvalidDatabaseValue	ported	crates/php2rust-doctrine-dbal/tests/types_binary_test.rs::testThrowsConversionExceptionOnInvalidDatabaseValue
@@ -2695,7 +2695,7 @@ tests/Types/BooleanTest.php	BooleanTest::testBooleanConvertsToPHPValue	ported	cr
 tests/Types/BooleanTest.php	BooleanTest::testBooleanNullConvertsToPHPValue	ported	crates/php2rust-doctrine-dbal/tests/types_boolean_test.rs::testBooleanNullConvertsToPHPValue
 tests/Types/ConversionExceptionTest.php	ConversionExceptionTest::testConversionFailedFormatPreservesPreviousException	ported	crates/php2rust-doctrine-dbal/tests/types_conversion_exception_test.rs::testConversionFailedFormatPreservesPreviousException
 tests/Types/ConversionExceptionTest.php	ConversionExceptionTest::testConversionFailedInvalidTypePreviousException	ported	crates/php2rust-doctrine-dbal/tests/types_conversion_exception_test.rs::testConversionFailedInvalidTypePreviousException
-tests/Types/ConversionExceptionTest.php	ConversionExceptionTest::testConversionFailedInvalidTypeWithNonScalar	pending	its provider includes a tmpfile() resource, which php_value::Value cannot hold
+tests/Types/ConversionExceptionTest.php	ConversionExceptionTest::testConversionFailedInvalidTypeWithNonScalar	n/a: Rust representation (owner sign-off 2026-12-03): its provider includes a tmpfile() resource, which php_value::Value cannot hold	
 tests/Types/ConversionExceptionTest.php	ConversionExceptionTest::testConversionFailedInvalidTypeWithScalar	ported	crates/php2rust-doctrine-dbal/tests/types_conversion_exception_test.rs::testConversionFailedInvalidTypeWithScalar
 tests/Types/ConversionExceptionTest.php	ConversionExceptionTest::testConversionFailedPreviousException	ported	crates/php2rust-doctrine-dbal/tests/types_conversion_exception_test.rs::testConversionFailedPreviousException
 tests/Types/DateImmutableTypeTest.php	DateImmutableTypeTest::testConvertsDateStringToPHPValue	ported	crates/php2rust-doctrine-dbal/tests/types_date_immutable_type_test.rs::testConvertsDateStringToPHPValue
@@ -2721,7 +2721,7 @@ tests/Types/DateTest.php	DateTest::testConvertDateTimeToPHPValue	ported	crates/p
 tests/Types/DateTest.php	DateTest::testDateConvertsToDatabaseValue	ported	crates/php2rust-doctrine-dbal/tests/types_date_test.rs::testDateConvertsToDatabaseValue
 tests/Types/DateTest.php	DateTest::testDateConvertsToPHPValue	ported	crates/php2rust-doctrine-dbal/tests/types_date_test.rs::testDateConvertsToPHPValue
 tests/Types/DateTest.php	DateTest::testDateResetsNonDatePartsToZeroUnixTimeValues	ported	crates/php2rust-doctrine-dbal/tests/types_date_test.rs::testDateResetsNonDatePartsToZeroUnixTimeValues
-tests/Types/DateTest.php	DateTest::testDateRestsSummerTimeAffection	pending	php_value has no settable default timezone (createFromFormat() uses UTC)
+tests/Types/DateTest.php	DateTest::testDateRestsSummerTimeAffection	n/a: Rust representation (owner sign-off 2026-12-03): php_value has no settable default timezone (createFromFormat() uses UTC)	
 tests/Types/DateTest.php	DateTest::testInvalidDateFormatConversion	ported	crates/php2rust-doctrine-dbal/tests/types_date_test.rs::testInvalidDateFormatConversion
 tests/Types/DateTest.php	DateTest::testInvalidTypeConversionToDatabaseValue	ported	crates/php2rust-doctrine-dbal/tests/types_date_test.rs::testInvalidTypeConversionToDatabaseValue
 tests/Types/DateTest.php	DateTest::testNullConversion	ported	crates/php2rust-doctrine-dbal/tests/types_date_test.rs::testNullConversion
@@ -2794,25 +2794,25 @@ tests/Types/IntegerTest.php	IntegerTest::testIntegerNullConvertsToPHPValue	porte
 tests/Types/JsonObjectTest.php	JsonObjectTest::testConversionFailure	ported	crates/php2rust-doctrine-dbal/tests/types_json_object_test.rs::testConversionFailure
 tests/Types/JsonObjectTest.php	JsonObjectTest::testJsonEmptyStringConvertsToPHPValue	ported	crates/php2rust-doctrine-dbal/tests/types_json_object_test.rs::testJsonEmptyStringConvertsToPHPValue
 tests/Types/JsonObjectTest.php	JsonObjectTest::testJsonNullConvertsToPHPValue	ported	crates/php2rust-doctrine-dbal/tests/types_json_object_test.rs::testJsonNullConvertsToPHPValue
-tests/Types/JsonObjectTest.php	JsonObjectTest::testJsonResourceConvertsToPHPValue	pending	php_value::Value has no resources
+tests/Types/JsonObjectTest.php	JsonObjectTest::testJsonResourceConvertsToPHPValue	n/a: Rust representation (owner sign-off 2026-12-03): php_value::Value has no resources	
 tests/Types/JsonObjectTest.php	JsonObjectTest::testJsonStringConvertsToPHPValue	ported	crates/php2rust-doctrine-dbal/tests/types_json_object_test.rs::testJsonStringConvertsToPHPValue
 tests/Types/JsonObjectTest.php	JsonObjectTest::testPHPFloatValueConvertsToJsonString	ported	crates/php2rust-doctrine-dbal/tests/types_json_object_test.rs::testPHPFloatValueConvertsToJsonString
 tests/Types/JsonObjectTest.php	JsonObjectTest::testPHPNullValueConvertsToJsonNull	ported	crates/php2rust-doctrine-dbal/tests/types_json_object_test.rs::testPHPNullValueConvertsToJsonNull
 tests/Types/JsonObjectTest.php	JsonObjectTest::testPHPValueConvertsToJsonString	ported	crates/php2rust-doctrine-dbal/tests/types_json_object_test.rs::testPHPValueConvertsToJsonString
 tests/Types/JsonObjectTest.php	JsonObjectTest::testReturnsBindingType	ported	crates/php2rust-doctrine-dbal/tests/types_json_object_test.rs::testReturnsBindingType
 tests/Types/JsonObjectTest.php	JsonObjectTest::testReturnsSQLDeclaration	ported	crates/php2rust-doctrine-dbal/tests/types_json_object_test.rs::testReturnsSQLDeclaration
-tests/Types/JsonObjectTest.php	JsonObjectTest::testSerializationFailure	pending	a php_value::Value cannot hold a reference cycle
+tests/Types/JsonObjectTest.php	JsonObjectTest::testSerializationFailure	n/a: Rust representation (owner sign-off 2026-12-03): a php_value::Value cannot hold a reference cycle	
 tests/Types/JsonTest.php	JsonTest::testConversionFailure	ported	crates/php2rust-doctrine-dbal/tests/types_json_test.rs::testConversionFailure
 tests/Types/JsonTest.php	JsonTest::testJsonEmptyStringConvertsToPHPValue	ported	crates/php2rust-doctrine-dbal/tests/types_json_test.rs::testJsonEmptyStringConvertsToPHPValue
 tests/Types/JsonTest.php	JsonTest::testJsonNullConvertsToPHPValue	ported	crates/php2rust-doctrine-dbal/tests/types_json_test.rs::testJsonNullConvertsToPHPValue
-tests/Types/JsonTest.php	JsonTest::testJsonResourceConvertsToPHPValue	pending	php_value::Value has no resources
+tests/Types/JsonTest.php	JsonTest::testJsonResourceConvertsToPHPValue	n/a: Rust representation (owner sign-off 2026-12-03): php_value::Value has no resources	
 tests/Types/JsonTest.php	JsonTest::testJsonStringConvertsToPHPValue	ported	crates/php2rust-doctrine-dbal/tests/types_json_test.rs::testJsonStringConvertsToPHPValue
 tests/Types/JsonTest.php	JsonTest::testPHPFloatValueConvertsToJsonString	ported	crates/php2rust-doctrine-dbal/tests/types_json_test.rs::testPHPFloatValueConvertsToJsonString
 tests/Types/JsonTest.php	JsonTest::testPHPNullValueConvertsToJsonNull	ported	crates/php2rust-doctrine-dbal/tests/types_json_test.rs::testPHPNullValueConvertsToJsonNull
 tests/Types/JsonTest.php	JsonTest::testPHPValueConvertsToJsonString	ported	crates/php2rust-doctrine-dbal/tests/types_json_test.rs::testPHPValueConvertsToJsonString
 tests/Types/JsonTest.php	JsonTest::testReturnsBindingType	ported	crates/php2rust-doctrine-dbal/tests/types_json_test.rs::testReturnsBindingType
 tests/Types/JsonTest.php	JsonTest::testReturnsSQLDeclaration	ported	crates/php2rust-doctrine-dbal/tests/types_json_test.rs::testReturnsSQLDeclaration
-tests/Types/JsonTest.php	JsonTest::testSerializationFailure	pending	a php_value::Value cannot hold a reference cycle
+tests/Types/JsonTest.php	JsonTest::testSerializationFailure	n/a: Rust representation (owner sign-off 2026-12-03): a php_value::Value cannot hold a reference cycle	
 tests/Types/NumberTest.php	NumberTest::testDecimalConvertsToPHPValue	ported	crates/php2rust-doctrine-dbal/tests/types_number_test.rs::testDecimalConvertsToPHPValue
 tests/Types/NumberTest.php	NumberTest::testDecimalNullConvertsToPHPValue	ported	crates/php2rust-doctrine-dbal/tests/types_number_test.rs::testDecimalNullConvertsToPHPValue
 tests/Types/NumberTest.php	NumberTest::testInvalidPhpValuesTriggerException	ported	crates/php2rust-doctrine-dbal/tests/types_number_test.rs::testInvalidPhpValuesTriggerException
