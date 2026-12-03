@@ -279,6 +279,13 @@ impl Connection {
     pub async fn get_database_platform(
         &self,
     ) -> StdResult<&(dyn AbstractPlatform + Send + Sync + 'static)> {
+        if let Some(overridden) = self
+            .overrides
+            .as_ref()
+            .and_then(|o| o.get_database_platform(self))
+        {
+            return overridden.await;
+        }
         if let Some(platform) = self.platform.get() {
             return Ok(platform.as_ref());
         }
