@@ -9,7 +9,8 @@
 //            SELECT ?, CASE WHEN ? IS NULL ... FROM DUAL, and to
 //            SELECT DUMP(?) FROM DUAL (the type Oracle received)
 //   fetched  value types: each case's setup statements, then its SELECT
-//            through query() and prepare().
+//            through query() and prepare(); a stream (a pdo_oci LOB)
+//            as ['stream', its contents].
 //   errors   failing statements through executeStatement(),
 //            executeQuery() and prepare(), each on a fresh connection.
 //   sequence one connection through rowCount(), executeStatement(),
@@ -165,14 +166,23 @@ namespace {
                 $conn = ora();
                 setup($conn, $setup);
 
-                return $conn->executeQuery($select)->fetchAllNumeric();
+                return streams($conn->executeQuery($select)->fetchAllNumeric());
             }),
             outcome(static function () use ($setup, $select) {
                 $conn = ora();
                 setup($conn, $setup);
 
-                return $conn->prepare($select)->executeQuery()->fetchAllAssociative();
+                return streams($conn->prepare($select)->executeQuery()->fetchAllAssociative());
             })];
+    }
+
+    /** The rows with each stream (a pdo_oci LOB) as ['stream', its contents]. */
+    function streams(array $rows): array
+    {
+        return array_map(static fn (array $row) => array_map(
+            static fn ($value) => is_resource($value) ? ['stream', stream_get_contents($value)] : $value,
+            $row,
+        ), $rows);
     }
 
     /** A case's setup: the first item names the tables to drop first. */
@@ -283,6 +293,17 @@ namespace {
         ['bindLob', 'SELECT ? FROM DUAL', 'lob'],
         ['bindLob', 'SELECT ? FROM DUAL', 'string'],
         ['bindLob', 'SELECT DBMS_LOB.GETLENGTH(?) FROM DUAL', 'lob'],
+        ['statement', "BEGIN EXECUTE IMMEDIATE 'DROP TABLE rec_l PURGE'; EXCEPTION WHEN OTHERS THEN NULL; END;"],
+        ['statement', 'CREATE TABLE rec_l (n NUMBER(3), b BLOB, r RAW(10), c CLOB)'],
+        ['bindDml', 'INSERT INTO rec_l (n, b) VALUES (1, ?)', 'LARGE_OBJECT', 'xyz'],
+        ['bindDml', 'INSERT INTO rec_l (n, b) VALUES (2, ?)', 'LARGE_OBJECT', 'lob'],
+        ['bindDml', 'INSERT INTO rec_l (n, b) VALUES (3, ?)', 'LARGE_OBJECT', null],
+        ['bindDml', 'INSERT INTO rec_l (n, c) VALUES (4, ?)', 'LARGE_OBJECT', 'clob text'],
+        ['bindDml', 'INSERT INTO rec_l (n, r) VALUES (5, ?)', 'BINARY', "a\0b"],
+        ['bindDml', 'INSERT INTO rec_l (n, r) VALUES (6, ?)', 'BINARY', null],
+        ['bindDml', 'UPDATE rec_l SET b = ? WHERE n = 1', 'LARGE_OBJECT', 'upd'],
+        ['fetchAll', 'SELECT n, DBMS_LOB.GETLENGTH(b), RAWTOHEX(DBMS_LOB.SUBSTR(b, 10, 1)), RAWTOHEX(r), TO_CHAR(c) FROM rec_l ORDER BY n'],
+        ['statement', 'DROP TABLE rec_l PURGE'],
         ['nativeConnection'],
         ['serverVersion'],
         ['session'],
@@ -367,6 +388,17 @@ namespace {
                     $stmt->bindValue($step[2], $step[3]);
 
                     return $stmt->executeQuery()->fetchAllNumeric();
+                })(),
+                'bindDml' => (static function () use ($conn, $step) {
+                    $value = $step[3] === 'lob' ? fopen('php://memory', 'r+') : $step[3];
+                    if (is_resource($value)) {
+                        fwrite($value, 'stream');
+                        rewind($value);
+                    }
+                    $stmt = $conn->prepare($step[1]);
+                    $stmt->bindValue(1, $value, constant(ParameterType::class . '::' . $step[2]));
+
+                    return $stmt->executeStatement();
                 })(),
                 'begin' => $conn->beginTransaction(),
                 'commit' => $conn->commit(),

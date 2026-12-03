@@ -168,6 +168,20 @@ pub async fn connect(params: PhpArray, configuration: Option<Configuration>) -> 
     }
 }
 
+/// A connection with the parameters, after the lock but without the
+/// database's initialization (the vector tests, which make their own
+/// tables).
+pub async fn connect_locked(
+    params: PhpArray,
+    configuration: Option<Configuration>,
+) -> TestConnection {
+    let guard = LOCK.lock().await;
+    TestConnection {
+        connection: DriverManager::get_connection(params, configuration).unwrap(),
+        _guard: Some(guard),
+    }
+}
+
 /// The database the parameters name: driver, host, port, socket and
 /// database name.
 fn database_key(params: &PhpArray) -> String {
