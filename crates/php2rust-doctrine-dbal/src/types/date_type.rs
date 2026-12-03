@@ -25,7 +25,7 @@ pub(super) fn immutable(value: &Value) -> Option<DateTimeImmutable> {
     value
         .as_object()
         .and_then(|o| o.downcast_ref::<DateTimeImmutable>())
-        .copied()
+        .cloned()
 }
 
 /// `$value instanceof DateTime`.

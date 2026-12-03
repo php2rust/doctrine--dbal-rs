@@ -75,7 +75,7 @@ fn testConvertsNonUtcDateTimeToUtcDatabaseValue() {
 fn testDoesNotMutateTheGivenDateTime() {
     let (platform, type_) = set_up();
     let timezone = NEW_YORK;
-    let date = DateTime::object(date_in("2016-01-01 15:58:59", timezone));
+    let date = DateTime::object(date_in("2016-01-01 15:58:59", timezone.clone()));
 
     type_.convert_to_database_value(&date, &platform).unwrap();
 

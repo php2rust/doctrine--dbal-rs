@@ -131,14 +131,14 @@ tests/Functional/BinaryDataAccessTest.php	BinaryDataAccessTest::testNativeArrayL
 tests/Functional/BinaryDataAccessTest.php	BinaryDataAccessTest::testPrepareWithBindValue	ported	crates/php2rust-doctrine-dbal/tests/functional_binary_data_access_test.rs::testPrepareWithBindValue
 tests/Functional/BinaryDataAccessTest.php	BinaryDataAccessTest::testPrepareWithFetchAllAssociative	ported	crates/php2rust-doctrine-dbal/tests/functional_binary_data_access_test.rs::testPrepareWithFetchAllAssociative
 tests/Functional/BinaryDataAccessTest.php	BinaryDataAccessTest::testPrepareWithFetchOne	ported	crates/php2rust-doctrine-dbal/tests/functional_binary_data_access_test.rs::testPrepareWithFetchOne
-tests/Functional/BlobTest.php	BlobTest::testBindParamProcessesStream	n/a: Rust representation (owner sign-off 2026-12-03): BlobType::convertToPHPValue() gives a stream resource, and php_value::Value has no resources	
-tests/Functional/BlobTest.php	BlobTest::testBlobBindingDoesNotOverwritePrevious	n/a: Rust representation (owner sign-off 2026-12-03): BlobType::convertToPHPValue() gives a stream resource, and php_value::Value has no resources	
+tests/Functional/BlobTest.php	BlobTest::testBindParamProcessesStream	ported	crates/php2rust-doctrine-dbal/tests/functional_blob_test.rs::testBindParamProcessesStream
+tests/Functional/BlobTest.php	BlobTest::testBlobBindingDoesNotOverwritePrevious	ported	crates/php2rust-doctrine-dbal/tests/functional_blob_test.rs::testBlobBindingDoesNotOverwritePrevious
 tests/Functional/BlobTest.php	BlobTest::testInsert	ported	crates/php2rust-doctrine-dbal/tests/functional_blob_test.rs::testInsert
 tests/Functional/BlobTest.php	BlobTest::testInsertNull	ported	crates/php2rust-doctrine-dbal/tests/functional_blob_test.rs::testInsertNull
-tests/Functional/BlobTest.php	BlobTest::testInsertProcessesStream	n/a: Rust representation (owner sign-off 2026-12-03): BlobType::convertToPHPValue() gives a stream resource, and php_value::Value has no resources	
-tests/Functional/BlobTest.php	BlobTest::testSelect	n/a: Rust representation (owner sign-off 2026-12-03): BlobType::convertToPHPValue() gives a stream resource, and php_value::Value has no resources	
-tests/Functional/BlobTest.php	BlobTest::testUpdate	n/a: Rust representation (owner sign-off 2026-12-03): BlobType::convertToPHPValue() gives a stream resource, and php_value::Value has no resources	
-tests/Functional/BlobTest.php	BlobTest::testUpdateProcessesStream	n/a: Rust representation (owner sign-off 2026-12-03): BlobType::convertToPHPValue() gives a stream resource, and php_value::Value has no resources	
+tests/Functional/BlobTest.php	BlobTest::testInsertProcessesStream	ported	crates/php2rust-doctrine-dbal/tests/functional_blob_test.rs::testInsertProcessesStream
+tests/Functional/BlobTest.php	BlobTest::testSelect	ported	crates/php2rust-doctrine-dbal/tests/functional_blob_test.rs::testSelect
+tests/Functional/BlobTest.php	BlobTest::testUpdate	ported	crates/php2rust-doctrine-dbal/tests/functional_blob_test.rs::testUpdate
+tests/Functional/BlobTest.php	BlobTest::testUpdateProcessesStream	ported	crates/php2rust-doctrine-dbal/tests/functional_blob_test.rs::testUpdateProcessesStream
 tests/Functional/BooleanBindingTest.php	BooleanBindingTest::testBooleanParameterInsert	ported	crates/php2rust-doctrine-dbal/tests/functional_boolean_binding_test.rs::testBooleanParameterInsert
 tests/Functional/BooleanBindingTest.php	BooleanBindingTest::testBooleanTypeInsert	ported	crates/php2rust-doctrine-dbal/tests/functional_boolean_binding_test.rs::testBooleanTypeInsert
 tests/Functional/Connection/ConnectionLostTest.php	ConnectionLostTest::testConnectionLost	ported	crates/php2rust-doctrine-dbal/tests/functional_connection_connection_lost_test.rs::testConnectionLost
@@ -840,7 +840,7 @@ tests/Functional/StatementTest.php	StatementTest::testExecWithRedundantParameter
 tests/Functional/StatementTest.php	StatementTest::testExecuteQuery	ported	crates/php2rust-doctrine-dbal/tests/functional_statement_test.rs::testExecuteQuery
 tests/Functional/StatementTest.php	StatementTest::testExecuteStatement	ported	crates/php2rust-doctrine-dbal/tests/functional_statement_test.rs::testExecuteStatement
 tests/Functional/StatementTest.php	StatementTest::testFetchInColumnMode	ported	crates/php2rust-doctrine-dbal/tests/functional_statement_test.rs::testFetchInColumnMode
-tests/Functional/StatementTest.php	StatementTest::testFetchLongBlob	n/a: Rust representation (owner sign-off 2026-12-03): BlobType::convertToPHPValue() gives a stream resource, and php_value::Value has no resources	
+tests/Functional/StatementTest.php	StatementTest::testFetchLongBlob	ported	crates/php2rust-doctrine-dbal/tests/functional_statement_test.rs::testFetchLongBlob
 tests/Functional/StatementTest.php	StatementTest::testIncompletelyFetchedStatementDoesNotBlockConnection	ported	crates/php2rust-doctrine-dbal/tests/functional_statement_test.rs::testIncompletelyFetchedStatementDoesNotBlockConnection
 tests/Functional/StatementTest.php	StatementTest::testParameterBindingOrder	ported	crates/php2rust-doctrine-dbal/tests/functional_statement_test.rs::testParameterBindingOrder
 tests/Functional/StatementTest.php	StatementTest::testReuseStatementAfterFreeingResult	ported	crates/php2rust-doctrine-dbal/tests/functional_statement_test.rs::testReuseStatementAfterFreeingResult
@@ -858,7 +858,7 @@ tests/Functional/TransactionTest.php	TransactionTest::testNestedTransactionWalkt
 tests/Functional/TransactionTest.php	TransactionTest::testRollbackFailure	ported	crates/php2rust-doctrine-dbal/tests/functional_transaction_test.rs::testRollbackFailure
 tests/Functional/TransactionTest.php	TransactionTest::testTransactionalFailureDuringCallback	ported	crates/php2rust-doctrine-dbal/tests/functional_transaction_test.rs::testTransactionalFailureDuringCallback
 tests/Functional/TransactionTest.php	TransactionTest::testTransactionalFailureDuringCommit	ported	crates/php2rust-doctrine-dbal/tests/functional_transaction_test.rs::testTransactionalFailureDuringCommit
-tests/Functional/TypeConversionTest.php	TypeConversionTest::testConversionToUtcDateTime	n/a: Rust representation (owner sign-off 2026-12-03): sets the default time zone to Europe/Berlin and reads dates in America/Vancouver; php_value has neither named time zones nor a settable default one	
+tests/Functional/TypeConversionTest.php	TypeConversionTest::testConversionToUtcDateTime	ported	crates/php2rust-doctrine-dbal/tests/functional_type_conversion_test.rs::testConversionToUtcDateTime
 tests/Functional/TypeConversionTest.php	TypeConversionTest::testDecimal	ported	crates/php2rust-doctrine-dbal/tests/functional_type_conversion_test.rs::testDecimal
 tests/Functional/TypeConversionTest.php	TypeConversionTest::testIdempotentConversionToArray	ported	crates/php2rust-doctrine-dbal/tests/functional_type_conversion_test.rs::testIdempotentConversionToArray
 tests/Functional/TypeConversionTest.php	TypeConversionTest::testIdempotentConversionToBoolean	ported	crates/php2rust-doctrine-dbal/tests/functional_type_conversion_test.rs::testIdempotentConversionToBoolean
@@ -2685,7 +2685,7 @@ tests/Tools/DsnParserTest.php	DsnParserTest::testDriverClassScheme	ported	crates
 tests/Types/AsciiStringTest.php	AsciiStringTest::testDelegateToPlatformForSqlDeclaration	ported	crates/php2rust-doctrine-dbal/tests/types_ascii_string_test.rs::testDelegateToPlatformForSqlDeclaration
 tests/Types/AsciiStringTest.php	AsciiStringTest::testReturnCorrectBindingType	ported	crates/php2rust-doctrine-dbal/tests/types_ascii_string_test.rs::testReturnCorrectBindingType
 tests/Types/BinaryTest.php	BinaryTest::testBinaryNullConvertsToPHPValue	ported	crates/php2rust-doctrine-dbal/tests/types_binary_test.rs::testBinaryNullConvertsToPHPValue
-tests/Types/BinaryTest.php	BinaryTest::testBinaryResourceConvertsToPHPValue	n/a: Rust representation (owner sign-off 2026-12-03): php_value::Value has no resources	
+tests/Types/BinaryTest.php	BinaryTest::testBinaryResourceConvertsToPHPValue	ported	crates/php2rust-doctrine-dbal/tests/types_binary_test.rs::testBinaryResourceConvertsToPHPValue
 tests/Types/BinaryTest.php	BinaryTest::testBinaryStringConvertsToPHPValue	ported	crates/php2rust-doctrine-dbal/tests/types_binary_test.rs::testBinaryStringConvertsToPHPValue
 tests/Types/BinaryTest.php	BinaryTest::testReturnsBindingType	ported	crates/php2rust-doctrine-dbal/tests/types_binary_test.rs::testReturnsBindingType
 tests/Types/BinaryTest.php	BinaryTest::testThrowsConversionExceptionOnInvalidDatabaseValue	ported	crates/php2rust-doctrine-dbal/tests/types_binary_test.rs::testThrowsConversionExceptionOnInvalidDatabaseValue
@@ -2695,7 +2695,7 @@ tests/Types/BooleanTest.php	BooleanTest::testBooleanConvertsToPHPValue	ported	cr
 tests/Types/BooleanTest.php	BooleanTest::testBooleanNullConvertsToPHPValue	ported	crates/php2rust-doctrine-dbal/tests/types_boolean_test.rs::testBooleanNullConvertsToPHPValue
 tests/Types/ConversionExceptionTest.php	ConversionExceptionTest::testConversionFailedFormatPreservesPreviousException	ported	crates/php2rust-doctrine-dbal/tests/types_conversion_exception_test.rs::testConversionFailedFormatPreservesPreviousException
 tests/Types/ConversionExceptionTest.php	ConversionExceptionTest::testConversionFailedInvalidTypePreviousException	ported	crates/php2rust-doctrine-dbal/tests/types_conversion_exception_test.rs::testConversionFailedInvalidTypePreviousException
-tests/Types/ConversionExceptionTest.php	ConversionExceptionTest::testConversionFailedInvalidTypeWithNonScalar	n/a: Rust representation (owner sign-off 2026-12-03): its provider includes a tmpfile() resource, which php_value::Value cannot hold	
+tests/Types/ConversionExceptionTest.php	ConversionExceptionTest::testConversionFailedInvalidTypeWithNonScalar	ported	crates/php2rust-doctrine-dbal/tests/types_conversion_exception_test.rs::testConversionFailedInvalidTypeWithNonScalar
 tests/Types/ConversionExceptionTest.php	ConversionExceptionTest::testConversionFailedInvalidTypeWithScalar	ported	crates/php2rust-doctrine-dbal/tests/types_conversion_exception_test.rs::testConversionFailedInvalidTypeWithScalar
 tests/Types/ConversionExceptionTest.php	ConversionExceptionTest::testConversionFailedPreviousException	ported	crates/php2rust-doctrine-dbal/tests/types_conversion_exception_test.rs::testConversionFailedPreviousException
 tests/Types/DateImmutableTypeTest.php	DateImmutableTypeTest::testConvertsDateStringToPHPValue	ported	crates/php2rust-doctrine-dbal/tests/types_date_immutable_type_test.rs::testConvertsDateStringToPHPValue
@@ -2721,7 +2721,7 @@ tests/Types/DateTest.php	DateTest::testConvertDateTimeToPHPValue	ported	crates/p
 tests/Types/DateTest.php	DateTest::testDateConvertsToDatabaseValue	ported	crates/php2rust-doctrine-dbal/tests/types_date_test.rs::testDateConvertsToDatabaseValue
 tests/Types/DateTest.php	DateTest::testDateConvertsToPHPValue	ported	crates/php2rust-doctrine-dbal/tests/types_date_test.rs::testDateConvertsToPHPValue
 tests/Types/DateTest.php	DateTest::testDateResetsNonDatePartsToZeroUnixTimeValues	ported	crates/php2rust-doctrine-dbal/tests/types_date_test.rs::testDateResetsNonDatePartsToZeroUnixTimeValues
-tests/Types/DateTest.php	DateTest::testDateRestsSummerTimeAffection	n/a: Rust representation (owner sign-off 2026-12-03): php_value has no settable default timezone (createFromFormat() uses UTC)	
+tests/Types/DateTest.php	DateTest::testDateRestsSummerTimeAffection	ported	crates/php2rust-doctrine-dbal/tests/types_date_test.rs::testDateRestsSummerTimeAffection
 tests/Types/DateTest.php	DateTest::testInvalidDateFormatConversion	ported	crates/php2rust-doctrine-dbal/tests/types_date_test.rs::testInvalidDateFormatConversion
 tests/Types/DateTest.php	DateTest::testInvalidTypeConversionToDatabaseValue	ported	crates/php2rust-doctrine-dbal/tests/types_date_test.rs::testInvalidTypeConversionToDatabaseValue
 tests/Types/DateTest.php	DateTest::testNullConversion	ported	crates/php2rust-doctrine-dbal/tests/types_date_test.rs::testNullConversion
@@ -2794,7 +2794,7 @@ tests/Types/IntegerTest.php	IntegerTest::testIntegerNullConvertsToPHPValue	porte
 tests/Types/JsonObjectTest.php	JsonObjectTest::testConversionFailure	ported	crates/php2rust-doctrine-dbal/tests/types_json_object_test.rs::testConversionFailure
 tests/Types/JsonObjectTest.php	JsonObjectTest::testJsonEmptyStringConvertsToPHPValue	ported	crates/php2rust-doctrine-dbal/tests/types_json_object_test.rs::testJsonEmptyStringConvertsToPHPValue
 tests/Types/JsonObjectTest.php	JsonObjectTest::testJsonNullConvertsToPHPValue	ported	crates/php2rust-doctrine-dbal/tests/types_json_object_test.rs::testJsonNullConvertsToPHPValue
-tests/Types/JsonObjectTest.php	JsonObjectTest::testJsonResourceConvertsToPHPValue	n/a: Rust representation (owner sign-off 2026-12-03): php_value::Value has no resources	
+tests/Types/JsonObjectTest.php	JsonObjectTest::testJsonResourceConvertsToPHPValue	ported	crates/php2rust-doctrine-dbal/tests/types_json_object_test.rs::testJsonResourceConvertsToPHPValue
 tests/Types/JsonObjectTest.php	JsonObjectTest::testJsonStringConvertsToPHPValue	ported	crates/php2rust-doctrine-dbal/tests/types_json_object_test.rs::testJsonStringConvertsToPHPValue
 tests/Types/JsonObjectTest.php	JsonObjectTest::testPHPFloatValueConvertsToJsonString	ported	crates/php2rust-doctrine-dbal/tests/types_json_object_test.rs::testPHPFloatValueConvertsToJsonString
 tests/Types/JsonObjectTest.php	JsonObjectTest::testPHPNullValueConvertsToJsonNull	ported	crates/php2rust-doctrine-dbal/tests/types_json_object_test.rs::testPHPNullValueConvertsToJsonNull
@@ -2805,7 +2805,7 @@ tests/Types/JsonObjectTest.php	JsonObjectTest::testSerializationFailure	n/a: Rus
 tests/Types/JsonTest.php	JsonTest::testConversionFailure	ported	crates/php2rust-doctrine-dbal/tests/types_json_test.rs::testConversionFailure
 tests/Types/JsonTest.php	JsonTest::testJsonEmptyStringConvertsToPHPValue	ported	crates/php2rust-doctrine-dbal/tests/types_json_test.rs::testJsonEmptyStringConvertsToPHPValue
 tests/Types/JsonTest.php	JsonTest::testJsonNullConvertsToPHPValue	ported	crates/php2rust-doctrine-dbal/tests/types_json_test.rs::testJsonNullConvertsToPHPValue
-tests/Types/JsonTest.php	JsonTest::testJsonResourceConvertsToPHPValue	n/a: Rust representation (owner sign-off 2026-12-03): php_value::Value has no resources	
+tests/Types/JsonTest.php	JsonTest::testJsonResourceConvertsToPHPValue	ported	crates/php2rust-doctrine-dbal/tests/types_json_test.rs::testJsonResourceConvertsToPHPValue
 tests/Types/JsonTest.php	JsonTest::testJsonStringConvertsToPHPValue	ported	crates/php2rust-doctrine-dbal/tests/types_json_test.rs::testJsonStringConvertsToPHPValue
 tests/Types/JsonTest.php	JsonTest::testPHPFloatValueConvertsToJsonString	ported	crates/php2rust-doctrine-dbal/tests/types_json_test.rs::testPHPFloatValueConvertsToJsonString
 tests/Types/JsonTest.php	JsonTest::testPHPNullValueConvertsToJsonNull	ported	crates/php2rust-doctrine-dbal/tests/types_json_test.rs::testPHPNullValueConvertsToJsonNull

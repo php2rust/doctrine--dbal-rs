@@ -82,7 +82,7 @@ fn var_export_scalar(value: &Value) -> Vec<u8> {
             out.push(b'\'');
             out
         }
-        Value::Array(_) | Value::Object(_) => Vec::new(),
+        Value::Array(_) | Value::Object(_) | Value::Resource(_) => Vec::new(),
     }
 }
 

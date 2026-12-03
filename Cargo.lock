@@ -519,6 +519,48 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "3bd1574e617a9a6c1f8f8181bd7e841e1f20e4277607ef28945765188d6284d4"
 
 [[package]]
+name = "jiff"
+version = "1.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "379ed44bd4e16d3926160e2b3a78b79ca0952ef5c037f124f554842ba272ef92"
+dependencies = [
+ "jiff-core",
+ "jiff-static",
+ "jiff-tzdb",
+ "log",
+ "portable-atomic",
+ "portable-atomic-util",
+ "serde_core",
+]
+
+[[package]]
+name = "jiff-core"
+version = "1.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "0df46fc314b4f458aee614afcd8676ed6cb3637413aa359d47d2646cbc038b79"
+dependencies = [
+ "log",
+]
+
+[[package]]
+name = "jiff-static"
+version = "1.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "27b729c549d3efb5855b3c80b0ee8ee1850d56330a127382fe2760965741c1f3"
+dependencies = [
+ "jiff-core",
+ "proc-macro2",
+ "quote",
+ "syn",
+]
+
+[[package]]
+name = "jiff-tzdb"
+version = "1.0.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "12e71a1b68a875a44a33bb7a1dd84392cb77145a3367a552a3cfe6a4f5cf3afc"
+
+[[package]]
 name = "js-sys"
 version = "0.3.107"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -551,6 +593,12 @@ name = "litemap"
 version = "0.8.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "47d9d19d1d6efa0109d2f65ff4c85cddd50bd572e5a00127ab10987290bcefae"
+
+[[package]]
+name = "log"
+version = "0.4.35"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "5d15f86d12da44cd8d4ec3c73984537eb7f4cadcb9776a575a0a8a05ca11005c"
 
 [[package]]
 name = "lru"
@@ -708,7 +756,7 @@ dependencies = [
 [[package]]
 name = "php2rust-regex"
 version = "0.1.0"
-source = "git+https://github.com/php2rust/compatibility-tools?rev=b349f8483401c602788e748664b00086842fdd24#b349f8483401c602788e748664b00086842fdd24"
+source = "git+https://github.com/php2rust/compatibility-tools?rev=dfcd38a1a2585df7af2ef5957d18c703295615a5#dfcd38a1a2585df7af2ef5957d18c703295615a5"
 dependencies = [
  "fancy-regex",
 ]
@@ -716,7 +764,7 @@ dependencies = [
 [[package]]
 name = "php2rust-symfony-console"
 version = "0.1.0"
-source = "git+https://github.com/php2rust/symfony--symfony-rs?rev=f664fdf05df6b5357a35fbdb274aeb10b341cf6a#f664fdf05df6b5357a35fbdb274aeb10b341cf6a"
+source = "git+https://github.com/php2rust/symfony--symfony-rs?rev=664be7ab6aceca0c8445bfe9dc80182c83305da1#664be7ab6aceca0c8445bfe9dc80182c83305da1"
 dependencies = [
  "fancy-regex",
  "php2rust-symfony-deprecation-contracts",
@@ -727,13 +775,14 @@ dependencies = [
 [[package]]
 name = "php2rust-symfony-deprecation-contracts"
 version = "0.1.0"
-source = "git+https://github.com/php2rust/symfony--symfony-rs?rev=f664fdf05df6b5357a35fbdb274aeb10b341cf6a#f664fdf05df6b5357a35fbdb274aeb10b341cf6a"
+source = "git+https://github.com/php2rust/symfony--symfony-rs?rev=664be7ab6aceca0c8445bfe9dc80182c83305da1#664be7ab6aceca0c8445bfe9dc80182c83305da1"
 
 [[package]]
 name = "php2rust-value"
 version = "0.1.0"
-source = "git+https://github.com/php2rust/compatibility-tools?rev=b349f8483401c602788e748664b00086842fdd24#b349f8483401c602788e748664b00086842fdd24"
+source = "git+https://github.com/php2rust/compatibility-tools?rev=dfcd38a1a2585df7af2ef5957d18c703295615a5#dfcd38a1a2585df7af2ef5957d18c703295615a5"
 dependencies = [
+ "jiff",
  "serde_json",
 ]
 
@@ -748,6 +797,21 @@ name = "pkg-config"
 version = "0.3.34"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f6b464fbc74e149a392436b17d523f769e057cb6877f6a5c4618bc6f11800548"
+
+[[package]]
+name = "portable-atomic"
+version = "1.15.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "05c8b63e8d9609db387f0324918f81d68fe27748f084ef092fb35954d0539a85"
+
+[[package]]
+name = "portable-atomic-util"
+version = "0.2.8"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "10ab3eb7f3becc3a1cbc4f2c6f20267996cfc1a6467a873763411b136a122715"
+dependencies = [
+ "portable-atomic",
+]
 
 [[package]]
 name = "postgres-protocol"
@@ -788,7 +852,7 @@ dependencies = [
 [[package]]
 name = "psr-log"
 version = "0.1.0"
-source = "git+https://github.com/php2rust/php-fig--log-rs?rev=9faf91bfc48e6c679a6fcd3bbaa6fe823fa140f5#9faf91bfc48e6c679a6fcd3bbaa6fe823fa140f5"
+source = "git+https://github.com/php2rust/php-fig--log-rs?rev=5036af606a7ae964bf038f4e82a173d50341407d#5036af606a7ae964bf038f4e82a173d50341407d"
 dependencies = [
  "php2rust-value",
 ]
@@ -1015,7 +1079,7 @@ dependencies = [
 [[package]]
 name = "symfony-string"
 version = "0.1.0"
-source = "git+https://github.com/php2rust/symfony--symfony-rs?rev=f664fdf05df6b5357a35fbdb274aeb10b341cf6a#f664fdf05df6b5357a35fbdb274aeb10b341cf6a"
+source = "git+https://github.com/php2rust/symfony--symfony-rs?rev=664be7ab6aceca0c8445bfe9dc80182c83305da1#664be7ab6aceca0c8445bfe9dc80182c83305da1"
 dependencies = [
  "getrandom 0.4.3",
  "php2rust-regex",

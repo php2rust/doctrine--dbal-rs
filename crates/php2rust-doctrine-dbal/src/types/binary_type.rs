@@ -2,16 +2,15 @@
 //!
 //! PHP drivers may give stream resources, which these types read
 //! (`BinaryType`) or create (`BlobType` wraps a string in a `php://temp`
-//! stream). `php_value::Value` has no resources: `BlobType` refuses a
-//! string ([`ConversionError::Unsupported`]).
+//! stream).
 //!
 //! Doctrine source copyright (c) Doctrine Project; distributed under MIT.
 //!
 //! Upstream: doctrine/dbal src/Types/BinaryType.php src/Types/BlobType.php
 
-use php_value::{PhpArray, PhpString, Value};
+use php_value::{PhpArray, PhpString, Value, stream};
 
-use super::{ConversionError, ConversionException, Type, Types};
+use super::{ConversionError, ConversionException, Type, Types, read_stream};
 use crate::ParameterType;
 use crate::exception::Exception;
 use crate::platforms::AbstractPlatform;
@@ -38,11 +37,11 @@ impl Type for BinaryType {
         value: &Value,
         _platform: &dyn AbstractPlatform,
     ) -> Result<Value, ConversionError> {
-        match value {
-            Value::Null | Value::String(_) => Ok(value.clone()),
+        match read_stream(value)? {
+            value @ (Value::Null | Value::String(_)) => Ok(value),
             other => {
                 Err(
-                    ConversionException::value_not_convertible(other, Types::BINARY, None, None)?
+                    ConversionException::value_not_convertible(&other, Types::BINARY, None, None)?
                         .into(),
                 )
             }
@@ -78,9 +77,9 @@ impl Type for BlobType {
     ) -> Result<Value, ConversionError> {
         match value {
             Value::Null => Ok(Value::Null),
-            Value::String(_) => Err(ConversionError::Unsupported(
-                "BlobType: a php://temp stream resource".to_owned(),
-            )),
+            // `fopen('php://temp', 'rb+')`, the string written, `fseek(0)`.
+            Value::String(s) => Ok(Value::Resource(stream::temp_stream(s.as_bytes()))),
+            Value::Resource(stream) if stream.is_open() => Ok(value.clone()),
             other => {
                 Err(
                     ConversionException::value_not_convertible(other, Types::BLOB, None, None)?

@@ -560,6 +560,7 @@ fn parse_columns(
                             Value::Array(_) => "array".to_owned(),
                             Value::Int(_) => "integer".to_owned(),
                             Value::Null => "NULL".to_owned(),
+                            Value::Resource(r) => r.type_name().to_owned(),
                         };
                         deprecations::trigger("https://github.com/doctrine/dbal/pull/6787", || {
                             format!(

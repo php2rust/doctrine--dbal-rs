@@ -8,6 +8,9 @@
 use std::sync::Arc;
 
 use common::{bytes, provider};
+use php_value::object::StdClass;
+use php_value::stream::tmpfile;
+use php_value::{PhpArray, Value};
 use php2rust_doctrine_dbal::types::{ConversionException, Previous};
 use types_support::provider_value;
 
@@ -69,6 +72,32 @@ fn testConversionFailedInvalidTypeWithScalar() {
             "{name}: {:?} does not contain {:?}",
             exception.message(),
             String::from_utf8_lossy(&expected)
+        );
+    }
+}
+
+/// `nonScalarsProvider()`: `[]`, `new stdClass()` and `tmpfile()`, each
+/// with what `get_debug_type()` gives for it in PHP 8.4.
+fn non_scalars_provider() -> Vec<(Value, &'static str)> {
+    vec![
+        (Value::Array(PhpArray::new()), "array"),
+        (StdClass::object(PhpArray::new()), "stdClass"),
+        (Value::Resource(tmpfile().unwrap()), "resource (stream)"),
+    ]
+}
+
+#[test]
+fn testConversionFailedInvalidTypeWithNonScalar() {
+    for (non_scalar, debug_type) in non_scalars_provider() {
+        let exception =
+            ConversionException::invalid_type(&non_scalar, "foo", &["bar", "baz"], None);
+
+        assert_eq!(
+            exception.message().as_bytes(),
+            format!(
+                "Could not convert PHP value of type {debug_type} to type foo. Expected one of the following types: bar, baz.",
+            )
+            .as_bytes()
         );
     }
 }

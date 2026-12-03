@@ -16,7 +16,7 @@ use php_value::json::{
 };
 use php_value::{PhpArray, PhpString, Thrown, Value};
 
-use super::{ConversionError, ConversionException, Type};
+use super::{ConversionError, ConversionException, Type, read_stream};
 use crate::exception::Exception;
 use crate::platforms::AbstractPlatform;
 
@@ -49,9 +49,11 @@ fn convert_to_database_value(value: &Value) -> Result<Value, ConversionError> {
 /// `JsonTypeConvert::convertToPHPValue()`: arrays for JSON objects when
 /// `associative`, `stdClass` objects otherwise.
 fn convert_to_php_value(value: &Value, associative: bool) -> Result<Value, ConversionError> {
+    if value.is_null() || matches!(value, Value::String(s) if s.is_empty()) {
+        return Ok(Value::Null);
+    }
+    let value = &read_stream(value)?;
     let json = match value {
-        Value::Null => return Ok(Value::Null),
-        Value::String(s) if s.is_empty() => return Ok(Value::Null),
         Value::String(s) => s,
         other => {
             return Err(Thrown::new(

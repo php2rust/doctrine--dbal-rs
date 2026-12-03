@@ -237,9 +237,10 @@ pub fn provider_value(json: &Json) -> Value {
             let Value::Object(object) = decode(&json[1]).expect("typed date") else {
                 panic!("not a date: {json}");
             };
-            let date = *object
+            let date = object
                 .downcast_ref::<DateTimeImmutable>()
-                .expect("a DateTimeImmutable");
+                .expect("a DateTimeImmutable")
+                .clone();
             DateTime::object(date)
         }
         Some("array") => {

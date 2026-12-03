@@ -646,6 +646,10 @@ fn bind_param(value: &Value, r#type: ParameterType) -> Result<Param, Exception> 
     // `really_register_bound_param()`.
     let value = match (r#type, value) {
         (_, Value::Null) => Value::Null,
+        // `pgsql_stmt_param_hook()` reads a stream bound as `PARAM_LOB`.
+        (ParameterType::LargeObject, Value::Resource(_)) => Value::String(PhpString::from(
+            super::pdo_lob_stream(value)?.unwrap_or_default(),
+        )),
         (ParameterType::String | ParameterType::Ascii, other) => {
             Value::String(PhpString::from(bound_string(other)?))
         }

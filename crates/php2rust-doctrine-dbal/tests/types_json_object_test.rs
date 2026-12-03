@@ -82,6 +82,32 @@ fn testJsonStringConvertsToPHPValue() {
 }
 
 #[test]
+fn testJsonResourceConvertsToPHPValue() {
+    let (platform, type_) = set_up();
+    let value = StdClass::object(php_array![
+        "foo" => "bar",
+        "bar" => "foo",
+        "array" => Value::Array(PhpArray::new()),
+        "object" => StdClass::object(PhpArray::new()),
+    ]);
+
+    // fopen('data://text/plain;base64,' . base64_encode('{"foo":"bar","bar":"foo","array":[],"object":{}}'), 'r')
+    let database_value = Value::Resource(
+        php_value::stream::fopen(
+            b"data://text/plain;base64,eyJmb28iOiJiYXIiLCJiYXIiOiJmb28iLCJhcnJheSI6W10sIm9iamVjdCI6e319",
+            b"r",
+        )
+        .unwrap()
+        .unwrap(),
+    );
+    let php_value = type_
+        .convert_to_php_value(&database_value, &platform)
+        .unwrap();
+
+    assert!(phpunit_equals(&value, &php_value), "{php_value:?}");
+}
+
+#[test]
 fn testConversionFailure() {
     let rows = provider("Types/JsonObjectTest", "testConversionFailure");
     assert_eq!(rows.len(), 2);

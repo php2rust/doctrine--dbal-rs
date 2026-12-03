@@ -12,7 +12,7 @@ use php_value::vectors::phpunit_equals;
 use php2rust_doctrine_dbal::{Connection, Exception, ParameterType};
 use test_util::TestConnection;
 
-use crate::{connection_support, test_util};
+use crate::{connection_support, schema_manager_support, test_util};
 
 async fn set_up() -> TestConnection {
     let connection = test_util::connection().await;
@@ -99,6 +99,95 @@ async fn testReuseStatementWithLongerResults() {
         ]),
         &rows(result)
     ));
+}
+
+#[tokio::test]
+async fn testFetchLongBlob() {
+    if test_util::is_driver_one_of(&["pdo_oci"]) {
+        // markTestSkipped("DBAL doesn't support storing LOBs represented as streams using PDO_OCI")
+        return;
+    }
+    let connection = set_up().await;
+
+    // ini_set('memory_limit', '4G') has no Rust counterpart.
+
+    let table = php2rust_doctrine_dbal::schema::Table::editor()
+        .set_unquoted_name("stmt_long_blob", None)
+        .set_columns(vec![
+            schema_manager_support::column("contents", php2rust_doctrine_dbal::types::Types::BLOB)
+                .set_length(Some(0xffff_ffff))
+                .create()
+                .unwrap(),
+        ])
+        .create()
+        .unwrap();
+
+    schema_manager_support::drop_and_create_table(&connection, &table).await;
+
+    // base64_decode(<<<'EOF' ... EOF, true), through a data: stream.
+    let encoded = concat!(
+        "H4sICJRACVgCA2RvY3RyaW5lLmljbwDtVNtLFHEU/ia1i9fVzVWxvJSrZmoXS6pd0zK7QhdNc03z",
+        "lrpppq1pWqJCFERZkUFEDybYBQqJhB6iUOqhh+whgl4qkF6MfGh+s87O7GVmO6OlBfUfdIZvznxn",
+        "fpzznW9gAI4unQ50XwirH2AAkEygEuIwU58ODnPBzXGv14sEq4BrwzKKL4sY++SGTz6PodcutN5x",
+        "IPvsFCa+K9CXMfS/cOL5OxesN0Wceygho0WAXVLwcUJBdDVDaqOAij4Rrz640XlXQmAxQ16PHU63",
+        "iqdvXbg4JOHLpILBUSdM7XZEVDDcfuZEbI2ASaYguUGAroSh97GMngcSeFFFerMdI+/dyGy1o+GW",
+        "Ax5FxfAbFwoviajuc+DCIwn+RTwGRmRIThXxdQJyu+z4/NUDYz2DKCsILuERWsoQfoQhqpLhyhMZ",
+        "XfcknBmU0NLvQArpTm0SsI5mqKqKuFoGc8cUcjrtqLohom1AgtujQnapmJJU+BbwCLIwhJXyiKlh",
+        "MB4TkFgvIK3JjrRmAefJm+77Eiqvi+SvCq/qJahQyWuVuEpcIa7QLh7Kbsourb9b66/pZdAd1voz",
+        "fCNfwsp46OnZQPojSX9UFcNy+mYJNDeJPHtJfqeR/nSaPTzmwlXar5dQ1adpd+B//I9/hi0xuCPQ",
+        "Nkvb5um37Wtc+auQXZsVxEVYD5hnCilxTaYYjsuxLlsxXUitzd2hs3GWHLM5UOM7Fy8t3xiat4fb",
+        "sneNxmNb/POO1pRXc7vnF2nc13Rq0cFWiyXkuHmzxuOtzUYfC7fEmK/3mx4QZd5u4E7XJWz6+dey",
+        "Za4tXHUiPyB8Vm781oaT+3fN6Y/eUFDfPkcNWetNxb+tlxEZsPqPdZMOzS4rxwJ8CDC+ABj1+Tu0",
+        "d+N0hqezcjblboJ3Bj8ARJilHX4FAAA=",
+    );
+    let decoder = php_value::stream::fopen(
+        format!("data://text/plain;base64,{encoded}").as_bytes(),
+        b"r",
+    )
+    .unwrap()
+    .unwrap();
+    let contents = Value::String(
+        php_value::stream::stream_get_contents(&decoder, None, -1)
+            .unwrap()
+            .unwrap(),
+    );
+
+    let mut data = php_value::PhpArray::new();
+    data.insert("contents", contents.clone());
+    connection
+        .insert(
+            "stmt_long_blob",
+            &data,
+            &std::iter::once((0_i64.into(), ParameterType::LargeObject.into())).collect(),
+        )
+        .await
+        .unwrap();
+
+    let mut stmt = connection
+        .prepare("SELECT contents FROM stmt_long_blob")
+        .await
+        .unwrap();
+    let mut result = stmt.execute_query().await.unwrap();
+
+    let stream =
+        php2rust_doctrine_dbal::types::get_type(php2rust_doctrine_dbal::types::Types::BLOB)
+            .unwrap()
+            .convert_to_php_value(
+                &result.fetch_one().unwrap().unwrap_or(Value::Bool(false)),
+                schema_manager_support::platform(&connection).await,
+            )
+            .unwrap();
+
+    let Value::Resource(stream) = stream else {
+        panic!("{stream:?} is not a stream resource");
+    };
+    assert!(
+        contents.identical(&Value::String(
+            php_value::stream::stream_get_contents(&stream, None, -1)
+                .unwrap()
+                .unwrap()
+        ))
+    );
 }
 
 #[tokio::test]

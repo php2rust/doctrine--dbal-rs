@@ -46,6 +46,17 @@ pub(super) fn text(value: &Value) -> Result<Vec<u8>, Exception> {
 /// `pg_escape_bytea($connection, $value)`: the hex format of `bytea`
 /// (`\x...`). The driver is strict: a value that is not a string is a
 /// `TypeError`.
+/// `is_resource($value) ? stream_get_contents($value) : $value`.
+fn read_stream(value: &Value) -> Result<Value, Exception> {
+    Ok(match value {
+        Value::Resource(stream) if stream.is_open() => {
+            php_value::stream::stream_get_contents(stream, None, -1)?
+                .map_or(Value::Bool(false), Value::String)
+        }
+        other => other.clone(),
+    })
+}
+
 fn escape_bytea(value: &Value) -> Result<Vec<u8>, Exception> {
     let Value::String(bytes) = value else {
         return Err(Exception::new(
@@ -131,8 +142,9 @@ impl DriverStatement for Statement {
             for (value, r#type) in self.parameters.values() {
                 escaped.push(match r#type {
                     _ if value.is_null() => None,
+                    // `is_resource($value) ? stream_get_contents($value) : $value`
                     ParameterType::Binary | ParameterType::LargeObject => {
-                        Some(escape_bytea(value)?)
+                        Some(escape_bytea(&read_stream(value)?)?)
                     }
                     _ => Some(text(value)?),
                 });

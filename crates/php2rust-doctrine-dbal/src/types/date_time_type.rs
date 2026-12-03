@@ -41,7 +41,7 @@ fn from_format_or_parse(
 ) -> Result<Value, ConversionError> {
     let date_class = date_class(immutable_class);
     let text = datetime_argument(value, &format!("{date_class}::createFromFormat"), 2)?;
-    if let Some(date) = create_from_format(format().as_bytes(), text, zone)? {
+    if let Some(date) = create_from_format(format().as_bytes(), text, zone.clone())? {
         return Ok(date_object(date, immutable_class));
     }
     match date_create(text, zone)? {
