@@ -11,7 +11,9 @@
 //! runs on both drivers, whatever driver the URL names, with the
 //! `InitializeSession` middleware unless the case is without it. Without
 //! the variable each test passes with a note. A constraint's generated
-//! name (`SYS_C009063`) is compared as `SYS_C<id>`, and the session's
+//! name (`SYS_C009063`) is compared as `SYS_C<id>`, the user's name (the
+//! recorder's own `DOCTRINE_VECTORS`, or the test user's) as `<user>`, and
+//! the session's
 //! module (the client program: `php@<host> (TNS V1-V3)` for PHP) only as a
 //! string. A stream (a `pdo_oci` LOB) is compared as `['stream', its
 //! contents]`, as the oracle records it.
@@ -44,9 +46,35 @@ fn report() {
     );
 }
 
+/// The user the vectors were recorded as (`scripts/record.sh`): one of the
+/// recorder's own, made again for each recording, as the functional tests'
+/// setup grants the test user DBA.
+const RECORDED_USER: &str = "DOCTRINE_VECTORS";
+
+/// The test user's name, in capitals, as Oracle reports it.
+fn test_user() -> &'static str {
+    static USER: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    USER.get_or_init(|| {
+        test_util::server_params(&oci_support::SERVER)
+            .and_then(|params| match params.get(&Key::from("user")) {
+                Some(Value::String(user)) => {
+                    Some(String::from_utf8_lossy(user.as_bytes()).to_uppercase())
+                }
+                _ => None,
+            })
+            .unwrap_or_default()
+    })
+}
+
 /// A message as compared: each generated constraint name (`SYS_C` then
-/// digits) as `SYS_C<id>`.
+/// digits) as `SYS_C<id>`, and the user's name as `<user>`.
 fn normalize(message: &str) -> String {
+    let message = message.replace(RECORDED_USER, "<user>");
+    let message = match test_user() {
+        "" => message,
+        user => message.replace(user, "<user>"),
+    };
+    let message = message.as_str();
     let mut out = String::with_capacity(message.len());
     let mut rest = message;
     while let Some(start) = rest.find("SYS_C") {
@@ -71,7 +99,8 @@ fn failure(context: &str, message: &str) {
 fn assert_outcome(context: &str, expected: &serde_json::Value, actual: Result<Value, Exception>) {
     match (expected[0].as_str(), actual) {
         (Some("ok"), Ok(value)) => {
-            let expected = decode(&expected[1]).expect("typed value");
+            let expected = normalize_nested(decode(&expected[1]).expect("typed value"));
+            let value = normalize_nested(value);
             if !expected.identical(&value) {
                 failure(context, &format!("expected {expected:?}, got {value:?}"));
             }
@@ -715,7 +744,7 @@ async fn sequence() {
             let outcome = step(&connection, driver, &steps).await;
             match (case[1][0].as_str(), outcome) {
                 (Some("ok"), Ok(value)) => {
-                    let expected = nested_recorded(decode(&case[1][1]).unwrap());
+                    let expected = normalize_nested(nested_recorded(decode(&case[1][1]).unwrap()));
                     let value = normalize_nested(value);
                     if !expected.identical(&value) {
                         failure(&context, &format!("expected {expected:?}, got {value:?}"));
@@ -877,7 +906,7 @@ async fn connectErrors() {
 #[test]
 fn messages_are_normalized() {
     assert_eq!(
-        normalize("unique constraint (DOCTRINE.SYS_C009063) violated; SYS_C"),
-        "unique constraint (DOCTRINE.SYS_C<id>) violated; SYS_C"
+        normalize("unique constraint (DOCTRINE_VECTORS.SYS_C009063) violated; SYS_C"),
+        "unique constraint (<user>.SYS_C<id>) violated; SYS_C"
     );
 }

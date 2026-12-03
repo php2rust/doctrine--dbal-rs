@@ -78,6 +78,35 @@ namespace {
     unset($params['dbname']);
     $params['charset'] = 'AL32UTF8';
 
+    // With DBAL_RECORD_OCI_RESET=1 (scripts/record.sh, in a process of its
+    // own before the recording) the test user is made again, as the server
+    // image makes its APP_USER, so the vectors do not depend on what ran
+    // before: the functional tests' setup (TestUtil,
+    // OracleSchemaManager::createDatabase()) grants it DBA, and oci8 then
+    // describes a bound select-list item differently, as it does after a
+    // privileged connection in the same process. The privileged user is
+    // DBAL_TEST_OCI_PRIVILEGED_USER (default system) with
+    // DBAL_TEST_OCI_PRIVILEGED_PASSWORD (default the test password), as in
+    // the Rust tests.
+    if (getenv('DBAL_RECORD_OCI_RESET') === '1') {
+        $privileged = DriverManager::getConnection(array_merge($params, [
+            'user' => getenv('DBAL_TEST_OCI_PRIVILEGED_USER') ?: 'system',
+            'password' => getenv('DBAL_TEST_OCI_PRIVILEGED_PASSWORD') ?: $params['password'],
+        ]));
+        $user = strtoupper($params['user']);
+        foreach ($privileged->fetchAllNumeric('SELECT sid, serial# FROM v$session WHERE username = ?', [$user]) as [$sid, $serial]) {
+            $privileged->executeStatement("ALTER SYSTEM KILL SESSION '$sid,$serial' IMMEDIATE");
+        }
+        if ($privileged->fetchOne('SELECT 1 FROM dba_users WHERE username = ?', [$user]) !== false) {
+            $privileged->executeStatement("DROP USER $user CASCADE");
+        }
+        $privileged->executeStatement(sprintf('CREATE USER %s IDENTIFIED BY "%s" QUOTA UNLIMITED ON USERS', $user, $params['password']));
+        $privileged->executeStatement("GRANT CONNECT, RESOURCE, CREATE VIEW, CREATE MATERIALIZED VIEW, CREATE SYNONYM TO $user");
+        $privileged->close();
+
+        exit(0);
+    }
+
     function ora(array $override = [], bool $session = true): Connection
     {
         global $params;
@@ -304,6 +333,18 @@ namespace {
         ['bindDml', 'UPDATE rec_l SET b = ? WHERE n = 1', 'LARGE_OBJECT', 'upd'],
         ['fetchAll', 'SELECT n, DBMS_LOB.GETLENGTH(b), RAWTOHEX(DBMS_LOB.SUBSTR(b, 10, 1)), RAWTOHEX(r), TO_CHAR(c) FROM rec_l ORDER BY n'],
         ['statement', 'DROP TABLE rec_l PURGE'],
+        ['statement', "BEGIN EXECUTE IMMEDIATE 'DROP TABLE rec_g PURGE'; EXCEPTION WHEN OTHERS THEN NULL; END;"],
+        ['statement', "CREATE TABLE rec_g (n NUMBER(3) DEFAULT 5 , g LONG)"],
+        ['statement', "INSERT INTO rec_g (n, g) VALUES (1, 'long text')"],
+        ['statement', "INSERT INTO rec_g (n, g) VALUES (2, NULL)"],
+        ['fetchAll', 'SELECT n, g FROM rec_g ORDER BY n'],
+        ['fetchAll', "SELECT COLUMN_NAME, DATA_DEFAULT FROM USER_TAB_COLUMNS WHERE TABLE_NAME = 'REC_G' ORDER BY COLUMN_ID"],
+        ['statement', 'DROP TABLE rec_g PURGE'],
+        ['statement', "BEGIN EXECUTE IMMEDIATE 'DROP TABLE rec_h PURGE'; EXCEPTION WHEN OTHERS THEN NULL; END;"],
+        ['statement', 'CREATE TABLE rec_h (n NUMBER(3), h LONG RAW)'],
+        ['statement', "INSERT INTO rec_h (n, h) VALUES (1, HEXTORAW('00FF61'))"],
+        ['fetchAll', 'SELECT n, h FROM rec_h ORDER BY n'],
+        ['statement', 'DROP TABLE rec_h PURGE'],
         ['nativeConnection'],
         ['serverVersion'],
         ['session'],

@@ -6,8 +6,6 @@
 //! deprecations `createReservedKeywordsList()` and
 //! `getCreatePrimaryKeySQL()` raise when called from outside the package
 //! are not raised: the trait method is the one the package calls.
-//! `createMetadataProvider()` and `createSchemaManager()` are not ported
-//! (no Oracle connection).
 //!
 //! Doctrine source copyright (c) Doctrine Project; distributed under MIT.
 //!
@@ -207,7 +205,25 @@ END;",
     }
 }
 
+impl OraclePlatform {
+    /// `createMetadataProvider($connection)`.
+    pub fn create_metadata_provider<'c>(
+        &'c self,
+        connection: &'c crate::Connection,
+    ) -> super::oracle::OracleMetadataProvider<'c> {
+        super::oracle::OracleMetadataProvider::new(connection, self)
+    }
+}
+
 impl AbstractPlatform for OraclePlatform {
+    /// `createSchemaManager($connection)`.
+    fn create_schema_manager<'c>(
+        &'c self,
+        connection: &'c crate::Connection,
+    ) -> Result<crate::schema::SchemaManager<'c>, Exception> {
+        Ok(crate::schema::OracleSchemaManager::new(connection, self).into())
+    }
+
     fn class(&self) -> &str {
         Self::CLASS
     }

@@ -180,7 +180,7 @@ pub(crate) enum Cell {
     Null,
     /// Text: characters, or a number, date or interval as text.
     Text(Vec<u8>),
-    /// The bytes of a `RAW` or `LONG RAW`.
+    /// The bytes of a `RAW`.
     Raw(Vec<u8>),
     /// The contents of a `CLOB`, `NCLOB` or `BLOB`.
     Lob(Vec<u8>),
@@ -691,13 +691,13 @@ impl OciConnection {
                     },
                 )
             } else if db_type == oracledb::DB_TYPE_LONG_RAW {
+                // A LONG RAW is its bytes, with either extension.
                 row.get::<Option<Vec<u8>>>(index)?
-                    .map_or(Cell::Null, Cell::Lob)
+                    .map_or(Cell::Null, Cell::Text)
             } else if db_type == oracledb::DB_TYPE_LONG
                 || db_type == oracledb::DB_TYPE_LONG_NVARCHAR
             {
-                row.get::<Option<String>>(index)?
-                    .map_or(Cell::Null, |s| Cell::Lob(self.received(s).into_bytes()))
+                row.get::<Option<String>>(index)?.map_or(Cell::Null, text)
             } else if db_type == oracledb::DB_TYPE_BOOLEAN {
                 row.get::<Option<bool>>(index)?
                     .map_or(Cell::Null, |b| text(if b { "1" } else { "0" }.to_owned()))

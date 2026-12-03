@@ -74,8 +74,9 @@ PY
 DBAL_RECORD_SQLSRV_URL=${DBAL_RECORD_SQLSRV_URL:-sqlsrv://sa:Doctrine2018@host.docker.internal:1433/doctrine_tests}
 
 # The Oracle of the oci vectors, as the oracle container reaches it
-# (scripts/servers/compose.yaml starts it on the host on 1521).
-DBAL_RECORD_OCI_URL=${DBAL_RECORD_OCI_URL:-oci8://doctrine:oracle@host.docker.internal:1521/FREEPDB1}
+# (scripts/servers/compose.yaml starts it on the host on 1521), as a user
+# of the recorder's own, made again for each recording.
+DBAL_RECORD_OCI_URL=${DBAL_RECORD_OCI_URL:-oci8://doctrine_vectors:oracle@host.docker.internal:1521/FREEPDB1}
 
 # record_drivers OUT RECORDER URL_VAR URL DRIVER_VAR DRIVER...: run the
 # recorder once per driver and write the recordings, keyed by driver, to
@@ -115,6 +116,10 @@ record_sqlsrv() {
 
 # record_oci OUT: the oci recorder with the oci8 and the pdo_oci driver.
 record_oci() {
+    # The test user made again, in a process of its own (see the recorder).
+    oracle_env=(-e "DBAL_TEST_OCI_URL=$DBAL_RECORD_OCI_URL" -e DBAL_RECORD_OCI_RESET=1)
+    oracle oracle/recorders/doctrine_dbal_oci.php
+    oracle_env=()
     record_drivers "$1" doctrine_dbal_oci.php DBAL_TEST_OCI_URL "$DBAL_RECORD_OCI_URL" DBAL_RECORD_OCI_DRIVER oci8 pdo_oci
 }
 

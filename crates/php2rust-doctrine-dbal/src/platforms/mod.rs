@@ -51,6 +51,8 @@ mod sqlserver_platform;
 // Slice SQL Server platform.
 pub mod sqlserver;
 
+pub mod oracle;
+
 pub mod postgresql;
 
 pub use abstract_mysql_platform::{

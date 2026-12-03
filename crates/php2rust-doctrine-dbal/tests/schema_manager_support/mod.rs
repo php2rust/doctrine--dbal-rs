@@ -201,10 +201,16 @@ pub async fn get_test_composite_table(schema_manager: &SchemaManager<'_>, name: 
 }
 
 /// `assertUnqualifiedNameEquals(UnqualifiedName::unquoted($expected),
-/// $actual)`: `SQLite` does not fold unquoted names, so both quote to the
-/// same value.
+/// $actual)`: both names quoted as the platform folds them.
 pub fn assert_unqualified_name_equals(expected: &str, actual: &UnqualifiedName) {
-    assert_eq!(expected, actual.get_identifier().get_value());
+    assert_eq!(
+        to_quoted_unqualified_name(&UnqualifiedName::unquoted(expected).unwrap())
+            .get_identifier()
+            .get_value(),
+        to_quoted_unqualified_name(actual)
+            .get_identifier()
+            .get_value()
+    );
 }
 
 /// `findObjectByShortestName($objects, $name)` of tables.

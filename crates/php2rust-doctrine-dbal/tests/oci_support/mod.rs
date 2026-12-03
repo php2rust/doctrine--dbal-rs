@@ -63,3 +63,36 @@ pub fn configuration() -> Configuration {
 pub async fn oci(test: &str) -> Option<TestConnection> {
     Some(test_util::connect_locked(params(test)?, Some(configuration())).await)
 }
+
+/// `TestUtil::getConnection()` with a configuration (the
+/// `InitializeSession` middleware without one), after the test user's
+/// initialization.
+pub async fn oci_with(test: &str, configuration: Option<Configuration>) -> Option<TestConnection> {
+    Some(
+        test_util::connect(
+            params(test)?,
+            Some(configuration.unwrap_or_else(self::configuration)),
+        )
+        .await,
+    )
+}
+
+/// `TestUtil::getConnection()`: the functional tests' connection, or
+/// `None` when no server is named.
+pub async fn oci_connection(test: &str) -> Option<TestConnection> {
+    oci_with(test, None).await
+}
+
+/// `TestUtil::getConnection()` for a test that upstream runs only on the
+/// driver: `None` (with a note) on another driver.
+pub async fn on_driver(test: &str, driver: &str) -> Option<TestConnection> {
+    let params = params(test)?;
+    let is = params
+        .get(&Key::from("driver"))
+        .is_some_and(|value| value.identical(&Value::string(driver)));
+    if !is {
+        eprintln!("{test}: skipped, This test requires the {driver} driver.");
+        return None;
+    }
+    Some(test_util::connect(params, Some(configuration())).await)
+}
