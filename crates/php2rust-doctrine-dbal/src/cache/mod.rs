@@ -10,6 +10,7 @@ mod query_cache_profile;
 
 pub use array_result::ArrayResult;
 pub use pool::{
-    ArrayAdapter, CacheItem, CacheItemPool, CachedResult, PoolObject, PoolValue, validate_key,
+    ArrayAdapter, CacheItem, CacheItemObserver, CacheItemPool, CachedResult, PoolObject, PoolValue,
+    validate_key,
 };
 pub use query_cache_profile::QueryCacheProfile;
