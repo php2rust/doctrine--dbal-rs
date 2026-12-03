@@ -106,6 +106,8 @@ pub(super) fn parents(class: &str) -> &'static [&'static str] {
         | Exception::MYSQLI_STATEMENT_ERROR
         | Exception::PGSQL_EXCEPTION
         | Exception::PGSQL_UNKNOWN_PARAMETER
+        | Exception::SQLSRV_ERROR
+        | Exception::SQLSRV_PORT_WITHOUT_HOST
         | Exception::IDENTITY_COLUMNS_NOT_SUPPORTED
         | Exception::NO_IDENTITY_VALUE
         | Exception::PDO_INVALID_CONFIGURATION => &[Exception::ABSTRACT_DRIVER_EXCEPTION],
@@ -257,6 +259,11 @@ impl Exception {
         "Doctrine\\DBAL\\Driver\\PgSQL\\Exception\\UnexpectedValue";
     pub const PGSQL_UNKNOWN_PARAMETER: &'static str =
         "Doctrine\\DBAL\\Driver\\PgSQL\\Exception\\UnknownParameter";
+    /// `Doctrine\DBAL\Driver\SQLSrv\Exception\Error`.
+    pub const SQLSRV_ERROR: &'static str = "Doctrine\\DBAL\\Driver\\SQLSrv\\Exception\\Error";
+    /// `Doctrine\DBAL\Driver\AbstractSQLServerDriver\Exception\PortWithoutHost`.
+    pub const SQLSRV_PORT_WITHOUT_HOST: &'static str =
+        "Doctrine\\DBAL\\Driver\\AbstractSQLServerDriver\\Exception\\PortWithoutHost";
     /// `Doctrine\DBAL\Platforms\Exception\InvalidPlatformVersion`.
     pub const INVALID_PLATFORM_VERSION: &'static str =
         "Doctrine\\DBAL\\Platforms\\Exception\\InvalidPlatformVersion";

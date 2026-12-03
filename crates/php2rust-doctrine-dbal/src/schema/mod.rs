@@ -18,6 +18,7 @@ mod postgresql_schema_manager;
 mod schema_manager;
 mod schema_manager_factory;
 mod sqlite_schema_manager;
+mod sqlserver_schema_manager;
 // Slice Comparator.
 mod comparator;
 mod comparator_config;
@@ -82,6 +83,7 @@ pub use schema_manager_factory::{DefaultSchemaManagerFactory, SchemaManagerFacto
 pub use sequence::Sequence;
 pub use sequence_editor::SequenceEditor;
 pub use sqlite_schema_manager::SQLiteSchemaManager;
+pub use sqlserver_schema_manager::SQLServerSchemaManager;
 pub use table::{Table, TableParts};
 pub use table_diff::{IndexRename, TableDiff, TableDiffParts};
 pub use table_editor::{TableEditor, TableIndex};

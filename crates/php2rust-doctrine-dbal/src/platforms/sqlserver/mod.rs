@@ -4,5 +4,7 @@
 
 mod comparator;
 pub mod sql;
+mod sqlserver_metadata_provider;
 
 pub use comparator::Comparator;
+pub use sqlserver_metadata_provider::SQLServerMetadataProvider;

@@ -39,6 +39,12 @@ symfony-console = { workspace = true, optional = true }
 postgres-protocol = { version = "0.6.12", optional = true }
 bytes = { version = "1.11", optional = true }
 fallible-iterator = { version = "0.2", optional = true }
+# The sqlsrv and pdo_sqlsrv drivers' SQL Server client: TDS in pure Rust,
+# driven on a blocking std socket (each call finishes when it is first
+# polled), TLS by the system (SChannel on Windows).
+tiberius = { version = "0.13.0", default-features = false, features = ["tds73", "native-tls"], optional = true }
+futures-util = { version = "0.3", default-features = false, features = ["io", "std"], optional = true }
+futures-executor = { version = "0.3", default-features = false, features = ["std"], optional = true }
 
 [features]
 # The `Tools\Console` commands, on symfony-console (upstream suggests
@@ -58,6 +64,10 @@ pdo_pgsql = [
 ]
 # The pgsql driver (Driver\PgSQL\Driver), on the same libpq calls.
 pgsql = ["pdo_pgsql"]
+# The sqlsrv driver (Driver\SQLSrv\Driver), on tiberius.
+sqlsrv = ["dep:tiberius", "dep:futures-util", "dep:futures-executor"]
+# The pdo_sqlsrv driver (Driver\PDO\SQLSrv\Driver), on the same client.
+pdo_sqlsrv = ["sqlsrv"]
 
 [dev-dependencies]
 php-value = { workspace = true, features = ["vectors"] }

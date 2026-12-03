@@ -25,6 +25,7 @@ pub mod abstract_mysql_driver;
 pub mod abstract_oracle_driver;
 pub mod abstract_postgresql_driver;
 mod abstract_sqlite_driver;
+pub mod abstract_sqlserver_driver;
 pub mod api;
 mod connection;
 pub mod enable_foreign_keys;
@@ -39,15 +40,20 @@ pub mod pdo_mysql;
 #[cfg(feature = "pdo_pgsql")]
 pub mod pdo_pgsql;
 pub mod pdo_sqlite;
+#[cfg(feature = "pdo_sqlsrv")]
+pub mod pdo_sqlsrv;
 #[cfg(feature = "pgsql")]
 pub mod pgsql;
 mod result;
 pub mod sqlite3;
+#[cfg(feature = "sqlsrv")]
+pub mod sqlsrv;
 mod statement;
 
 pub use abstract_mysql_driver::AbstractMySQLDriver;
 pub use abstract_postgresql_driver::AbstractPostgreSQLDriver;
 pub use abstract_sqlite_driver::AbstractSQLiteDriver;
+pub use abstract_sqlserver_driver::AbstractSQLServerDriver;
 pub use connection::{Connection, NativeConnection};
 pub use enable_foreign_keys::EnableForeignKeys;
 pub use fetch_utils::FetchUtils;

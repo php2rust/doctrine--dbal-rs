@@ -9,6 +9,7 @@ use crate::{Exception, Query};
 pub mod mysql;
 pub mod postgresql;
 pub mod sqlite;
+pub mod sqlsrv;
 
 /// Converts driver-level exceptions into DBAL exceptions.
 pub trait ExceptionConverter: Send + Sync {
