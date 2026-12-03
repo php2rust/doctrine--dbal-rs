@@ -19,6 +19,8 @@ services:
     environment:
       ACCEPT_EULA: "Y"
       MSSQL_SA_PASSWORD: Doctrine2018
+      # The collation of upstream's CI matrix (phpunit-sqlserver.yml).
+      MSSQL_COLLATION: Latin1_General_100_CI_AS_SC_UTF8
     ports:
       - "1433:1433"
     healthcheck:

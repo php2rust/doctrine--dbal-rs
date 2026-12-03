@@ -12,11 +12,9 @@
 //! variable each test passes with a note. The server in a connection
 //! error is compared as `<server>` (the oracle reached the server through
 //! Docker's host name), and the generated names of a temporary table and
-//! of its primary key as `#t<id>`. A value bound as `varchar` with a
-//! character outside the server's code page is not compared (README.md,
-//! Differences: the oracle's ODBC driver on Linux transliterates it with
-//! iconv, `Я` as `YA`; the server's conversion, as with the ODBC driver on
-//! Windows, gives `?`). Nor is a truncation that the server reports as
+//! of its primary key as `#t<id>`. The server runs with upstream CI's
+//! collation, `Latin1_General_100_CI_AS_SC_UTF8` (scripts/servers/compose.yaml).
+//! A truncation that the server reports as
 //! `8152` (`String or binary data would be truncated.`) where the oracle
 //! had `2628`: the server gives `8152` when a session reuses a temporary
 //! table's cached plan of an earlier session with the same id, which
@@ -210,10 +208,6 @@ async fn bindingMatrix() {
         for case in data[driver]["bind"].as_array().unwrap() {
             let type_ = parameter_type(&case[0]);
             let value = decode(&case[1]).unwrap();
-            if case[2][0] == "ok" && case[2][1][1][0][1][1] == "WUE=" {
-                // `Я` bound as `varchar`: transliterated by iconv.
-                continue;
-            }
             let outcome = async {
                 let mut statement = connection
                     .prepare("SELECT CAST(? AS NVARCHAR(MAX)), CASE WHEN ? IS NULL THEN 1 ELSE 0 END, SQL_VARIANT_PROPERTY(?, 'BaseType')")
