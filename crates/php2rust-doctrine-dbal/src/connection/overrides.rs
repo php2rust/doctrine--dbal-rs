@@ -66,6 +66,11 @@ pub trait ConnectionOverrides: Send + Sync {
         None
     }
 
+    /// `isTransactionActive()`.
+    fn is_transaction_active(&self, _connection: &Connection) -> Option<bool> {
+        None
+    }
+
     /// `commit()`.
     fn commit<'a>(&'a self, _connection: &'a Connection) -> Option<BoxFuture<'a, StdResult<()>>> {
         None

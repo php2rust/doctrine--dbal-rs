@@ -10,11 +10,11 @@
 //!
 //! Upstream: doctrine/dbal tests/ConnectionTest.php
 
+use std::sync::Arc;
+
 use connection_support::{
     Script, TestDriver, array, i, list, named_types, no_types, none, positional_types, s,
 };
-use std::sync::Arc;
-
 use php_value::{PhpArray, Value};
 use php2rust_doctrine_dbal::driver::{BoxFuture, sqlite3};
 use php2rust_doctrine_dbal::{

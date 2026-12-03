@@ -393,6 +393,13 @@ impl Connection {
 
     /// Checks whether a transaction is currently active.
     pub fn is_transaction_active(&self) -> bool {
+        if let Some(overridden) = self
+            .overrides
+            .as_ref()
+            .and_then(|o| o.is_transaction_active(self))
+        {
+            return overridden;
+        }
         self.state().transaction_nesting_level > 0
     }
 
