@@ -76,6 +76,15 @@ pub trait ConnectionOverrides: Send + Sync {
         None
     }
 
+    /// `getDatabasePlatform()` as a shared handle
+    /// ([`Connection::get_shared_database_platform`]).
+    fn get_shared_database_platform<'a>(
+        &'a self,
+        _connection: &'a Connection,
+    ) -> Option<BoxFuture<'a, StdResult<crate::platforms::SharedPlatform>>> {
+        None
+    }
+
     /// `isTransactionActive()`.
     fn is_transaction_active(&self, _connection: &Connection) -> Option<bool> {
         None

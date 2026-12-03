@@ -37,9 +37,9 @@ use php_value::{Key, PhpArray, PhpString, Value};
 use crate::cache::{ArrayResult, CachedResult, PoolValue, QueryCacheProfile};
 use crate::driver::api::ExceptionConverter;
 use crate::driver::{
-    BoxFuture, Connection as DriverConnection, Driver, PlatformBox, Statement as DriverStatement,
+    BoxFuture, Connection as DriverConnection, Driver, Statement as DriverStatement,
 };
-use crate::platforms::AbstractPlatform;
+use crate::platforms::{AbstractPlatform, SharedPlatform};
 use crate::sql::Parser;
 use crate::{
     Configuration, ConnectionStandIn, Exception, ExpandArrayParameters, ParameterType,
@@ -83,7 +83,7 @@ pub struct Connection {
     conn: Mutex<Option<Arc<dyn DriverConnection>>>,
     state: Mutex<State>,
     /// The database platform object used by the connection, once known.
-    platform: OnceLock<PlatformBox>,
+    platform: OnceLock<SharedPlatform>,
     exception_converter: OnceLock<Arc<dyn ExceptionConverter>>,
     parser: OnceLock<Parser>,
     /// The primary and replica connections of a
@@ -297,7 +297,33 @@ impl Connection {
             }
             None => self.driver.get_database_platform(self).await?,
         };
-        Ok(self.platform.get_or_init(|| platform).as_ref())
+        Ok(self
+            .platform
+            .get_or_init(|| SharedPlatform::from(platform))
+            .as_ref())
+    }
+
+    /// [`Connection::get_database_platform`] as a shared handle, for a
+    /// caller that keeps the platform (the ORM's entity manager and its
+    /// metadata factory). The overrides give it through
+    /// `ConnectionOverrides::get_shared_database_platform()`.
+    pub async fn get_shared_database_platform(&self) -> StdResult<SharedPlatform> {
+        if let Some(overrides) = self.overrides.as_ref() {
+            if let Some(overridden) = overrides.get_shared_database_platform(self) {
+                return overridden.await;
+            }
+            if overrides.get_database_platform(self).is_some() {
+                return Err(Exception::new(
+                    Exception::UNSUPPORTED,
+                    "the overrides give the platform by reference only: \
+                     override get_shared_database_platform() too",
+                ));
+            }
+        }
+        self.get_database_platform().await?;
+        self.platform.get().cloned().ok_or_else(|| {
+            Exception::new(Exception::UNSUPPORTED, "the database platform is not known")
+        })
     }
 
     /// `getNativeConnection()`: the driver's own connection object (PHP's
