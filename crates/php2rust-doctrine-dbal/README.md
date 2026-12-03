@@ -75,6 +75,8 @@ assert_eq!(visitor.get_parameters(), &[Value::Int(1), Value::Int(2)]);
 | The `pdo_pgsql` driver (the `pdo_pgsql` cargo feature): the `PostgreSQL` protocol on `postgres-protocol` over blocking TCP or Unix sockets, synchronous (cleartext, MD5 and SCRAM-SHA-256 passwords), statements as pdo_pgsql runs them with prepares disabled (`PQexecParams()` on the unnamed statement, text parameters, `?` and `:name` rewritten to `$n`, `??` to `?`), its values (`bool`, `int2`/`int4`/`int8`/`oid` as integers, `float4`/`float8` as floats, the rest strings), `rowCount()`, `lastInsertId()` (`LASTVAL()`), transactions, `quote()`, libpq's error messages and `SQLSTATE`s; `AbstractPostgreSQLDriver`'s platform detection (`PostgreSQL120Platform` from 12, the deprecation below, `InvalidPlatformVersion`), the `PostgreSQL` exception converter | `Driver/PDO/PgSQL/Driver.php`, `Driver/AbstractPostgreSQLDriver.php`, `Driver/API/PostgreSQL/ExceptionConverter.php`, `Platforms/PostgreSQL120Platform.php` | VersionAwarePlatformDriverTest `testPDOPgSQL` (`tests/driver_version_aware_platform_driver_pgsql_test.rs`); unit tests of the protocol against a scripted server; on a live server (`DBAL_TEST_PGSQL_URL`): Functional/Driver/PDO/PgSQL/DriverTest (4), ConnectionTest (1), Functional/SQL/ParserTest `testPostgreSQLJSONBQuestionOperator`, PDOSubclassTest `testPgSQLSubclass` (`pdo_pgsql::is_pgsql()` for `instanceof Pdo\Pgsql`), `tests/pdo_pgsql_live_test.rs` |
 | The `pgsql` driver on the libpq calls of `pdo_pgsql`, synchronous (the `pgsql` cargo feature): `query()` as `pg_send_query()` with the first result (the other results stay on the connection and fail the next send, `another command is already in progress`), named prepared statements (`uniqid('dbal', true)`, `?` and `:name` rewritten to `$n` by `ConvertParameters`, `DEALLOCATE` when the statement goes away), bound values as text by position (`BOOLEAN` as `t`/`f`, `BINARY` and `LARGE_OBJECT` through `pg_escape_bytea()`), the driver's type mapping (`bool`, `bytea`, `float4`/`float8`, `int2`/`int4`/`int8`), `pg_fetch_all()` from the first row, `rowCount()`, `columnCount()`, `getColumnName()`, `lastInsertId()` (`LASTVAL()`, `NoIdentityValue`), `quote()` as `pg_escape_literal()`, `application_name`, the `[::1]` host form, the primary message and `SQLSTATE` of errors, `UnknownParameter` and `UnexpectedValue`; checked against pgsql on `PostgreSQL` 17 (`tests/pgsql_vectors.rs`, `scripts/record.sh dbal-pgsql`) | `Driver/PgSQL/**` | VersionAwarePlatformDriverTest `testPgSQL`; with a `pgsql://` `DBAL_TEST_PGSQL_URL`: Driver/PgSQL/DriverTest (1), Functional/Driver/PgSQL/DriverTest (4) and ResultTest (7 of 8) |
 | Schema manager on `PostgreSQL`: `PostgreSQLSchemaManager` (the deprecated `select*()`/`_getPortable*()` path with `quote_ident()` names, `schema.table` names outside the current schema, `condef` foreign keys, domain types, `jsonb`, partial indexes, `listSchemaNames()`, sequences and views, `createComparator()` and `migrateSchema()`), `PostgreSQLMetadataProvider` (the `pg_catalog` queries, through `IntrospectingSchemaProvider`), `PostgreSQLPlatform::getDefaultColumnValueSQLSnippet()` and `createSchemaManager()` (a `SchemaManager::PostgreSQL`) | `Schema/PostgreSQLSchemaManager.php`, `Platforms/PostgreSQL/PostgreSQLMetadataProvider.php` | `tests/postgresql_schema_manager_vectors.rs` checks introspection, the deprecated list methods, the name lists and the comparator against PHP over a scripted driver (20 cases, `scripts/record.sh dbal-pgsql-schema`); on a live server (`DBAL_TEST_PGSQL_URL`): PostgreSQLSchemaManagerTest with the tests it inherits from SchemaManagerFunctionalTestCase (63 of 64 written; `testGenerateAnIndexWithPartialColumnLength` upstream does not run on PostgreSQL), Functional/Schema/PostgreSQL AlterColumnCollationTest (1), ComparatorTest (4) and SchemaTest (1), Functional/Platform/ColumnTest/PostgreSQL (8) |
+| The `sqlsrv` and `pdo_sqlsrv` drivers (the `sqlsrv` and `pdo_sqlsrv` cargo features) on what Microsoft's ODBC Driver 18 gives PHP's sqlsrv and pdo_sqlsrv extensions, over [tiberius](https://crates.io/crates/tiberius) 0.13 (TDS in Rust, vendored and patched in `vendor/tiberius`, `PHP2RUST.md`) on a blocking socket, synchronous: SQL batches for statements without parameters and `sp_prepexec`/`sp_unprepare` for prepared ones, the first result of the SQL, the diagnostic records (`[Microsoft][ODBC Driver 18 for SQL Server][SQL Server]...`, ODBC's `SQLSTATE`s), the bound types of each extension (sqlsrv's PHP types; pdo_sqlsrv's strings, `nvarchar` and `varbinary`), sqlsrv's typed values and pdo_sqlsrv's strings, `rowCount()`, `lastInsertId()` (`@@IDENTITY`), transactions, `quote()`, the DSN and connection options (`APP`, `Encrypt`, `TrustServerCertificate`, `MultipleActiveResultSets`; PDO attributes from the int keys of `driverOptions`), `PortWithoutHost`, `Error`, the SQL Server exception converter | `Driver/SQLSrv/**`, `Driver/PDO/SQLSrv/**`, `Driver/AbstractSQLServerDriver.php`, `Driver/AbstractSQLServerDriver/Exception/PortWithoutHost.php`, `Driver/API/SQLSrv/ExceptionConverter.php` | Driver/SQLSrv/DriverTest (1), Driver/PDO/SQLSrv/DriverTest (3); on a live server (`DBAL_TEST_SQLSRV_URL`): Functional/Driver/SQLSrv/DriverTest (3), Functional/Driver/PDO/SQLSrv/DriverTest (5); both drivers checked against PHP on SQL Server 2022 (`tests/sqlsrv_vectors.rs`, `scripts/record.sh dbal-sqlsrv`: bound types, fetched values, errors, statement sequences, connection errors) |
+| Schema manager on SQL Server: `SQLServerSchemaManager` (the deprecated `select*()`/`_getPortable*()` path, default constraints, column collations and comments, `schema.table` names, sequences and views, `createComparator()` with the database collation, `migrateSchema()`), `SQLServerMetadataProvider` (the `sys.*` queries, through `IntrospectingSchemaProvider`), `SQLServerPlatform::createMetadataProvider()` and `createSchemaManager()` (a `SchemaManager::SQLServer`) | `Schema/SQLServerSchemaManager.php`, `Platforms/SQLServer/SQLServerMetadataProvider.php` | on a live server (`DBAL_TEST_SQLSRV_URL`, either driver): SQLServerSchemaManagerTest with the tests it inherits from SchemaManagerFunctionalTestCase (44; 3 upstream does not run on SQL Server), Functional/Platform/ColumnTest/SQLServer (6) |
 | On `pdo_sqlite`: the comparator against introspected tables (default values, float defaults converging after `alterTable()`, explicit column renames, collation changes), foreign key violations raised as `ForeignKeyConstraintViolationException` (insert, update, delete, truncate, in transactions and savepoints), string and binary columns round-tripped through their types, `alterTable()` with added defaults (the table rebuild for `CURRENT_TIMESTAMP` on a populated table), length, precision and scale changes and renames that keep the column order, the default expressions, the platform's expression and quoting SQL run on the database, and a table in an attached database | `Schema/Comparator.php`, `Platforms/SQLite/Comparator.php`, `Schema/SQLiteSchemaManager.php`, `Driver/API/SQLite/ExceptionConverter.php`, `Types/{String,Binary}Type.php` | Functional Schema/ComparatorTest (3), Schema/SQLite/ComparatorTest (1), ForeignKeyExceptionTest (4), ForeignKeyConstraintViolationsTest (3 of 8; the other 5 upstream does not run on SQLite), Platform/ColumnTest/SQLite (8), the other functional Platform tests on SQLite (AddColumnWithDefaultTest 2, AlterColumnLengthChangeTest 1, AlterColumnTest 1 of 3, AlterDecimalColumnTest 1, BitwiseExpressionTest 2, ConcatExpressionTest 1, DateExpressionTest 1, DefaultExpressionTest 3, LengthExpressionTest 1, ModExpressionTest 1, OtherSchemaTest 1, PlatformRestrictionsTest 1, QuotingTest 2, RenameColumnTest 3; `tests/functional_platform_*_test.rs`; OtherSchemaTest reopens the attached file with the `sqlite3` driver). The functional tests' `SQLite` connections have the `EnableForeignKeys` middleware (`PRAGMA foreign_keys=ON` on connect), as upstream's test setup gives them | 
 | On `pdo_sqlite`: `modifyLimitQuery()` results, `escapeStringForLike()` in a `LIKE ... ESCAPE`, temporary tables inside transactions, binary parameters and `ArrayParameterType::BINARY` lists, the round trip of values through the mapping types (boolean, integer, bigint, float, string, text, json, json_object, jsonb_object, date and time, decimal, number, guid, ascii_string, binary, enum), unique constraint violations as `UniqueConstraintViolationException`, result metadata (`InvalidColumnIndex`, also after `free()`), the introspection of unsigned integers | `Platforms/SQLitePlatform.php`, `Driver/PDO/Result.php`, `Types/*.php`, `Driver/API/SQLite/ExceptionConverter.php`, `Schema/SQLiteSchemaManager.php` | Functional ModifyLimitQueryTest (9), LikeWildcardsEscapingTest (1), TemporaryTableTest (2), BinaryDataAccessTest (12), TypeConversionTest (9), ResultMetadataTest (4 of 5), UniqueConstraintViolationsTest (3 of 8), BlobTest (8), Types/{AsciiString,Binary,Decimal,Guid,Json,JsonObject,Jsonb,JsonbObject}Test, Types/BigIntTypeTest (1 of 2), Types/NumberTest (2), Types/EnumTypeTest (2 of 4), Ticket/DBAL752Test; the rest upstream does not run on SQLite |
 
@@ -230,9 +232,41 @@ these cases. The owner decided not to copy these limits (PLAN.md, decision 21).
   (a `DriverClass`), and a DSN's driver class must be declared to
   `DsnParser`.
 - The drivers of the driver map other than `pdo_sqlite`, `sqlite3`, `pdo_mysql`,
-  `mysqli`, `pdo_pgsql` and `pgsql` build a connection, but `connect()` refuses with
-  `Unsupported` until they are ported; `pdo_mysql`, `mysqli`, `pdo_pgsql`
-  and `pgsql` do the same without their cargo feature.
+  `mysqli`, `pdo_pgsql`, `pgsql`, `sqlsrv` and `pdo_sqlsrv` build a
+  connection, but `connect()` refuses with `Unsupported` until they are
+  ported; `pdo_mysql`, `mysqli`, `pdo_pgsql`, `pgsql`, `sqlsrv` and
+  `pdo_sqlsrv` do the same without their cargo feature.
+- `sqlsrv` and `pdo_sqlsrv` (the `sqlsrv` and `pdo_sqlsrv` features) run
+  on tiberius, not on Microsoft's ODBC driver: they give what the ODBC
+  driver gives the PHP extensions, as recorded from PHP 8.4.27 on Linux
+  with ODBC Driver 18 (`tests/sqlsrv_vectors.rs`). What differs:
+  - No MARS (several active result sets). A batch that leaves a
+    transaction open outside an API transaction (`BEGIN TRANSACTION` in
+    `exec()`) is rolled back and fails with error 3997, as with the
+    extensions' MARS connection; a statement reads its whole first result
+    into memory.
+  - Strings are sent as Unicode and the server converts them to a
+    `varchar` parameter; the ODBC driver on Linux converts them with
+    iconv, which transliterates a character outside the code page (`Я`
+    as `YA`, where the server gives `?`). With a UTF-8 collation (upstream
+    CI's `Latin1_General_100_CI_AS_SC_UTF8`, which the tests use) both
+    keep the character.
+  - A truncation can report error 8152 (`String or binary data would be
+    truncated.`) where PHP reported 2628 with the column and value: the
+    server gives 8152 when a session reuses the cached plan of a
+    temporary table from an earlier session with the same id.
+  - A failed login reports the server's first error; a missing database
+    (4060) adds the `Login failed` record (18456) that ODBC shows after
+    it. A TLS failure has a fixed message.
+  - sqlsrv always returns dates as strings (`ReturnDatesAsStrings`, as
+    DBAL sets it) and always uses UTF-8 (`CharacterSet`); other
+    `sqlsrv_connect()` options are ignored.
+  - A `PRINT` (or another informational message) before a result set
+    does not give an empty first result: the result set is the first.
+  - The native connection is the driver's connection object
+    (`sqlsrv::is_sqlsrv()`, `pdo_sqlsrv::Pdo`); `Pdo::get_attribute()`
+    gives the attributes set at connect, and `PDO::ATTR_CASE` changes
+    the case of fetched column names.
 - `pdo_pgsql` (the `pdo_pgsql` feature) speaks the protocol itself on the
   `postgres-protocol` crate, as libpq would: sqlx and tokio-postgres
   read and bind values in the binary format, where pdo_pgsql sends text
@@ -354,9 +388,8 @@ these cases. The owner decided not to copy these limits (PLAN.md, decision 21).
 - `SQLServerPlatform::doModifyLimitQuery()` matches its two patterns
   (`/^SELECT\s+DISTINCT/im`, `/[\s]+order\s+by\s/im`) by hand, with
   PCRE's `\s` and multiline `^`.
-- Not ported: `SQLServerPlatform::createMetadataProvider()` and
-  `createSchemaManager()` (they need a SQL Server connection), and
-  `DB2Platform`'s (they need a Db2 connection).
+- Not ported: `DB2Platform::createMetadataProvider()` and
+  `createSchemaManager()` (they need a Db2 connection).
 - The `MySQL` schema manager helpers (`getColumnTypeSQLSnippet()`,
   `fetchTableOptionsByTable()`) and `instanceof MariaDBPlatform` are the
   `AbstractMySQLPlatform` trait, which every `MySQL` and `MariaDB`
@@ -364,7 +397,7 @@ these cases. The owner decided not to copy these limits (PLAN.md, decision 21).
   `&dyn AbstractMySQLPlatform`.
 - `createSchemaManager()` gives a `SchemaManager`, the enum of the ported
   managers (`SQLite`, `MySQL`, the latter for every `MySQL` and
-  `MariaDB` platform, and `PostgreSQL`), which forwards the `AbstractSchemaManager`
+  `MariaDB` platform, `PostgreSQL` and `SQLServer`), which forwards the `AbstractSchemaManager`
   methods to its variant (the trait is not object safe). Its
   `createComparator()` is `async` and gives a `SchemaComparator` that
   dereferences to `Comparator`. `createMetadataProvider()` is
@@ -389,8 +422,12 @@ these cases. The owner decided not to copy these limits (PLAN.md, decision 21).
   `InvalidPlatformVersion`. The
   functional `MySQL` tests are ported where noted and stay pending until
   they are run on a live server.
-- Platform/ColumnTest on MySQL, PostgreSQL, Oracle, SQL Server and Db2
-  stays pending (it needs a live server).
+- `SQLServerSchemaManager` keeps the database collation and the current
+  schema it reads, once each, as PHP caches them; the methods that hand
+  rows to the synchronous `_getPortable*()` methods read the schema
+  first.
+- Platform/ColumnTest on Oracle and Db2 stays pending (it needs a live
+  server).
 
 ### SQLite platform and Schema
 

@@ -20,7 +20,7 @@ src/Driver/API/IBMDB2/ExceptionConverter.php	ExceptionConverter	37	pending
 src/Driver/API/MySQL/ExceptionConverter.php	ExceptionConverter	91	ported	crates/php2rust-doctrine-dbal/src/driver/api/mysql.rs
 src/Driver/API/OCI/ExceptionConverter.php	ExceptionConverter	66	pending	
 src/Driver/API/PostgreSQL/ExceptionConverter.php	ExceptionConverter	65	ported	crates/php2rust-doctrine-dbal/src/driver/api/postgresql.rs
-src/Driver/API/SQLSrv/ExceptionConverter.php	ExceptionConverter	39	pending	
+src/Driver/API/SQLSrv/ExceptionConverter.php	ExceptionConverter	39	ported	crates/php2rust-doctrine-dbal/src/driver/api/sqlsrv.rs
 src/Driver/API/SQLite/ExceptionConverter.php	ExceptionConverter	66	ported	crates/php2rust-doctrine-dbal/src/driver/api/sqlite.rs
 src/Driver/AbstractDB2Driver.php	AbstractDB2Driver	18	pending	
 src/Driver/AbstractException.php	AbstractException	19	ported	crates/php2rust-doctrine-dbal/src/exception/driver_exception.rs
@@ -28,8 +28,8 @@ src/Driver/AbstractMySQLDriver.php	AbstractMySQLDriver	84	ported	crates/php2rust
 src/Driver/AbstractOracleDriver.php	AbstractOracleDriver	23	pending	
 src/Driver/AbstractOracleDriver/EasyConnectString.php	EasyConnectString	96	ported	crates/php2rust-doctrine-dbal/src/driver/abstract_oracle_driver/easy_connect_string.rs
 src/Driver/AbstractPostgreSQLDriver.php	AbstractPostgreSQLDriver	42	ported	crates/php2rust-doctrine-dbal/src/driver/abstract_postgresql_driver.rs
-src/Driver/AbstractSQLServerDriver.php	AbstractSQLServerDriver	18	pending	
-src/Driver/AbstractSQLServerDriver/Exception/PortWithoutHost.php	PortWithoutHost	10	pending	
+src/Driver/AbstractSQLServerDriver.php	AbstractSQLServerDriver	18	ported	crates/php2rust-doctrine-dbal/src/driver/abstract_sqlserver_driver/mod.rs
+src/Driver/AbstractSQLServerDriver/Exception/PortWithoutHost.php	PortWithoutHost	10	ported	crates/php2rust-doctrine-dbal/src/driver/abstract_sqlserver_driver/mod.rs
 src/Driver/AbstractSQLiteDriver.php	AbstractSQLiteDriver	18	ported	crates/php2rust-doctrine-dbal/src/driver/abstract_sqlite_driver.rs
 src/Driver/AbstractSQLiteDriver/Middleware/EnableForeignKeys.php	EnableForeignKeys	23	ported	crates/php2rust-doctrine-dbal/src/driver/enable_foreign_keys.rs
 src/Driver/Connection.php	Connection	15	ported	crates/php2rust-doctrine-dbal/src/driver/connection.rs
@@ -90,9 +90,9 @@ src/Driver/PDO/OCI/Driver.php	Driver	50	pending
 src/Driver/PDO/PDOConnect.php	PDOConnect	21	ported	crates/php2rust-doctrine-dbal/src/driver/pdo_sqlite.rs
 src/Driver/PDO/PgSQL/Driver.php	Driver	92	ported	crates/php2rust-doctrine-dbal/src/driver/pdo_pgsql/mod.rs
 src/Driver/PDO/Result.php	Result	88	ported	crates/php2rust-doctrine-dbal/src/driver/pdo_sqlite.rs
-src/Driver/PDO/SQLSrv/Connection.php	Connection	22	pending	
-src/Driver/PDO/SQLSrv/Driver.php	Driver	81	pending	
-src/Driver/PDO/SQLSrv/Statement.php	Statement	37	pending	
+src/Driver/PDO/SQLSrv/Connection.php	Connection	22	ported	crates/php2rust-doctrine-dbal/src/driver/pdo_sqlsrv/connection.rs
+src/Driver/PDO/SQLSrv/Driver.php	Driver	81	ported	crates/php2rust-doctrine-dbal/src/driver/pdo_sqlsrv/mod.rs
+src/Driver/PDO/SQLSrv/Statement.php	Statement	37	ported	crates/php2rust-doctrine-dbal/src/driver/pdo_sqlsrv/statement.rs
 src/Driver/PDO/SQLite/Driver.php	Driver	46	ported	crates/php2rust-doctrine-dbal/src/driver/pdo_sqlite.rs
 src/Driver/PDO/Statement.php	Statement	57	ported	crates/php2rust-doctrine-dbal/src/driver/pdo_sqlite.rs
 src/Driver/PgSQL/Connection.php	Connection	98	ported	crates/php2rust-doctrine-dbal/src/driver/pgsql/connection.rs
@@ -104,11 +104,11 @@ src/Driver/PgSQL/Exception/UnknownParameter.php	UnknownParameter	13	ported	crate
 src/Driver/PgSQL/Result.php	Result	187	ported	crates/php2rust-doctrine-dbal/src/driver/pgsql/result.rs
 src/Driver/PgSQL/Statement.php	Statement	75	ported	crates/php2rust-doctrine-dbal/src/driver/pgsql/statement.rs
 src/Driver/Result.php	Result	14	ported	crates/php2rust-doctrine-dbal/src/driver/result.rs
-src/Driver/SQLSrv/Connection.php	Connection	78	pending	
-src/Driver/SQLSrv/Driver.php	Driver	49	pending	
-src/Driver/SQLSrv/Exception/Error.php	Error	26	pending	
-src/Driver/SQLSrv/Result.php	Result	75	pending	
-src/Driver/SQLSrv/Statement.php	Statement	84	pending	
+src/Driver/SQLSrv/Connection.php	Connection	78	ported	crates/php2rust-doctrine-dbal/src/driver/sqlsrv/connection.rs
+src/Driver/SQLSrv/Driver.php	Driver	49	ported	crates/php2rust-doctrine-dbal/src/driver/sqlsrv/mod.rs
+src/Driver/SQLSrv/Exception/Error.php	Error	26	ported	crates/php2rust-doctrine-dbal/src/driver/sqlsrv/exception.rs
+src/Driver/SQLSrv/Result.php	Result	75	ported	crates/php2rust-doctrine-dbal/src/driver/sqlsrv/result.rs
+src/Driver/SQLSrv/Statement.php	Statement	84	ported	crates/php2rust-doctrine-dbal/src/driver/sqlsrv/statement.rs
 src/Driver/SQLite3/Connection.php	Connection	74	ported	crates/php2rust-doctrine-dbal/src/driver/sqlite3/connection.rs
 src/Driver/SQLite3/Driver.php	Driver	35	ported	crates/php2rust-doctrine-dbal/src/driver/sqlite3/mod.rs
 src/Driver/SQLite3/Exception.php	Exception	10	ported	crates/php2rust-doctrine-dbal/src/driver/sqlite3/exception.rs
@@ -212,7 +212,7 @@ src/Platforms/PostgreSQL120Platform.php	PostgreSQL120Platform	18	ported	crates/p
 src/Platforms/PostgreSQLPlatform.php	PostgreSQLPlatform	588	ported	crates/php2rust-doctrine-dbal/src/platforms/postgresql_platform.rs
 src/Platforms/SQLServer/Comparator.php	Comparator	37	ported	crates/php2rust-doctrine-dbal/src/platforms/sqlserver/comparator.rs
 src/Platforms/SQLServer/SQL/Builder/SQLServerSelectSQLBuilder.php	SQLServerSelectSQLBuilder	57	ported	crates/php2rust-doctrine-dbal/src/platforms/sqlserver/sql/builder/sqlserver_select_sql_builder.rs
-src/Platforms/SQLServer/SQLServerMetadataProvider.php	SQLServerMetadataProvider	564	pending	
+src/Platforms/SQLServer/SQLServerMetadataProvider.php	SQLServerMetadataProvider	564	ported	crates/php2rust-doctrine-dbal/src/platforms/sqlserver/sqlserver_metadata_provider.rs
 src/Platforms/SQLServerPlatform.php	SQLServerPlatform	883	ported	crates/php2rust-doctrine-dbal/src/platforms/sqlserver_platform.rs
 src/Platforms/SQLite/Comparator.php	Comparator	35	ported	crates/php2rust-doctrine-dbal/src/platforms/sqlite/comparator.rs
 src/Platforms/SQLite/SQLiteMetadataProvider.php	SQLiteMetadataProvider	582	ported	crates/php2rust-doctrine-dbal/src/platforms/sqlite/sqlite_metadata_provider.rs
@@ -362,7 +362,7 @@ src/Schema/OracleSchemaManager.php	OracleSchemaManager	363	pending
 src/Schema/PostgreSQLSchemaManager.php	PostgreSQLSchemaManager	413	ported	crates/php2rust-doctrine-dbal/src/schema/postgresql_schema_manager.rs
 src/Schema/PrimaryKeyConstraint.php	PrimaryKeyConstraint	40	ported	crates/php2rust-doctrine-dbal/src/schema/primary_key_constraint.rs
 src/Schema/PrimaryKeyConstraintEditor.php	PrimaryKeyConstraintEditor	81	ported	crates/php2rust-doctrine-dbal/src/schema/primary_key_constraint.rs
-src/Schema/SQLServerSchemaManager.php	SQLServerSchemaManager	381	pending	
+src/Schema/SQLServerSchemaManager.php	SQLServerSchemaManager	381	ported	crates/php2rust-doctrine-dbal/src/schema/sqlserver_schema_manager.rs
 src/Schema/SQLiteSchemaManager.php	SQLiteSchemaManager	463	ported	crates/php2rust-doctrine-dbal/src/schema/sqlite_schema_manager.rs
 src/Schema/Schema.php	Schema	315	ported	crates/php2rust-doctrine-dbal/src/schema/schema.rs
 src/Schema/SchemaConfig.php	SchemaConfig	36	ported	crates/php2rust-doctrine-dbal/src/schema/schema_config.rs

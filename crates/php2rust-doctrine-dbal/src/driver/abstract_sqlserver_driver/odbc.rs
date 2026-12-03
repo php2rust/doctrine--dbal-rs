@@ -22,7 +22,9 @@
 //!   number to (`01000` for an informational message).
 //!
 //! What differs (README.md, Differences): no MARS (several active result
-//! sets), so a transaction that a batch leaves open stays open; a failed
+//! sets); a batch that leaves a transaction open outside an API
+//! transaction is rolled back and fails with error 3997, as PHP's
+//! connection (with MARS on) does; a failed
 //! login reports the first error of the server, and a missing database
 //! adds the `Login failed` record ODBC shows after it.
 //!

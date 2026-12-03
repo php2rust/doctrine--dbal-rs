@@ -42,7 +42,10 @@ rusqlite, MySQL on the `mysql` crate (`pdo_mysql`, behind the `pdo_mysql`
 cargo feature, so that the default build has no MySQL client) and
 PostgreSQL on `postgres-protocol` over blocking sockets (`pdo_pgsql`,
 behind the `pdo_pgsql` feature, and `pgsql`, behind the `pgsql`
-feature). Not
+feature) and SQL Server on tiberius over a blocking socket (`sqlsrv` and
+`pdo_sqlsrv`, behind the features of the same names; tiberius is
+vendored in `vendor/tiberius` with the patches PHP's behaviour needs,
+listed in its `PHP2RUST.md`). Not
 published to crates.io (`publish = false`); use a git dependency pinned to
 a commit:
 
@@ -173,11 +176,40 @@ tests; build them with `--features pgsql` (or `--all-features`).
 `DBAL_TEST_PGSQL_URL` is not in `test_util::SERVERS`: the general
 functional suite does not run on PostgreSQL yet. Stop the server with `docker rm -f dbal-pgsql`.
 
+## Live SQL Server tests
+
+The tests that need a SQL Server (Functional/Driver/SQLSrv and
+Functional/Driver/PDO/SQLSrv, SQLServerSchemaManagerTest with the tests
+it inherits, Functional/Platform/ColumnTest/SQLServer and
+`tests/sqlsrv_vectors.rs`) read the server from `DBAL_TEST_SQLSRV_URL`
+and pass with a note on stderr when it is not set. Start SQL Server 2022
+in Docker as upstream's CI does (image, password and the
+`Latin1_General_100_CI_AS_SC_UTF8` collation):
+
+```sh
+docker compose -f scripts/servers/compose.yaml up -d --wait mssql
+```
+
+Then run the tests with the feature and the URL (`sqlsrv://` for the
+sqlsrv driver, `pdo-sqlsrv://` for pdo_sqlsrv):
+
+```sh
+DBAL_TEST_SQLSRV_URL=sqlsrv://sa:Doctrine2018@127.0.0.1:1433/doctrine_tests   cargo test -p php2rust-doctrine-dbal --features pdo_sqlsrv
+```
+
+(PowerShell: `$env:DBAL_TEST_SQLSRV_URL = "sqlsrv://sa:Doctrine2018@127.0.0.1:1433/doctrine_tests"`,
+then the same `cargo test` line.) The tests trust the server's
+self-signed certificate (`driverOptions[TrustServerCertificate]`) unless
+the URL sets the option. The first test that connects drops the database
+of the URL and creates it again, as for MySQL and PostgreSQL. The vectors
+run every case on both drivers, whichever the URL names. Stop the server
+with `docker compose -f scripts/servers/compose.yaml rm -sf mssql`.
+
 ## Upstream and vectors
 
 `scripts/fetch-upstream.sh` checks out doctrine/dbal at the pinned commit
 (`parity/packages.tsv`) into `upstream/` (ignored by Git, read only).
-`scripts/record.sh dbal|dbal-connection|dbal-mysql-schema|dbal-pgsql-schema` runs the recorders in
+`scripts/record.sh dbal|dbal-connection|dbal-mysql-schema|dbal-pgsql-schema|dbal-sqlsrv` runs the recorders in
 `oracle/recorders/` in the PHP 8.4.27 image (`oracle/`, Docker) and writes
 `crates/php2rust-doctrine-dbal/tests/data/`.
 
