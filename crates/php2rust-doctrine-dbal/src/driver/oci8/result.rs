@@ -1,7 +1,9 @@
-//! `Doctrine\DBAL\Driver\OCI8\Result`, over the statement's rows read into
-//! memory: `oci_fetch_array()` moves through them, `oci_num_rows()` is the
-//! rows fetched so far (the rows a statement changed for another
-//! statement).
+//! `Doctrine\DBAL\Driver\OCI8\Result`: the execution reads the rows of the
+//! first round trip (`oci8.default_prefetch`, 100), and
+//! `oci_fetch_array()` reads the rest from the server as it goes, so a
+//! change on the server in between fails the fetch (`ORA-04068`).
+//! `oci_num_rows()` is the rows fetched so far (the rows a statement
+//! changed for another statement).
 //!
 //! Values come back as oci8 gives them with `OCI_RETURN_NULLS |
 //! OCI_RETURN_LOBS`: text (numbers, dates and intervals in the session's
@@ -65,7 +67,7 @@ impl Result {
                 OciCall::Fetch,
             )));
         }
-        let Some(row) = self.executed.rows.get(self.position) else {
+        let Some(row) = self.executed.row(self.position).map_err(|e| error(&e))? else {
             return Ok(None);
         };
         self.position += 1;

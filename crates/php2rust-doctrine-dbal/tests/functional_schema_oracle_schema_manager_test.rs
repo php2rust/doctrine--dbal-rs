@@ -628,7 +628,7 @@ async fn testListTableColumnsSameTableNamesInDifferentSchemas() {
         .create()
         .unwrap();
 
-    let privileged = test_util::get_privileged_connection();
+    let privileged = test_util::get_privileged_connection_for(connection.get_params());
     {
         let schema_manager = privileged.create_schema_manager().await.unwrap();
 

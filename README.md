@@ -205,11 +205,41 @@ of the URL and creates it again, as for MySQL and PostgreSQL. The vectors
 run every case on both drivers, whichever the URL names. Stop the server
 with `docker compose -f scripts/servers/compose.yaml rm -sf mssql`.
 
+## Live Oracle tests
+
+The tests that need an Oracle Database (Functional/Driver/OCI8 and
+Functional/Driver/PDO/OCI, OracleSchemaManagerTest with the tests it
+inherits, Functional/Schema/Oracle/ComparatorTest,
+Functional/Platform/ColumnTest/Oracle and `tests/oci_vectors.rs`) read the
+server from `DBAL_TEST_OCI_URL` and pass with a note on stderr when it is
+not set. Start Oracle Database 23 Free in Docker as upstream's CI does
+(gvenzl's image, password `oracle`, the `doctrine` user):
+
+```sh
+docker compose -f scripts/servers/compose.yaml up -d --wait oracle
+```
+
+Then run the tests with the feature and the URL (`oci8://` for the oci8
+driver, `pdo-oci://` for pdo_oci; the path is the service name):
+
+```sh
+DBAL_TEST_OCI_URL=oci8://doctrine:oracle@127.0.0.1:1521/FREEPDB1   cargo test -p php2rust-doctrine-dbal --features oci8,pdo_oci
+```
+
+(PowerShell: `$env:DBAL_TEST_OCI_URL = "oci8://doctrine:oracle@127.0.0.1:1521/FREEPDB1"`,
+then the same `cargo test` line.) The first test that connects drops the
+test user and creates it again (`CREATE USER`, `GRANT DBA`), as upstream's
+`TestUtil` does, as the privileged user `DBAL_TEST_OCI_PRIVILEGED_USER`
+(default `system`) with `DBAL_TEST_OCI_PRIVILEGED_PASSWORD` (default the
+test user's password). The vectors run every case on both drivers,
+whichever the URL names. Stop the server with
+`docker compose -f scripts/servers/compose.yaml rm -sf oracle`.
+
 ## Upstream and vectors
 
 `scripts/fetch-upstream.sh` checks out doctrine/dbal at the pinned commit
 (`parity/packages.tsv`) into `upstream/` (ignored by Git, read only).
-`scripts/record.sh dbal|dbal-connection|dbal-mysql-schema|dbal-pgsql-schema|dbal-sqlsrv` runs the recorders in
+`scripts/record.sh dbal|dbal-connection|dbal-mysql-schema|dbal-pgsql-schema|dbal-sqlsrv|dbal-oci` runs the recorders in
 `oracle/recorders/` in the PHP 8.4.27 image (`oracle/`, Docker) and writes
 `crates/php2rust-doctrine-dbal/tests/data/`.
 

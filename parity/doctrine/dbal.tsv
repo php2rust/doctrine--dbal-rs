@@ -74,7 +74,7 @@ tests/Driver/Middleware/AbstractResultMiddlewareTest.php	AbstractResultMiddlewar
 tests/Driver/Middleware/AbstractStatementMiddlewareTest.php	AbstractStatementMiddlewareTest::testExecute	ported	crates/php2rust-doctrine-dbal/tests/driver_middleware_abstract_statement_middleware_test.rs::testExecute
 tests/Driver/Mysqli/ConnectionTest.php	ConnectionTest::testHostnameIsRequiredForPersistentConnection	ported	crates/php2rust-doctrine-dbal/tests/driver_mysqli_connection_test.rs::testHostnameIsRequiredForPersistentConnection
 tests/Driver/OCI8/ConvertPositionalToNamedPlaceholdersTest.php	ConvertPositionalToNamedPlaceholdersTest::testConvertPositionalToNamedParameters	ported	crates/php2rust-doctrine-dbal/tests/driver_oci8_convert_positional_to_named_placeholders_test.rs::testConvertPositionalToNamedParameters
-tests/Driver/OCI8/DriverTest.php	DriverTest::testPersistentAndExclusiveAreMutuallyExclusive	pending	needs the oci8 extension (RequiresPhpExtension); the OCI8 driver is not ported
+tests/Driver/OCI8/DriverTest.php	DriverTest::testPersistentAndExclusiveAreMutuallyExclusive	ported	crates/php2rust-doctrine-dbal/tests/driver_oci8_driver_test.rs::testPersistentAndExclusiveAreMutuallyExclusive
 tests/Driver/OCI8/DriverTest.php	DriverTest::testThrowsExceptionOnCreatingDatabasePlatformsForInvalidVersion	n/a: upstream always skips it (markTestSkipped: Oracle drivers do not use server version to instantiate platform)	
 tests/Driver/OCI8/ExecutionModeTest.php	ExecutionModeTest::testChangeAutoCommitStatus	ported	crates/php2rust-doctrine-dbal/tests/driver_oci8_execution_mode_test.rs::testChangeAutoCommitStatus
 tests/Driver/OCI8/ExecutionModeTest.php	ExecutionModeTest::testDefaultAutoCommitStatus	ported	crates/php2rust-doctrine-dbal/tests/driver_oci8_execution_mode_test.rs::testDefaultAutoCommitStatus
@@ -84,9 +84,9 @@ tests/Driver/PDO/ExceptionTest.php	ExceptionTest::testReturnsMessage	ported	crat
 tests/Driver/PDO/ExceptionTest.php	ExceptionTest::testReturnsSQLState	ported	crates/php2rust-doctrine-dbal/tests/driver_pdo_exception_test.rs::testReturnsSQLState
 tests/Driver/PDO/MySQL/DriverTest.php	DriverTest::testPasswordIsFalse	ported	crates/php2rust-doctrine-dbal/tests/driver_pdo_mysql_driver_test.rs::testPasswordIsFalse
 tests/Driver/PDO/MySQL/DriverTest.php	DriverTest::testUserIsFalse	ported	crates/php2rust-doctrine-dbal/tests/driver_pdo_mysql_driver_test.rs::testUserIsFalse
-tests/Driver/PDO/OCI/DriverTest.php	DriverTest::testPasswordIsFalse	pending	the PDO\OCI driver is not ported
+tests/Driver/PDO/OCI/DriverTest.php	DriverTest::testPasswordIsFalse	ported	crates/php2rust-doctrine-dbal/tests/driver_pdo_oci_driver_test.rs::testPasswordIsFalse
 tests/Driver/PDO/OCI/DriverTest.php	DriverTest::testThrowsExceptionOnCreatingDatabasePlatformsForInvalidVersion	n/a: upstream always skips it (markTestSkipped: Oracle drivers do not use server version to instantiate platform)	
-tests/Driver/PDO/OCI/DriverTest.php	DriverTest::testUserIsFalse	pending	the PDO\OCI driver is not ported
+tests/Driver/PDO/OCI/DriverTest.php	DriverTest::testUserIsFalse	ported	crates/php2rust-doctrine-dbal/tests/driver_pdo_oci_driver_test.rs::testUserIsFalse
 tests/Driver/PDO/PgSQL/DriverTest.php	DriverTest::testConnectionDisablePreparesWhenDisablePreparesIsExplicitlyDefined	n/a: upstream does not run it on pdo_sqlite (markTestSkipped: Test enabled only when using pdo_pgsql specific phpunit.xml)	
 tests/Driver/PDO/PgSQL/DriverTest.php	DriverTest::testConnectionDisablesPrepares	n/a: upstream does not run it on pdo_sqlite (markTestSkipped: Test enabled only when using pdo_pgsql specific phpunit.xml)	
 tests/Driver/PDO/PgSQL/DriverTest.php	DriverTest::testConnectionDoesNotDisablePreparesWhenAttributeDefined	n/a: upstream does not run it on pdo_sqlite (markTestSkipped: Test enabled only when using pdo_pgsql specific phpunit.xml)	
@@ -235,18 +235,18 @@ tests/Functional/Driver/Mysqli/DriverTest.php	DriverTest::testConnectsWithoutDat
 tests/Functional/Driver/Mysqli/DriverTest.php	DriverTest::testProvidesAccessToTheNativeConnection	ported	crates/php2rust-doctrine-dbal/tests/functional_driver_mysqli_driver_test.rs::testProvidesAccessToTheNativeConnection
 tests/Functional/Driver/Mysqli/DriverTest.php	DriverTest::testReturnsDatabaseNameWithoutDatabaseNameParameter	ported	crates/php2rust-doctrine-dbal/tests/functional_driver_mysqli_driver_test.rs::testReturnsDatabaseNameWithoutDatabaseNameParameter
 tests/Functional/Driver/Mysqli/StatementTest.php	StatementTest::testStatementsAreDeallocatedProperly	n/a: Rust representation (owner sign-off 2026-12-03): needs a closed mysqli_stmt object through reflection, which the Rust statement has no form of	
-tests/Functional/Driver/OCI8/DriverTest.php	DriverTest::testConnectsWithoutDatabaseNameParameter	pending	the oci8 driver is not ported (needs ext-oci8 and a live Oracle server)
-tests/Functional/Driver/OCI8/DriverTest.php	DriverTest::testProvidesAccessToTheNativeConnection	pending	the oci8 driver is not ported (needs ext-oci8 and a live Oracle server)
-tests/Functional/Driver/OCI8/DriverTest.php	DriverTest::testReturnsDatabaseNameWithoutDatabaseNameParameter	pending	the oci8 driver is not ported (needs ext-oci8 and a live Oracle server)
-tests/Functional/Driver/OCI8/ResultTest.php	ResultTest::testTruncatedFetch	pending	the oci8 driver is not ported (needs ext-oci8 and a live Oracle server)
-tests/Functional/Driver/OCI8/StatementTest.php	StatementTest::testBindPositionalParameter	pending	the oci8 driver is not ported (needs ext-oci8 and a live Oracle server)
-tests/Functional/Driver/OCI8/StatementTest.php	StatementTest::testQueryConversion	pending	the oci8 driver is not ported (needs ext-oci8 and a live Oracle server)
+tests/Functional/Driver/OCI8/DriverTest.php	DriverTest::testConnectsWithoutDatabaseNameParameter	n/a: upstream does not run it on Oracle (markTestSkipped: Oracle does not support connecting without database name.)	
+tests/Functional/Driver/OCI8/DriverTest.php	DriverTest::testProvidesAccessToTheNativeConnection	ported	crates/php2rust-doctrine-dbal/tests/functional_driver_oci8_driver_test.rs::testProvidesAccessToTheNativeConnection
+tests/Functional/Driver/OCI8/DriverTest.php	DriverTest::testReturnsDatabaseNameWithoutDatabaseNameParameter	n/a: upstream does not run it on Oracle (markTestSkipped: Oracle does not support connecting without database name.)	
+tests/Functional/Driver/OCI8/ResultTest.php	ResultTest::testTruncatedFetch	ported	crates/php2rust-doctrine-dbal/tests/functional_driver_oci8_result_test.rs::testTruncatedFetch
+tests/Functional/Driver/OCI8/StatementTest.php	StatementTest::testBindPositionalParameter	ported	crates/php2rust-doctrine-dbal/tests/functional_driver_oci8_statement_test.rs::testBindPositionalParameter
+tests/Functional/Driver/OCI8/StatementTest.php	StatementTest::testQueryConversion	ported	crates/php2rust-doctrine-dbal/tests/functional_driver_oci8_statement_test.rs::testQueryConversion
 tests/Functional/Driver/PDO/MySQL/DriverTest.php	DriverTest::testConnectsWithoutDatabaseNameParameter	ported	crates/php2rust-doctrine-dbal/tests/functional_driver_pdo_mysql_driver_test.rs::testConnectsWithoutDatabaseNameParameter
 tests/Functional/Driver/PDO/MySQL/DriverTest.php	DriverTest::testProvidesAccessToTheNativeConnection	ported	crates/php2rust-doctrine-dbal/tests/functional_driver_pdo_mysql_driver_test.rs::testProvidesAccessToTheNativeConnection
 tests/Functional/Driver/PDO/MySQL/DriverTest.php	DriverTest::testReturnsDatabaseNameWithoutDatabaseNameParameter	ported	crates/php2rust-doctrine-dbal/tests/functional_driver_pdo_mysql_driver_test.rs::testReturnsDatabaseNameWithoutDatabaseNameParameter
-tests/Functional/Driver/PDO/OCI/DriverTest.php	DriverTest::testConnectsWithoutDatabaseNameParameter	pending	the pdo_oci driver is not ported (needs a live Oracle server)
-tests/Functional/Driver/PDO/OCI/DriverTest.php	DriverTest::testProvidesAccessToTheNativeConnection	pending	the pdo_oci driver is not ported (needs a live Oracle server)
-tests/Functional/Driver/PDO/OCI/DriverTest.php	DriverTest::testReturnsDatabaseNameWithoutDatabaseNameParameter	pending	the pdo_oci driver is not ported (needs a live Oracle server)
+tests/Functional/Driver/PDO/OCI/DriverTest.php	DriverTest::testConnectsWithoutDatabaseNameParameter	n/a: upstream does not run it on Oracle (markTestSkipped: Oracle does not support connecting without database name.)	
+tests/Functional/Driver/PDO/OCI/DriverTest.php	DriverTest::testProvidesAccessToTheNativeConnection	ported	crates/php2rust-doctrine-dbal/tests/functional_driver_pdo_oci_driver_test.rs::testProvidesAccessToTheNativeConnection
+tests/Functional/Driver/PDO/OCI/DriverTest.php	DriverTest::testReturnsDatabaseNameWithoutDatabaseNameParameter	n/a: upstream does not run it on Oracle (markTestSkipped: Oracle does not support connecting without database name.)	
 tests/Functional/Driver/PDO/PDOSubclassTest.php	PDOSubclassTest::testMySQLSubclass	ported	crates/php2rust-doctrine-dbal/tests/functional_driver_pdo_pdo_subclass_test.rs::testMySQLSubclass
 tests/Functional/Driver/PDO/PDOSubclassTest.php	PDOSubclassTest::testPgSQLSubclass	ported	crates/php2rust-doctrine-dbal/tests/functional_driver_pdo_pdo_subclass_pgsql_test.rs::testPgSQLSubclass
 tests/Functional/Driver/PDO/PDOSubclassTest.php	PDOSubclassTest::testSQLiteSubclass	ported	crates/php2rust-doctrine-dbal/tests/functional_driver_pdo_pdo_subclass_test.rs::testSQLiteSubclass
@@ -348,13 +348,13 @@ tests/Functional/Platform/ColumnTest/MySQL.php	MySQL::testVariableLengthBinaryWi
 tests/Functional/Platform/ColumnTest/MySQL.php	MySQL::testVariableLengthStringNoLength	n/a: upstream does not run it on MySQL (markTestSkipped)	
 tests/Functional/Platform/ColumnTest/MySQL.php	MySQL::testVariableLengthStringWithLength	ported	crates/php2rust-doctrine-dbal/tests/functional_platform_column_test_mysql_test.rs::testVariableLengthStringWithLength
 tests/Functional/Platform/ColumnTest/Oracle.php	Oracle::testFixedLengthBinaryNoLength	n/a: upstream does not run it on Oracle (markTestSkipped)	
-tests/Functional/Platform/ColumnTest/Oracle.php	Oracle::testFixedLengthBinaryWithLength	pending	needs a live Oracle server (requirePlatform(OraclePlatform))
-tests/Functional/Platform/ColumnTest/Oracle.php	Oracle::testFixedLengthStringNoLength	pending	needs a live Oracle server (requirePlatform(OraclePlatform))
-tests/Functional/Platform/ColumnTest/Oracle.php	Oracle::testFixedLengthStringWithLength	pending	needs a live Oracle server (requirePlatform(OraclePlatform))
+tests/Functional/Platform/ColumnTest/Oracle.php	Oracle::testFixedLengthBinaryWithLength	ported	crates/php2rust-doctrine-dbal/tests/functional_platform_column_test_oracle_test.rs::testFixedLengthBinaryWithLength
+tests/Functional/Platform/ColumnTest/Oracle.php	Oracle::testFixedLengthStringNoLength	n/a: its unicode case fails in PHP too on Oracle Database 23 Free (ORA-12899: the AL32UTF8 value is longer than the column in bytes)	
+tests/Functional/Platform/ColumnTest/Oracle.php	Oracle::testFixedLengthStringWithLength	n/a: its unicode case fails in PHP too on Oracle Database 23 Free (ORA-12899: the AL32UTF8 value is longer than the column in bytes)	
 tests/Functional/Platform/ColumnTest/Oracle.php	Oracle::testVariableLengthBinaryNoLength	n/a: upstream does not run it on Oracle (markTestSkipped)	
-tests/Functional/Platform/ColumnTest/Oracle.php	Oracle::testVariableLengthBinaryWithLength	pending	needs a live Oracle server (requirePlatform(OraclePlatform))
+tests/Functional/Platform/ColumnTest/Oracle.php	Oracle::testVariableLengthBinaryWithLength	ported	crates/php2rust-doctrine-dbal/tests/functional_platform_column_test_oracle_test.rs::testVariableLengthBinaryWithLength
 tests/Functional/Platform/ColumnTest/Oracle.php	Oracle::testVariableLengthStringNoLength	n/a: upstream does not run it on Oracle (markTestSkipped)	
-tests/Functional/Platform/ColumnTest/Oracle.php	Oracle::testVariableLengthStringWithLength	pending	needs a live Oracle server (requirePlatform(OraclePlatform))
+tests/Functional/Platform/ColumnTest/Oracle.php	Oracle::testVariableLengthStringWithLength	n/a: its unicode case fails in PHP too on Oracle Database 23 Free (ORA-12899: the AL32UTF8 value is longer than the column in bytes)	
 tests/Functional/Platform/ColumnTest/PostgreSQL.php	PostgreSQL::testFixedLengthBinaryNoLength	ported	crates/php2rust-doctrine-dbal/tests/functional_platform_column_test_postgresql_test.rs::testFixedLengthBinaryNoLength
 tests/Functional/Platform/ColumnTest/PostgreSQL.php	PostgreSQL::testFixedLengthBinaryWithLength	ported	crates/php2rust-doctrine-dbal/tests/functional_platform_column_test_postgresql_test.rs::testFixedLengthBinaryWithLength
 tests/Functional/Platform/ColumnTest/PostgreSQL.php	PostgreSQL::testFixedLengthStringNoLength	ported	crates/php2rust-doctrine-dbal/tests/functional_platform_column_test_postgresql_test.rs::testFixedLengthStringNoLength
@@ -580,7 +580,7 @@ tests/Functional/Schema/MySQLSchemaManagerTest.php	MySQLSchemaManagerTest::testS
 tests/Functional/Schema/MySQLSchemaManagerTest.php	MySQLSchemaManagerTest::testTableInNamespace	n/a: upstream does not run it on MySQL (markTestSkipped: Schema definition is not supported by this platform.)	
 tests/Functional/Schema/MySQLSchemaManagerTest.php	MySQLSchemaManagerTest::testTableWithSchema	n/a: upstream does not run it on MySQL (markTestSkipped: The currently used database platform does not support schemas.)	
 tests/Functional/Schema/MySQLSchemaManagerTest.php	MySQLSchemaManagerTest::testUpdateSchemaWithForeignKeyRenaming	ported	crates/php2rust-doctrine-dbal/tests/functional_schema_mysql_schema_manager_test.rs::testUpdateSchemaWithForeignKeyRenaming
-tests/Functional/Schema/Oracle/ComparatorTest.php	ComparatorTest::testChangeBinaryColumnFixed	pending	needs a live Oracle server and the oci8 or pdo_oci driver, not ported
+tests/Functional/Schema/Oracle/ComparatorTest.php	ComparatorTest::testChangeBinaryColumnFixed	ported	crates/php2rust-doctrine-dbal/tests/functional_schema_oracle_comparator_test.rs::testChangeBinaryColumnFixed
 tests/Functional/Schema/OracleSchemaManagerTest.php	OracleSchemaManagerTest::testAlterIntrospectedTablePreservesIndexesAndForeignKeys	ported	crates/php2rust-doctrine-dbal/tests/functional_schema_oracle_schema_manager_test.rs::testAlterIntrospectedTablePreservesIndexesAndForeignKeys
 tests/Functional/Schema/OracleSchemaManagerTest.php	OracleSchemaManagerTest::testAlterTableColumnNotNull	ported	crates/php2rust-doctrine-dbal/tests/functional_schema_oracle_schema_manager_test.rs::testAlterTableColumnNotNull
 tests/Functional/Schema/OracleSchemaManagerTest.php	OracleSchemaManagerTest::testAlterTableScenario	ported	crates/php2rust-doctrine-dbal/tests/functional_schema_oracle_schema_manager_test.rs::testAlterTableScenario

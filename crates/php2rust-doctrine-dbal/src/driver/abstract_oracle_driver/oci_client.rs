@@ -26,7 +26,7 @@ use std::fmt::Write as _;
 
 use oracledb::{
     Connection, Metadata, OracleIntervalDS, OracleIntervalYM, OracleNumber, OracleTimestamp, Row,
-    ToDbValue,
+    Statement, ToDbValue,
 };
 
 /// An OCI error: `oci_error()`'s `code` and `message`, and the OCI call
@@ -186,15 +186,93 @@ pub(crate) enum Cell {
     Lob(Vec<u8>),
 }
 
+/// The rows OCI fetches in one round trip (`oci8.default_prefetch`,
+/// `pdo_oci`'s `PDO::ATTR_PREFETCH`): the execution reads the first ones,
+/// the rest come as they are fetched.
+const PREFETCH: u32 = 100;
+
 /// What an execution gives.
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Default)]
 pub(crate) struct Executed {
     /// The columns of a query (none for another statement).
     pub(crate) columns: Vec<Column>,
-    pub(crate) rows: Vec<Vec<Cell>>,
+    /// The rows read so far.
+    rows: Vec<Vec<Cell>>,
+    /// The rows of a query still to read from the server.
+    pending: Option<Pending>,
     pub(crate) is_query: bool,
     /// The rows a statement changed (`oci_num_rows()` after execute).
     pub(crate) rows_affected: u64,
+}
+
+/// A query's cursor with rows still to fetch.
+struct Pending {
+    cursor: oracledb::Cursor,
+    reader: Reader,
+    /// The select-list variables, as `OciConnection::cells` takes them.
+    variables: Vec<Option<(Bind, Described)>>,
+}
+
+impl std::fmt::Debug for Pending {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Pending").finish_non_exhaustive()
+    }
+}
+
+impl Pending {
+    /// The next row from the server, `None` at the end.
+    fn next(&mut self) -> OciResult<Option<Vec<Cell>>> {
+        let Some(row) = self.cursor.next() else {
+            return Ok(None);
+        };
+        let mut row = row.map_err(|e| OciError::from_client(&e, OciCall::Fetch))?;
+        let variables: Vec<Option<(&Bind, Described)>> = self
+            .variables
+            .iter()
+            .map(|variable| {
+                variable
+                    .as_ref()
+                    .map(|(bind, described)| (bind, *described))
+            })
+            .collect();
+        self.reader.cells(&mut row, &variables).map(Some)
+    }
+}
+
+impl Pending {
+    /// Reads the rows of the first round trip into the execution, and
+    /// leaves itself there when there may be more.
+    fn first_round_trip(mut self, executed: &mut Executed) -> OciResult<()> {
+        while executed.rows.len() < PREFETCH as usize {
+            match self.next()? {
+                Some(row) => executed.rows.push(row),
+                None => return Ok(()),
+            }
+        }
+        executed.pending = Some(self);
+        Ok(())
+    }
+}
+
+impl Executed {
+    /// The row at the index (from 0), fetched from the server when it is not
+    /// read yet; `None` past the last. An error ends the rows.
+    pub(crate) fn row(&mut self, index: usize) -> OciResult<Option<&[Cell]>> {
+        while self.rows.len() <= index {
+            let Some(pending) = &mut self.pending else {
+                break;
+            };
+            match pending.next() {
+                Ok(Some(row)) => self.rows.push(row),
+                Ok(None) => self.pending = None,
+                Err(e) => {
+                    self.pending = None;
+                    return Err(e);
+                }
+            }
+        }
+        Ok(self.rows.get(index).map(Vec::as_slice))
+    }
 }
 
 /// An OCI connection.
@@ -344,6 +422,28 @@ impl OciConnection {
 
     /// `oci_execute()` with the bound values (by upper-case name), and the
     /// rows of a query read; `commit` is `OCI_COMMIT_ON_SUCCESS`.
+    /// The client's statement for the SQL: LOBs as locators, the prefetch
+    /// of OCI's.
+    fn statement(&self, sql: &str, binds: &[(String, Bind)]) -> Result<Statement, oracledb::Error> {
+        // The client describes these statements afresh; the cache mirror
+        // stands for OCI's.
+        let uncached = binds
+            .iter()
+            .any(|(_, bind)| matches!(bind.described(), Described::Raw | Described::Lob));
+        let sent = self.sent(sql.as_bytes());
+        let builder = self
+            .connection
+            .statement(&sent)?
+            .fetch_lobs()
+            .prefetch_rows(PREFETCH)
+            .fetch_array_size(PREFETCH);
+        if uncached {
+            builder.exclude_from_cache().build()
+        } else {
+            builder.build()
+        }
+    }
+
     pub(crate) fn execute(
         &mut self,
         sql: &str,
@@ -387,25 +487,7 @@ impl OciConnection {
                 OciCall::Execute,
             ));
         }
-        // The client describes these statements afresh; the cache mirror
-        // above stands for OCI's.
-        let uncached = binds
-            .iter()
-            .any(|(_, bind)| matches!(bind.described(), Described::Raw | Described::Lob));
-        let sent = self.sent(sql.as_bytes());
-        let mut statement = self
-            .connection
-            .statement(&sent)
-            .map(|builder| {
-                let builder = builder.fetch_lobs();
-                if uncached {
-                    builder.exclude_from_cache()
-                } else {
-                    builder
-                }
-            })
-            .and_then(oracledb::StatementBuilder::build)
-            .map_err(error)?;
+        let mut statement = self.statement(sql, binds).map_err(error)?;
         let values = self.bind_values(statement.bind_names(), binds)?;
         let by_name: Vec<(&str, &dyn ToDbValue)> = values
             .iter()
@@ -440,10 +522,15 @@ impl OciConnection {
                     Some((bind, described))
                 })
                 .collect();
-            for row in cursor {
-                let mut row = row.map_err(|e| OciError::from_client(&e, OciCall::Fetch))?;
-                executed.rows.push(self.cells(&mut row, &variables)?);
+            Pending {
+                cursor,
+                reader: self.reader(),
+                variables: variables
+                    .iter()
+                    .map(|variable| variable.map(|(bind, described)| (bind.clone(), described)))
+                    .collect(),
             }
+            .first_round_trip(&mut executed)?;
             self.cache(sql, &executed.columns, &variables);
         } else {
             let result = statement.execute_named(&by_name).map_err(error)?;
@@ -510,6 +597,14 @@ impl OciConnection {
         self.described.push(entry);
     }
 
+    /// How the rows of a statement run now read.
+    fn reader(&self) -> Reader {
+        Reader {
+            nls: self.nls.clone(),
+            ascii: self.ascii,
+        }
+    }
+
     /// Text the client sends: in `US7ASCII` each byte outside ASCII is `?`.
     fn sent(&self, text: &[u8]) -> String {
         if self.ascii {
@@ -524,18 +619,6 @@ impl OciConnection {
                 .collect()
         } else {
             String::from_utf8_lossy(text).into_owned()
-        }
-    }
-
-    /// Text the client receives: in `US7ASCII` each character outside
-    /// ASCII is `?`.
-    fn received(&self, text: String) -> String {
-        if self.ascii && !text.is_ascii() {
-            text.chars()
-                .map(|c| if c.is_ascii() { c } else { '?' })
-                .collect()
-        } else {
-            text
         }
     }
 
@@ -568,6 +651,28 @@ impl OciConnection {
                 BindValue::Lob(lob)
             }
         })
+    }
+}
+
+/// How the values of a row read: the session's NLS settings and the
+/// client's character set when the statement ran.
+#[derive(Debug, Clone)]
+struct Reader {
+    nls: Nls,
+    ascii: bool,
+}
+
+impl Reader {
+    /// Text the client receives: in `US7ASCII` each character outside
+    /// ASCII is `?`.
+    fn received(&self, text: String) -> String {
+        if self.ascii && !text.is_ascii() {
+            text.chars()
+                .map(|c| if c.is_ascii() { c } else { '?' })
+                .collect()
+        } else {
+            text
+        }
     }
 
     /// The values of a row as OCI's text define converts them. A

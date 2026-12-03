@@ -1,12 +1,14 @@
-//! `Doctrine\DBAL\Driver\PDO\Result` on a `pdo_oci` statement, over its
-//! rows read into memory.
+//! `Doctrine\DBAL\Driver\PDO\Result` on a `pdo_oci` statement: the
+//! execution reads the rows of the first round trip (100, the prefetch),
+//! the rest come from the server as they are fetched.
 //!
 //! Values come back as `pdo_oci` gives them: text (numbers, dates and
 //! intervals in the session's formats), a `RAW` as its hex digits, a
 //! `BLOB`, `CLOB` or `NCLOB` as a stream, `NULL` as null. A LOB stream
 //! reads the column's locator, which the next row fetched replaces: the
-//! streams of earlier rows read the latest row's LOB (empty for `NULL`). Fetching from a statement without a result set
-//! fails (`ORA-24374`); after `closeCursor()` there is nothing to fetch.
+//! streams of earlier rows read the latest row's LOB (empty for `NULL`).
+//! Fetching from a statement without a result set fails (`ORA-24374`);
+//! after `closeCursor()` there is nothing to fetch.
 //! `rowCount()` is `0` for a query and the rows changed for another
 //! statement.
 //!
@@ -90,7 +92,11 @@ impl Result {
                 OciCall::Fetch,
             )));
         }
-        let Some(row) = self.executed.rows.get(self.position) else {
+        let Some(row) = self
+            .executed
+            .row(self.position)
+            .map_err(|e| statement_error(&e))?
+        else {
             return Ok(None);
         };
         self.position += 1;

@@ -376,7 +376,14 @@ pub fn mark_test_skipped(test: &str, reason: &str) {
 /// `TestUtil::getPrivilegedConnection()`: the server's parameters
 /// without the database.
 pub fn get_privileged_connection() -> Connection {
-    let mut params = get_connection_params();
+    get_privileged_connection_for(&get_connection_params())
+}
+
+/// `TestUtil::getPrivilegedConnection()` for a test on the server of the
+/// parameters (one outside `SERVERS`, such as Oracle's): the privileged
+/// user's on Oracle, otherwise the same without the database.
+pub fn get_privileged_connection_for(params: &PhpArray) -> Connection {
+    let mut params = params.clone();
     params.remove(&Key::from("dbname"));
     if is_oracle(&params) {
         params = oracle_privileged_params(&params);
