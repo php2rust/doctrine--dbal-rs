@@ -17,6 +17,7 @@ use php_value::{PhpArray, PhpString};
 
 use super::Connection;
 use crate::driver::BoxFuture;
+use crate::platforms::AbstractPlatform;
 use crate::{Exception, ParameterTypes, Result};
 
 type StdResult<T> = std::result::Result<T, Exception>;
@@ -63,6 +64,15 @@ pub trait ConnectionOverrides: Send + Sync {
     /// `quote($value)`: synchronous, as in PHP, so that the query
     /// builder's quoting (`ConnectionStandIn::quote()`) asks it too.
     fn quote(&self, _connection: &Connection, _value: &[u8]) -> Option<StdResult<PhpString>> {
+        None
+    }
+
+    /// `getDatabasePlatform()`: the platform (which the overrides keep), or
+    /// the exception it throws.
+    fn get_database_platform<'a>(
+        &'a self,
+        _connection: &'a Connection,
+    ) -> Option<BoxFuture<'a, StdResult<&'a (dyn AbstractPlatform + Send + Sync + 'static)>>> {
         None
     }
 
