@@ -95,7 +95,9 @@ impl ErrorInfo {
             Some(DbError {
                 code: error_num as usize,
                 offset: error_pos as usize,
-                message: message.trim_end().to_string(),
+                // php2rust: only the line break ends the message, as OCI
+                // gives it (`... for column ` keeps its space).
+                message: message.trim_end_matches('\n').to_string(),
             })
         };
 

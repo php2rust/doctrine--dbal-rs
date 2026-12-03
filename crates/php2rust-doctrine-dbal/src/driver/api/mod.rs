@@ -7,6 +7,7 @@
 use crate::{Exception, Query};
 
 pub mod mysql;
+pub mod oci;
 pub mod postgresql;
 pub mod sqlite;
 pub mod sqlsrv;

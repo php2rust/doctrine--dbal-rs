@@ -15,5 +15,11 @@ The changes, each marked `php2rust:`:
   offset a TIMESTAMP WITH TIME ZONE value was stored with. The published
   crate gives the value in UTC only; PHP's oci8 and pdo_oci give it at its
   own offset (`2020-01-02 03:04:05 +02:00`).
+- `src/lob.rs`: `Lob` binds as its locator (`ToBuf`, `ToDbValue`), as
+  python-oracledb's thin mode binds one: oci8 binds a temporary `BLOB` for
+  `OCI_B_BLOB`, `pdo_oci` an empty one for `PDO::PARAM_LOB`.
+- `src/response/error_info.rs`: a server error message loses only its
+  closing line break, not other trailing spaces, as OCI gives it
+  (`ORA-01438: ... for column `).
 
 To drop the patch, remove the `[patch.crates-io]` entry and this directory.

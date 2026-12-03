@@ -487,3 +487,24 @@ enum LobStringEncoding {
     /// Little-endian UTF-16 character data.
     Utf16Le,
 }
+
+// php2rust: a LOB binds as its locator, as python-oracledb's thin mode
+// binds one (PHP's oci8 binds a temporary BLOB for `OCI_B_BLOB`).
+impl crate::write_buffer::ToBuf for Lob {
+    fn to_buf(
+        &self,
+        buf: &mut crate::write_buffer::WriteBuffer,
+        _db_type: &'static DbType,
+        _write_length: bool,
+    ) {
+        buf.write_ub4(u32::try_from(self.locator.len()).unwrap_or(u32::MAX));
+        buf.write_bytes_with_length(&self.locator);
+    }
+}
+
+// php2rust: see the `ToBuf` implementation above.
+impl crate::db_value::ToDbValue for Lob {
+    fn db_type(&self) -> &'static DbType {
+        self.db_type
+    }
+}
