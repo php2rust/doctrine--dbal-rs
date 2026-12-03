@@ -54,6 +54,11 @@ pub const PDO_MYSQL_DRIVER: &str = "Doctrine\\DBAL\\Driver\\PDO\\MySQL\\Driver";
 /// The class of the `PostgreSQL` driver.
 pub const PDO_PGSQL_DRIVER: &str = "Doctrine\\DBAL\\Driver\\PDO\\PgSQL\\Driver";
 
+/// The class of the sqlsrv driver.
+pub const SQLSRV_DRIVER: &str = "Doctrine\\DBAL\\Driver\\SQLSrv\\Driver";
+/// The class of the pdo_sqlsrv driver.
+pub const PDO_SQLSRV_DRIVER: &str = "Doctrine\\DBAL\\Driver\\PDO\\SQLSrv\\Driver";
+
 /// List of supported drivers and their mappings to the driver classes.
 const DRIVER_MAP: [(&str, &str); 11] = [
     ("pdo_mysql", PDO_MYSQL_DRIVER),
@@ -62,10 +67,10 @@ const DRIVER_MAP: [(&str, &str); 11] = [
     ("pdo_oci", "Doctrine\\DBAL\\Driver\\PDO\\OCI\\Driver"),
     ("oci8", "Doctrine\\DBAL\\Driver\\OCI8\\Driver"),
     ("ibm_db2", "Doctrine\\DBAL\\Driver\\IBMDB2\\Driver"),
-    ("pdo_sqlsrv", "Doctrine\\DBAL\\Driver\\PDO\\SQLSrv\\Driver"),
+    ("pdo_sqlsrv", PDO_SQLSRV_DRIVER),
     ("mysqli", MYSQLI_DRIVER),
     ("pgsql", PGSQL_DRIVER),
-    ("sqlsrv", "Doctrine\\DBAL\\Driver\\SQLSrv\\Driver"),
+    ("sqlsrv", SQLSRV_DRIVER),
     ("sqlite3", SQLITE3_DRIVER),
 ];
 
@@ -199,6 +204,14 @@ impl DriverManager {
         if driver_class.as_bytes() == PGSQL_DRIVER.as_bytes() {
             return Ok(Arc::new(crate::driver::pgsql::Driver::new()));
         }
+        #[cfg(feature = "sqlsrv")]
+        if driver_class.as_bytes() == SQLSRV_DRIVER.as_bytes() {
+            return Ok(Arc::new(crate::driver::sqlsrv::Driver::new()));
+        }
+        #[cfg(feature = "pdo_sqlsrv")]
+        if driver_class.as_bytes() == PDO_SQLSRV_DRIVER.as_bytes() {
+            return Ok(Arc::new(crate::driver::pdo_sqlsrv::Driver::new()));
+        }
         if let Some(class) = driver_classes
             .iter()
             .find(|class| class.name.as_bytes() == driver_class.as_bytes())
@@ -231,6 +244,10 @@ impl NotPortedDriver {
             "needs the pdo_pgsql cargo feature"
         } else if self.class == PGSQL_DRIVER {
             "needs the pgsql cargo feature"
+        } else if self.class == SQLSRV_DRIVER {
+            "needs the sqlsrv cargo feature"
+        } else if self.class == PDO_SQLSRV_DRIVER {
+            "needs the pdo_sqlsrv cargo feature"
         } else {
             "is not ported"
         };
