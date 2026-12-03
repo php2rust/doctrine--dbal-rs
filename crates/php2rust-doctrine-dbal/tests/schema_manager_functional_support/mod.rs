@@ -153,7 +153,7 @@ pub async fn testListTablesWithFilter<C: SchemaManagerFunctionalTestCase>() {
         ("One table", "filter_test_1", 1),
         ("Two tables", "filter_test_", 2),
     ] {
-        let mut configuration = Configuration::new();
+        let configuration = Configuration::new();
         let prefix_owned = prefix.to_owned();
         configuration.set_schema_assets_filter(Arc::new(move |name: &str| {
             name.to_lowercase().starts_with(&prefix_owned)

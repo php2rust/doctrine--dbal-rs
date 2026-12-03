@@ -232,8 +232,7 @@ AND    schema_name != 'information_schema'",
         let filter = self
             .connection
             .get_configuration()
-            .get_schema_assets_filter()
-            .clone();
+            .get_schema_assets_filter();
         let mut names = Vec::new();
         for row in &rows {
             let name = self.get_portable_table_definition(row)?;

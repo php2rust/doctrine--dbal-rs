@@ -3,14 +3,16 @@
 //! driver middlewares (compared by identity). The schema manager factory
 //! is not ported yet (its component is not). The schema
 //! assets filter is a `Fn(&str) -> bool` (PHP's callable takes the asset
-//! name); configurations compare it by identity.
+//! name); configurations compare it by identity. The filter sits behind a
+//! lock, so `setSchemaAssetsFilter()` works on the configuration that a
+//! connection owns, as on PHP's shared object.
 //!
 //! Doctrine source copyright (c) Doctrine Project; distributed under MIT.
 //!
 //! Upstream: doctrine/dbal src/Configuration.php
 
 use std::fmt;
-use std::sync::Arc;
+use std::sync::{Arc, PoisonError, RwLock};
 
 use crate::Exception;
 use crate::cache::CacheItemPool;
@@ -20,12 +22,11 @@ use crate::driver::middleware::Middleware;
 pub type SchemaAssetsFilter = Arc<dyn Fn(&str) -> bool + Send + Sync>;
 
 /// Configuration container for the Doctrine DBAL.
-#[derive(Clone)]
 pub struct Configuration {
     /// The default auto-commit mode for connections.
     auto_commit: bool,
     // Slice SchemaManager: the callable to use to filter schema assets.
-    schema_assets_filter: SchemaAssetsFilter,
+    schema_assets_filter: RwLock<SchemaAssetsFilter>,
     /// The cache driver implementation that is used for query result
     /// caching.
     result_cache: Option<Arc<dyn CacheItemPool>>,
@@ -41,10 +42,24 @@ impl fmt::Debug for Configuration {
     }
 }
 
+impl Clone for Configuration {
+    fn clone(&self) -> Self {
+        Self {
+            auto_commit: self.auto_commit,
+            schema_assets_filter: RwLock::new(self.get_schema_assets_filter()),
+            result_cache: self.result_cache.clone(),
+            middlewares: self.middlewares.clone(),
+        }
+    }
+}
+
 impl PartialEq for Configuration {
     fn eq(&self, other: &Self) -> bool {
         self.auto_commit == other.auto_commit
-            && Arc::ptr_eq(&self.schema_assets_filter, &other.schema_assets_filter)
+            && Arc::ptr_eq(
+                &self.get_schema_assets_filter(),
+                &other.get_schema_assets_filter(),
+            )
             && match (&self.result_cache, &other.result_cache) {
                 (Some(a), Some(b)) => Arc::ptr_eq(a, b),
                 (None, None) => true,
@@ -71,7 +86,7 @@ impl Configuration {
     pub fn new() -> Self {
         Self {
             auto_commit: true,
-            schema_assets_filter: Arc::new(|_| true),
+            schema_assets_filter: RwLock::new(Arc::new(|_| true)),
             result_cache: None,
             middlewares: Vec::new(),
         }
@@ -103,13 +118,29 @@ impl Configuration {
     // Slice SchemaManager.
 
     /// Sets the callable to use to filter schema assets.
-    pub fn set_schema_assets_filter(&mut self, schema_assets_filter: SchemaAssetsFilter) {
-        self.schema_assets_filter = schema_assets_filter;
+    #[expect(
+        clippy::disallowed_methods,
+        reason = "a panic while the filter is swapped leaves a whole Arc: PHP has no locks to poison"
+    )]
+    pub fn set_schema_assets_filter(&self, schema_assets_filter: SchemaAssetsFilter) {
+        *self
+            .schema_assets_filter
+            .write()
+            .unwrap_or_else(PoisonError::into_inner) = schema_assets_filter;
     }
 
     /// Returns the callable to use to filter schema assets.
-    pub fn get_schema_assets_filter(&self) -> &SchemaAssetsFilter {
-        &self.schema_assets_filter
+    #[expect(
+        clippy::disallowed_methods,
+        reason = "a panic while the filter is swapped leaves a whole Arc: PHP has no locks to poison"
+    )]
+    pub fn get_schema_assets_filter(&self) -> SchemaAssetsFilter {
+        Arc::clone(
+            &self
+                .schema_assets_filter
+                .read()
+                .unwrap_or_else(PoisonError::into_inner),
+        )
     }
 
     /// Sets the default auto-commit mode for connections.
