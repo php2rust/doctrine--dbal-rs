@@ -67,8 +67,10 @@ struct State {
     is_rollback_only: bool,
 }
 
+mod overrides;
 mod primary_read_replica;
 
+pub use overrides::ConnectionOverrides;
 pub use primary_read_replica::PrimaryReadReplicaConnection;
 use primary_read_replica::Replicas;
 
@@ -87,6 +89,8 @@ pub struct Connection {
     /// The primary and replica connections of a
     /// `PrimaryReadReplicaConnection` (`None` for a `Connection`).
     replicas: Option<Mutex<Replicas>>,
+    /// The methods a subclass replaces ([`Connection::with_overrides`]).
+    overrides: Option<Arc<dyn ConnectionOverrides>>,
 }
 
 impl std::fmt::Debug for Connection {
@@ -209,7 +213,22 @@ impl Connection {
             exception_converter: OnceLock::new(),
             parser: OnceLock::new(),
             replicas: None,
+            overrides: None,
         }
+    }
+
+    /// `new class (...) extends Connection` (or a PHPUnit mock of
+    /// `Connection` with `onlyMethods()`): a connection whose methods ask
+    /// `overrides` first ([`ConnectionOverrides`]).
+    pub fn with_overrides(
+        params: PhpArray,
+        driver: Arc<dyn Driver>,
+        config: Option<Configuration>,
+        overrides: Arc<dyn ConnectionOverrides>,
+    ) -> Self {
+        let mut connection = Self::new(params, driver, config);
+        connection.overrides = Some(overrides);
+        connection
     }
 
     #[expect(
@@ -385,6 +404,13 @@ impl Connection {
         criteria: &PhpArray,
         types: &ParameterTypes,
     ) -> StdResult<i64> {
+        if let Some(overridden) = self
+            .overrides
+            .as_ref()
+            .and_then(|o| o.delete(self, table, criteria, types))
+        {
+            return overridden.await;
+        }
         let (columns, values, conditions) = get_criteria_condition(criteria);
         let mut sql = format!("DELETE FROM {table}");
         if !conditions.is_empty() {
@@ -530,6 +556,9 @@ impl Connection {
 
     /// The usual way to quote a string literal (the driver's quoting).
     pub async fn quote(&self, value: &[u8]) -> StdResult<PhpString> {
+        if let Some(overridden) = self.overrides.as_ref().and_then(|o| o.quote(self, value)) {
+            return overridden;
+        }
         Ok(self.connect().await?.quote(value))
     }
 
@@ -681,6 +710,13 @@ impl Connection {
         params: &PhpArray,
         types: &ParameterTypes,
     ) -> StdResult<Result<'_>> {
+        if let Some(overridden) = self
+            .overrides
+            .as_ref()
+            .and_then(|o| o.execute_query(self, sql, params, types))
+        {
+            return overridden.await;
+        }
         let connection = self.connect().await?;
         let mut query = Query::new(sql, params.clone(), types.clone());
         let outcome = if params.is_empty() {
@@ -792,6 +828,13 @@ impl Connection {
         params: &PhpArray,
         types: &ParameterTypes,
     ) -> StdResult<i64> {
+        if let Some(overridden) = self
+            .overrides
+            .as_ref()
+            .and_then(|o| o.execute_statement(self, sql, params, types))
+        {
+            return overridden.await;
+        }
         self.ensure_connected_to_primary_if_replicated().await?;
         let connection = self.connect().await?;
         let mut query = Query::new(sql, params.clone(), types.clone());
@@ -937,6 +980,9 @@ impl Connection {
 
     /// Commits the current transaction, or releases its savepoint.
     pub async fn commit(&self) -> StdResult<()> {
+        if let Some(overridden) = self.overrides.as_ref().and_then(|o| o.commit(self)) {
+            return overridden.await;
+        }
         self.ensure_connected_to_primary_if_replicated().await?;
         let (level, rollback_only) = {
             let state = self.state();
@@ -1000,6 +1046,9 @@ impl Connection {
     /// Cancels any database changes done during the current transaction,
     /// or since its savepoint.
     pub async fn roll_back(&self) -> StdResult<()> {
+        if let Some(overridden) = self.overrides.as_ref().and_then(|o| o.roll_back(self)) {
+            return overridden.await;
+        }
         self.ensure_connected_to_primary_if_replicated().await?;
         let level = self.state().transaction_nesting_level;
         if level == 0 {
@@ -1293,6 +1342,13 @@ impl ConnectionStandIn for Connection {
     /// The driver connection's quoting, once the connection is open: await
     /// `Connection::connect()` first.
     fn quote(&self, value: &str) -> StdResult<String> {
+        if let Some(overridden) = self
+            .overrides
+            .as_ref()
+            .and_then(|o| o.quote(self, value.as_bytes()))
+        {
+            return overridden.map(|quoted| quoted.to_string_lossy().into_owned());
+        }
         match self.driver_connection() {
             Some(connection) => Ok(connection
                 .quote(value.as_bytes())

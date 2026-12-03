@@ -5,16 +5,20 @@
 //! records the calls its connection, statements and results get, so a
 //! test that expects `executeStatement()` to get an SQL and parameters
 //! checks what reaches the driver instead (the SQL prepared, each value
-//! bound with its binding type, after the type's conversion).
+//! bound with its binding type, after the type's conversion). An anonymous
+//! subclass of `Connection` is a [`ConnectionOverrides`].
 //!
 //! Upstream: doctrine/dbal tests/ConnectionTest.php
 
 use connection_support::{
     Script, TestDriver, array, i, list, named_types, no_types, none, positional_types, s,
 };
+use std::sync::Arc;
+
 use php_value::{PhpArray, Value};
+use php2rust_doctrine_dbal::driver::{BoxFuture, sqlite3};
 use php2rust_doctrine_dbal::{
-    Connection, DriverManager, Exception, ParameterType, WrapperParameterType,
+    Connection, ConnectionOverrides, DriverManager, Exception, ParameterType, WrapperParameterType,
 };
 
 use crate::connection_support;
@@ -642,4 +646,46 @@ async fn testDefaultSchemaManagerFactory() {
         connection.create_schema_manager().await.unwrap(),
         php2rust_doctrine_dbal::schema::SchemaManager::SQLite(_)
     ));
+}
+
+/// `new class (...) extends Connection` with its own `commit()` and
+/// `rollBack()`.
+struct FailingCommit;
+
+impl ConnectionOverrides for FailingCommit {
+    fn commit<'a>(
+        &'a self,
+        _connection: &'a Connection,
+    ) -> Option<BoxFuture<'a, Result<(), Exception>>> {
+        Some(Box::pin(std::future::ready(Err(Exception::new(
+            "Exception",
+            "Fail before touching the db",
+        )))))
+    }
+
+    fn roll_back<'a>(
+        &'a self,
+        _connection: &'a Connection,
+    ) -> Option<BoxFuture<'a, Result<(), Exception>>> {
+        Some(Box::pin(std::future::ready(Err(Exception::new(
+            "Exception",
+            "Rollback got triggered",
+        )))))
+    }
+}
+
+#[tokio::test]
+async fn testItFailsDuringCommitBeforeTouchingDb() {
+    let connection = Connection::with_overrides(
+        array([("memory", Value::Bool(true))]),
+        Arc::new(sqlite3::Driver::new()),
+        None,
+        Arc::new(FailingCommit),
+    );
+
+    let e = connection
+        .transactional(async |_connection: &Connection| Ok(()))
+        .await
+        .unwrap_err();
+    assert_eq!("Rollback got triggered", e.message().to_string_lossy());
 }
