@@ -8,6 +8,10 @@ mod exception;
 pub use abstract_platform::AbstractPlatform;
 pub use exception::NotSupported;
 
+/// A platform that several owners keep (a connection and the ORM's entity
+/// manager).
+pub type SharedPlatform = std::sync::Arc<dyn AbstractPlatform + Send + Sync>;
+
 // Slice SQLite platform.
 mod date_interval_unit;
 pub mod keywords;
