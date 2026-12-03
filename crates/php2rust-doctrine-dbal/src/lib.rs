@@ -46,7 +46,7 @@ pub mod schema;
 pub use array_parameter_type::ArrayParameterType;
 pub use column_case::ColumnCase;
 pub use configuration::{Configuration, SchemaAssetsFilter};
-pub use connection::Connection;
+pub use connection::{Connection, ConnectionOverrides};
 pub use connection_stand_in::ConnectionStandIn;
 pub use driver_manager::{DriverClass, DriverManager, PDO_MYSQL_DRIVER, PDO_SQLITE_DRIVER};
 pub use exception::{Exception, InvalidArgumentException};

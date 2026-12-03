@@ -43,7 +43,7 @@ tests/ConnectionTest.php	ConnectionTest::testGetDriver	ported	crates/php2rust-do
 tests/ConnectionTest.php	ConnectionTest::testIsAutoCommit	ported	crates/php2rust-doctrine-dbal/tests/connection_test.rs::testIsAutoCommit
 tests/ConnectionTest.php	ConnectionTest::testIsConnected	ported	crates/php2rust-doctrine-dbal/tests/connection_test.rs::testIsConnected
 tests/ConnectionTest.php	ConnectionTest::testIsRollbackOnlyNoActiveTransactionThrowsException	ported	crates/php2rust-doctrine-dbal/tests/connection_test.rs::testIsRollbackOnlyNoActiveTransactionThrowsException
-tests/ConnectionTest.php	ConnectionTest::testItFailsDuringCommitBeforeTouchingDb	n/a: Rust representation (owner sign-off 2026-12-03): an anonymous subclass of Connection overrides commit() and rollBack(); a Rust Connection has no subclasses	
+tests/ConnectionTest.php	ConnectionTest::testItFailsDuringCommitBeforeTouchingDb	ported	crates/php2rust-doctrine-dbal/tests/connection_test.rs::testItFailsDuringCommitBeforeTouchingDb
 tests/ConnectionTest.php	ConnectionTest::testItPreservesTheOriginalExceptionOnRollbackFailure	ported	crates/php2rust-doctrine-dbal/tests/connection_test.rs::testItPreservesTheOriginalExceptionOnRollbackFailure
 tests/ConnectionTest.php	ConnectionTest::testNoTransactionActiveByDefault	ported	crates/php2rust-doctrine-dbal/tests/connection_test.rs::testNoTransactionActiveByDefault
 tests/ConnectionTest.php	ConnectionTest::testPlatformDetectionDoesNotTriggerConnectionIfNotRequiredByTheDriver	ported	crates/php2rust-doctrine-dbal/tests/connection_test.rs::testPlatformDetectionDoesNotTriggerConnectionIfNotRequiredByTheDriver
