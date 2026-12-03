@@ -10,6 +10,7 @@
 #   scripts/record.sh dbal-pdo-mysql   tests/data/pdo_mysql.json (pdo_mysql on live MySQL 8.4 and MariaDB 11.4, keyed "mysql"/"mariadb")
 #   scripts/record.sh dbal-mysqli      tests/data/mysqli.json (mysqli on the same servers, keyed the same way)
 #   scripts/record.sh dbal-pgsql       tests/data/pgsql.json (the pgsql extension on live PostgreSQL 17)
+#   scripts/record.sh dbal-sqlsrv      tests/data/sqlsrv.json (sqlsrv and pdo_sqlsrv on live SQL Server 2022, keyed by driver)
 #   scripts/record.sh all              all of them
 #
 # Run scripts/fetch-upstream.sh first: the recorders load doctrine/dbal and
@@ -67,6 +68,38 @@ PY
     echo "written to $out"
 }
 
+# The SQL Server of the sqlsrv vectors, as the oracle container reaches it
+# (scripts/servers/compose.yaml starts it on the host on 1433).
+DBAL_RECORD_SQLSRV_URL=${DBAL_RECORD_SQLSRV_URL:-sqlsrv://sa:Doctrine2018@host.docker.internal:1433/doctrine_tests}
+
+# record_sqlsrv OUT: run the sqlsrv recorder with the sqlsrv and the
+# pdo_sqlsrv driver and write both, keyed by driver, to OUT.
+record_sqlsrv() {
+    local out=$1 driver tmp
+    mkdir -p oracle/out "$(dirname "$out")"
+    local parts=()
+    for driver in sqlsrv pdo_sqlsrv; do
+        tmp=$(mktemp -p oracle/out)
+        oracle_env=(-e "DBAL_TEST_SQLSRV_URL=$DBAL_RECORD_SQLSRV_URL" -e "DBAL_RECORD_SQLSRV_DRIVER=$driver")
+        oracle oracle/recorders/doctrine_dbal_sqlsrv.php > "$tmp"
+        parts+=("$tmp")
+    done
+    oracle_env=()
+    python - "$out" "${parts[@]}" <<'PY'
+import json, sys
+out = {}
+for path in sys.argv[2:]:
+    with open(path, encoding="utf-8") as f:
+        data = json.load(f)
+    out[data.pop("driver")] = data
+with open(sys.argv[1], "w", encoding="utf-8", newline="\n") as f:
+    json.dump(out, f, indent=4, ensure_ascii=False)
+    f.write("\n")
+PY
+    rm -f "${parts[@]}"
+    echo "written to $out"
+}
+
 # record RECORDER OUT: run RECORDER, check that it wrote JSON, move it to OUT.
 record() {
     local recorder=$1 out=$2 tmp
@@ -89,6 +122,7 @@ case "${1:-}" in
     dbal-pdo-mysql) record_pdo_mysql "$data/pdo_mysql.json" ;;
     dbal-mysqli) record_pdo_mysql "$data/mysqli.json" doctrine_dbal_mysqli.php ;;
     dbal-pgsql) oracle_env=(-e "DBAL_TEST_PGSQL_URL=$DBAL_RECORD_PGSQL_URL"); record doctrine_dbal_pgsql.php "$data/pgsql.json" ;;
-    all) record doctrine_dbal.php "$data/php.json"; record doctrine_dbal_connection.php "$data/connection.json"; record doctrine_dbal_mysql_schema.php "$data/mysql_schema.json"; record doctrine_dbal_postgresql_schema.php "$data/postgresql_schema.json"; record doctrine_dbal_sqlite3.php "$data/sqlite3.json"; record_pdo_mysql "$data/pdo_mysql.json"; record_pdo_mysql "$data/mysqli.json" doctrine_dbal_mysqli.php; oracle_env=(-e "DBAL_TEST_PGSQL_URL=$DBAL_RECORD_PGSQL_URL"); record doctrine_dbal_pgsql.php "$data/pgsql.json" ;;
-    *) echo "usage: scripts/record.sh dbal|dbal-connection|dbal-mysql-schema|dbal-pgsql-schema|dbal-sqlite3|dbal-pdo-mysql|dbal-mysqli|dbal-pgsql|all" >&2; exit 2 ;;
+    dbal-sqlsrv) record_sqlsrv "$data/sqlsrv.json" ;;
+    all) record_sqlsrv "$data/sqlsrv.json"; record doctrine_dbal.php "$data/php.json"; record doctrine_dbal_connection.php "$data/connection.json"; record doctrine_dbal_mysql_schema.php "$data/mysql_schema.json"; record doctrine_dbal_postgresql_schema.php "$data/postgresql_schema.json"; record doctrine_dbal_sqlite3.php "$data/sqlite3.json"; record_pdo_mysql "$data/pdo_mysql.json"; record_pdo_mysql "$data/mysqli.json" doctrine_dbal_mysqli.php; oracle_env=(-e "DBAL_TEST_PGSQL_URL=$DBAL_RECORD_PGSQL_URL"); record doctrine_dbal_pgsql.php "$data/pgsql.json" ;;
+    *) echo "usage: scripts/record.sh dbal|dbal-connection|dbal-mysql-schema|dbal-pgsql-schema|dbal-sqlite3|dbal-pdo-mysql|dbal-mysqli|dbal-pgsql|dbal-sqlsrv|all" >&2; exit 2 ;;
 esac
