@@ -6,7 +6,8 @@
 //! `connect()` builds the DSN `sqlsrv:server=<host>[,<port>]` with the
 //! string keys of `driverOptions` (`APP`, `Encrypt`,
 //! `TrustServerCertificate`...), `Database` and `MultipleActiveResultSets`;
-//! the int keys (PDO attributes) and `persistent` change nothing here.
+//! the int keys are PDO attributes (`PDO::getAttribute()`; `PDO::ATTR_CASE`
+//! changes the case of fetched column names); `persistent` changes nothing.
 //!
 //! Doctrine source copyright (c) Doctrine Project; distributed under MIT.
 //!
@@ -16,6 +17,7 @@ mod connection;
 mod result;
 mod statement;
 
+use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use php_value::{Key, PhpArray, Value};
@@ -34,9 +36,37 @@ use crate::{Exception, ServerVersionProvider};
 #[derive(Debug)]
 pub struct Pdo {
     connection: Mutex<OdbcConnection>,
+    /// The attributes set by the int keys of `driverOptions`.
+    attributes: BTreeMap<i64, Value>,
 }
 
 impl Pdo {
+    /// `PDO::ATTR_CASE`.
+    pub const ATTR_CASE: i64 = 8;
+    /// `PDO::CASE_NATURAL`.
+    pub const CASE_NATURAL: i64 = 0;
+    /// `PDO::CASE_UPPER`.
+    pub const CASE_UPPER: i64 = 1;
+    /// `PDO::CASE_LOWER`.
+    pub const CASE_LOWER: i64 = 2;
+
+    /// `PDO::getAttribute($attribute)` of an attribute set at connect
+    /// (`PDO::ATTR_CASE` is `PDO::CASE_NATURAL` when not set), or `None`
+    /// (`false`).
+    pub fn get_attribute(&self, attribute: i64) -> Option<Value> {
+        match self.attributes.get(&attribute) {
+            Some(value) => Some(value.clone()),
+            None if attribute == Self::ATTR_CASE => Some(Value::Int(Self::CASE_NATURAL)),
+            None => None,
+        }
+    }
+
+    /// The case `PDO::ATTR_CASE` gives fetched column names.
+    pub(crate) fn case(&self) -> i64 {
+        self.get_attribute(Self::ATTR_CASE)
+            .map_or(Self::CASE_NATURAL, |value| php_value::ops::to_int(&value))
+    }
+
     /// The connection, for one call. No lock is held across an await.
     #[expect(
         clippy::disallowed_methods,
@@ -122,10 +152,16 @@ impl DriverInterface for Driver {
         Box::pin(async move {
             // The int keys are PDO attributes; the string keys go to the DSN.
             let mut dsn_options: Vec<(String, String)> = Vec::new();
+            let mut attributes = BTreeMap::new();
             if let Some(Value::Array(options)) = params.get(&Key::from("driverOptions")) {
                 for (key, value) in options.iter() {
-                    if let Key::Str(name) = key {
-                        dsn_options.push((name.to_string_lossy().into_owned(), text(value)));
+                    match key {
+                        Key::Str(name) => {
+                            dsn_options.push((name.to_string_lossy().into_owned(), text(value)));
+                        }
+                        Key::Int(attribute) => {
+                            attributes.insert(*attribute, value.clone());
+                        }
                     }
                 }
             }
@@ -158,6 +194,7 @@ impl DriverInterface for Driver {
                 OdbcConnection::connect(&options).map_err(|diags| pdo_exception(&diags))?;
             Ok(Arc::new(connection::Connection::new(Arc::new(Pdo {
                 connection: Mutex::new(connection),
+                attributes,
             }))) as Arc<dyn DriverConnection>)
         })
     }

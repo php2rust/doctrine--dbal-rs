@@ -10,7 +10,7 @@
 
 use php_value::{Key, PhpArray, PhpString, Value};
 
-use super::imssp;
+use super::{Pdo, imssp};
 use crate::Exception;
 use crate::driver::Result as DriverResult;
 use crate::driver::abstract_sqlserver_driver::odbc::{Outcome, RowSet, char_value};
@@ -22,14 +22,17 @@ pub(super) struct Result {
     position: usize,
     /// `closeCursor()` was called.
     closed: bool,
+    /// `PDO::ATTR_CASE`.
+    case: i64,
 }
 
 impl Result {
-    pub(super) fn new(outcome: Outcome) -> Self {
+    pub(super) fn new(outcome: Outcome, case: i64) -> Self {
         Self {
             outcome,
             position: 0,
             closed: false,
+            case,
         }
     }
 
@@ -70,10 +73,16 @@ impl DriverResult for Result {
     }
 
     fn fetch_associative(&mut self) -> std::result::Result<Option<PhpArray>, Exception> {
+        let case = self.case;
         Ok(self.next_row()?.map(|(rows, row)| {
             let mut array = PhpArray::new();
             for (column, value) in rows.columns.iter().zip(values(rows, row)) {
-                array.insert(Key::from(PhpString::from(column.name.as_str())), value);
+                let name = match case {
+                    Pdo::CASE_UPPER => column.name.to_ascii_uppercase(),
+                    Pdo::CASE_LOWER => column.name.to_ascii_lowercase(),
+                    _ => column.name.clone(),
+                };
+                array.insert(Key::from(PhpString::from(name)), value);
             }
             array
         }))

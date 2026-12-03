@@ -137,7 +137,7 @@ impl Statement {
             .lock()
             .prep_exec(&self.converted.sql, params)
             .map_err(|diags| pdo_exception(&diags))?;
-        Ok(PdoResult::new(execution.outcome))
+        Ok(PdoResult::new(execution.outcome, self.pdo.case()))
     }
 }
 
