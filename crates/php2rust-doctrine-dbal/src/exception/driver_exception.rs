@@ -113,6 +113,12 @@ pub(super) fn parents(class: &str) -> &'static [&'static str] {
         | Exception::OCI8_INVALID_CONFIGURATION
         | Exception::OCI8_NON_TERMINATED_STRING_LITERAL
         | Exception::OCI8_UNKNOWN_PARAMETER_INDEX
+        | Exception::IBMDB2_CANNOT_COPY_STREAM_TO_STREAM
+        | Exception::IBMDB2_CANNOT_CREATE_TEMPORARY_FILE
+        | Exception::IBMDB2_CONNECTION_ERROR
+        | Exception::IBMDB2_CONNECTION_FAILED
+        | Exception::IBMDB2_PREPARE_FAILED
+        | Exception::IBMDB2_STATEMENT_ERROR
         | Exception::IDENTITY_COLUMNS_NOT_SUPPORTED
         | Exception::NO_IDENTITY_VALUE
         | Exception::PDO_INVALID_CONFIGURATION => &[Exception::ABSTRACT_DRIVER_EXCEPTION],
@@ -276,6 +282,19 @@ impl Exception {
         "Doctrine\\DBAL\\Driver\\OCI8\\Exception\\NonTerminatedStringLiteral";
     pub const OCI8_UNKNOWN_PARAMETER_INDEX: &'static str =
         "Doctrine\\DBAL\\Driver\\OCI8\\Exception\\UnknownParameterIndex";
+    /// `Doctrine\DBAL\Driver\IBMDB2\Exception\*`.
+    pub const IBMDB2_CANNOT_COPY_STREAM_TO_STREAM: &'static str =
+        "Doctrine\\DBAL\\Driver\\IBMDB2\\Exception\\CannotCopyStreamToStream";
+    pub const IBMDB2_CANNOT_CREATE_TEMPORARY_FILE: &'static str =
+        "Doctrine\\DBAL\\Driver\\IBMDB2\\Exception\\CannotCreateTemporaryFile";
+    pub const IBMDB2_CONNECTION_ERROR: &'static str =
+        "Doctrine\\DBAL\\Driver\\IBMDB2\\Exception\\ConnectionError";
+    pub const IBMDB2_CONNECTION_FAILED: &'static str =
+        "Doctrine\\DBAL\\Driver\\IBMDB2\\Exception\\ConnectionFailed";
+    pub const IBMDB2_PREPARE_FAILED: &'static str =
+        "Doctrine\\DBAL\\Driver\\IBMDB2\\Exception\\PrepareFailed";
+    pub const IBMDB2_STATEMENT_ERROR: &'static str =
+        "Doctrine\\DBAL\\Driver\\IBMDB2\\Exception\\StatementError";
     /// `Doctrine\DBAL\Driver\AbstractSQLServerDriver\Exception\PortWithoutHost`.
     pub const SQLSRV_PORT_WITHOUT_HOST: &'static str =
         "Doctrine\\DBAL\\Driver\\AbstractSQLServerDriver\\Exception\\PortWithoutHost";

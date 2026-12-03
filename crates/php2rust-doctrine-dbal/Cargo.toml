@@ -46,6 +46,14 @@ tiberius = { version = "0.13.0", default-features = false, features = ["tds73", 
 # The oci8 and pdo_oci drivers' Oracle client: Oracle's pure-Rust thin
 # driver (no Instant Client), vendored (vendor/oracledb/PHP2RUST.md).
 oracledb = { version = "26.0.0-beta.6", optional = true }
+# The ibm_db2 driver's Db2 client: the ODBC API in (mostly) safe Rust, on
+# IBM's CLI driver (libdb2o, the ODBC library with 64-bit lengths, as the
+# ibm_db2 extension runs on the CLI driver).
+odbc-api = { version = "30.1.0", default-features = false, features = ["odbc_version_3_5"], optional = true }
+# The ibm_db2 driver's open cursor, which borrows its statement handle
+# while the statement and its results share the handle (as the
+# extension's statement resource is shared): a self-referencing struct.
+ouroboros = { version = "0.18.5", optional = true }
 futures-util = { version = "0.3", default-features = false, features = ["io", "std"], optional = true }
 futures-executor = { version = "0.3", default-features = false, features = ["std"], optional = true }
 
@@ -75,6 +83,9 @@ pdo_sqlsrv = ["sqlsrv"]
 oci8 = ["dep:oracledb"]
 # The pdo_oci driver (Driver\PDO\OCI\Driver), on the same client.
 pdo_oci = ["oci8"]
+# The ibm_db2 driver (Driver\IBMDB2\Driver), on odbc-api over IBM's CLI
+# driver (libodbc linked to Db2's libdb2o, see README.md).
+ibm_db2 = ["dep:odbc-api", "dep:ouroboros"]
 
 [dev-dependencies]
 php-value = { workspace = true, features = ["vectors"] }

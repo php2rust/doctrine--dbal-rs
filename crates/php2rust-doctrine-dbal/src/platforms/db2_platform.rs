@@ -162,7 +162,25 @@ impl DB2Platform {
     }
 }
 
+impl DB2Platform {
+    /// `createMetadataProvider($connection)`.
+    pub fn create_metadata_provider<'c>(
+        &'c self,
+        connection: &'c crate::Connection,
+    ) -> super::db2::Db2MetadataProvider<'c> {
+        super::db2::Db2MetadataProvider::new(connection, self)
+    }
+}
+
 impl AbstractPlatform for DB2Platform {
+    /// `createSchemaManager($connection)`.
+    fn create_schema_manager<'c>(
+        &'c self,
+        connection: &'c crate::Connection,
+    ) -> Result<crate::schema::SchemaManager<'c>, Exception> {
+        Ok(crate::schema::DB2SchemaManager::new(connection, self).into())
+    }
+
     fn class(&self) -> &str {
         Self::CLASS
     }

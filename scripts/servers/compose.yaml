@@ -45,7 +45,7 @@ services:
       retries: 30
 
   db2:
-    image: icr.io/db2_community/db2:latest
+    image: icr.io/db2_community/db2:11.5.8.0
     container_name: dbal-db2
     privileged: true
     environment:
@@ -61,3 +61,27 @@ services:
       timeout: 20s
       retries: 40
       start_period: 120s
+
+  # The ibm_db2 tests: the repository built and tested on Linux against
+  # IBM's CLI (Dockerfile). Not started by `up`; run it with
+  #   docker compose -f scripts/servers/compose.yaml run --rm db2-tests \
+  #     cargo test -p php2rust-doctrine-dbal --features ibm_db2
+  db2-tests:
+    build: db2-tests
+    image: dbal-db2-tests
+    profiles: [tests]
+    environment:
+      DBAL_TEST_DB2_URL: ibm-db2://db2inst1:Doctrine2018@db2:50000/doctrine
+    volumes:
+      - ../..:/work
+      - db2-tests-cargo:/home/dbcli/.cargo/registry
+      - db2-tests-git:/home/dbcli/.cargo/git
+      - db2-tests-target:/target
+    depends_on:
+      db2:
+        condition: service_healthy
+
+volumes:
+  db2-tests-cargo:
+  db2-tests-git:
+  db2-tests-target:

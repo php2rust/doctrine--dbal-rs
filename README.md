@@ -235,11 +235,40 @@ test user's password). The vectors run every case on both drivers,
 whichever the URL names. Stop the server with
 `docker compose -f scripts/servers/compose.yaml rm -sf oracle`.
 
+## Live Db2 tests
+
+The tests that need Db2 (Functional/Driver/IBMDB2, Db2SchemaManagerTest
+with the tests it inherits, Functional/Platform/ColumnTest/IBMDB2 and
+`tests/ibm_db2_vectors.rs`) read the server from `DBAL_TEST_DB2_URL` and
+pass with a note on stderr when it is not set. The `ibm_db2` driver
+needs IBM's CLI driver, so they build and run in the `db2-tests`
+container (Db2's own image with a client instance and Rust; the cargo
+registry and the target directory are Docker volumes). Start Db2 11.5.8
+as upstream's CI does, and create the temporary tablespace upstream's CI
+creates:
+
+```sh
+docker compose -f scripts/servers/compose.yaml up -d --wait db2
+docker exec dbal-db2 su - db2inst1 -c "db2 CONNECT TO doctrine; db2 CREATE USER TEMPORARY TABLESPACE doctrine_tbsp PAGESIZE 4 K"
+```
+
+Then run the tests in the container (it sets
+`DBAL_TEST_DB2_URL=ibm-db2://db2inst1:Doctrine2018@db2:50000/doctrine`):
+
+```sh
+docker compose -f scripts/servers/compose.yaml --profile tests run --rm db2-tests cargo test -p php2rust-doctrine-dbal --features ibm_db2 --test integration db2
+```
+
+(Git Bash on Windows: set `MSYS_NO_PATHCONV=1` first.) The first test
+that connects drops the objects of the test user's schema, as upstream's
+`TestUtil` does on Db2. Stop the server with
+`docker compose -f scripts/servers/compose.yaml rm -sf db2`.
+
 ## Upstream and vectors
 
 `scripts/fetch-upstream.sh` checks out doctrine/dbal at the pinned commit
 (`parity/packages.tsv`) into `upstream/` (ignored by Git, read only).
-`scripts/record.sh dbal|dbal-connection|dbal-mysql-schema|dbal-pgsql-schema|dbal-sqlsrv|dbal-oci` runs the recorders in
+`scripts/record.sh dbal|dbal-connection|dbal-mysql-schema|dbal-pgsql-schema|dbal-sqlsrv|dbal-oci|dbal-db2` runs the recorders in
 `oracle/recorders/` in the PHP 8.4.27 image (`oracle/`, Docker) and writes
 `crates/php2rust-doctrine-dbal/tests/data/`.
 

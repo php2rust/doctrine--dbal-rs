@@ -225,9 +225,9 @@ tests/Functional/DataAccessTest.php	DataAccessTest::testSubstringExpression	port
 tests/Functional/DataAccessTest.php	DataAccessTest::testTrimExpression	ported	crates/php2rust-doctrine-dbal/tests/functional_data_access_test.rs::testTrimExpression
 tests/Functional/Driver/DBAL6024Test.php	DBAL6024Test::testDropPrimaryKey	ported	crates/php2rust-doctrine-dbal/tests/functional_driver_dbal6024_test.rs::testDropPrimaryKey
 tests/Functional/Driver/DBAL6044Test.php	DBAL6044Test::testUnloggedTables	ported	crates/php2rust-doctrine-dbal/tests/functional_driver_dbal6044_test.rs::testUnloggedTables
-tests/Functional/Driver/IBMDB2/DriverTest.php	DriverTest::testConnectsWithoutDatabaseNameParameter	pending	the ibm_db2 driver is not ported (needs ext-ibm_db2 and a live Db2 server)
-tests/Functional/Driver/IBMDB2/DriverTest.php	DriverTest::testProvidesAccessToTheNativeConnection	pending	the ibm_db2 driver is not ported (needs ext-ibm_db2 and a live Db2 server)
-tests/Functional/Driver/IBMDB2/DriverTest.php	DriverTest::testReturnsDatabaseNameWithoutDatabaseNameParameter	pending	the ibm_db2 driver is not ported (needs ext-ibm_db2 and a live Db2 server)
+tests/Functional/Driver/IBMDB2/DriverTest.php	DriverTest::testConnectsWithoutDatabaseNameParameter	n/a: upstream does not run it on Db2 (markTestSkipped: Db2 does not support connecting without database name.)	
+tests/Functional/Driver/IBMDB2/DriverTest.php	DriverTest::testProvidesAccessToTheNativeConnection	ported	crates/php2rust-doctrine-dbal/tests/functional_driver_ibm_db2_driver_test.rs::testProvidesAccessToTheNativeConnection
+tests/Functional/Driver/IBMDB2/DriverTest.php	DriverTest::testReturnsDatabaseNameWithoutDatabaseNameParameter	n/a: upstream does not run it on Db2 (markTestSkipped: Db2 does not support connecting without database name.)	
 tests/Functional/Driver/Mysqli/ConnectionTest.php	ConnectionTest::testInvalidCharset	ported	crates/php2rust-doctrine-dbal/tests/functional_driver_mysqli_connection_test.rs::testInvalidCharset
 tests/Functional/Driver/Mysqli/ConnectionTest.php	ConnectionTest::testSupportedDriverOptions	ported	crates/php2rust-doctrine-dbal/tests/functional_driver_mysqli_connection_test.rs::testSupportedDriverOptions
 tests/Functional/Driver/Mysqli/ConnectionTest.php	ConnectionTest::testUnsupportedDriverOption	ported	crates/php2rust-doctrine-dbal/tests/functional_driver_mysqli_connection_test.rs::testUnsupportedDriverOption
@@ -331,14 +331,14 @@ tests/Functional/Platform/AlterColumnTest.php	AlterColumnTest::testSupportsIcuCo
 tests/Functional/Platform/AlterDecimalColumnTest.php	AlterDecimalColumnTest::testAlterPrecisionAndScale	ported	crates/php2rust-doctrine-dbal/tests/functional_platform_alter_decimal_column_test.rs::testAlterPrecisionAndScale
 tests/Functional/Platform/BitwiseExpressionTest.php	BitwiseExpressionTest::testBitwiseAnd	ported	crates/php2rust-doctrine-dbal/tests/functional_platform_bitwise_expression_test.rs::testBitwiseAnd
 tests/Functional/Platform/BitwiseExpressionTest.php	BitwiseExpressionTest::testBitwiseOr	ported	crates/php2rust-doctrine-dbal/tests/functional_platform_bitwise_expression_test.rs::testBitwiseOr
-tests/Functional/Platform/ColumnTest/IBMDB2.php	IBMDB2::testFixedLengthBinaryNoLength	pending	needs a live DB2 server (requirePlatform(DB2Platform))
-tests/Functional/Platform/ColumnTest/IBMDB2.php	IBMDB2::testFixedLengthBinaryWithLength	pending	needs a live DB2 server (requirePlatform(DB2Platform))
-tests/Functional/Platform/ColumnTest/IBMDB2.php	IBMDB2::testFixedLengthStringNoLength	pending	needs a live DB2 server (requirePlatform(DB2Platform))
-tests/Functional/Platform/ColumnTest/IBMDB2.php	IBMDB2::testFixedLengthStringWithLength	pending	needs a live DB2 server (requirePlatform(DB2Platform))
+tests/Functional/Platform/ColumnTest/IBMDB2.php	IBMDB2::testFixedLengthBinaryNoLength	ported	crates/php2rust-doctrine-dbal/tests/functional_platform_column_test_ibm_db2_test.rs::testFixedLengthBinaryNoLength
+tests/Functional/Platform/ColumnTest/IBMDB2.php	IBMDB2::testFixedLengthBinaryWithLength	ported	crates/php2rust-doctrine-dbal/tests/functional_platform_column_test_ibm_db2_test.rs::testFixedLengthBinaryWithLength
+tests/Functional/Platform/ColumnTest/IBMDB2.php	IBMDB2::testFixedLengthStringNoLength	ported	crates/php2rust-doctrine-dbal/tests/functional_platform_column_test_ibm_db2_test.rs::testFixedLengthStringNoLength
+tests/Functional/Platform/ColumnTest/IBMDB2.php	IBMDB2::testFixedLengthStringWithLength	ported	crates/php2rust-doctrine-dbal/tests/functional_platform_column_test_ibm_db2_test.rs::testFixedLengthStringWithLength
 tests/Functional/Platform/ColumnTest/IBMDB2.php	IBMDB2::testVariableLengthBinaryNoLength	n/a: upstream does not run it on DB2 (markTestSkipped)	
-tests/Functional/Platform/ColumnTest/IBMDB2.php	IBMDB2::testVariableLengthBinaryWithLength	pending	needs a live DB2 server (requirePlatform(DB2Platform))
+tests/Functional/Platform/ColumnTest/IBMDB2.php	IBMDB2::testVariableLengthBinaryWithLength	ported	crates/php2rust-doctrine-dbal/tests/functional_platform_column_test_ibm_db2_test.rs::testVariableLengthBinaryWithLength
 tests/Functional/Platform/ColumnTest/IBMDB2.php	IBMDB2::testVariableLengthStringNoLength	n/a: upstream does not run it on DB2 (markTestSkipped)	
-tests/Functional/Platform/ColumnTest/IBMDB2.php	IBMDB2::testVariableLengthStringWithLength	pending	needs a live DB2 server (requirePlatform(DB2Platform))
+tests/Functional/Platform/ColumnTest/IBMDB2.php	IBMDB2::testVariableLengthStringWithLength	ported	crates/php2rust-doctrine-dbal/tests/functional_platform_column_test_ibm_db2_test.rs::testVariableLengthStringWithLength
 tests/Functional/Platform/ColumnTest/MySQL.php	MySQL::testFixedLengthBinaryNoLength	ported	crates/php2rust-doctrine-dbal/tests/functional_platform_column_test_mysql_test.rs::testFixedLengthBinaryNoLength
 tests/Functional/Platform/ColumnTest/MySQL.php	MySQL::testFixedLengthBinaryWithLength	ported	crates/php2rust-doctrine-dbal/tests/functional_platform_column_test_mysql_test.rs::testFixedLengthBinaryWithLength
 tests/Functional/Platform/ColumnTest/MySQL.php	MySQL::testFixedLengthStringNoLength	ported	crates/php2rust-doctrine-dbal/tests/functional_platform_column_test_mysql_test.rs::testFixedLengthStringNoLength
@@ -454,49 +454,49 @@ tests/Functional/Schema/ComparatorTest.php	ComparatorTest::testDefaultValueCompa
 tests/Functional/Schema/ComparatorTest.php	ComparatorTest::testFloatDefaultValueComparisonConverges	ported	crates/php2rust-doctrine-dbal/tests/functional_schema_comparator_test.rs::testFloatDefaultValueComparisonConverges
 tests/Functional/Schema/ComparatorTest.php	ComparatorTest::testRenameColumnComparison	ported	crates/php2rust-doctrine-dbal/tests/functional_schema_comparator_test.rs::testRenameColumnComparison
 tests/Functional/Schema/CustomIntrospectionTest.php	CustomIntrospectionTest::testCustomColumnIntrospection	ported	crates/php2rust-doctrine-dbal/tests/functional_schema_custom_introspection_test.rs::testCustomColumnIntrospection
-tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testAlterIntrospectedTablePreservesIndexesAndForeignKeys	pending	needs a live Db2 server and the ibm_db2 driver, not ported
-tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testAlterTableScenario	pending	needs a live Db2 server and the ibm_db2 driver, not ported
-tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testChangeColumnsTypeWithDefaultValue	pending	needs a live Db2 server and the ibm_db2 driver, not ported
-tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testChangeIndexWithForeignKeys	pending	needs a live Db2 server and the ibm_db2 driver, not ported
-tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testColumnDefaultLifecycle	pending	needs a live Db2 server and the ibm_db2 driver, not ported
-tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testCommentInTable	pending	needs a live Db2 server and the ibm_db2 driver, not ported
-tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testComparisonWithAutoDetectedSequenceDefinition	pending	needs a live Db2 server and the ibm_db2 driver, not ported
-tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testCreateAndListSequences	pending	needs a live Db2 server and the ibm_db2 driver, not ported
-tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testCreateAndListViews	pending	needs a live Db2 server and the ibm_db2 driver, not ported
-tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testCreateSequence	pending	needs a live Db2 server and the ibm_db2 driver, not ported
-tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testDefaultSchemaName	pending	needs a live Db2 server and the ibm_db2 driver, not ported
-tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testDiffListTableColumns	pending	needs a live Db2 server and the ibm_db2 driver, not ported
-tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testDoesNotListIndexesImplicitlyCreatedByForeignKeys	pending	needs a live Db2 server and the ibm_db2 driver, not ported
-tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testDropAndCreateIndex	pending	needs a live Db2 server and the ibm_db2 driver, not ported
-tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testDropAndCreateUniqueConstraint	pending	needs a live Db2 server and the ibm_db2 driver, not ported
-tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testDropColumnWithDefault	pending	needs a live Db2 server and the ibm_db2 driver, not ported
-tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testGenerateAnIndexWithPartialColumnLength	pending	needs a live Db2 server and the ibm_db2 driver, not ported
-tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testGetNonExistingTable	pending	needs a live Db2 server and the ibm_db2 driver, not ported
-tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testIntrospectDatabaseNames	pending	needs a live Db2 server and the ibm_db2 driver, not ported
-tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testIntrospectReservedKeywordTableViaListTableDetails	pending	needs a live Db2 server and the ibm_db2 driver, not ported
-tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testIntrospectReservedKeywordTableViaListTables	pending	needs a live Db2 server and the ibm_db2 driver, not ported
-tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testListSchemaNames	pending	needs a live Db2 server and the ibm_db2 driver, not ported
-tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testListSequences	pending	needs a live Db2 server and the ibm_db2 driver, not ported
-tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testListTableColumns	pending	needs a live Db2 server and the ibm_db2 driver, not ported
-tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testListTableColumnsWithFixedStringColumn	pending	needs a live Db2 server and the ibm_db2 driver, not ported
-tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testListTableDetailsWithFullQualifiedTableName	pending	needs a live Db2 server and the ibm_db2 driver, not ported
-tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testListTableFloatTypeColumns	pending	needs a live Db2 server and the ibm_db2 driver, not ported
-tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testListTableIndexes	pending	needs a live Db2 server and the ibm_db2 driver, not ported
-tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testListTableWithBinary	pending	needs a live Db2 server and the ibm_db2 driver, not ported
-tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testListTableWithBlob	pending	needs a live Db2 server and the ibm_db2 driver, not ported
-tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testListTables	pending	needs a live Db2 server and the ibm_db2 driver, not ported
-tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testListTablesDoesNotIncludeViews	pending	needs a live Db2 server and the ibm_db2 driver, not ported
-tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testListTablesWithFilter	pending	needs a live Db2 server and the ibm_db2 driver, not ported
-tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testMigrateSchema	pending	needs a live Db2 server and the ibm_db2 driver, not ported
-tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testPrimaryKeyAutoIncrement	pending	needs a live Db2 server and the ibm_db2 driver, not ported
-tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testQuotedIdentifiers	pending	needs a live Db2 server and the ibm_db2 driver, not ported
-tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testRenameIndexUsedInForeignKeyConstraint	pending	needs a live Db2 server and the ibm_db2 driver, not ported
-tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testRenameTable	pending	needs a live Db2 server and the ibm_db2 driver, not ported
-tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testSchemaIntrospection	pending	needs a live Db2 server and the ibm_db2 driver, not ported
-tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testSwitchPrimaryKeyOrder	pending	needs a live Db2 server and the ibm_db2 driver, not ported
-tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testTableInNamespace	pending	needs a live Db2 server and the ibm_db2 driver, not ported
-tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testTableWithSchema	pending	needs a live Db2 server and the ibm_db2 driver, not ported
-tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testUpdateSchemaWithForeignKeyRenaming	pending	needs a live Db2 server and the ibm_db2 driver, not ported
+tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testAlterIntrospectedTablePreservesIndexesAndForeignKeys	ported	crates/php2rust-doctrine-dbal/tests/functional_schema_db2_schema_manager_test.rs::testAlterIntrospectedTablePreservesIndexesAndForeignKeys
+tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testAlterTableScenario	ported	crates/php2rust-doctrine-dbal/tests/functional_schema_db2_schema_manager_test.rs::testAlterTableScenario
+tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testChangeColumnsTypeWithDefaultValue	ported	crates/php2rust-doctrine-dbal/tests/functional_schema_db2_schema_manager_test.rs::testChangeColumnsTypeWithDefaultValue
+tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testChangeIndexWithForeignKeys	ported	crates/php2rust-doctrine-dbal/tests/functional_schema_db2_schema_manager_test.rs::testChangeIndexWithForeignKeys
+tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testColumnDefaultLifecycle	ported	crates/php2rust-doctrine-dbal/tests/functional_schema_db2_schema_manager_test.rs::testColumnDefaultLifecycle
+tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testCommentInTable	ported	crates/php2rust-doctrine-dbal/tests/functional_schema_db2_schema_manager_test.rs::testCommentInTable
+tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testComparisonWithAutoDetectedSequenceDefinition	n/a: upstream does not run it on Db2 (markTestSkipped: This test is only supported on platforms that support sequences.)	
+tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testCreateAndListSequences	n/a: upstream does not run it on Db2 (markTestSkipped: This test is only supported on platforms that support sequences.)	
+tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testCreateAndListViews	ported	crates/php2rust-doctrine-dbal/tests/functional_schema_db2_schema_manager_test.rs::testCreateAndListViews
+tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testCreateSequence	n/a: upstream does not run it on Db2 (markTestSkipped: The platform does not support sequences.)	
+tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testDefaultSchemaName	ported	crates/php2rust-doctrine-dbal/tests/functional_schema_db2_schema_manager_test.rs::testDefaultSchemaName
+tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testDiffListTableColumns	ported	crates/php2rust-doctrine-dbal/tests/functional_schema_db2_schema_manager_test.rs::testDiffListTableColumns
+tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testDoesNotListIndexesImplicitlyCreatedByForeignKeys	ported	crates/php2rust-doctrine-dbal/tests/functional_schema_db2_schema_manager_test.rs::testDoesNotListIndexesImplicitlyCreatedByForeignKeys
+tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testDropAndCreateIndex	ported	crates/php2rust-doctrine-dbal/tests/functional_schema_db2_schema_manager_test.rs::testDropAndCreateIndex
+tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testDropAndCreateUniqueConstraint	ported	crates/php2rust-doctrine-dbal/tests/functional_schema_db2_schema_manager_test.rs::testDropAndCreateUniqueConstraint
+tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testDropColumnWithDefault	ported	crates/php2rust-doctrine-dbal/tests/functional_schema_db2_schema_manager_test.rs::testDropColumnWithDefault
+tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testGenerateAnIndexWithPartialColumnLength	n/a: upstream does not run it on Db2 (markTestSkipped: This test is only supported on platforms that support indexes with column length definitions.)	
+tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testGetNonExistingTable	ported	crates/php2rust-doctrine-dbal/tests/functional_schema_db2_schema_manager_test.rs::testGetNonExistingTable
+tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testIntrospectDatabaseNames	ported	crates/php2rust-doctrine-dbal/tests/functional_schema_db2_schema_manager_test.rs::testIntrospectDatabaseNames
+tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testIntrospectReservedKeywordTableViaListTableDetails	ported	crates/php2rust-doctrine-dbal/tests/functional_schema_db2_schema_manager_test.rs::testIntrospectReservedKeywordTableViaListTableDetails
+tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testIntrospectReservedKeywordTableViaListTables	ported	crates/php2rust-doctrine-dbal/tests/functional_schema_db2_schema_manager_test.rs::testIntrospectReservedKeywordTableViaListTables
+tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testListSchemaNames	n/a: upstream does not run it on Db2 (markTestSkipped: Platform does not support schemas.)	
+tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testListSequences	n/a: upstream does not run it on Db2 (markTestSkipped: The platform does not support sequences.)	
+tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testListTableColumns	ported	crates/php2rust-doctrine-dbal/tests/functional_schema_db2_schema_manager_test.rs::testListTableColumns
+tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testListTableColumnsWithFixedStringColumn	ported	crates/php2rust-doctrine-dbal/tests/functional_schema_db2_schema_manager_test.rs::testListTableColumnsWithFixedStringColumn
+tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testListTableDetailsWithFullQualifiedTableName	n/a: upstream does not run it on Db2 (markTestSkipped: Test only works on platforms that support schemas.)	
+tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testListTableFloatTypeColumns	ported	crates/php2rust-doctrine-dbal/tests/functional_schema_db2_schema_manager_test.rs::testListTableFloatTypeColumns
+tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testListTableIndexes	ported	crates/php2rust-doctrine-dbal/tests/functional_schema_db2_schema_manager_test.rs::testListTableIndexes
+tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testListTableWithBinary	ported	crates/php2rust-doctrine-dbal/tests/functional_schema_db2_schema_manager_test.rs::testListTableWithBinary
+tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testListTableWithBlob	ported	crates/php2rust-doctrine-dbal/tests/functional_schema_db2_schema_manager_test.rs::testListTableWithBlob
+tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testListTables	ported	crates/php2rust-doctrine-dbal/tests/functional_schema_db2_schema_manager_test.rs::testListTables
+tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testListTablesDoesNotIncludeViews	ported	crates/php2rust-doctrine-dbal/tests/functional_schema_db2_schema_manager_test.rs::testListTablesDoesNotIncludeViews
+tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testListTablesWithFilter	ported	crates/php2rust-doctrine-dbal/tests/functional_schema_db2_schema_manager_test.rs::testListTablesWithFilter
+tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testMigrateSchema	ported	crates/php2rust-doctrine-dbal/tests/functional_schema_db2_schema_manager_test.rs::testMigrateSchema
+tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testPrimaryKeyAutoIncrement	ported	crates/php2rust-doctrine-dbal/tests/functional_schema_db2_schema_manager_test.rs::testPrimaryKeyAutoIncrement
+tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testQuotedIdentifiers	n/a: upstream does not run it on Db2 (markTestIncomplete: Introspection of lower-case identifiers as quoted is currently not implemented on Db2.)	
+tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testRenameIndexUsedInForeignKeyConstraint	ported	crates/php2rust-doctrine-dbal/tests/functional_schema_db2_schema_manager_test.rs::testRenameIndexUsedInForeignKeyConstraint
+tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testRenameTable	ported	crates/php2rust-doctrine-dbal/tests/functional_schema_db2_schema_manager_test.rs::testRenameTable
+tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testSchemaIntrospection	ported	crates/php2rust-doctrine-dbal/tests/functional_schema_db2_schema_manager_test.rs::testSchemaIntrospection
+tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testSwitchPrimaryKeyOrder	n/a: upstream does not run it on Db2 (markTestIncomplete: Dropping primary key constraint on the currently used database platform is not implemented.)	
+tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testTableInNamespace	n/a: upstream does not run it on Db2 (markTestSkipped: Schema definition is not supported by this platform.)	
+tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testTableWithSchema	n/a: upstream does not run it on Db2 (markTestSkipped: The currently used database platform does not support schemas.)	
+tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testUpdateSchemaWithForeignKeyRenaming	ported	crates/php2rust-doctrine-dbal/tests/functional_schema_db2_schema_manager_test.rs::testUpdateSchemaWithForeignKeyRenaming
 tests/Functional/Schema/DefaultValueTest.php	DefaultValueTest::testEscapedDefaultValueCanBeInserted	ported	crates/php2rust-doctrine-dbal/tests/functional_schema_default_value_test.rs::testEscapedDefaultValueCanBeInserted
 tests/Functional/Schema/DefaultValueTest.php	DefaultValueTest::testEscapedDefaultValueCanBeIntrospected	ported	crates/php2rust-doctrine-dbal/tests/functional_schema_default_value_test.rs::testEscapedDefaultValueCanBeIntrospected
 tests/Functional/Schema/ForeignKeyConstraintTest.php	ForeignKeyConstraintTest::testColumnIntrospection	ported	crates/php2rust-doctrine-dbal/tests/functional_schema_foreign_key_constraint_test.rs::testColumnIntrospection

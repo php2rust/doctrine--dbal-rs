@@ -11,6 +11,7 @@ mod collections;
 mod column;
 mod column_diff;
 mod column_editor;
+mod db2_schema_manager;
 pub mod introspection;
 pub mod metadata;
 mod mysql_schema_manager;
@@ -62,6 +63,7 @@ pub use column_editor::ColumnEditor;
 // Slice Comparator.
 pub use comparator::Comparator;
 pub use comparator_config::ComparatorConfig;
+pub use db2_schema_manager::DB2SchemaManager;
 pub use default_expression::{
     CurrentDate, CurrentTime, CurrentTimestamp, DefaultExpression, DefaultExpressionObject,
 };

@@ -9,6 +9,7 @@ crates/php2rust-doctrine-dbal/src/column_case.rs	doctrine/dbal	src/ColumnCase.ph
 crates/php2rust-doctrine-dbal/src/configuration.rs	doctrine/dbal	src/Configuration.php	c435cd7ea33e17d2a89288caf994cf3d4549b879
 crates/php2rust-doctrine-dbal/src/connection.rs	doctrine/dbal	src/Connection.php	c435cd7ea33e17d2a89288caf994cf3d4549b879
 crates/php2rust-doctrine-dbal/src/connection/primary_read_replica.rs	doctrine/dbal	src/Connections/PrimaryReadReplicaConnection.php	c435cd7ea33e17d2a89288caf994cf3d4549b879
+crates/php2rust-doctrine-dbal/src/driver/abstract_db2_driver.rs	doctrine/dbal	src/Driver/AbstractDB2Driver.php	c435cd7ea33e17d2a89288caf994cf3d4549b879
 crates/php2rust-doctrine-dbal/src/driver/abstract_mysql_driver.rs	doctrine/dbal	src/Driver/AbstractMySQLDriver.php	c435cd7ea33e17d2a89288caf994cf3d4549b879
 crates/php2rust-doctrine-dbal/src/driver/abstract_oracle_driver/easy_connect_string.rs	doctrine/dbal	src/Driver/AbstractOracleDriver/EasyConnectString.php	c435cd7ea33e17d2a89288caf994cf3d4549b879
 crates/php2rust-doctrine-dbal/src/driver/abstract_oracle_driver/mod.rs	doctrine/dbal	src/Driver/AbstractOracleDriver.php	c435cd7ea33e17d2a89288caf994cf3d4549b879
@@ -16,6 +17,7 @@ crates/php2rust-doctrine-dbal/src/driver/abstract_postgresql_driver.rs	doctrine/
 crates/php2rust-doctrine-dbal/src/driver/abstract_sqlite_driver.rs	doctrine/dbal	src/Driver/AbstractSQLiteDriver.php	c435cd7ea33e17d2a89288caf994cf3d4549b879
 crates/php2rust-doctrine-dbal/src/driver/abstract_sqlserver_driver/mod.rs	doctrine/dbal	src/Driver/AbstractSQLServerDriver.php	c435cd7ea33e17d2a89288caf994cf3d4549b879
 crates/php2rust-doctrine-dbal/src/driver/abstract_sqlserver_driver/mod.rs	doctrine/dbal	src/Driver/AbstractSQLServerDriver/Exception/PortWithoutHost.php	c435cd7ea33e17d2a89288caf994cf3d4549b879
+crates/php2rust-doctrine-dbal/src/driver/api/ibmdb2.rs	doctrine/dbal	src/Driver/API/IBMDB2/ExceptionConverter.php	c435cd7ea33e17d2a89288caf994cf3d4549b879
 crates/php2rust-doctrine-dbal/src/driver/api/mod.rs	doctrine/dbal	src/Driver/API/ExceptionConverter.php	c435cd7ea33e17d2a89288caf994cf3d4549b879
 crates/php2rust-doctrine-dbal/src/driver/api/mysql.rs	doctrine/dbal	src/Driver/API/MySQL/ExceptionConverter.php	c435cd7ea33e17d2a89288caf994cf3d4549b879
 crates/php2rust-doctrine-dbal/src/driver/api/oci.rs	doctrine/dbal	src/Driver/API/OCI/ExceptionConverter.php	c435cd7ea33e17d2a89288caf994cf3d4549b879
@@ -25,7 +27,18 @@ crates/php2rust-doctrine-dbal/src/driver/api/sqlsrv.rs	doctrine/dbal	src/Driver/
 crates/php2rust-doctrine-dbal/src/driver/connection.rs	doctrine/dbal	src/Driver/Connection.php	c435cd7ea33e17d2a89288caf994cf3d4549b879
 crates/php2rust-doctrine-dbal/src/driver/enable_foreign_keys.rs	doctrine/dbal	src/Driver/AbstractSQLiteDriver/Middleware/EnableForeignKeys.php	c435cd7ea33e17d2a89288caf994cf3d4549b879
 crates/php2rust-doctrine-dbal/src/driver/fetch_utils.rs	doctrine/dbal	src/Driver/FetchUtils.php	c435cd7ea33e17d2a89288caf994cf3d4549b879
+crates/php2rust-doctrine-dbal/src/driver/ibm_db2/connection.rs	doctrine/dbal	src/Driver/IBMDB2/Connection.php	c435cd7ea33e17d2a89288caf994cf3d4549b879
 crates/php2rust-doctrine-dbal/src/driver/ibm_db2/data_source_name.rs	doctrine/dbal	src/Driver/IBMDB2/DataSourceName.php	c435cd7ea33e17d2a89288caf994cf3d4549b879
+crates/php2rust-doctrine-dbal/src/driver/ibm_db2/exception.rs	doctrine/dbal	src/Driver/IBMDB2/Exception/CannotCopyStreamToStream.php	c435cd7ea33e17d2a89288caf994cf3d4549b879
+crates/php2rust-doctrine-dbal/src/driver/ibm_db2/exception.rs	doctrine/dbal	src/Driver/IBMDB2/Exception/CannotCreateTemporaryFile.php	c435cd7ea33e17d2a89288caf994cf3d4549b879
+crates/php2rust-doctrine-dbal/src/driver/ibm_db2/exception.rs	doctrine/dbal	src/Driver/IBMDB2/Exception/ConnectionError.php	c435cd7ea33e17d2a89288caf994cf3d4549b879
+crates/php2rust-doctrine-dbal/src/driver/ibm_db2/exception.rs	doctrine/dbal	src/Driver/IBMDB2/Exception/ConnectionFailed.php	c435cd7ea33e17d2a89288caf994cf3d4549b879
+crates/php2rust-doctrine-dbal/src/driver/ibm_db2/exception.rs	doctrine/dbal	src/Driver/IBMDB2/Exception/Factory.php	c435cd7ea33e17d2a89288caf994cf3d4549b879
+crates/php2rust-doctrine-dbal/src/driver/ibm_db2/exception.rs	doctrine/dbal	src/Driver/IBMDB2/Exception/PrepareFailed.php	c435cd7ea33e17d2a89288caf994cf3d4549b879
+crates/php2rust-doctrine-dbal/src/driver/ibm_db2/exception.rs	doctrine/dbal	src/Driver/IBMDB2/Exception/StatementError.php	c435cd7ea33e17d2a89288caf994cf3d4549b879
+crates/php2rust-doctrine-dbal/src/driver/ibm_db2/mod.rs	doctrine/dbal	src/Driver/IBMDB2/Driver.php	c435cd7ea33e17d2a89288caf994cf3d4549b879
+crates/php2rust-doctrine-dbal/src/driver/ibm_db2/result.rs	doctrine/dbal	src/Driver/IBMDB2/Result.php	c435cd7ea33e17d2a89288caf994cf3d4549b879
+crates/php2rust-doctrine-dbal/src/driver/ibm_db2/statement.rs	doctrine/dbal	src/Driver/IBMDB2/Statement.php	c435cd7ea33e17d2a89288caf994cf3d4549b879
 crates/php2rust-doctrine-dbal/src/driver/middleware/abstract_connection_middleware.rs	doctrine/dbal	src/Driver/Middleware/AbstractConnectionMiddleware.php	c435cd7ea33e17d2a89288caf994cf3d4549b879
 crates/php2rust-doctrine-dbal/src/driver/middleware/abstract_driver_middleware.rs	doctrine/dbal	src/Driver/Middleware/AbstractDriverMiddleware.php	c435cd7ea33e17d2a89288caf994cf3d4549b879
 crates/php2rust-doctrine-dbal/src/driver/middleware/abstract_result_middleware.rs	doctrine/dbal	src/Driver/Middleware/AbstractResultMiddleware.php	c435cd7ea33e17d2a89288caf994cf3d4549b879
@@ -162,6 +175,7 @@ crates/php2rust-doctrine-dbal/src/platforms/abstract_mysql_platform.rs	doctrine/
 crates/php2rust-doctrine-dbal/src/platforms/abstract_platform.rs	doctrine/dbal	src/Platforms/AbstractPlatform.php	c435cd7ea33e17d2a89288caf994cf3d4549b879
 crates/php2rust-doctrine-dbal/src/platforms/date_interval_unit.rs	doctrine/dbal	src/Platforms/DateIntervalUnit.php	c435cd7ea33e17d2a89288caf994cf3d4549b879
 crates/php2rust-doctrine-dbal/src/platforms/date_interval_unit.rs	doctrine/dbal	src/Platforms/TrimMode.php	c435cd7ea33e17d2a89288caf994cf3d4549b879
+crates/php2rust-doctrine-dbal/src/platforms/db2/db2_metadata_provider.rs	doctrine/dbal	src/Platforms/Db2/Db2MetadataProvider.php	c435cd7ea33e17d2a89288caf994cf3d4549b879
 crates/php2rust-doctrine-dbal/src/platforms/db2_platform.rs	doctrine/dbal	src/Platforms/DB2Platform.php	c435cd7ea33e17d2a89288caf994cf3d4549b879
 crates/php2rust-doctrine-dbal/src/platforms/exception.rs	doctrine/dbal	src/Platforms/Exception/NotSupported.php	c435cd7ea33e17d2a89288caf994cf3d4549b879
 crates/php2rust-doctrine-dbal/src/platforms/exception.rs	doctrine/dbal	src/Platforms/Exception/PlatformException.php	c435cd7ea33e17d2a89288caf994cf3d4549b879
@@ -252,6 +266,7 @@ crates/php2rust-doctrine-dbal/src/schema/column_diff.rs	doctrine/dbal	src/Schema
 crates/php2rust-doctrine-dbal/src/schema/column_editor.rs	doctrine/dbal	src/Schema/ColumnEditor.php	c435cd7ea33e17d2a89288caf994cf3d4549b879
 crates/php2rust-doctrine-dbal/src/schema/comparator.rs	doctrine/dbal	src/Schema/Comparator.php	c435cd7ea33e17d2a89288caf994cf3d4549b879
 crates/php2rust-doctrine-dbal/src/schema/comparator_config.rs	doctrine/dbal	src/Schema/ComparatorConfig.php	c435cd7ea33e17d2a89288caf994cf3d4549b879
+crates/php2rust-doctrine-dbal/src/schema/db2_schema_manager.rs	doctrine/dbal	src/Schema/DB2SchemaManager.php	c435cd7ea33e17d2a89288caf994cf3d4549b879
 crates/php2rust-doctrine-dbal/src/schema/default_expression.rs	doctrine/dbal	src/Schema/DefaultExpression.php	c435cd7ea33e17d2a89288caf994cf3d4549b879
 crates/php2rust-doctrine-dbal/src/schema/default_expression.rs	doctrine/dbal	src/Schema/DefaultExpression/CurrentDate.php	c435cd7ea33e17d2a89288caf994cf3d4549b879
 crates/php2rust-doctrine-dbal/src/schema/default_expression.rs	doctrine/dbal	src/Schema/DefaultExpression/CurrentTime.php	c435cd7ea33e17d2a89288caf994cf3d4549b879
@@ -483,6 +498,8 @@ crates/php2rust-doctrine-dbal/tests/functional_connection_test.rs	doctrine/dbal	
 crates/php2rust-doctrine-dbal/tests/functional_data_access_test.rs	doctrine/dbal	tests/Functional/DataAccessTest.php	c435cd7ea33e17d2a89288caf994cf3d4549b879
 crates/php2rust-doctrine-dbal/tests/functional_driver_dbal6024_test.rs	doctrine/dbal	tests/Functional/Driver/DBAL6024Test.php	c435cd7ea33e17d2a89288caf994cf3d4549b879
 crates/php2rust-doctrine-dbal/tests/functional_driver_dbal6044_test.rs	doctrine/dbal	tests/Functional/Driver/DBAL6044Test.php	c435cd7ea33e17d2a89288caf994cf3d4549b879
+crates/php2rust-doctrine-dbal/tests/functional_driver_ibm_db2_driver_test.rs	doctrine/dbal	tests/Functional/Driver/IBMDB2/DriverTest.php	c435cd7ea33e17d2a89288caf994cf3d4549b879
+crates/php2rust-doctrine-dbal/tests/functional_driver_ibm_db2_driver_test.rs	doctrine/dbal	tests/Functional/Driver/AbstractDriverTestCase.php	c435cd7ea33e17d2a89288caf994cf3d4549b879
 crates/php2rust-doctrine-dbal/tests/functional_driver_mysqli_connection_test.rs	doctrine/dbal	tests/Functional/Driver/Mysqli/ConnectionTest.php	c435cd7ea33e17d2a89288caf994cf3d4549b879
 crates/php2rust-doctrine-dbal/tests/functional_driver_mysqli_driver_test.rs	doctrine/dbal	tests/Functional/Driver/Mysqli/DriverTest.php	c435cd7ea33e17d2a89288caf994cf3d4549b879
 crates/php2rust-doctrine-dbal/tests/functional_driver_mysqli_driver_test.rs	doctrine/dbal	tests/Functional/Driver/AbstractDriverTestCase.php	c435cd7ea33e17d2a89288caf994cf3d4549b879
@@ -522,6 +539,8 @@ crates/php2rust-doctrine-dbal/tests/functional_platform_alter_column_length_chan
 crates/php2rust-doctrine-dbal/tests/functional_platform_alter_column_test.rs	doctrine/dbal	tests/Functional/Platform/AlterColumnTest.php	c435cd7ea33e17d2a89288caf994cf3d4549b879
 crates/php2rust-doctrine-dbal/tests/functional_platform_alter_decimal_column_test.rs	doctrine/dbal	tests/Functional/Platform/AlterDecimalColumnTest.php	c435cd7ea33e17d2a89288caf994cf3d4549b879
 crates/php2rust-doctrine-dbal/tests/functional_platform_bitwise_expression_test.rs	doctrine/dbal	tests/Functional/Platform/BitwiseExpressionTest.php	c435cd7ea33e17d2a89288caf994cf3d4549b879
+crates/php2rust-doctrine-dbal/tests/functional_platform_column_test_ibm_db2_test.rs	doctrine/dbal	tests/Functional/Platform/ColumnTest/IBMDB2.php	c435cd7ea33e17d2a89288caf994cf3d4549b879
+crates/php2rust-doctrine-dbal/tests/functional_platform_column_test_ibm_db2_test.rs	doctrine/dbal	tests/Functional/Platform/AbstractColumnTestCase.php	c435cd7ea33e17d2a89288caf994cf3d4549b879
 crates/php2rust-doctrine-dbal/tests/functional_platform_column_test_mysql_test.rs	doctrine/dbal	tests/Functional/Platform/ColumnTest/MySQL.php	c435cd7ea33e17d2a89288caf994cf3d4549b879
 crates/php2rust-doctrine-dbal/tests/functional_platform_column_test_mysql_test.rs	doctrine/dbal	tests/Functional/Platform/AbstractColumnTestCase.php	c435cd7ea33e17d2a89288caf994cf3d4549b879
 crates/php2rust-doctrine-dbal/tests/functional_platform_column_test_oracle_test.rs	doctrine/dbal	tests/Functional/Platform/ColumnTest/Oracle.php	c435cd7ea33e17d2a89288caf994cf3d4549b879
@@ -552,6 +571,8 @@ crates/php2rust-doctrine-dbal/tests/functional_schema_column_rename_test.rs	doct
 crates/php2rust-doctrine-dbal/tests/functional_schema_comparator_test.rs	doctrine/dbal	tests/Functional/Schema/ComparatorTest.php	c435cd7ea33e17d2a89288caf994cf3d4549b879
 crates/php2rust-doctrine-dbal/tests/functional_schema_custom_introspection_test.rs	doctrine/dbal	tests/Functional/Schema/CustomIntrospectionTest.php	c435cd7ea33e17d2a89288caf994cf3d4549b879
 crates/php2rust-doctrine-dbal/tests/functional_schema_custom_introspection_test.rs	doctrine/dbal	tests/Functional/Schema/Types/MoneyType.php	c435cd7ea33e17d2a89288caf994cf3d4549b879
+crates/php2rust-doctrine-dbal/tests/functional_schema_db2_schema_manager_test.rs	doctrine/dbal	tests/Functional/Schema/Db2SchemaManagerTest.php	c435cd7ea33e17d2a89288caf994cf3d4549b879
+crates/php2rust-doctrine-dbal/tests/functional_schema_db2_schema_manager_test.rs	doctrine/dbal	tests/Functional/Schema/SchemaManagerFunctionalTestCase.php	c435cd7ea33e17d2a89288caf994cf3d4549b879
 crates/php2rust-doctrine-dbal/tests/functional_schema_default_value_test.rs	doctrine/dbal	tests/Functional/Schema/DefaultValueTest.php	c435cd7ea33e17d2a89288caf994cf3d4549b879
 crates/php2rust-doctrine-dbal/tests/functional_schema_foreign_key_constraint_test.rs	doctrine/dbal	tests/Functional/Schema/ForeignKeyConstraintTest.php	c435cd7ea33e17d2a89288caf994cf3d4549b879
 crates/php2rust-doctrine-dbal/tests/functional_schema_mysql_schema_manager_test.rs	doctrine/dbal	tests/Functional/Schema/MySQLSchemaManagerTest.php	c435cd7ea33e17d2a89288caf994cf3d4549b879

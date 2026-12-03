@@ -51,6 +51,7 @@ mod sqlserver_platform;
 // Slice SQL Server platform.
 pub mod sqlserver;
 
+pub mod db2;
 pub mod oracle;
 
 pub mod postgresql;

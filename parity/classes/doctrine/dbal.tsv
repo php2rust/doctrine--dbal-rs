@@ -16,13 +16,13 @@ src/ConnectionException.php	ConnectionException	5	ported	crates/php2rust-doctrin
 src/Connections/PrimaryReadReplicaConnection.php	PrimaryReadReplicaConnection	166	ported	crates/php2rust-doctrine-dbal/src/connection/primary_read_replica.rs
 src/Driver.php	Driver	17	ported	crates/php2rust-doctrine-dbal/src/driver/mod.rs
 src/Driver/API/ExceptionConverter.php	ExceptionConverter	9	ported	crates/php2rust-doctrine-dbal/src/driver/api/mod.rs
-src/Driver/API/IBMDB2/ExceptionConverter.php	ExceptionConverter	37	pending	
+src/Driver/API/IBMDB2/ExceptionConverter.php	ExceptionConverter	37	ported	crates/php2rust-doctrine-dbal/src/driver/api/ibmdb2.rs
 src/Driver/API/MySQL/ExceptionConverter.php	ExceptionConverter	91	ported	crates/php2rust-doctrine-dbal/src/driver/api/mysql.rs
 src/Driver/API/OCI/ExceptionConverter.php	ExceptionConverter	66	ported	crates/php2rust-doctrine-dbal/src/driver/api/oci.rs
 src/Driver/API/PostgreSQL/ExceptionConverter.php	ExceptionConverter	65	ported	crates/php2rust-doctrine-dbal/src/driver/api/postgresql.rs
 src/Driver/API/SQLSrv/ExceptionConverter.php	ExceptionConverter	39	ported	crates/php2rust-doctrine-dbal/src/driver/api/sqlsrv.rs
 src/Driver/API/SQLite/ExceptionConverter.php	ExceptionConverter	66	ported	crates/php2rust-doctrine-dbal/src/driver/api/sqlite.rs
-src/Driver/AbstractDB2Driver.php	AbstractDB2Driver	18	pending	
+src/Driver/AbstractDB2Driver.php	AbstractDB2Driver	18	ported	crates/php2rust-doctrine-dbal/src/driver/abstract_db2_driver.rs
 src/Driver/AbstractException.php	AbstractException	19	ported	crates/php2rust-doctrine-dbal/src/exception/driver_exception.rs
 src/Driver/AbstractMySQLDriver.php	AbstractMySQLDriver	84	ported	crates/php2rust-doctrine-dbal/src/driver/abstract_mysql_driver.rs
 src/Driver/AbstractOracleDriver.php	AbstractOracleDriver	23	ported	crates/php2rust-doctrine-dbal/src/driver/abstract_oracle_driver/mod.rs
@@ -37,18 +37,18 @@ src/Driver/Exception.php	Exception	7	ported	crates/php2rust-doctrine-dbal/src/ex
 src/Driver/Exception/IdentityColumnsNotSupported.php	IdentityColumnsNotSupported	11	ported	crates/php2rust-doctrine-dbal/src/exception/driver_exception.rs
 src/Driver/Exception/NoIdentityValue.php	NoIdentityValue	11	ported	crates/php2rust-doctrine-dbal/src/exception/driver_exception.rs
 src/Driver/FetchUtils.php	FetchUtils	37	ported	crates/php2rust-doctrine-dbal/src/driver/fetch_utils.rs
-src/Driver/IBMDB2/Connection.php	Connection	97	pending	
+src/Driver/IBMDB2/Connection.php	Connection	97	ported	crates/php2rust-doctrine-dbal/src/driver/ibm_db2/connection.rs
 src/Driver/IBMDB2/DataSourceName.php	DataSourceName	51	ported	crates/php2rust-doctrine-dbal/src/driver/ibm_db2/data_source_name.rs
-src/Driver/IBMDB2/Driver.php	Driver	28	pending	
-src/Driver/IBMDB2/Exception/CannotCopyStreamToStream.php	CannotCopyStreamToStream	14	pending	
-src/Driver/IBMDB2/Exception/CannotCreateTemporaryFile.php	CannotCreateTemporaryFile	14	pending	
-src/Driver/IBMDB2/Exception/ConnectionError.php	ConnectionError	16	pending	
-src/Driver/IBMDB2/Exception/ConnectionFailed.php	ConnectionFailed	16	pending	
-src/Driver/IBMDB2/Exception/Factory.php	Factory	15	pending	
-src/Driver/IBMDB2/Exception/PrepareFailed.php	PrepareFailed	13	pending	
-src/Driver/IBMDB2/Exception/StatementError.php	StatementError	21	pending	
-src/Driver/IBMDB2/Result.php	Result	79	pending	
-src/Driver/IBMDB2/Statement.php	Statement	97	pending	
+src/Driver/IBMDB2/Driver.php	Driver	28	ported	crates/php2rust-doctrine-dbal/src/driver/ibm_db2/mod.rs
+src/Driver/IBMDB2/Exception/CannotCopyStreamToStream.php	CannotCopyStreamToStream	14	ported	crates/php2rust-doctrine-dbal/src/driver/ibm_db2/exception.rs
+src/Driver/IBMDB2/Exception/CannotCreateTemporaryFile.php	CannotCreateTemporaryFile	14	ported	crates/php2rust-doctrine-dbal/src/driver/ibm_db2/exception.rs
+src/Driver/IBMDB2/Exception/ConnectionError.php	ConnectionError	16	ported	crates/php2rust-doctrine-dbal/src/driver/ibm_db2/exception.rs
+src/Driver/IBMDB2/Exception/ConnectionFailed.php	ConnectionFailed	16	ported	crates/php2rust-doctrine-dbal/src/driver/ibm_db2/exception.rs
+src/Driver/IBMDB2/Exception/Factory.php	Factory	15	ported	crates/php2rust-doctrine-dbal/src/driver/ibm_db2/exception.rs
+src/Driver/IBMDB2/Exception/PrepareFailed.php	PrepareFailed	13	ported	crates/php2rust-doctrine-dbal/src/driver/ibm_db2/exception.rs
+src/Driver/IBMDB2/Exception/StatementError.php	StatementError	21	ported	crates/php2rust-doctrine-dbal/src/driver/ibm_db2/exception.rs
+src/Driver/IBMDB2/Result.php	Result	79	ported	crates/php2rust-doctrine-dbal/src/driver/ibm_db2/result.rs
+src/Driver/IBMDB2/Statement.php	Statement	97	ported	crates/php2rust-doctrine-dbal/src/driver/ibm_db2/statement.rs
 src/Driver/Middleware.php	Middleware	7	ported	crates/php2rust-doctrine-dbal/src/driver/middleware/mod.rs
 src/Driver/Middleware/AbstractConnectionMiddleware.php	AbstractConnectionMiddleware	51	ported	crates/php2rust-doctrine-dbal/src/driver/middleware/abstract_connection_middleware.rs crates/php2rust-doctrine-dbal/src/driver/middleware/mod.rs
 src/Driver/Middleware/AbstractDriverMiddleware.php	AbstractDriverMiddleware	28	ported	crates/php2rust-doctrine-dbal/src/driver/middleware/abstract_driver_middleware.rs crates/php2rust-doctrine-dbal/src/driver/middleware/mod.rs
@@ -169,7 +169,7 @@ src/Platforms/AbstractMySQLPlatform.php	AbstractMySQLPlatform	620	ported	crates/
 src/Platforms/AbstractPlatform.php	AbstractPlatform	1312	ported	crates/php2rust-doctrine-dbal/src/platforms/abstract_platform.rs
 src/Platforms/DB2Platform.php	DB2Platform	420	ported	crates/php2rust-doctrine-dbal/src/platforms/db2_platform.rs
 src/Platforms/DateIntervalUnit.php	DateIntervalUnit	13	ported	crates/php2rust-doctrine-dbal/src/platforms/date_interval_unit.rs
-src/Platforms/Db2/Db2MetadataProvider.php	Db2MetadataProvider	416	pending	
+src/Platforms/Db2/Db2MetadataProvider.php	Db2MetadataProvider	416	ported	crates/php2rust-doctrine-dbal/src/platforms/db2/db2_metadata_provider.rs
 src/Platforms/Exception/InvalidPlatformVersion.php	InvalidPlatformVersion	15	ported	crates/php2rust-doctrine-dbal/src/exception/driver_exception.rs
 src/Platforms/Exception/NoColumnsSpecifiedForTable.php	NoColumnsSpecifiedForTable	11	ported	crates/php2rust-doctrine-dbal/src/platforms/no_columns_specified_for_table.rs
 src/Platforms/Exception/NotSupported.php	NotSupported	11	ported	crates/php2rust-doctrine-dbal/src/platforms/exception.rs
@@ -271,7 +271,7 @@ src/Schema/ColumnDiff.php	ColumnDiff	108	ported	crates/php2rust-doctrine-dbal/sr
 src/Schema/ColumnEditor.php	ColumnEditor	195	ported	crates/php2rust-doctrine-dbal/src/schema/column_editor.rs
 src/Schema/Comparator.php	Comparator	323	ported	crates/php2rust-doctrine-dbal/src/schema/comparator.rs
 src/Schema/ComparatorConfig.php	ComparatorConfig	47	ported	crates/php2rust-doctrine-dbal/src/schema/comparator_config.rs
-src/Schema/DB2SchemaManager.php	DB2SchemaManager	287	pending	
+src/Schema/DB2SchemaManager.php	DB2SchemaManager	287	ported	crates/php2rust-doctrine-dbal/src/schema/db2_schema_manager.rs
 src/Schema/DefaultExpression.php	DefaultExpression	7	ported	crates/php2rust-doctrine-dbal/src/schema/default_expression.rs
 src/Schema/DefaultExpression/CurrentDate.php	CurrentDate	11	ported	crates/php2rust-doctrine-dbal/src/schema/default_expression.rs
 src/Schema/DefaultExpression/CurrentTime.php	CurrentTime	11	ported	crates/php2rust-doctrine-dbal/src/schema/default_expression.rs
