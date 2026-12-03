@@ -3,12 +3,11 @@
 //!
 //! PHP instantiates the class names it is given. Here a driver class is a
 //! [`DriverClass`]: the name and how to build it. `pdo_sqlite` (and its
-//! class, `Doctrine\DBAL\Driver\PDO\SQLite\Driver`) builds the rusqlite `SQLite`
-//! driver, `pdo_mysql` the sqlx `MySQL` driver when the `pdo_mysql`
-//! cargo feature is on, and `pdo_pgsql` the `PostgreSQL` driver when the `pdo_pgsql`
-//! cargo feature is on; the other drivers of the map are known by name but not ported:
-//! their connection can be built, as PHP builds it without connecting, and
-//! refuses to connect. A program's own driver class is given to
+//! class, `Doctrine\DBAL\Driver\PDO\SQLite\Driver`) and `sqlite3` build
+//! the `SQLite` drivers; every other driver of the map is built when its
+//! cargo feature (named as the driver) is on. Without it the driver is
+//! known by name: its connection can be built, as PHP builds it without
+//! connecting, and refuses to connect. A program's own driver class is given to
 //! [`DriverManager::get_connection_with`]. A wrapper class other than
 //! `Doctrine\DBAL\Connection` is refused, as Rust has no subclasses
 //! (README.md, Differences). Middlewares are not ported.
@@ -64,6 +63,9 @@ pub const OCI8_DRIVER: &str = "Doctrine\\DBAL\\Driver\\OCI8\\Driver";
 /// The class of the `pdo_oci` driver.
 pub const PDO_OCI_DRIVER: &str = "Doctrine\\DBAL\\Driver\\PDO\\OCI\\Driver";
 
+/// The class of the `ibm_db2` driver.
+pub const IBM_DB2_DRIVER: &str = "Doctrine\\DBAL\\Driver\\IBMDB2\\Driver";
+
 /// List of supported drivers and their mappings to the driver classes.
 const DRIVER_MAP: [(&str, &str); 11] = [
     ("pdo_mysql", PDO_MYSQL_DRIVER),
@@ -71,7 +73,7 @@ const DRIVER_MAP: [(&str, &str); 11] = [
     ("pdo_pgsql", PDO_PGSQL_DRIVER),
     ("pdo_oci", PDO_OCI_DRIVER),
     ("oci8", OCI8_DRIVER),
-    ("ibm_db2", "Doctrine\\DBAL\\Driver\\IBMDB2\\Driver"),
+    ("ibm_db2", IBM_DB2_DRIVER),
     ("pdo_sqlsrv", PDO_SQLSRV_DRIVER),
     ("mysqli", MYSQLI_DRIVER),
     ("pgsql", PGSQL_DRIVER),
@@ -225,6 +227,10 @@ impl DriverManager {
         if driver_class.as_bytes() == PDO_OCI_DRIVER.as_bytes() {
             return Ok(Arc::new(crate::driver::pdo_oci::Driver::new()));
         }
+        #[cfg(feature = "ibm_db2")]
+        if driver_class.as_bytes() == IBM_DB2_DRIVER.as_bytes() {
+            return Ok(Arc::new(crate::driver::ibm_db2::Driver::new()));
+        }
         if let Some(class) = driver_classes
             .iter()
             .find(|class| class.name.as_bytes() == driver_class.as_bytes())
@@ -265,6 +271,8 @@ impl NotPortedDriver {
             "needs the oci8 cargo feature"
         } else if self.class == PDO_OCI_DRIVER {
             "needs the pdo_oci cargo feature"
+        } else if self.class == IBM_DB2_DRIVER {
+            "needs the ibm_db2 cargo feature"
         } else {
             "is not ported"
         };

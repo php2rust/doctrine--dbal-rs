@@ -21,6 +21,7 @@ use php_value::PhpArray;
 use crate::platforms::AbstractPlatform;
 use crate::{Exception, ServerVersionProvider};
 
+pub mod abstract_db2_driver;
 pub mod abstract_mysql_driver;
 pub mod abstract_oracle_driver;
 pub mod abstract_postgresql_driver;
@@ -52,6 +53,7 @@ pub mod sqlite3;
 pub mod sqlsrv;
 mod statement;
 
+pub use abstract_db2_driver::AbstractDB2Driver;
 pub use abstract_mysql_driver::AbstractMySQLDriver;
 pub use abstract_postgresql_driver::AbstractPostgreSQLDriver;
 pub use abstract_sqlite_driver::AbstractSQLiteDriver;

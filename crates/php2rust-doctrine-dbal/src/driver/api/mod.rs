@@ -6,6 +6,7 @@
 
 use crate::{Exception, Query};
 
+pub mod ibmdb2;
 pub mod mysql;
 pub mod oci;
 pub mod postgresql;
