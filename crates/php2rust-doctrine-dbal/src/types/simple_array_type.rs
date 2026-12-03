@@ -6,7 +6,7 @@
 
 use php_value::{PhpArray, PhpString, Thrown, Value};
 
-use super::{ConversionError, Type};
+use super::{ConversionError, Type, read_stream};
 use crate::exception::Exception;
 use crate::platforms::AbstractPlatform;
 
@@ -72,6 +72,7 @@ impl Type for SimpleArrayType {
         value: &Value,
         _platform: &dyn AbstractPlatform,
     ) -> Result<Value, ConversionError> {
+        let value = &read_stream(value)?;
         let text = match value {
             Value::Null => return Ok(Value::Array(PhpArray::new())),
             Value::String(s) => s,

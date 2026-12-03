@@ -73,23 +73,43 @@ impl Statement {
             ));
         }
         let mut values = Vec::with_capacity(self.bound_values.len());
-        for (index, (_, value)) in self.bound_values.iter().enumerate() {
-            values.push(if value.is_null() {
-                mysql::Value::NULL
-            } else if types[index] == PARAMETER_TYPE_INTEGER {
-                match value {
-                    // mysqlnd sends a float that does not fit an int as
-                    // its string.
-                    Value::Float(f) if !fits_int(*f) => {
-                        mysql::Value::Bytes(php_value::numeric::float_to_string(*f).into_bytes())
+        for (index, (parameter, value)) in self.bound_values.iter().enumerate() {
+            values.push(
+                if types[index] == PARAMETER_TYPE_BINARY
+                    && let Value::Resource(stream) = value
+                {
+                    // `bindParameters()` keeps a stream for `sendLongData()`,
+                    // which sends it in chunks of 8192 bytes.
+                    if php_value::stream::get_resource_type(stream) != "stream" {
+                        return Err(exception::non_stream_resource_used_as_large_object(
+                            *parameter,
+                        ));
                     }
-                    _ => mysql::Value::Int(php_value::numeric::int_cast(value)),
-                }
-            } else {
-                // A `LARGE_OBJECT` that is not a stream resource binds as
-                // a string (`PARAMETER_TYPE_BINARY` becomes `'s'`).
-                mysql::Value::Bytes(bound_string(value)?)
-            });
+                    let mut data = Vec::new();
+                    while !php_value::stream::feof(stream)? {
+                        let Some(chunk) = php_value::stream::fread(stream, 8192)? else {
+                            return Err(exception::failed_reading_stream_offset(*parameter));
+                        };
+                        data.extend_from_slice(chunk.as_bytes());
+                    }
+                    mysql::Value::Bytes(data)
+                } else if value.is_null() {
+                    mysql::Value::NULL
+                } else if types[index] == PARAMETER_TYPE_INTEGER {
+                    match value {
+                        // mysqlnd sends a float that does not fit an int as
+                        // its string.
+                        Value::Float(f) if !fits_int(*f) => mysql::Value::Bytes(
+                            php_value::numeric::float_to_string(*f).into_bytes(),
+                        ),
+                        _ => mysql::Value::Int(php_value::numeric::int_cast(value)),
+                    }
+                } else {
+                    // A `LARGE_OBJECT` that is not a stream resource binds as
+                    // a string (`PARAMETER_TYPE_BINARY` becomes `'s'`).
+                    mysql::Value::Bytes(bound_string(value)?)
+                },
+            );
         }
         Ok(values)
     }

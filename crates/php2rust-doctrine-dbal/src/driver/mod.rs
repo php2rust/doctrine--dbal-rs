@@ -82,3 +82,28 @@ pub trait Driver: Send + Sync {
     /// exceptions into DBAL exceptions.
     fn get_exception_converter(&self) -> Arc<dyn api::ExceptionConverter>;
 }
+
+/// The `PDO_PARAM_LOB` part of the PDO drivers' parameter hooks
+/// (`pdo_sqlite`, `pdo_mysql`, `pdo_pgsql`): a stream resource binds as
+/// what is left of it (`php_stream_copy_to_mem()`), and a closed one
+/// fails with `HY105`. Other values give `None` and bind as before.
+pub(crate) fn pdo_lob_stream(
+    value: &php_value::Value,
+) -> std::result::Result<Option<Vec<u8>>, Exception> {
+    let php_value::Value::Resource(stream) = value else {
+        return Ok(None);
+    };
+    if !stream.is_open() {
+        // `pdo_raise_impl_error($dbh, $stmt, "HY105", "Expected a stream resource")`.
+        return Err(Exception::driver(
+            Exception::PDO_EXCEPTION,
+            "SQLSTATE[HY105]: Invalid parameter type: Expected a stream resource",
+            Some("HY105".to_owned()),
+            0,
+        ));
+    }
+    Ok(Some(
+        php_value::stream::stream_get_contents(stream, None, -1)?
+            .map_or_else(Vec::new, |s| s.as_bytes().to_vec()),
+    ))
+}

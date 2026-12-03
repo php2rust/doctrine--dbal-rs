@@ -13,7 +13,7 @@
 use std::sync::Arc;
 
 use php_value::bcmath::BcNumber;
-use php_value::datetime::DateTime;
+use php_value::datetime::{DateTime, TimeZone};
 use php_value::vectors::phpunit_equals;
 use php_value::{PhpArray, Value};
 use php2rust_doctrine_dbal::ParameterTypes;
@@ -254,6 +254,92 @@ async fn testIdempotentConversionToDateTime() {
             mutable_date(&db_value).timezone(),
             "{name}"
         );
+    }
+}
+
+/// The date of `$value`, a `DateTime` or a `DateTimeImmutable`.
+fn any_date(value: &Value) -> php_value::datetime::DateTimeImmutable {
+    let object = value.as_object().expect("a DateTimeInterface");
+    object
+        .downcast_ref::<DateTime>()
+        .map(DateTime::get)
+        .or_else(|| {
+            object
+                .downcast_ref::<php_value::datetime::DateTimeImmutable>()
+                .cloned()
+        })
+        .expect("a DateTimeInterface")
+}
+
+/// `new DateTime($text, $zone)` or `new DateTimeImmutable($text, $zone)`.
+fn date_in(mutable: bool, text: &str, zone: TimeZone) -> Value {
+    let date = php_value::date_create::date_create(text.as_bytes(), Some(zone))
+        .unwrap()
+        .unwrap();
+    if mutable {
+        DateTime::object(date)
+    } else {
+        date.object()
+    }
+}
+
+/// `toUtcDateTimeProvider()`: name, type, original value, expected date.
+fn to_utc_date_time_provider() -> Vec<(String, &'static str, Value, Value)> {
+    let reference_date = "2010-04-05 10:10:10";
+    let timezones = [
+        ("+05:00", TimeZone::Offset(5 * 3600), "2010-04-05 05:10:10"),
+        (
+            "America/Vancouver",
+            TimeZone::identifier("America/Vancouver").unwrap(),
+            "2010-04-05 17:10:10",
+        ),
+    ];
+
+    let mut rows = Vec::new();
+    for (name, tz, utc_time) in timezones {
+        for (type_, mutable) in [
+            (Types::DATETIME_UTC_MUTABLE, true),
+            (Types::DATETIME_UTC_IMMUTABLE, false),
+        ] {
+            rows.push((
+                format!("{type_} {name}"),
+                type_,
+                date_in(mutable, reference_date, tz.clone()),
+                date_in(mutable, utc_time, TimeZone::Utc),
+            ));
+        }
+    }
+    rows
+}
+
+#[tokio::test]
+async fn testConversionToUtcDateTime() {
+    for (name, type_, original_value, expected_date) in to_utc_date_time_provider() {
+        let mut test = set_up().await;
+        let old_time_zone = php_value::datetime::date_default_timezone_get();
+        // A timezone that is neither UTC nor one of the input timezones.
+        php_value::datetime::date_default_timezone_set("Europe/Berlin");
+
+        let db_value = test.process_value(type_, &original_value).await;
+        php_value::datetime::date_default_timezone_set(&old_time_zone.name());
+
+        // assertInstanceOf(DateTimeInterface::class) and
+        // assertInstanceOf($expectedDate::class)
+        assert_eq!(
+            db_value.as_object().map(|object| object.class().to_owned()),
+            expected_date
+                .as_object()
+                .map(|object| object.class().to_owned()),
+            "{name}"
+        );
+
+        assert_eq!(
+            any_date(&original_value).format("U"),
+            any_date(&db_value).format("U"),
+            "{name}"
+        );
+        assert_eq!("UTC", any_date(&db_value).timezone().name(), "{name}");
+        assert_equals(&expected_date, &db_value);
     }
 }
 

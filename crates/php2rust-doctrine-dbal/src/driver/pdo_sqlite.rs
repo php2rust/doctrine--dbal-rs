@@ -662,7 +662,11 @@ fn bind_argument(value: &Value, r#type: ParameterType) -> Result<Bound, Exceptio
             other => Bound::Int(php_value::numeric::int_cast(other)),
         },
         ParameterType::String | ParameterType::Ascii => Bound::Text(bound_string(value)?),
-        ParameterType::Binary | ParameterType::LargeObject => Bound::Blob(bound_string(value)?),
+        ParameterType::LargeObject => match super::pdo_lob_stream(value)? {
+            Some(bytes) => Bound::Blob(bytes),
+            None => Bound::Blob(bound_string(value)?),
+        },
+        ParameterType::Binary => Bound::Blob(bound_string(value)?),
     })
 }
 

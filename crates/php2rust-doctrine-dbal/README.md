@@ -76,7 +76,7 @@ assert_eq!(visitor.get_parameters(), &[Value::Int(1), Value::Int(2)]);
 | The `pgsql` driver on the libpq calls of `pdo_pgsql`, synchronous (the `pgsql` cargo feature): `query()` as `pg_send_query()` with the first result (the other results stay on the connection and fail the next send, `another command is already in progress`), named prepared statements (`uniqid('dbal', true)`, `?` and `:name` rewritten to `$n` by `ConvertParameters`, `DEALLOCATE` when the statement goes away), bound values as text by position (`BOOLEAN` as `t`/`f`, `BINARY` and `LARGE_OBJECT` through `pg_escape_bytea()`), the driver's type mapping (`bool`, `bytea`, `float4`/`float8`, `int2`/`int4`/`int8`), `pg_fetch_all()` from the first row, `rowCount()`, `columnCount()`, `getColumnName()`, `lastInsertId()` (`LASTVAL()`, `NoIdentityValue`), `quote()` as `pg_escape_literal()`, `application_name`, the `[::1]` host form, the primary message and `SQLSTATE` of errors, `UnknownParameter` and `UnexpectedValue`; checked against pgsql on `PostgreSQL` 17 (`tests/pgsql_vectors.rs`, `scripts/record.sh dbal-pgsql`) | `Driver/PgSQL/**` | VersionAwarePlatformDriverTest `testPgSQL`; with a `pgsql://` `DBAL_TEST_PGSQL_URL`: Driver/PgSQL/DriverTest (1), Functional/Driver/PgSQL/DriverTest (4) and ResultTest (7 of 8) |
 | Schema manager on `PostgreSQL`: `PostgreSQLSchemaManager` (the deprecated `select*()`/`_getPortable*()` path with `quote_ident()` names, `schema.table` names outside the current schema, `condef` foreign keys, domain types, `jsonb`, partial indexes, `listSchemaNames()`, sequences and views, `createComparator()` and `migrateSchema()`), `PostgreSQLMetadataProvider` (the `pg_catalog` queries, through `IntrospectingSchemaProvider`), `PostgreSQLPlatform::getDefaultColumnValueSQLSnippet()` and `createSchemaManager()` (a `SchemaManager::PostgreSQL`) | `Schema/PostgreSQLSchemaManager.php`, `Platforms/PostgreSQL/PostgreSQLMetadataProvider.php` | `tests/postgresql_schema_manager_vectors.rs` checks introspection, the deprecated list methods, the name lists and the comparator against PHP over a scripted driver (20 cases, `scripts/record.sh dbal-pgsql-schema`); on a live server (`DBAL_TEST_PGSQL_URL`): PostgreSQLSchemaManagerTest with the tests it inherits from SchemaManagerFunctionalTestCase (63 of 64 written; `testGenerateAnIndexWithPartialColumnLength` upstream does not run on PostgreSQL), Functional/Schema/PostgreSQL AlterColumnCollationTest (1), ComparatorTest (4) and SchemaTest (1), Functional/Platform/ColumnTest/PostgreSQL (8) |
 | On `pdo_sqlite`: the comparator against introspected tables (default values, float defaults converging after `alterTable()`, explicit column renames, collation changes), foreign key violations raised as `ForeignKeyConstraintViolationException` (insert, update, delete, truncate, in transactions and savepoints), string and binary columns round-tripped through their types, `alterTable()` with added defaults (the table rebuild for `CURRENT_TIMESTAMP` on a populated table), length, precision and scale changes and renames that keep the column order, the default expressions, the platform's expression and quoting SQL run on the database, and a table in an attached database | `Schema/Comparator.php`, `Platforms/SQLite/Comparator.php`, `Schema/SQLiteSchemaManager.php`, `Driver/API/SQLite/ExceptionConverter.php`, `Types/{String,Binary}Type.php` | Functional Schema/ComparatorTest (3), Schema/SQLite/ComparatorTest (1), ForeignKeyExceptionTest (4), ForeignKeyConstraintViolationsTest (3 of 8; the other 5 upstream does not run on SQLite), Platform/ColumnTest/SQLite (8), the other functional Platform tests on SQLite (AddColumnWithDefaultTest 2, AlterColumnLengthChangeTest 1, AlterColumnTest 1 of 3, AlterDecimalColumnTest 1, BitwiseExpressionTest 2, ConcatExpressionTest 1, DateExpressionTest 1, DefaultExpressionTest 3, LengthExpressionTest 1, ModExpressionTest 1, OtherSchemaTest 1, PlatformRestrictionsTest 1, QuotingTest 2, RenameColumnTest 3; `tests/functional_platform_*_test.rs`; OtherSchemaTest reopens the attached file with the `sqlite3` driver). The functional tests' `SQLite` connections have the `EnableForeignKeys` middleware (`PRAGMA foreign_keys=ON` on connect), as upstream's test setup gives them | 
-| On `pdo_sqlite`: `modifyLimitQuery()` results, `escapeStringForLike()` in a `LIKE ... ESCAPE`, temporary tables inside transactions, binary parameters and `ArrayParameterType::BINARY` lists, the round trip of values through the mapping types (boolean, integer, bigint, float, string, text, json, json_object, jsonb_object, date and time, decimal, number, guid, ascii_string, binary, enum), unique constraint violations as `UniqueConstraintViolationException`, result metadata (`InvalidColumnIndex`, also after `free()`), the introspection of unsigned integers | `Platforms/SQLitePlatform.php`, `Driver/PDO/Result.php`, `Types/*.php`, `Driver/API/SQLite/ExceptionConverter.php`, `Schema/SQLiteSchemaManager.php` | Functional ModifyLimitQueryTest (9), LikeWildcardsEscapingTest (1), TemporaryTableTest (2), BinaryDataAccessTest (12), TypeConversionTest (8 of 9; not the named time zones), ResultMetadataTest (4 of 5), UniqueConstraintViolationsTest (3 of 8), BlobTest (2 of 8; not the streams), Types/{AsciiString,Binary,Decimal,Guid,Json,JsonObject,Jsonb,JsonbObject}Test, Types/BigIntTypeTest (1 of 2), Types/NumberTest (2), Types/EnumTypeTest (2 of 4), Ticket/DBAL752Test; the rest upstream does not run on SQLite |
+| On `pdo_sqlite`: `modifyLimitQuery()` results, `escapeStringForLike()` in a `LIKE ... ESCAPE`, temporary tables inside transactions, binary parameters and `ArrayParameterType::BINARY` lists, the round trip of values through the mapping types (boolean, integer, bigint, float, string, text, json, json_object, jsonb_object, date and time, decimal, number, guid, ascii_string, binary, enum), unique constraint violations as `UniqueConstraintViolationException`, result metadata (`InvalidColumnIndex`, also after `free()`), the introspection of unsigned integers | `Platforms/SQLitePlatform.php`, `Driver/PDO/Result.php`, `Types/*.php`, `Driver/API/SQLite/ExceptionConverter.php`, `Schema/SQLiteSchemaManager.php` | Functional ModifyLimitQueryTest (9), LikeWildcardsEscapingTest (1), TemporaryTableTest (2), BinaryDataAccessTest (12), TypeConversionTest (9), ResultMetadataTest (4 of 5), UniqueConstraintViolationsTest (3 of 8), BlobTest (8), Types/{AsciiString,Binary,Decimal,Guid,Json,JsonObject,Jsonb,JsonbObject}Test, Types/BigIntTypeTest (1 of 2), Types/NumberTest (2), Types/EnumTypeTest (2 of 4), Ticket/DBAL752Test; the rest upstream does not run on SQLite |
 
 Vectors: `scripts/record.sh dbal` runs `oracle/recorders/doctrine_dbal.php`
 and writes `tests/data/php.json`: the upstream data providers, the
@@ -166,18 +166,17 @@ these cases. The owner decided not to copy these limits (PLAN.md, decision 21).
 
 ### Types
 
-- No resources: a stream given to `BinaryType`, `BlobType`, `JsonType` or
-  `JsonObjectType` cannot be written; `BlobType` refuses a string
-  (`ConversionError::Unsupported`) where PHP opens a `php://temp` stream.
-  The upstream tests that read a stream (BinaryTest, JsonTest,
-  JsonObjectTest `testJsonResourceConvertsToPHPValue`, a `tmpfile()` row of
-  ConversionExceptionTest) are n/a.
+- Streams are `php_value::stream` resources (`Value::Resource`):
+  `BinaryType`, `BlobType`, `JsonType`, `JsonObjectType`, `SimpleArrayType`
+  and `TextType` read a stream with `stream_get_contents()`, and `BlobType`
+  gives a `php://temp` stream for a string, as upstream does.
 - No recursive values: `json_encode()`'s recursion error cannot happen, so
   JsonTest and JsonObjectTest `testSerializationFailure` are n/a.
-- No IANA time zones: DateTest `testDateRestsSummerTimeAffection`
-  (Europe/Berlin) is n/a; the UTC date-time tests that use
-  America/New_York use the fixed offset -05:00, which gives the same
-  answers for the January dates they convert.
+- IANA time zones and the default time zone
+  (`date_default_timezone_set()`) are php-value's; the default is per
+  thread, so each test sets and restores its own. The UTC date-time tests
+  that use America/New_York still use the fixed offset -05:00, which gives
+  the same answers for the January dates they convert.
 - Date and interval texts outside what php-value reads (relative words,
   `R` recurrences, `/` periods, texts of only blanks) are refused
   (`ConversionError::Unsupported`) instead of answered.
@@ -276,9 +275,10 @@ these cases. The owner decided not to copy these limits (PLAN.md, decision 21).
   `MYSQLI_INIT_COMMAND`, `MYSQLI_OPT_READ_TIMEOUT`,
   `MYSQLI_OPT_WRITE_TIMEOUT` and `MYSQLI_OPT_INT_AND_FLOAT_NATIVE`, and
   refuses the other options mysqlnd knows with `Unsupported`. A
-  `LARGE_OBJECT` value binds as the string it converts to: Rust values
-  have no stream resources, so `NonStreamResourceUsedAsLargeObject` and
-  `FailedReadingStreamOffset` are never raised. The `mysql` crate always
+  `LARGE_OBJECT` stream is read in chunks of 8192 bytes and sent with the
+  other parameters (mysqli sends it with `send_long_data()`); a closed
+  resource gives `NonStreamResourceUsedAsLargeObject`. Any other
+  `LARGE_OBJECT` value binds as the string it converts to. The `mysql` crate always
   enables several statements per query, so `exec()` asks the server to
   prepare SQL with an inner `;` first and gives its syntax error, as
   mysqli's single-statement query does. The socket and network messages
@@ -325,8 +325,7 @@ these cases. The owner decided not to copy these limits (PLAN.md, decision 21).
 - Not ported: `Configuration::setSchemaManagerFactory()`
   (`createSchemaManager()` uses the default factory; ConnectionTest's
   factory test `testCustomSchemaManagerFactory` stays pending),
-  the deprecation notices. A `BlobType` stream cannot be read
-  (StatementTest `testFetchLongBlob` n/a).
+  the deprecation notices.
 - Pending because upstream skips or needs other platforms on `SQLite`:
   functional ConnectionTest's three savepoints-not-supported tests and
   `testPersistentConnection`, TransactionTest's five connection-loss

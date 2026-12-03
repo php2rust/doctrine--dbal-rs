@@ -499,10 +499,13 @@ fn argument(value: &Value, r#type: ParameterType) -> Result<mysql::Value, Except
         ParameterType::Integer => mysql::Value::Int(php_value::numeric::int_cast(value)),
         // PDO binds `(bool) $value` for `PARAM_BOOL`.
         ParameterType::Boolean => mysql::Value::Int(i64::from(value.is_truthy())),
-        ParameterType::String
-        | ParameterType::Ascii
-        | ParameterType::Binary
-        | ParameterType::LargeObject => mysql::Value::Bytes(bound_string(value)?),
+        ParameterType::LargeObject => match super::pdo_lob_stream(value)? {
+            Some(bytes) => mysql::Value::Bytes(bytes),
+            None => mysql::Value::Bytes(bound_string(value)?),
+        },
+        ParameterType::String | ParameterType::Ascii | ParameterType::Binary => {
+            mysql::Value::Bytes(bound_string(value)?)
+        }
     })
 }
 

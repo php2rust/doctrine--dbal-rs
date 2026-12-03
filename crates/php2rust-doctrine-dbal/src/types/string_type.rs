@@ -6,9 +6,9 @@
 //! Upstream: doctrine/dbal src/Types/StringType.php src/Types/AsciiStringType.php
 //! Upstream: doctrine/dbal src/Types/GuidType.php src/Types/TextType.php
 
-use php_value::{PhpArray, PhpString};
+use php_value::{PhpArray, PhpString, Value};
 
-use super::Type;
+use super::{ConversionError, Type, read_stream};
 use crate::ParameterType;
 use crate::exception::Exception;
 use crate::platforms::AbstractPlatform;
@@ -73,8 +73,7 @@ impl Type for GuidType {
 }
 
 /// Type that maps an SQL CLOB to a PHP string. A stream resource from the
-/// driver is read whole in PHP; `php_value::Value` has no resources, so
-/// values pass unchanged.
+/// driver is read whole; other values pass unchanged.
 #[derive(Debug, Default)]
 pub struct TextType;
 
@@ -89,5 +88,13 @@ impl Type for TextType {
         platform: &dyn AbstractPlatform,
     ) -> Result<PhpString, Exception> {
         platform.get_clob_type_declaration_sql(column)
+    }
+
+    fn convert_to_php_value(
+        &self,
+        value: &Value,
+        _platform: &dyn AbstractPlatform,
+    ) -> Result<Value, ConversionError> {
+        read_stream(value)
     }
 }

@@ -51,6 +51,25 @@ fn testBinaryStringConvertsToPHPValue() {
 }
 
 #[test]
+fn testBinaryResourceConvertsToPHPValue() {
+    let (platform, type_) = set_up();
+    // fopen('data://text/plain;base64,' . base64_encode('binary string'), 'r')
+    let database_value = Value::Resource(
+        php_value::stream::fopen(b"data://text/plain;base64,YmluYXJ5IHN0cmluZw==", b"r")
+            .unwrap()
+            .unwrap(),
+    );
+    let php_value = type_
+        .convert_to_php_value(&database_value, &platform)
+        .unwrap();
+
+    assert!(
+        php_value.identical(&Value::from("binary string")),
+        "{php_value:?}"
+    );
+}
+
+#[test]
 fn testThrowsConversionExceptionOnInvalidDatabaseValue() {
     let rows = provider(
         "Types/BinaryTest",

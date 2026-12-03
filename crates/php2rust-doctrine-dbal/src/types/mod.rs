@@ -104,6 +104,19 @@ impl From<Thrown> for ConversionError {
     }
 }
 
+/// `is_resource($value) ? stream_get_contents($value) : $value`: an open
+/// stream's contents from the current position (`false` where PHP gives
+/// false), any other value unchanged.
+pub(crate) fn read_stream(value: &Value) -> Result<Value, ConversionError> {
+    match value {
+        Value::Resource(stream) if stream.is_open() => {
+            Ok(php_value::stream::stream_get_contents(stream, None, -1)?
+                .map_or(Value::Bool(false), Value::String))
+        }
+        other => Ok(other.clone()),
+    }
+}
+
 impl From<php_value::dateparse::Unsupported> for ConversionError {
     fn from(e: php_value::dateparse::Unsupported) -> Self {
         Self::Unsupported(e.to_string())

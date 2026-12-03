@@ -89,6 +89,29 @@ fn testDateResetsNonDatePartsToZeroUnixTimeValues() {
 }
 
 #[test]
+fn testDateRestsSummerTimeAffection() {
+    // BaseDateTypeTestCase::setUp() saves the default time zone and
+    // tearDown() puts it back; the default is per thread here.
+    let current_timezone = php_value::datetime::date_default_timezone_get();
+    let (platform, type_) = set_up();
+    php_value::datetime::date_default_timezone_set("Europe/Berlin");
+
+    let date = type_
+        .convert_to_php_value(&Value::from("2009-08-01"), &platform)
+        .unwrap();
+    assert_eq!("00:00:00", types_support::format(&date, "H:i:s"));
+    assert_eq!("2009-08-01", types_support::format(&date, "Y-m-d"));
+
+    let date = type_
+        .convert_to_php_value(&Value::from("2009-11-01"), &platform)
+        .unwrap();
+    assert_eq!("00:00:00", types_support::format(&date, "H:i:s"));
+    assert_eq!("2009-11-01", types_support::format(&date, "Y-m-d"));
+
+    php_value::datetime::date_default_timezone_set(&current_timezone.name());
+}
+
+#[test]
 fn testInvalidDateFormatConversion() {
     let (platform, type_) = set_up();
     assert!(is_conversion_exception(

@@ -82,7 +82,7 @@ fn var_export_scalar(value: &Value) -> Vec<u8> {
             out.push(b'\'');
             out
         }
-        Value::Array(_) | Value::Object(_) => Vec::new(),
+        Value::Array(_) | Value::Object(_) | Value::Resource(_) => Vec::new(),
     }
 }
 
@@ -122,7 +122,10 @@ impl ConversionException {
         previous: Option<Previous>,
     ) -> Self {
         let mut message = b"Could not convert PHP value ".to_vec();
-        if matches!(value, Value::Array(_) | Value::Object(_)) {
+        if matches!(
+            value,
+            Value::Array(_) | Value::Object(_) | Value::Resource(_)
+        ) {
             message.extend_from_slice(format!("of type {}", value.debug_type()).as_bytes());
         } else {
             message.extend(var_export_scalar(value));
