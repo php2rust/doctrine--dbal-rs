@@ -79,6 +79,8 @@ assert_eq!(visitor.get_parameters(), &[Value::Int(1), Value::Int(2)]);
 | Schema manager on SQL Server: `SQLServerSchemaManager` (the deprecated `select*()`/`_getPortable*()` path, default constraints, column collations and comments, `schema.table` names, sequences and views, `createComparator()` with the database collation, `migrateSchema()`), `SQLServerMetadataProvider` (the `sys.*` queries, through `IntrospectingSchemaProvider`), `SQLServerPlatform::createMetadataProvider()` and `createSchemaManager()` (a `SchemaManager::SQLServer`) | `Schema/SQLServerSchemaManager.php`, `Platforms/SQLServer/SQLServerMetadataProvider.php` | on a live server (`DBAL_TEST_SQLSRV_URL`, either driver): SQLServerSchemaManagerTest with the tests it inherits from SchemaManagerFunctionalTestCase (44; 3 upstream does not run on SQL Server), Functional/Platform/ColumnTest/SQLServer (6) |
 | The `oci8` and `pdo_oci` drivers (the `oci8` and `pdo_oci` cargo features) on what the Oracle Call Interface gives PHP's oci8 and pdo_oci extensions, over [oracledb](https://crates.io/crates/oracledb) 26.0.0-beta.6 (Oracle's thin client in Rust, no Instant Client; vendored and patched in `vendor/oracledb`, `PHP2RUST.md`), synchronous: the Easy Connect string, `charset` (`US7ASCII` without it), oci8's shared, persistent and exclusive connections, `InitializeSession`, positional placeholders converted to named ones, the bound types of each extension (oci8's `SQLT_*` binds, pdo_oci's PDO types), values as text in the session's NLS formats, `RAW` and LOBs (pdo_oci's LOB streams), OCI's statement cache as far as it shows in a bound select-list item, the prefetch (the first 100 rows at execute, the rest as they are fetched), `rowCount()`, `lastInsertId()` (a sequence), transactions and `ExecutionMode`, `quote()`, the errors (`ORA-...`, pdo_oci's `SQLSTATE[HY000]: General error: ...`), the Oracle exception converter | `Driver/OCI8/**`, `Driver/PDO/OCI/**`, `Driver/AbstractOracleDriver.php`, `Driver/API/OCI/ExceptionConverter.php` | Driver/OCI8/DriverTest (1), Driver/PDO/OCI/DriverTest (2); on a live server (`DBAL_TEST_OCI_URL`): Functional/Driver/OCI8/DriverTest (1), ResultTest (1), StatementTest (2), Functional/Driver/PDO/OCI/DriverTest (1); both drivers checked against PHP on Oracle Database 23 Free (`tests/oci_vectors.rs`, `scripts/record.sh dbal-oci`: bound types, fetched values, errors, statement sequences, connection errors) |
 | Schema manager on Oracle: `OracleSchemaManager` (the deprecated `select*()`/`_getPortable*()` path over the `ALL_*` views, the `OWNER` as the database, quoted identifiers, sequences and views, `createDatabase()` as a user with `GRANT DBA`, `dropTable()` with its autoincrement sequence and trigger), `OracleMetadataProvider` (the `ALL_*` queries, through `IntrospectingSchemaProvider`), `OraclePlatform::createMetadataProvider()` and `createSchemaManager()` (a `SchemaManager::Oracle`) | `Schema/OracleSchemaManager.php`, `Platforms/Oracle/OracleMetadataProvider.php` | on a live server (`DBAL_TEST_OCI_URL`, either driver): OracleSchemaManagerTest with the tests it inherits from SchemaManagerFunctionalTestCase (42; 6 upstream does not run on Oracle), Functional/Schema/Oracle/ComparatorTest (1), Functional/Platform/ColumnTest/Oracle (2 of 5) |
+| The `ibm_db2` driver (the `ibm_db2` cargo feature) on what IBM's CLI driver gives PHP's ibm_db2 extension, over [odbc-api](https://crates.io/crates/odbc-api) 30 (IBM's CLI is an ODBC driver; the driver links its `libdb2o` as the ODBC library) with [ouroboros](https://crates.io/crates/ouroboros) for the cursor that borrows its prepared statement, synchronous: the `DataSourceName` (a cataloged database or a connection string), persistent connections, every bound value as PHP's string (`null` as `NULL`, `false` as `''`), LOB streams read at execute, the fetched values (`SMALLINT`/`INTEGER` as ints, `REAL`/`DOUBLE` as floats, `BOOLEAN` as bools, the rest strings; text and `FOR BIT DATA` cut at a NUL byte, `BLOB` whole), `rowCount()` (`-1` for a query), `lastInsertId()` (`IDENTITY_VAL_LOCAL()`, `NoIdentityValue`), transactions through autocommit, `quote()`, the server version (`VV.RR.MMFF`), the CLI's messages and ODBC 3 `SQLSTATE`s (with ` SQLCODE=` where the extension adds it), `ConnectionError`, `ConnectionFailed`, `PrepareFailed`, `StatementError`, `CannotCopyStreamToStream`, `AbstractDB2Driver` and the Db2 exception converter | `Driver/IBMDB2/**`, `Driver/AbstractDB2Driver.php`, `Driver/API/IBMDB2/ExceptionConverter.php` | on a live server (`DBAL_TEST_DB2_URL`): Functional/Driver/IBMDB2/DriverTest (1; 2 upstream does not run on Db2); checked against PHP's ibm_db2 on Db2 11.5.8 (`tests/ibm_db2_vectors.rs`, `scripts/record.sh dbal-db2`: bound types, fetched values, errors, statement sequences, connection errors) |
+| Schema manager on Db2: `DB2SchemaManager` (the deprecated `select*()`/`_getPortable*()` path over the `SYSCAT` views, `CODEPAGE 0` columns as binary, views from their `TEXT`), `Db2MetadataProvider` (the `SYSCAT` queries of the `CURRENT USER` schema, through `IntrospectingSchemaProvider`; no database names, schema names or sequences), `DB2Platform::createMetadataProvider()` and `createSchemaManager()` (a `SchemaManager::DB2`) | `Schema/DB2SchemaManager.php`, `Platforms/Db2/Db2MetadataProvider.php` | on a live server (`DBAL_TEST_DB2_URL`): Db2SchemaManagerTest with the tests it inherits from SchemaManagerFunctionalTestCase (32; 11 upstream does not run on Db2), Functional/Platform/ColumnTest/IBMDB2 (6 of 8; 2 upstream does not run on Db2) |
 | On `pdo_sqlite`: the comparator against introspected tables (default values, float defaults converging after `alterTable()`, explicit column renames, collation changes), foreign key violations raised as `ForeignKeyConstraintViolationException` (insert, update, delete, truncate, in transactions and savepoints), string and binary columns round-tripped through their types, `alterTable()` with added defaults (the table rebuild for `CURRENT_TIMESTAMP` on a populated table), length, precision and scale changes and renames that keep the column order, the default expressions, the platform's expression and quoting SQL run on the database, and a table in an attached database | `Schema/Comparator.php`, `Platforms/SQLite/Comparator.php`, `Schema/SQLiteSchemaManager.php`, `Driver/API/SQLite/ExceptionConverter.php`, `Types/{String,Binary}Type.php` | Functional Schema/ComparatorTest (3), Schema/SQLite/ComparatorTest (1), ForeignKeyExceptionTest (4), ForeignKeyConstraintViolationsTest (3 of 8; the other 5 upstream does not run on SQLite), Platform/ColumnTest/SQLite (8), the other functional Platform tests on SQLite (AddColumnWithDefaultTest 2, AlterColumnLengthChangeTest 1, AlterColumnTest 1 of 3, AlterDecimalColumnTest 1, BitwiseExpressionTest 2, ConcatExpressionTest 1, DateExpressionTest 1, DefaultExpressionTest 3, LengthExpressionTest 1, ModExpressionTest 1, OtherSchemaTest 1, PlatformRestrictionsTest 1, QuotingTest 2, RenameColumnTest 3; `tests/functional_platform_*_test.rs`; OtherSchemaTest reopens the attached file with the `sqlite3` driver). The functional tests' `SQLite` connections have the `EnableForeignKeys` middleware (`PRAGMA foreign_keys=ON` on connect), as upstream's test setup gives them | 
 | On `pdo_sqlite`: `modifyLimitQuery()` results, `escapeStringForLike()` in a `LIKE ... ESCAPE`, temporary tables inside transactions, binary parameters and `ArrayParameterType::BINARY` lists, the round trip of values through the mapping types (boolean, integer, bigint, float, string, text, json, json_object, jsonb_object, date and time, decimal, number, guid, ascii_string, binary, enum), unique constraint violations as `UniqueConstraintViolationException`, result metadata (`InvalidColumnIndex`, also after `free()`), the introspection of unsigned integers | `Platforms/SQLitePlatform.php`, `Driver/PDO/Result.php`, `Types/*.php`, `Driver/API/SQLite/ExceptionConverter.php`, `Schema/SQLiteSchemaManager.php` | Functional ModifyLimitQueryTest (9), LikeWildcardsEscapingTest (1), TemporaryTableTest (2), BinaryDataAccessTest (12), TypeConversionTest (9), ResultMetadataTest (4 of 5), UniqueConstraintViolationsTest (3 of 8), BlobTest (8), Types/{AsciiString,Binary,Decimal,Guid,Json,JsonObject,Jsonb,JsonbObject}Test, Types/BigIntTypeTest (1 of 2), Types/NumberTest (2), Types/EnumTypeTest (2 of 4), Ticket/DBAL752Test; the rest upstream does not run on SQLite |
 
@@ -233,12 +235,10 @@ these cases. The owner decided not to copy these limits (PLAN.md, decision 21).
   A custom `driverClass` is registered with `DriverManager::get_connection_with()`
   (a `DriverClass`), and a DSN's driver class must be declared to
   `DsnParser`.
-- The drivers of the driver map other than `pdo_sqlite`, `sqlite3`, `pdo_mysql`,
-  `mysqli`, `pdo_pgsql`, `pgsql`, `sqlsrv`, `pdo_sqlsrv`, `oci8` and
-  `pdo_oci` build a connection, but `connect()` refuses with `Unsupported`
-  until they are ported; `pdo_mysql`, `mysqli`, `pdo_pgsql`, `pgsql`,
-  `sqlsrv`, `pdo_sqlsrv`, `oci8` and `pdo_oci` do the same without their
-  cargo feature.
+- Every driver of the driver map is ported. `pdo_mysql`, `mysqli`,
+  `pdo_pgsql`, `pgsql`, `sqlsrv`, `pdo_sqlsrv`, `oci8`, `pdo_oci` and
+  `ibm_db2` build a connection without their cargo feature, but
+  `connect()` refuses with `Unsupported`.
 - `sqlsrv` and `pdo_sqlsrv` (the `sqlsrv` and `pdo_sqlsrv` features) run
   on tiberius, not on Microsoft's ODBC driver: they give what the ODBC
   driver gives the PHP extensions, as recorded from PHP 8.4.27 on Linux
@@ -291,6 +291,27 @@ these cases. The owner decided not to copy these limits (PLAN.md, decision 21).
   - The recorded vectors are taken as a user without `DBA`: oci8 describes
     a bound select-list item differently for a user that has it, and
     upstream's test setup grants it (`createDatabase()`).
+- `ibm_db2` (the `ibm_db2` feature) calls IBM's CLI driver as PHP's
+  ibm_db2 extension does, through odbc-api: the CLI is an ODBC driver,
+  so the calls give the same diagnostics, as recorded from PHP 8.4.27
+  with ibm_db2 on Db2 11.5.8 (`tests/ibm_db2_vectors.rs`). The CLI
+  library that odbc-api can link (`libdb2o`, 64-bit lengths) is the one
+  of a Db2 install or of IBM's ODBC/CLI driver package; the tests build
+  and run in a container from Db2's image (README.md at the repository
+  root, Live Db2 tests). The other crates looked at: IBM's `ibm_db`
+  crate (raw FFI over the same CLI, which this crate's no-`unsafe` rule
+  rules out) and pure-Rust DRDA clients (none complete enough to give
+  the CLI's messages and `SQLSTATE`s); odbc-api is maintained, safe, and
+  makes the same CLI calls. What differs:
+  - The application name the server sees is the Rust program, not `php`.
+  - The `driverOptions` are not passed to `db2_connect()` (DBAL passes
+    them; the CLI's connection attributes are not set).
+  - A LOB stream bound with `ParameterType::LARGE_OBJECT` is read into
+    memory at execute and bound as a binary value, where the extension
+    copies it to a temporary file (`DB2_PARAM_FILE`), so
+    `CannotCreateTemporaryFile` is never raised.
+  - The server version is read from `sysproc.env_get_inst_info()` (the
+    same `VV.RR.MMFF` as `SQL_DBMS_VER`, which odbc-api does not expose).
 - `pdo_pgsql` (the `pdo_pgsql` feature) speaks the protocol itself on the
   `postgres-protocol` crate, as libpq would: sqlx and tokio-postgres
   read and bind values in the binary format, where pdo_pgsql sends text
@@ -412,8 +433,6 @@ these cases. The owner decided not to copy these limits (PLAN.md, decision 21).
 - `SQLServerPlatform::doModifyLimitQuery()` matches its two patterns
   (`/^SELECT\s+DISTINCT/im`, `/[\s]+order\s+by\s/im`) by hand, with
   PCRE's `\s` and multiline `^`.
-- Not ported: `DB2Platform::createMetadataProvider()` and
-  `createSchemaManager()` (they need a Db2 connection).
 - The `MySQL` schema manager helpers (`getColumnTypeSQLSnippet()`,
   `fetchTableOptionsByTable()`) and `instanceof MariaDBPlatform` are the
   `AbstractMySQLPlatform` trait, which every `MySQL` and `MariaDB`
@@ -421,7 +440,7 @@ these cases. The owner decided not to copy these limits (PLAN.md, decision 21).
   `&dyn AbstractMySQLPlatform`.
 - `createSchemaManager()` gives a `SchemaManager`, the enum of the ported
   managers (`SQLite`, `MySQL`, the latter for every `MySQL` and
-  `MariaDB` platform, `PostgreSQL` and `SQLServer`), which forwards the `AbstractSchemaManager`
+  `MariaDB` platform, `PostgreSQL`, `SQLServer`, `Oracle` and `DB2`), which forwards the `AbstractSchemaManager`
   methods to its variant (the trait is not object safe). Its
   `createComparator()` is `async` and gives a `SchemaComparator` that
   dereferences to `Comparator`. `createMetadataProvider()` is
@@ -450,8 +469,10 @@ these cases. The owner decided not to copy these limits (PLAN.md, decision 21).
   schema it reads, once each, as PHP caches them; the methods that hand
   rows to the synchronous `_getPortable*()` methods read the schema
   first.
-- Platform/ColumnTest on Db2 stays pending (it needs a live server). On
-  Oracle the string tests are n/a: their unicode case fails in PHP too on
+- Platform/ColumnTest on Db2: the unicode cases of the string tests fail
+  in PHP too on Db2 11.5 (a UTF-8 database whose lengths count bytes: the
+  CLI refuses the value with CLI0109E, `22001`), and assert that failure.
+  On Oracle the string tests are n/a: their unicode case fails in PHP too on
   Oracle Database 23 Free (ORA-12899, the column length counts bytes);
   the binary tests run on oci8 only, as pdo_oci inserts a binary value
   bound as a LOB into a `RAW` column as `NULL` (ORA-01400), in PHP too.

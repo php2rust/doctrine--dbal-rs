@@ -17,6 +17,7 @@ use super::array_map::ArrayMap;
 use super::column::Column;
 use super::comparator::Comparator;
 use super::comparator_config::ComparatorConfig;
+use super::db2_schema_manager::DB2SchemaManager;
 use super::foreign_key_constraint::ForeignKeyConstraint;
 use super::index::Index;
 use super::metadata::{
@@ -42,6 +43,7 @@ use super::view::View;
 use crate::Connection;
 use crate::exception::Exception;
 use crate::platforms::AbstractPlatform;
+use crate::platforms::db2::Db2MetadataProvider;
 use crate::platforms::mysql::{Comparator as MySQLComparator, MySQLMetadataProvider};
 use crate::platforms::oracle::OracleMetadataProvider;
 use crate::platforms::postgresql::{
@@ -63,6 +65,7 @@ macro_rules! each {
             Self::PostgreSQL($m) => $body,
             Self::SQLServer($m) => $body,
             Self::Oracle($m) => $body,
+            Self::DB2($m) => $body,
         }
     };
 }
@@ -80,6 +83,8 @@ pub enum SchemaManager<'c> {
     SQLServer(SQLServerSchemaManager<'c>),
     /// `OracleSchemaManager`.
     Oracle(OracleSchemaManager<'c>),
+    /// `DB2SchemaManager`.
+    DB2(DB2SchemaManager<'c>),
 }
 
 impl<'c> SchemaManager<'c> {
@@ -103,6 +108,7 @@ impl<'c> SchemaManager<'c> {
                 SchemaComparator::SQLServer(m.create_comparator_with(config).await?)
             }
             Self::Oracle(m) => SchemaComparator::Oracle(m.create_comparator_with(config)),
+            Self::DB2(m) => SchemaComparator::DB2(m.create_comparator_with(config)),
         })
     }
 
@@ -166,6 +172,12 @@ impl<'c> From<OracleSchemaManager<'c>> for SchemaManager<'c> {
     }
 }
 
+impl<'c> From<DB2SchemaManager<'c>> for SchemaManager<'c> {
+    fn from(manager: DB2SchemaManager<'c>) -> Self {
+        Self::DB2(manager)
+    }
+}
+
 /// The comparator of a [`SchemaManager`]: it dereferences to the
 /// `Comparator` it customizes.
 #[derive(Debug)]
@@ -176,6 +188,8 @@ pub enum SchemaComparator<'c> {
     SQLServer(SQLServerComparator<'c>),
     /// Oracle's, the generic comparator.
     Oracle(Comparator<'c>),
+    /// Db2's, the generic comparator.
+    DB2(Comparator<'c>),
 }
 
 impl<'c> Deref for SchemaComparator<'c> {
@@ -194,6 +208,7 @@ pub enum SchemaMetadataProvider<'c> {
     PostgreSQL(PostgreSQLMetadataProvider<'c>),
     SQLServer(SQLServerMetadataProvider<'c>),
     Oracle(OracleMetadataProvider<'c>),
+    DB2(Db2MetadataProvider<'c>),
 }
 
 impl MetadataProvider for SchemaMetadataProvider<'_> {
@@ -322,6 +337,7 @@ impl<'c> AbstractSchemaManager<'c> for SchemaManager<'c> {
                 SchemaMetadataProvider::SQLServer(m.create_metadata_provider().await?)
             }
             Self::Oracle(m) => SchemaMetadataProvider::Oracle(m.create_metadata_provider().await?),
+            Self::DB2(m) => SchemaMetadataProvider::DB2(m.create_metadata_provider().await?),
         })
     }
 

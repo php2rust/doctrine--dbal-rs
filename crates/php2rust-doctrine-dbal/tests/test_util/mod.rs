@@ -218,6 +218,24 @@ fn is_oracle(params: &PhpArray) -> bool {
         if driver.as_bytes() == b"oci8" || driver.as_bytes() == b"pdo_oci")
 }
 
+/// Whether the parameters name the Db2 driver (`$platform instanceof
+/// DB2Platform`).
+fn is_db2(params: &PhpArray) -> bool {
+    matches!(params.get(&Key::from("driver")), Some(Value::String(driver))
+        if driver.as_bytes() == b"ibm_db2")
+}
+
+/// `initializeDatabase()` on Db2: the objects of the test user's schema
+/// are dropped, the database is kept.
+async fn initialize_db2_database(params: &PhpArray) {
+    let connection = DriverManager::get_connection(params.clone(), None).unwrap();
+    let schema_manager = connection.create_schema_manager().await.unwrap();
+    let schema = schema_manager.introspect_schema().await.unwrap();
+    schema_manager.drop_schema_objects(&schema).await.unwrap();
+    drop(schema_manager);
+    connection.close();
+}
+
 /// The privileged connection of Oracle (upstream's `tmpdb_*`, as its CI
 /// sets them): the user `DBAL_TEST_OCI_PRIVILEGED_USER` (default `system`)
 /// with the password `DBAL_TEST_OCI_PRIVILEGED_PASSWORD` (default the test
@@ -282,6 +300,9 @@ async fn initialize_oracle_database(params: &PhpArray) {
 async fn initialize_database(params: &PhpArray) {
     if is_oracle(params) {
         return initialize_oracle_database(params).await;
+    }
+    if is_db2(params) {
+        return initialize_db2_database(params).await;
     }
     let Some(Value::String(dbname)) = params.get(&Key::from("dbname")).cloned() else {
         panic!("You must have a database configured in your connection.");
