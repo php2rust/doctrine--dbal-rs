@@ -464,7 +464,25 @@ impl SQLServerPlatform {
     }
 }
 
+impl SQLServerPlatform {
+    /// `createMetadataProvider($connection)`.
+    pub fn create_metadata_provider<'c>(
+        &'c self,
+        connection: &'c crate::Connection,
+    ) -> super::sqlserver::SQLServerMetadataProvider<'c> {
+        super::sqlserver::SQLServerMetadataProvider::new(connection, self)
+    }
+}
+
 impl AbstractPlatform for SQLServerPlatform {
+    /// `createSchemaManager($connection)`.
+    fn create_schema_manager<'c>(
+        &'c self,
+        connection: &'c crate::Connection,
+    ) -> Result<crate::schema::SchemaManager<'c>, Exception> {
+        Ok(crate::schema::SQLServerSchemaManager::new(connection, self).into())
+    }
+
     fn class(&self) -> &str {
         Self::CLASS
     }
