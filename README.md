@@ -122,6 +122,12 @@ DBAL_TEST_MYSQL_URL=mysql://root:root@127.0.0.1:3306/doctrine_tests \
 then the same `cargo test` line.) Stop the server with
 `docker rm -f dbal-mysql`.
 
+QueryBuilderTest `testPlatformDoesNotSupportCTE` needs MySQL 5.7 (no
+common table expressions; the other tests skip it): run it on a
+`mysql:5.7` container on another port, for example
+`docker run -d --name dbal-mysql57 -p 3308:3306 -e MYSQL_ROOT_PASSWORD=root -e MYSQL_DATABASE=doctrine_tests mysql:5.7`
+and `DBAL_TEST_MYSQL_URL=mysql://root:root@127.0.0.1:3308/doctrine_tests`.
+
 A `mysqli://` URL (`mysqli://root:root@127.0.0.1:3306/doctrine_tests`)
 runs the same tests on the mysqli driver; build them with
 `--features mysqli` (or `--all-features`).

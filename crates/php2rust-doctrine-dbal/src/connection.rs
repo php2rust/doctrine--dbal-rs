@@ -1343,12 +1343,21 @@ impl Connection {
 impl Connection {
     /// Creates a `SchemaManager` that can be used to inspect or change the
     /// database schema through the connection.
+    ///
+    /// The configuration's schema manager factory makes it, or
+    /// `DefaultSchemaManagerFactory` without one (PHP picks the factory in
+    /// the constructor; the configuration is the connection's).
     pub async fn create_schema_manager(&self) -> StdResult<crate::schema::SchemaManager<'_>> {
         use crate::schema::SchemaManagerFactory as _;
 
-        crate::schema::DefaultSchemaManagerFactory
-            .create_schema_manager(self)
-            .await
+        match self.get_configuration().get_schema_manager_factory() {
+            Some(factory) => factory.create_schema_manager(self).await,
+            None => {
+                crate::schema::DefaultSchemaManagerFactory
+                    .create_schema_manager(self)
+                    .await
+            }
+        }
     }
 }
 
