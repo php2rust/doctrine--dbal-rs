@@ -13,16 +13,16 @@ mysql = { path = "vendor/mysql" }
 # repositories, override the git source with a local path in an
 # uncommitted .cargo/config.toml (see README.md).
 [workspace.dependencies]
-php-value = { package = "php2rust-value", git = "https://github.com/php2rust/compatibility-tools", rev = "dfcd38a1a2585df7af2ef5957d18c703295615a5" }
+php-value = { package = "php2rust-value", git = "https://github.com/php2rust/compatibility-tools", rev = "0d8807039297ae1a6b4c1e3359f5e94f06a29923" }
 # Slice SchemaManager: PHP's preg_* patterns (the SQLite schema manager
 # parses CREATE TABLE statements with them).
-php-regex = { package = "php2rust-regex", git = "https://github.com/php2rust/compatibility-tools", rev = "dfcd38a1a2585df7af2ef5957d18c703295615a5" }
+php-regex = { package = "php2rust-regex", git = "https://github.com/php2rust/compatibility-tools", rev = "0d8807039297ae1a6b4c1e3359f5e94f06a29923" }
 # psr/log for the logging middleware (Logging\Middleware), as upstream's
 # composer.json requires it. It uses the same php-value rev.
-psr-log = { git = "https://github.com/php2rust/php-fig--log-rs", rev = "5036af606a7ae964bf038f4e82a173d50341407d" }
+psr-log = { git = "https://github.com/php2rust/php-fig--log-rs", rev = "3c09f2aab7ada57f7408196e787c143b5551413d" }
 # symfony/console for the `Tools\Console` commands (optional in upstream's
 # composer.json too: `console` feature). It uses the same php-value rev.
-symfony-console = { package = "php2rust-symfony-console", git = "https://github.com/php2rust/symfony--symfony-rs", rev = "8a9ffac30268ded3c4dd5d7fb3c91073a36dafd2" }
+symfony-console = { package = "php2rust-symfony-console", git = "https://github.com/php2rust/symfony--symfony-rs", rev = "9cc8881a4a92ebb7c17c252a0fa28bc65e7c03a5" }
 
 # Lints for every member (`[lints] workspace = true`), the same rule set as
 # symfony-rs and php2rust-compatibility-tools, plus the Google Rust style

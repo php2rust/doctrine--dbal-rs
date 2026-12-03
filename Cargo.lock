@@ -756,7 +756,7 @@ dependencies = [
 [[package]]
 name = "php2rust-regex"
 version = "0.1.0"
-source = "git+https://github.com/php2rust/compatibility-tools?rev=dfcd38a1a2585df7af2ef5957d18c703295615a5#dfcd38a1a2585df7af2ef5957d18c703295615a5"
+source = "git+https://github.com/php2rust/compatibility-tools?rev=0d8807039297ae1a6b4c1e3359f5e94f06a29923#0d8807039297ae1a6b4c1e3359f5e94f06a29923"
 dependencies = [
  "fancy-regex",
 ]
@@ -764,7 +764,7 @@ dependencies = [
 [[package]]
 name = "php2rust-symfony-console"
 version = "0.1.0"
-source = "git+https://github.com/php2rust/symfony--symfony-rs?rev=8a9ffac30268ded3c4dd5d7fb3c91073a36dafd2#8a9ffac30268ded3c4dd5d7fb3c91073a36dafd2"
+source = "git+https://github.com/php2rust/symfony--symfony-rs?rev=9cc8881a4a92ebb7c17c252a0fa28bc65e7c03a5#9cc8881a4a92ebb7c17c252a0fa28bc65e7c03a5"
 dependencies = [
  "fancy-regex",
  "php2rust-symfony-deprecation-contracts",
@@ -775,12 +775,12 @@ dependencies = [
 [[package]]
 name = "php2rust-symfony-deprecation-contracts"
 version = "0.1.0"
-source = "git+https://github.com/php2rust/symfony--symfony-rs?rev=8a9ffac30268ded3c4dd5d7fb3c91073a36dafd2#8a9ffac30268ded3c4dd5d7fb3c91073a36dafd2"
+source = "git+https://github.com/php2rust/symfony--symfony-rs?rev=9cc8881a4a92ebb7c17c252a0fa28bc65e7c03a5#9cc8881a4a92ebb7c17c252a0fa28bc65e7c03a5"
 
 [[package]]
 name = "php2rust-value"
 version = "0.1.0"
-source = "git+https://github.com/php2rust/compatibility-tools?rev=dfcd38a1a2585df7af2ef5957d18c703295615a5#dfcd38a1a2585df7af2ef5957d18c703295615a5"
+source = "git+https://github.com/php2rust/compatibility-tools?rev=0d8807039297ae1a6b4c1e3359f5e94f06a29923#0d8807039297ae1a6b4c1e3359f5e94f06a29923"
 dependencies = [
  "jiff",
  "serde_json",
@@ -852,7 +852,7 @@ dependencies = [
 [[package]]
 name = "psr-log"
 version = "0.1.0"
-source = "git+https://github.com/php2rust/php-fig--log-rs?rev=5036af606a7ae964bf038f4e82a173d50341407d#5036af606a7ae964bf038f4e82a173d50341407d"
+source = "git+https://github.com/php2rust/php-fig--log-rs?rev=3c09f2aab7ada57f7408196e787c143b5551413d#3c09f2aab7ada57f7408196e787c143b5551413d"
 dependencies = [
  "php2rust-value",
 ]
@@ -1079,7 +1079,7 @@ dependencies = [
 [[package]]
 name = "symfony-string"
 version = "0.1.0"
-source = "git+https://github.com/php2rust/symfony--symfony-rs?rev=8a9ffac30268ded3c4dd5d7fb3c91073a36dafd2#8a9ffac30268ded3c4dd5d7fb3c91073a36dafd2"
+source = "git+https://github.com/php2rust/symfony--symfony-rs?rev=9cc8881a4a92ebb7c17c252a0fa28bc65e7c03a5#9cc8881a4a92ebb7c17c252a0fa28bc65e7c03a5"
 dependencies = [
  "getrandom 0.4.3",
  "php2rust-regex",
