@@ -17,8 +17,13 @@ use connection_support::{
 };
 use php_value::{PhpArray, Value};
 use php2rust_doctrine_dbal::driver::{BoxFuture, sqlite3};
+use php2rust_doctrine_dbal::platforms::OraclePlatform;
+use php2rust_doctrine_dbal::schema::{
+    AbstractSchemaManager as _, OracleSchemaManager, SchemaManager, SchemaManagerFactory,
+};
 use php2rust_doctrine_dbal::{
-    Connection, ConnectionOverrides, DriverManager, Exception, ParameterType, WrapperParameterType,
+    Configuration, Connection, ConnectionOverrides, DriverManager, Exception, ParameterType,
+    WrapperParameterType,
 };
 
 use crate::connection_support;
@@ -632,6 +637,51 @@ async fn testConnectionParamsArePassedToTheQueryCacheProfileInExecuteCacheQuery(
             .iter()
             .any(|(key, _)| *key == php_value::Key::from(real_key.clone()))
     );
+}
+
+/// The mock of `SchemaManagerFactory`: it counts its calls and returns
+/// its own schema manager (the stub), an `OracleSchemaManager` on its own
+/// platform, which the default factory would not give for `sqlite3`.
+struct CountingSchemaManagerFactory {
+    calls: std::sync::atomic::AtomicUsize,
+    platform: OraclePlatform,
+}
+
+impl SchemaManagerFactory for CountingSchemaManagerFactory {
+    fn create_schema_manager<'c>(
+        &'c self,
+        connection: &'c Connection,
+    ) -> BoxFuture<'c, Result<SchemaManager<'c>, Exception>> {
+        self.calls.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        Box::pin(async move { Ok(OracleSchemaManager::new(connection, &self.platform).into()) })
+    }
+}
+
+#[tokio::test]
+async fn testCustomSchemaManagerFactory() {
+    let factory = Arc::new(CountingSchemaManagerFactory {
+        calls: std::sync::atomic::AtomicUsize::new(0),
+        platform: OraclePlatform::new(),
+    });
+
+    let mut configuration = Configuration::new();
+    configuration.set_schema_manager_factory(factory.clone());
+
+    let connection = DriverManager::get_connection(
+        array([("driver", s("sqlite3")), ("memory", Value::Bool(true))]),
+        Some(configuration),
+    )
+    .unwrap();
+    let schema_manager = connection.create_schema_manager().await.unwrap();
+
+    // $factory->expects(self::once())->method('createSchemaManager')
+    assert_eq!(1, factory.calls.load(std::sync::atomic::Ordering::SeqCst));
+    // assertSame($schemaManager, $connection->createSchemaManager())
+    assert!(matches!(schema_manager, SchemaManager::Oracle(_)));
+    assert!(std::ptr::addr_eq(
+        schema_manager.platform(),
+        &raw const factory.platform
+    ));
 }
 
 #[tokio::test]

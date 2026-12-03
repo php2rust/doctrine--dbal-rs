@@ -1,7 +1,7 @@
 //! Port of Doctrine\DBAL\Configuration.php: what the connection reads of
 //! it, the result cache (a PSR-6 pool, compared by identity) and the
-//! driver middlewares (compared by identity). The schema manager factory
-//! is not ported yet (its component is not). The schema
+//! driver middlewares (compared by identity) and the schema manager
+//! factory (compared by identity). The schema
 //! assets filter is a `Fn(&str) -> bool` (PHP's callable takes the asset
 //! name); configurations compare it by identity. The filter sits behind a
 //! lock, so `setSchemaAssetsFilter()` works on the configuration that a
@@ -17,6 +17,7 @@ use std::sync::{Arc, PoisonError, RwLock};
 use crate::Exception;
 use crate::cache::CacheItemPool;
 use crate::driver::middleware::Middleware;
+use crate::schema::SchemaManagerFactory;
 
 /// The callable that filters schema assets by name.
 pub type SchemaAssetsFilter = Arc<dyn Fn(&str) -> bool + Send + Sync>;
@@ -32,6 +33,9 @@ pub struct Configuration {
     result_cache: Option<Arc<dyn CacheItemPool>>,
     /// The driver middlewares, in the order `DriverManager` applies them.
     middlewares: Vec<Arc<dyn Middleware>>,
+    /// The factory of the connection's schema managers (the default one
+    /// without it).
+    schema_manager_factory: Option<Arc<dyn SchemaManagerFactory>>,
 }
 
 impl fmt::Debug for Configuration {
@@ -49,6 +53,7 @@ impl Clone for Configuration {
             schema_assets_filter: RwLock::new(self.get_schema_assets_filter()),
             result_cache: self.result_cache.clone(),
             middlewares: self.middlewares.clone(),
+            schema_manager_factory: self.schema_manager_factory.clone(),
         }
     }
 }
@@ -71,6 +76,11 @@ impl PartialEq for Configuration {
                 .iter()
                 .zip(&other.middlewares)
                 .all(|(a, b)| Arc::ptr_eq(a, b))
+            && match (&self.schema_manager_factory, &other.schema_manager_factory) {
+                (Some(a), Some(b)) => Arc::ptr_eq(a, b),
+                (None, None) => true,
+                _ => false,
+            }
     }
 }
 
@@ -89,6 +99,7 @@ impl Configuration {
             schema_assets_filter: RwLock::new(Arc::new(|_| true)),
             result_cache: None,
             middlewares: Vec::new(),
+            schema_manager_factory: None,
         }
     }
 
@@ -113,6 +124,20 @@ impl Configuration {
     /// `getMiddlewares()`.
     pub fn get_middlewares(&self) -> &[Arc<dyn Middleware>] {
         &self.middlewares
+    }
+
+    /// `getSchemaManagerFactory()`.
+    pub fn get_schema_manager_factory(&self) -> Option<&Arc<dyn SchemaManagerFactory>> {
+        self.schema_manager_factory.as_ref()
+    }
+
+    /// `setSchemaManagerFactory($schemaManagerFactory)`.
+    pub fn set_schema_manager_factory(
+        &mut self,
+        schema_manager_factory: Arc<dyn SchemaManagerFactory>,
+    ) -> &mut Self {
+        self.schema_manager_factory = Some(schema_manager_factory);
+        self
     }
 
     // Slice SchemaManager.
