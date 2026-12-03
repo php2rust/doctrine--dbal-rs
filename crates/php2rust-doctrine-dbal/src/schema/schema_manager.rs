@@ -26,6 +26,7 @@ use super::metadata::{
 };
 use super::mysql_schema_manager::MySQLSchemaManager;
 use super::name::{OptionallyQualifiedName, UnqualifiedName};
+use super::oracle_schema_manager::OracleSchemaManager;
 use super::postgresql_schema_manager::PostgreSQLSchemaManager;
 use super::primary_key_constraint::PrimaryKeyConstraint;
 use super::schema::Schema;
@@ -42,6 +43,7 @@ use crate::Connection;
 use crate::exception::Exception;
 use crate::platforms::AbstractPlatform;
 use crate::platforms::mysql::{Comparator as MySQLComparator, MySQLMetadataProvider};
+use crate::platforms::oracle::OracleMetadataProvider;
 use crate::platforms::postgresql::{
     Comparator as PostgreSQLComparator, PostgreSQLMetadataProvider,
 };
@@ -60,6 +62,7 @@ macro_rules! each {
             Self::MySQL($m) => $body,
             Self::PostgreSQL($m) => $body,
             Self::SQLServer($m) => $body,
+            Self::Oracle($m) => $body,
         }
     };
 }
@@ -75,6 +78,8 @@ pub enum SchemaManager<'c> {
     PostgreSQL(PostgreSQLSchemaManager<'c>),
     /// `SQLServerSchemaManager`.
     SQLServer(SQLServerSchemaManager<'c>),
+    /// `OracleSchemaManager`.
+    Oracle(OracleSchemaManager<'c>),
 }
 
 impl<'c> SchemaManager<'c> {
@@ -97,6 +102,7 @@ impl<'c> SchemaManager<'c> {
             Self::SQLServer(m) => {
                 SchemaComparator::SQLServer(m.create_comparator_with(config).await?)
             }
+            Self::Oracle(m) => SchemaComparator::Oracle(m.create_comparator_with(config)),
         })
     }
 
@@ -154,6 +160,12 @@ impl<'c> From<SQLServerSchemaManager<'c>> for SchemaManager<'c> {
     }
 }
 
+impl<'c> From<OracleSchemaManager<'c>> for SchemaManager<'c> {
+    fn from(manager: OracleSchemaManager<'c>) -> Self {
+        Self::Oracle(manager)
+    }
+}
+
 /// The comparator of a [`SchemaManager`]: it dereferences to the
 /// `Comparator` it customizes.
 #[derive(Debug)]
@@ -162,6 +174,8 @@ pub enum SchemaComparator<'c> {
     MySQL(MySQLComparator<'c>),
     PostgreSQL(PostgreSQLComparator<'c>),
     SQLServer(SQLServerComparator<'c>),
+    /// Oracle's, the generic comparator.
+    Oracle(Comparator<'c>),
 }
 
 impl<'c> Deref for SchemaComparator<'c> {
@@ -179,6 +193,7 @@ pub enum SchemaMetadataProvider<'c> {
     MySQL(MySQLMetadataProvider<'c>),
     PostgreSQL(PostgreSQLMetadataProvider<'c>),
     SQLServer(SQLServerMetadataProvider<'c>),
+    Oracle(OracleMetadataProvider<'c>),
 }
 
 impl MetadataProvider for SchemaMetadataProvider<'_> {
@@ -306,6 +321,7 @@ impl<'c> AbstractSchemaManager<'c> for SchemaManager<'c> {
             Self::SQLServer(m) => {
                 SchemaMetadataProvider::SQLServer(m.create_metadata_provider().await?)
             }
+            Self::Oracle(m) => SchemaMetadataProvider::Oracle(m.create_metadata_provider().await?),
         })
     }
 

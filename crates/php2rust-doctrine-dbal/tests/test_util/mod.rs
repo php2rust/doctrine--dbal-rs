@@ -168,19 +168,41 @@ pub async fn connect(params: PhpArray, configuration: Option<Configuration>) -> 
     }
 }
 
+/// A connection with the parameters, after the lock but without the
+/// database's initialization (the vector tests, which make their own
+/// tables).
+pub async fn connect_locked(
+    params: PhpArray,
+    configuration: Option<Configuration>,
+) -> TestConnection {
+    let guard = LOCK.lock().await;
+    TestConnection {
+        connection: DriverManager::get_connection(params, configuration).unwrap(),
+        _guard: Some(guard),
+    }
+}
+
 /// The database the parameters name: driver, host, port, socket and
 /// database name.
 fn database_key(params: &PhpArray) -> String {
-    ["driver", "host", "port", "unix_socket", "dbname"]
-        .iter()
-        .map(|key| {
-            params
-                .get(&Key::from(*key))
-                .and_then(Value::to_php_string)
-                .map_or_default(|value| value.to_string_lossy().into_owned())
-        })
-        .collect::<Vec<_>>()
-        .join("\0")
+    [
+        "driver",
+        "host",
+        "port",
+        "unix_socket",
+        "dbname",
+        "servicename",
+        "user",
+    ]
+    .iter()
+    .map(|key| {
+        params
+            .get(&Key::from(*key))
+            .and_then(Value::to_php_string)
+            .map_or_default(|value| value.to_string_lossy().into_owned())
+    })
+    .collect::<Vec<_>>()
+    .join("\0")
 }
 
 fn is_memory(params: &PhpArray) -> bool {
@@ -189,9 +211,78 @@ fn is_memory(params: &PhpArray) -> bool {
         .is_some_and(Value::is_truthy)
 }
 
+/// Whether the parameters name an Oracle driver (`$platform instanceof
+/// OraclePlatform`).
+fn is_oracle(params: &PhpArray) -> bool {
+    matches!(params.get(&Key::from("driver")), Some(Value::String(driver))
+        if driver.as_bytes() == b"oci8" || driver.as_bytes() == b"pdo_oci")
+}
+
+/// The privileged connection of Oracle (upstream's `tmpdb_*`, as its CI
+/// sets them): the user `DBAL_TEST_OCI_PRIVILEGED_USER` (default `system`)
+/// with the password `DBAL_TEST_OCI_PRIVILEGED_PASSWORD` (default the test
+/// user's).
+fn oracle_privileged_params(params: &PhpArray) -> PhpArray {
+    let mut privileged = params.clone();
+    let user =
+        std::env::var("DBAL_TEST_OCI_PRIVILEGED_USER").unwrap_or_else(|_| "system".to_owned());
+    privileged.insert("user", Value::string(user.as_str()));
+    if let Ok(password) = std::env::var("DBAL_TEST_OCI_PRIVILEGED_PASSWORD") {
+        privileged.insert("password", Value::string(password.as_str()));
+    }
+    privileged
+}
+
+/// `initializeDatabase()` on Oracle: the test user (its schema) is dropped
+/// and created by the privileged user. Sessions of the test user that this
+/// process left open (oci8's shared and persistent connections) are ended
+/// first, as `DROP USER` fails for a connected user.
+async fn initialize_oracle_database(params: &PhpArray) {
+    let Some(Value::String(user)) = params.get(&Key::from("user")).cloned() else {
+        panic!("You must have a user configured in your connection.");
+    };
+    let dbname = user.to_string_lossy().into_owned();
+    let connection = DriverManager::get_connection(oracle_privileged_params(params), None).unwrap();
+    let sessions = connection
+        .fetch_all_numeric(
+            "SELECT SID, SERIAL# FROM V$SESSION WHERE USERNAME = UPPER(?)",
+            &PhpArray::list([Value::string(dbname.as_str())]),
+            &php2rust_doctrine_dbal::ParameterTypes::new(),
+        )
+        .await
+        .unwrap();
+    for session in sessions {
+        let id = |index: i64| {
+            session
+                .get(&Key::Int(index))
+                .and_then(Value::to_php_string)
+                .map_or_else(String::new, |value| value.to_string_lossy().into_owned())
+        };
+        let _ = connection
+            .execute_statement(
+                &format!("ALTER SYSTEM KILL SESSION '{},{}' IMMEDIATE", id(0), id(1)),
+                &PhpArray::new(),
+                &php2rust_doctrine_dbal::ParameterTypes::new(),
+            )
+            .await;
+    }
+    let schema_manager = connection.create_schema_manager().await.unwrap();
+    match schema_manager.drop_database(&dbname).await {
+        Ok(()) => {}
+        Err(e) if e.is_instance_of(Exception::DATABASE_OBJECT_NOT_FOUND_EXCEPTION) => {}
+        Err(e) => panic!("{e}"),
+    }
+    schema_manager.create_database(&dbname).await.unwrap();
+    drop(schema_manager);
+    connection.close();
+}
+
 /// `initializeDatabase()`: drops and creates the database of the
 /// parameters, on a connection without it.
 async fn initialize_database(params: &PhpArray) {
+    if is_oracle(params) {
+        return initialize_oracle_database(params).await;
+    }
     let Some(Value::String(dbname)) = params.get(&Key::from("dbname")).cloned() else {
         panic!("You must have a database configured in your connection.");
     };
@@ -285,8 +376,18 @@ pub fn mark_test_skipped(test: &str, reason: &str) {
 /// `TestUtil::getPrivilegedConnection()`: the server's parameters
 /// without the database.
 pub fn get_privileged_connection() -> Connection {
-    let mut params = get_connection_params();
+    get_privileged_connection_for(&get_connection_params())
+}
+
+/// `TestUtil::getPrivilegedConnection()` for a test on the server of the
+/// parameters (one outside `SERVERS`, such as Oracle's): the privileged
+/// user's on Oracle, otherwise the same without the database.
+pub fn get_privileged_connection_for(params: &PhpArray) -> Connection {
+    let mut params = params.clone();
     params.remove(&Key::from("dbname"));
+    if is_oracle(&params) {
+        params = oracle_privileged_params(&params);
+    }
     DriverManager::get_connection(params, None).unwrap()
 }
 

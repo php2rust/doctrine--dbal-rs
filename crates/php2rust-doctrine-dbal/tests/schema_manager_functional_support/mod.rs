@@ -95,14 +95,21 @@ async fn tear_down(connection: &Connection) {
 }
 
 /// `assertUnqualifiedNameListContainsUnquotedName()` (`contains`) and
-/// `assertUnqualifiedNameListNotContainsUnquotedName()`: the platforms
-/// here do not fold unquoted names (see `assert_unqualified_name_equals`).
+/// `assertUnqualifiedNameListNotContainsUnquotedName()`: the names quoted
+/// as the platform folds them.
 fn assert_unqualified_name_list_contains_unquoted_name(
     name: &str,
     list: &[UnqualifiedName],
     contains: bool,
 ) {
-    let found = list.iter().any(|n| n.get_identifier().get_value() == name);
+    let quoted = |name: &UnqualifiedName| {
+        crate::schema_manager_support::to_quoted_unqualified_name(name)
+            .get_identifier()
+            .get_value()
+            .to_owned()
+    };
+    let needle = quoted(&UnqualifiedName::unquoted(name).unwrap());
+    let found = list.iter().any(|n| quoted(n) == needle);
     assert_eq!(contains, found, "{name} in {list:?}");
 }
 

@@ -11,6 +11,9 @@ mysql = { path = "vendor/mysql" }
 # query stream (vendor/tiberius/PHP2RUST.md): sqlsrv_rows_affected()
 # needs them.
 tiberius = { path = "vendor/tiberius" }
+# oracledb on ring and with the time zone of a TIMESTAMP WITH TIME ZONE
+# value (vendor/oracledb/PHP2RUST.md).
+oracledb = { path = "vendor/oracledb" }
 
 # PHP behaviour crates from php2rust-compatibility-tools, pinned to a
 # commit. The alias keeps `php_value::` in code. To work on both

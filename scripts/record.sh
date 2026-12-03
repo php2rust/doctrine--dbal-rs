@@ -11,6 +11,7 @@
 #   scripts/record.sh dbal-mysqli      tests/data/mysqli.json (mysqli on the same servers, keyed the same way)
 #   scripts/record.sh dbal-pgsql       tests/data/pgsql.json (the pgsql extension on live PostgreSQL 17)
 #   scripts/record.sh dbal-sqlsrv      tests/data/sqlsrv.json (sqlsrv and pdo_sqlsrv on live SQL Server 2022, keyed by driver)
+#   scripts/record.sh dbal-oci         tests/data/oci.json (oci8 and pdo_oci on live Oracle Database 23 Free, keyed by driver)
 #   scripts/record.sh all              all of them
 #
 # Run scripts/fetch-upstream.sh first: the recorders load doctrine/dbal and
@@ -72,16 +73,23 @@ PY
 # (scripts/servers/compose.yaml starts it on the host on 1433).
 DBAL_RECORD_SQLSRV_URL=${DBAL_RECORD_SQLSRV_URL:-sqlsrv://sa:Doctrine2018@host.docker.internal:1433/doctrine_tests}
 
-# record_sqlsrv OUT: run the sqlsrv recorder with the sqlsrv and the
-# pdo_sqlsrv driver and write both, keyed by driver, to OUT.
-record_sqlsrv() {
-    local out=$1 driver tmp
+# The Oracle of the oci vectors, as the oracle container reaches it
+# (scripts/servers/compose.yaml starts it on the host on 1521), as a user
+# of the recorder's own, made again for each recording.
+DBAL_RECORD_OCI_URL=${DBAL_RECORD_OCI_URL:-oci8://doctrine_vectors:oracle@host.docker.internal:1521/FREEPDB1}
+
+# record_drivers OUT RECORDER URL_VAR URL DRIVER_VAR DRIVER...: run the
+# recorder once per driver and write the recordings, keyed by driver, to
+# OUT.
+record_drivers() {
+    local out=$1 recorder=$2 url_var=$3 url=$4 driver_var=$5 driver tmp
+    shift 5
     mkdir -p oracle/out "$(dirname "$out")"
     local parts=()
-    for driver in sqlsrv pdo_sqlsrv; do
+    for driver in "$@"; do
         tmp=$(mktemp -p oracle/out)
-        oracle_env=(-e "DBAL_TEST_SQLSRV_URL=$DBAL_RECORD_SQLSRV_URL" -e "DBAL_RECORD_SQLSRV_DRIVER=$driver")
-        oracle oracle/recorders/doctrine_dbal_sqlsrv.php > "$tmp"
+        oracle_env=(-e "$url_var=$url" -e "$driver_var=$driver")
+        oracle "oracle/recorders/$recorder" > "$tmp"
         parts+=("$tmp")
     done
     oracle_env=()
@@ -98,6 +106,21 @@ with open(sys.argv[1], "w", encoding="utf-8", newline="\n") as f:
 PY
     rm -f "${parts[@]}"
     echo "written to $out"
+}
+
+# record_sqlsrv OUT: the sqlsrv recorder with the sqlsrv and the pdo_sqlsrv
+# driver.
+record_sqlsrv() {
+    record_drivers "$1" doctrine_dbal_sqlsrv.php DBAL_TEST_SQLSRV_URL "$DBAL_RECORD_SQLSRV_URL" DBAL_RECORD_SQLSRV_DRIVER sqlsrv pdo_sqlsrv
+}
+
+# record_oci OUT: the oci recorder with the oci8 and the pdo_oci driver.
+record_oci() {
+    # The test user made again, in a process of its own (see the recorder).
+    oracle_env=(-e "DBAL_TEST_OCI_URL=$DBAL_RECORD_OCI_URL" -e DBAL_RECORD_OCI_RESET=1)
+    oracle oracle/recorders/doctrine_dbal_oci.php
+    oracle_env=()
+    record_drivers "$1" doctrine_dbal_oci.php DBAL_TEST_OCI_URL "$DBAL_RECORD_OCI_URL" DBAL_RECORD_OCI_DRIVER oci8 pdo_oci
 }
 
 # record RECORDER OUT: run RECORDER, check that it wrote JSON, move it to OUT.
@@ -123,6 +146,7 @@ case "${1:-}" in
     dbal-mysqli) record_pdo_mysql "$data/mysqli.json" doctrine_dbal_mysqli.php ;;
     dbal-pgsql) oracle_env=(-e "DBAL_TEST_PGSQL_URL=$DBAL_RECORD_PGSQL_URL"); record doctrine_dbal_pgsql.php "$data/pgsql.json" ;;
     dbal-sqlsrv) record_sqlsrv "$data/sqlsrv.json" ;;
-    all) record_sqlsrv "$data/sqlsrv.json"; record doctrine_dbal.php "$data/php.json"; record doctrine_dbal_connection.php "$data/connection.json"; record doctrine_dbal_mysql_schema.php "$data/mysql_schema.json"; record doctrine_dbal_postgresql_schema.php "$data/postgresql_schema.json"; record doctrine_dbal_sqlite3.php "$data/sqlite3.json"; record_pdo_mysql "$data/pdo_mysql.json"; record_pdo_mysql "$data/mysqli.json" doctrine_dbal_mysqli.php; oracle_env=(-e "DBAL_TEST_PGSQL_URL=$DBAL_RECORD_PGSQL_URL"); record doctrine_dbal_pgsql.php "$data/pgsql.json" ;;
+    dbal-oci) record_oci "$data/oci.json" ;;
+    all) record_sqlsrv "$data/sqlsrv.json"; record_oci "$data/oci.json"; record doctrine_dbal.php "$data/php.json"; record doctrine_dbal_connection.php "$data/connection.json"; record doctrine_dbal_mysql_schema.php "$data/mysql_schema.json"; record doctrine_dbal_postgresql_schema.php "$data/postgresql_schema.json"; record doctrine_dbal_sqlite3.php "$data/sqlite3.json"; record_pdo_mysql "$data/pdo_mysql.json"; record_pdo_mysql "$data/mysqli.json" doctrine_dbal_mysqli.php; oracle_env=(-e "DBAL_TEST_PGSQL_URL=$DBAL_RECORD_PGSQL_URL"); record doctrine_dbal_pgsql.php "$data/pgsql.json" ;;
     *) echo "usage: scripts/record.sh dbal|dbal-connection|dbal-mysql-schema|dbal-pgsql-schema|dbal-sqlite3|dbal-pdo-mysql|dbal-mysqli|dbal-pgsql|dbal-sqlsrv|all" >&2; exit 2 ;;
 esac

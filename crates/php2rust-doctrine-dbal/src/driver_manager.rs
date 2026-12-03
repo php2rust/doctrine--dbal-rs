@@ -59,13 +59,18 @@ pub const SQLSRV_DRIVER: &str = "Doctrine\\DBAL\\Driver\\SQLSrv\\Driver";
 /// The class of the `pdo_sqlsrv` driver.
 pub const PDO_SQLSRV_DRIVER: &str = "Doctrine\\DBAL\\Driver\\PDO\\SQLSrv\\Driver";
 
+/// The class of the oci8 driver.
+pub const OCI8_DRIVER: &str = "Doctrine\\DBAL\\Driver\\OCI8\\Driver";
+/// The class of the `pdo_oci` driver.
+pub const PDO_OCI_DRIVER: &str = "Doctrine\\DBAL\\Driver\\PDO\\OCI\\Driver";
+
 /// List of supported drivers and their mappings to the driver classes.
 const DRIVER_MAP: [(&str, &str); 11] = [
     ("pdo_mysql", PDO_MYSQL_DRIVER),
     ("pdo_sqlite", PDO_SQLITE_DRIVER),
     ("pdo_pgsql", PDO_PGSQL_DRIVER),
-    ("pdo_oci", "Doctrine\\DBAL\\Driver\\PDO\\OCI\\Driver"),
-    ("oci8", "Doctrine\\DBAL\\Driver\\OCI8\\Driver"),
+    ("pdo_oci", PDO_OCI_DRIVER),
+    ("oci8", OCI8_DRIVER),
     ("ibm_db2", "Doctrine\\DBAL\\Driver\\IBMDB2\\Driver"),
     ("pdo_sqlsrv", PDO_SQLSRV_DRIVER),
     ("mysqli", MYSQLI_DRIVER),
@@ -212,6 +217,14 @@ impl DriverManager {
         if driver_class.as_bytes() == PDO_SQLSRV_DRIVER.as_bytes() {
             return Ok(Arc::new(crate::driver::pdo_sqlsrv::Driver::new()));
         }
+        #[cfg(feature = "oci8")]
+        if driver_class.as_bytes() == OCI8_DRIVER.as_bytes() {
+            return Ok(Arc::new(crate::driver::oci8::Driver::new()));
+        }
+        #[cfg(feature = "pdo_oci")]
+        if driver_class.as_bytes() == PDO_OCI_DRIVER.as_bytes() {
+            return Ok(Arc::new(crate::driver::pdo_oci::Driver::new()));
+        }
         if let Some(class) = driver_classes
             .iter()
             .find(|class| class.name.as_bytes() == driver_class.as_bytes())
@@ -248,6 +261,10 @@ impl NotPortedDriver {
             "needs the sqlsrv cargo feature"
         } else if self.class == PDO_SQLSRV_DRIVER {
             "needs the pdo_sqlsrv cargo feature"
+        } else if self.class == OCI8_DRIVER {
+            "needs the oci8 cargo feature"
+        } else if self.class == PDO_OCI_DRIVER {
+            "needs the pdo_oci cargo feature"
         } else {
             "is not ported"
         };

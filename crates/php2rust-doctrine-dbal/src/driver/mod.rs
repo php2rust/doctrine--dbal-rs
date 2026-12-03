@@ -37,6 +37,8 @@ pub mod mysqli;
 pub mod oci8;
 #[cfg(any(feature = "pdo_mysql", feature = "mysqli"))]
 pub mod pdo_mysql;
+#[cfg(feature = "pdo_oci")]
+pub mod pdo_oci;
 #[cfg(feature = "pdo_pgsql")]
 pub mod pdo_pgsql;
 pub mod pdo_sqlite;

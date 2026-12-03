@@ -77,6 +77,8 @@ assert_eq!(visitor.get_parameters(), &[Value::Int(1), Value::Int(2)]);
 | Schema manager on `PostgreSQL`: `PostgreSQLSchemaManager` (the deprecated `select*()`/`_getPortable*()` path with `quote_ident()` names, `schema.table` names outside the current schema, `condef` foreign keys, domain types, `jsonb`, partial indexes, `listSchemaNames()`, sequences and views, `createComparator()` and `migrateSchema()`), `PostgreSQLMetadataProvider` (the `pg_catalog` queries, through `IntrospectingSchemaProvider`), `PostgreSQLPlatform::getDefaultColumnValueSQLSnippet()` and `createSchemaManager()` (a `SchemaManager::PostgreSQL`) | `Schema/PostgreSQLSchemaManager.php`, `Platforms/PostgreSQL/PostgreSQLMetadataProvider.php` | `tests/postgresql_schema_manager_vectors.rs` checks introspection, the deprecated list methods, the name lists and the comparator against PHP over a scripted driver (20 cases, `scripts/record.sh dbal-pgsql-schema`); on a live server (`DBAL_TEST_PGSQL_URL`): PostgreSQLSchemaManagerTest with the tests it inherits from SchemaManagerFunctionalTestCase (63 of 64 written; `testGenerateAnIndexWithPartialColumnLength` upstream does not run on PostgreSQL), Functional/Schema/PostgreSQL AlterColumnCollationTest (1), ComparatorTest (4) and SchemaTest (1), Functional/Platform/ColumnTest/PostgreSQL (8) |
 | The `sqlsrv` and `pdo_sqlsrv` drivers (the `sqlsrv` and `pdo_sqlsrv` cargo features) on what Microsoft's ODBC Driver 18 gives PHP's sqlsrv and pdo_sqlsrv extensions, over [tiberius](https://crates.io/crates/tiberius) 0.13 (TDS in Rust, vendored and patched in `vendor/tiberius`, `PHP2RUST.md`) on a blocking socket, synchronous: SQL batches for statements without parameters and `sp_prepexec`/`sp_unprepare` for prepared ones, the first result of the SQL, the diagnostic records (`[Microsoft][ODBC Driver 18 for SQL Server][SQL Server]...`, ODBC's `SQLSTATE`s), the bound types of each extension (sqlsrv's PHP types; pdo_sqlsrv's strings, `nvarchar` and `varbinary`), sqlsrv's typed values and pdo_sqlsrv's strings, `rowCount()`, `lastInsertId()` (`@@IDENTITY`), transactions, `quote()`, the DSN and connection options (`APP`, `Encrypt`, `TrustServerCertificate`, `MultipleActiveResultSets`; PDO attributes from the int keys of `driverOptions`), `PortWithoutHost`, `Error`, the SQL Server exception converter | `Driver/SQLSrv/**`, `Driver/PDO/SQLSrv/**`, `Driver/AbstractSQLServerDriver.php`, `Driver/AbstractSQLServerDriver/Exception/PortWithoutHost.php`, `Driver/API/SQLSrv/ExceptionConverter.php` | Driver/SQLSrv/DriverTest (1), Driver/PDO/SQLSrv/DriverTest (3); on a live server (`DBAL_TEST_SQLSRV_URL`): Functional/Driver/SQLSrv/DriverTest (3), Functional/Driver/PDO/SQLSrv/DriverTest (5); both drivers checked against PHP on SQL Server 2022 (`tests/sqlsrv_vectors.rs`, `scripts/record.sh dbal-sqlsrv`: bound types, fetched values, errors, statement sequences, connection errors) |
 | Schema manager on SQL Server: `SQLServerSchemaManager` (the deprecated `select*()`/`_getPortable*()` path, default constraints, column collations and comments, `schema.table` names, sequences and views, `createComparator()` with the database collation, `migrateSchema()`), `SQLServerMetadataProvider` (the `sys.*` queries, through `IntrospectingSchemaProvider`), `SQLServerPlatform::createMetadataProvider()` and `createSchemaManager()` (a `SchemaManager::SQLServer`) | `Schema/SQLServerSchemaManager.php`, `Platforms/SQLServer/SQLServerMetadataProvider.php` | on a live server (`DBAL_TEST_SQLSRV_URL`, either driver): SQLServerSchemaManagerTest with the tests it inherits from SchemaManagerFunctionalTestCase (44; 3 upstream does not run on SQL Server), Functional/Platform/ColumnTest/SQLServer (6) |
+| The `oci8` and `pdo_oci` drivers (the `oci8` and `pdo_oci` cargo features) on what the Oracle Call Interface gives PHP's oci8 and pdo_oci extensions, over [oracledb](https://crates.io/crates/oracledb) 26.0.0-beta.6 (Oracle's thin client in Rust, no Instant Client; vendored and patched in `vendor/oracledb`, `PHP2RUST.md`), synchronous: the Easy Connect string, `charset` (`US7ASCII` without it), oci8's shared, persistent and exclusive connections, `InitializeSession`, positional placeholders converted to named ones, the bound types of each extension (oci8's `SQLT_*` binds, pdo_oci's PDO types), values as text in the session's NLS formats, `RAW` and LOBs (pdo_oci's LOB streams), OCI's statement cache as far as it shows in a bound select-list item, the prefetch (the first 100 rows at execute, the rest as they are fetched), `rowCount()`, `lastInsertId()` (a sequence), transactions and `ExecutionMode`, `quote()`, the errors (`ORA-...`, pdo_oci's `SQLSTATE[HY000]: General error: ...`), the Oracle exception converter | `Driver/OCI8/**`, `Driver/PDO/OCI/**`, `Driver/AbstractOracleDriver.php`, `Driver/API/OCI/ExceptionConverter.php` | Driver/OCI8/DriverTest (1), Driver/PDO/OCI/DriverTest (2); on a live server (`DBAL_TEST_OCI_URL`): Functional/Driver/OCI8/DriverTest (1), ResultTest (1), StatementTest (2), Functional/Driver/PDO/OCI/DriverTest (1); both drivers checked against PHP on Oracle Database 23 Free (`tests/oci_vectors.rs`, `scripts/record.sh dbal-oci`: bound types, fetched values, errors, statement sequences, connection errors) |
+| Schema manager on Oracle: `OracleSchemaManager` (the deprecated `select*()`/`_getPortable*()` path over the `ALL_*` views, the `OWNER` as the database, quoted identifiers, sequences and views, `createDatabase()` as a user with `GRANT DBA`, `dropTable()` with its autoincrement sequence and trigger), `OracleMetadataProvider` (the `ALL_*` queries, through `IntrospectingSchemaProvider`), `OraclePlatform::createMetadataProvider()` and `createSchemaManager()` (a `SchemaManager::Oracle`) | `Schema/OracleSchemaManager.php`, `Platforms/Oracle/OracleMetadataProvider.php` | on a live server (`DBAL_TEST_OCI_URL`, either driver): OracleSchemaManagerTest with the tests it inherits from SchemaManagerFunctionalTestCase (42; 6 upstream does not run on Oracle), Functional/Schema/Oracle/ComparatorTest (1), Functional/Platform/ColumnTest/Oracle (2 of 5) |
 | On `pdo_sqlite`: the comparator against introspected tables (default values, float defaults converging after `alterTable()`, explicit column renames, collation changes), foreign key violations raised as `ForeignKeyConstraintViolationException` (insert, update, delete, truncate, in transactions and savepoints), string and binary columns round-tripped through their types, `alterTable()` with added defaults (the table rebuild for `CURRENT_TIMESTAMP` on a populated table), length, precision and scale changes and renames that keep the column order, the default expressions, the platform's expression and quoting SQL run on the database, and a table in an attached database | `Schema/Comparator.php`, `Platforms/SQLite/Comparator.php`, `Schema/SQLiteSchemaManager.php`, `Driver/API/SQLite/ExceptionConverter.php`, `Types/{String,Binary}Type.php` | Functional Schema/ComparatorTest (3), Schema/SQLite/ComparatorTest (1), ForeignKeyExceptionTest (4), ForeignKeyConstraintViolationsTest (3 of 8; the other 5 upstream does not run on SQLite), Platform/ColumnTest/SQLite (8), the other functional Platform tests on SQLite (AddColumnWithDefaultTest 2, AlterColumnLengthChangeTest 1, AlterColumnTest 1 of 3, AlterDecimalColumnTest 1, BitwiseExpressionTest 2, ConcatExpressionTest 1, DateExpressionTest 1, DefaultExpressionTest 3, LengthExpressionTest 1, ModExpressionTest 1, OtherSchemaTest 1, PlatformRestrictionsTest 1, QuotingTest 2, RenameColumnTest 3; `tests/functional_platform_*_test.rs`; OtherSchemaTest reopens the attached file with the `sqlite3` driver). The functional tests' `SQLite` connections have the `EnableForeignKeys` middleware (`PRAGMA foreign_keys=ON` on connect), as upstream's test setup gives them | 
 | On `pdo_sqlite`: `modifyLimitQuery()` results, `escapeStringForLike()` in a `LIKE ... ESCAPE`, temporary tables inside transactions, binary parameters and `ArrayParameterType::BINARY` lists, the round trip of values through the mapping types (boolean, integer, bigint, float, string, text, json, json_object, jsonb_object, date and time, decimal, number, guid, ascii_string, binary, enum), unique constraint violations as `UniqueConstraintViolationException`, result metadata (`InvalidColumnIndex`, also after `free()`), the introspection of unsigned integers | `Platforms/SQLitePlatform.php`, `Driver/PDO/Result.php`, `Types/*.php`, `Driver/API/SQLite/ExceptionConverter.php`, `Schema/SQLiteSchemaManager.php` | Functional ModifyLimitQueryTest (9), LikeWildcardsEscapingTest (1), TemporaryTableTest (2), BinaryDataAccessTest (12), TypeConversionTest (9), ResultMetadataTest (4 of 5), UniqueConstraintViolationsTest (3 of 8), BlobTest (8), Types/{AsciiString,Binary,Decimal,Guid,Json,JsonObject,Jsonb,JsonbObject}Test, Types/BigIntTypeTest (1 of 2), Types/NumberTest (2), Types/EnumTypeTest (2 of 4), Ticket/DBAL752Test; the rest upstream does not run on SQLite |
 
@@ -232,10 +234,11 @@ these cases. The owner decided not to copy these limits (PLAN.md, decision 21).
   (a `DriverClass`), and a DSN's driver class must be declared to
   `DsnParser`.
 - The drivers of the driver map other than `pdo_sqlite`, `sqlite3`, `pdo_mysql`,
-  `mysqli`, `pdo_pgsql`, `pgsql`, `sqlsrv` and `pdo_sqlsrv` build a
-  connection, but `connect()` refuses with `Unsupported` until they are
-  ported; `pdo_mysql`, `mysqli`, `pdo_pgsql`, `pgsql`, `sqlsrv` and
-  `pdo_sqlsrv` do the same without their cargo feature.
+  `mysqli`, `pdo_pgsql`, `pgsql`, `sqlsrv`, `pdo_sqlsrv`, `oci8` and
+  `pdo_oci` build a connection, but `connect()` refuses with `Unsupported`
+  until they are ported; `pdo_mysql`, `mysqli`, `pdo_pgsql`, `pgsql`,
+  `sqlsrv`, `pdo_sqlsrv`, `oci8` and `pdo_oci` do the same without their
+  cargo feature.
 - `sqlsrv` and `pdo_sqlsrv` (the `sqlsrv` and `pdo_sqlsrv` features) run
   on tiberius, not on Microsoft's ODBC driver: they give what the ODBC
   driver gives the PHP extensions, as recorded from PHP 8.4.27 on Linux
@@ -267,6 +270,27 @@ these cases. The owner decided not to copy these limits (PLAN.md, decision 21).
     (`sqlsrv::is_sqlsrv()`, `pdo_sqlsrv::Pdo`); `Pdo::get_attribute()`
     gives the attributes set at connect, and `PDO::ATTR_CASE` changes
     the case of fetched column names.
+- `oci8` and `pdo_oci` (the `oci8` and `pdo_oci` features) run on
+  Oracle's thin client (oracledb), not on the Oracle Call Interface: they
+  give what OCI gives the PHP extensions, as recorded from PHP 8.4.27 with
+  Instant Client (`tests/oci_vectors.rs`). What differs:
+  - The thin client has no statement cache of OCI's kind. The driver
+    keeps a mirror of it (20 statements, `oci8.statement_cache_size`) for
+    what it shows: a bind variable in a select list keeps the type of the
+    execution that cached the statement (a LOB bound to one cached as text
+    fails with ORA-03106, a binary value comes back as hex).
+  - The session's module (`SYS_CONTEXT('USERENV', 'MODULE')`) is the Rust
+    program, not `php@<host>`.
+  - Any `charset` other than none is spoken as UTF-8; without one the
+    client speaks `US7ASCII`, as OCI does.
+  - oci8's shared connections (`oci_connect()` with the same arguments)
+    are shared within the process while one is open; persistent ones for
+    the life of the process.
+  - A pdo_oci LOB stream reads the column's locator; the streams of
+    earlier rows read the latest row's LOB, as pdo_oci's do.
+  - The recorded vectors are taken as a user without `DBA`: oci8 describes
+    a bound select-list item differently for a user that has it, and
+    upstream's test setup grants it (`createDatabase()`).
 - `pdo_pgsql` (the `pdo_pgsql` feature) speaks the protocol itself on the
   `postgres-protocol` crate, as libpq would: sqlx and tokio-postgres
   read and bind values in the binary format, where pdo_pgsql sends text
@@ -426,8 +450,15 @@ these cases. The owner decided not to copy these limits (PLAN.md, decision 21).
   schema it reads, once each, as PHP caches them; the methods that hand
   rows to the synchronous `_getPortable*()` methods read the schema
   first.
-- Platform/ColumnTest on Oracle and Db2 stays pending (it needs a live
-  server).
+- Platform/ColumnTest on Db2 stays pending (it needs a live server). On
+  Oracle the string tests are n/a: their unicode case fails in PHP too on
+  Oracle Database 23 Free (ORA-12899, the column length counts bytes);
+  the binary tests run on oci8 only, as pdo_oci inserts a binary value
+  bound as a LOB into a `RAW` column as `NULL` (ORA-01400), in PHP too.
+- The Oracle test setup (`initializeDatabase()`) ends the test user's
+  open sessions before it drops the user: oci8's shared and persistent
+  connections of the test process keep sessions that `DROP USER` would
+  fail on.
 
 ### SQLite platform and Schema
 
