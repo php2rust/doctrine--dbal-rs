@@ -24,7 +24,7 @@ fn get(row: &PhpArray, key: &str) -> Value {
 
 #[tokio::test]
 async fn platform_and_server_version() {
-    let Some(connection) = pgsql_support::pgsql("platform_and_server_version").await else {
+    let Some(connection) = pgsql_support::pdo_pgsql("platform_and_server_version").await else {
         return;
     };
     let version = connection.get_server_version().await.unwrap();
@@ -41,7 +41,7 @@ async fn platform_and_server_version() {
 
 #[tokio::test]
 async fn values_and_parameters() {
-    let Some(connection) = pgsql_support::pgsql("values_and_parameters").await else {
+    let Some(connection) = pgsql_support::pdo_pgsql("values_and_parameters").await else {
         return;
     };
     let row = connection
@@ -79,7 +79,7 @@ async fn values_and_parameters() {
 
 #[tokio::test]
 async fn errors_are_converted() {
-    let Some(connection) = pgsql_support::pgsql("errors_are_converted").await else {
+    let Some(connection) = pgsql_support::pdo_pgsql("errors_are_converted").await else {
         return;
     };
     let e = connection
@@ -120,7 +120,7 @@ async fn errors_are_converted() {
 
 #[tokio::test]
 async fn transactions_and_last_insert_id() {
-    let Some(connection) = pgsql_support::pgsql("transactions_and_last_insert_id").await else {
+    let Some(connection) = pgsql_support::pdo_pgsql("transactions_and_last_insert_id").await else {
         return;
     };
     exec(&connection, "DROP TABLE IF EXISTS pgsql_live_tx").await;
@@ -162,7 +162,7 @@ async fn transactions_and_last_insert_id() {
 
 #[tokio::test]
 async fn schema_manager_round_trip() {
-    let Some(connection) = pgsql_support::pgsql("schema_manager_round_trip").await else {
+    let Some(connection) = pgsql_support::pdo_pgsql("schema_manager_round_trip").await else {
         return;
     };
     let table = Table::editor()

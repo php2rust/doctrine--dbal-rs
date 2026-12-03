@@ -13,7 +13,18 @@ use php2rust_doctrine_dbal::Connection;
 use php2rust_doctrine_dbal::driver::Driver as _;
 use php2rust_doctrine_dbal::driver::pdo_mysql::Driver;
 
-use crate::mysql_support;
+use crate::{mysql_support, test_util};
+
+/// `setUp()`: the live connection, or `None` (skipped) unless the tests
+/// run on `pdo_mysql`.
+async fn set_up(test: &str) -> Option<mysql_support::Live> {
+    let live = mysql_support::mysql(test).await?;
+    if test_util::is_driver_one_of(&["pdo_mysql"]) {
+        return Some(live);
+    }
+    test_util::mark_test_skipped(test, "This test requires the pdo_mysql driver.");
+    None
+}
 
 /// `createDriver()`.
 fn create_driver() -> Driver {
@@ -22,8 +33,7 @@ fn create_driver() -> Driver {
 
 #[tokio::test]
 async fn testConnectsWithoutDatabaseNameParameter() {
-    let Some(connection) = mysql_support::mysql("testConnectsWithoutDatabaseNameParameter").await
-    else {
+    let Some(connection) = set_up("testConnectsWithoutDatabaseNameParameter").await else {
         return;
     };
     let mut params = connection.get_params().clone();
@@ -34,9 +44,7 @@ async fn testConnectsWithoutDatabaseNameParameter() {
 
 #[tokio::test]
 async fn testReturnsDatabaseNameWithoutDatabaseNameParameter() {
-    let Some(live) =
-        mysql_support::mysql("testReturnsDatabaseNameWithoutDatabaseNameParameter").await
-    else {
+    let Some(live) = set_up("testReturnsDatabaseNameWithoutDatabaseNameParameter").await else {
         return;
     };
     let mut params = live.get_params().clone();
@@ -61,8 +69,7 @@ async fn testReturnsDatabaseNameWithoutDatabaseNameParameter() {
 
 #[tokio::test]
 async fn testProvidesAccessToTheNativeConnection() {
-    let Some(connection) = mysql_support::mysql("testProvidesAccessToTheNativeConnection").await
-    else {
+    let Some(connection) = set_up("testProvidesAccessToTheNativeConnection").await else {
         return;
     };
     let native_connection = connection.get_native_connection().await.unwrap();

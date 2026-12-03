@@ -46,7 +46,7 @@
 //!
 //! Upstream: doctrine/dbal src/Driver/PDO/PgSQL/Driver.php
 
-mod libpq;
+pub(crate) mod libpq;
 mod sqlstate;
 
 use std::collections::{BTreeMap, VecDeque};
@@ -111,7 +111,7 @@ fn dsn_value(params: &PhpArray, key: &str) -> Option<String> {
 
 /// `_pdo_pgsql_trim_message()`: libpq's message without its trailing
 /// newlines.
-fn trim_message(message: &str) -> &str {
+pub(crate) fn trim_message(message: &str) -> &str {
     let bytes = message.as_bytes();
     if bytes.is_empty() {
         return message;
@@ -546,6 +546,7 @@ impl DriverConnection for PdoConnection {
                     status: libpq::PGRES_FATAL_ERROR,
                     sql_state: None,
                     message: String::new(),
+                    primary: None,
                 })),
                 Err(error) => {
                     let exception = pdo_exception(&error);
@@ -860,6 +861,7 @@ mod tests {
             sql_state: Some("23505".to_owned()),
             message: "ERROR:  duplicate key value\nDETAIL:  Key (id)=(1) already exists.\n"
                 .to_owned(),
+            primary: None,
         };
         assert_eq!(
             pdo_exception(&error).message().to_string_lossy(),

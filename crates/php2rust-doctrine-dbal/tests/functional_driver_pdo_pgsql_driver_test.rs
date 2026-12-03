@@ -23,7 +23,8 @@ fn create_driver() -> Driver {
 
 #[tokio::test]
 async fn testConnectsWithApplicationNameParameter() {
-    let Some(live) = pgsql_support::pgsql("testConnectsWithApplicationNameParameter").await else {
+    let Some(live) = pgsql_support::pdo_pgsql("testConnectsWithApplicationNameParameter").await
+    else {
         return;
     };
     let mut parameters = live.get_params().clone();
@@ -70,7 +71,8 @@ async fn testConnectsWithApplicationNameParameter() {
 
 #[tokio::test]
 async fn testConnectsWithoutDatabaseNameParameter() {
-    let Some(connection) = pgsql_support::pgsql("testConnectsWithoutDatabaseNameParameter").await
+    let Some(connection) =
+        pgsql_support::pdo_pgsql("testConnectsWithoutDatabaseNameParameter").await
     else {
         return;
     };
@@ -83,7 +85,7 @@ async fn testConnectsWithoutDatabaseNameParameter() {
 #[tokio::test]
 async fn testReturnsDatabaseNameWithoutDatabaseNameParameter() {
     let Some(live) =
-        pgsql_support::pgsql("testReturnsDatabaseNameWithoutDatabaseNameParameter").await
+        pgsql_support::pdo_pgsql("testReturnsDatabaseNameWithoutDatabaseNameParameter").await
     else {
         return;
     };
@@ -108,7 +110,8 @@ async fn testReturnsDatabaseNameWithoutDatabaseNameParameter() {
 
 #[tokio::test]
 async fn testProvidesAccessToTheNativeConnection() {
-    let Some(connection) = pgsql_support::pgsql("testProvidesAccessToTheNativeConnection").await
+    let Some(connection) =
+        pgsql_support::pdo_pgsql("testProvidesAccessToTheNativeConnection").await
     else {
         return;
     };

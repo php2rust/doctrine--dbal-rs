@@ -16,7 +16,8 @@ use crate::pgsql_support;
 
 #[tokio::test]
 async fn testPostgreSQLJSONBQuestionOperator() {
-    let Some(connection) = pgsql_support::pgsql("testPostgreSQLJSONBQuestionOperator").await else {
+    let Some(connection) = pgsql_support::pdo_pgsql("testPostgreSQLJSONBQuestionOperator").await
+    else {
         return;
     };
 

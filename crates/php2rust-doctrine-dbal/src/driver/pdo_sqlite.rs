@@ -49,6 +49,7 @@
 //! Upstream: doctrine/dbal src/Driver/PDO/SQLite/Driver.php src/Driver/PDO/Connection.php
 //! Upstream: doctrine/dbal src/Driver/PDO/Statement.php src/Driver/PDO/Result.php
 //! Upstream: doctrine/dbal src/Driver/PDO/Exception.php src/Driver/PDO/Exception/InvalidConfiguration.php
+//! Upstream: doctrine/dbal src/Driver/PDO/PDOConnect.php
 
 use std::collections::{BTreeMap, VecDeque};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
@@ -203,6 +204,11 @@ fn pdo_message(message: &str) -> Exception {
 }
 
 /// `new PDO('sqlite:...')`: opens the database as `pdo_sqlite` does.
+///
+/// `PDOConnect::doConnect()` picks `PDO::connect()` on PHP 8.4 and
+/// `new PDO()` before it. Both open the same connection; they differ only
+/// in the PHP class of the object (`Pdo\Sqlite` or `PDO`), which has no
+/// Rust form. This function stands for both.
 fn open(params: &PhpArray) -> Result<rusqlite::Connection, Exception> {
     for key in ["user", "password"] {
         if let Some(value) = isset(params, key)

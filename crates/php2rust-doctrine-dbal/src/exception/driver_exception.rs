@@ -96,6 +96,16 @@ pub(super) fn parents(class: &str) -> &'static [&'static str] {
         }
         Exception::PDO_EXCEPTION
         | Exception::SQLITE3_EXCEPTION
+        | Exception::MYSQLI_CONNECTION_ERROR
+        | Exception::MYSQLI_CONNECTION_FAILED
+        | Exception::MYSQLI_FAILED_READING_STREAM_OFFSET
+        | Exception::MYSQLI_HOST_REQUIRED
+        | Exception::MYSQLI_INVALID_CHARSET
+        | Exception::MYSQLI_INVALID_OPTION
+        | Exception::MYSQLI_NON_STREAM_RESOURCE_USED_AS_LARGE_OBJECT
+        | Exception::MYSQLI_STATEMENT_ERROR
+        | Exception::PGSQL_EXCEPTION
+        | Exception::PGSQL_UNKNOWN_PARAMETER
         | Exception::IDENTITY_COLUMNS_NOT_SUPPORTED
         | Exception::NO_IDENTITY_VALUE
         | Exception::PDO_INVALID_CONFIGURATION => &[Exception::ABSTRACT_DRIVER_EXCEPTION],
@@ -105,7 +115,14 @@ pub(super) fn parents(class: &str) -> &'static [&'static str] {
         | "Error" => &["Throwable"],
         "InvalidArgumentException" => &["LogicException"],
         "LogicException" | "RuntimeException" | Exception::PHP_SQLITE3_EXCEPTION => &["Exception"],
-        "TypeError" | "ValueError" | "ArgumentCountError" | "AssertionError" => &["Error"],
+        Exception::PHP_MYSQLI_SQL_EXCEPTION | "UnexpectedValueException" => &["RuntimeException"],
+        Exception::PGSQL_UNEXPECTED_VALUE => &[
+            Exception::DRIVER_EXCEPTION_INTERFACE,
+            "UnexpectedValueException",
+        ],
+        "ErrorException" => &["Exception"],
+        "ArgumentCountError" => &["TypeError"],
+        "TypeError" | "ValueError" | "AssertionError" => &["Error"],
         _ => &[],
     }
 }
@@ -215,6 +232,31 @@ impl Exception {
     pub const SQLITE3_EXCEPTION: &'static str = "Doctrine\\DBAL\\Driver\\SQLite3\\Exception";
     /// PHP's `\SQLite3Exception`, what the `SQLite3` extension throws.
     pub const PHP_SQLITE3_EXCEPTION: &'static str = "SQLite3Exception";
+    /// PHP's `\mysqli_sql_exception`, what mysqli throws.
+    pub const PHP_MYSQLI_SQL_EXCEPTION: &'static str = "mysqli_sql_exception";
+    pub const MYSQLI_CONNECTION_ERROR: &'static str =
+        "Doctrine\\DBAL\\Driver\\Mysqli\\Exception\\ConnectionError";
+    pub const MYSQLI_CONNECTION_FAILED: &'static str =
+        "Doctrine\\DBAL\\Driver\\Mysqli\\Exception\\ConnectionFailed";
+    pub const MYSQLI_FAILED_READING_STREAM_OFFSET: &'static str =
+        "Doctrine\\DBAL\\Driver\\Mysqli\\Exception\\FailedReadingStreamOffset";
+    pub const MYSQLI_HOST_REQUIRED: &'static str =
+        "Doctrine\\DBAL\\Driver\\Mysqli\\Exception\\HostRequired";
+    pub const MYSQLI_INVALID_CHARSET: &'static str =
+        "Doctrine\\DBAL\\Driver\\Mysqli\\Exception\\InvalidCharset";
+    pub const MYSQLI_INVALID_OPTION: &'static str =
+        "Doctrine\\DBAL\\Driver\\Mysqli\\Exception\\InvalidOption";
+    pub const MYSQLI_NON_STREAM_RESOURCE_USED_AS_LARGE_OBJECT: &'static str =
+        "Doctrine\\DBAL\\Driver\\Mysqli\\Exception\\NonStreamResourceUsedAsLargeObject";
+    pub const MYSQLI_STATEMENT_ERROR: &'static str =
+        "Doctrine\\DBAL\\Driver\\Mysqli\\Exception\\StatementError";
+    /// `Doctrine\DBAL\Driver\PgSQL\Exception`, what the pgsql driver
+    /// throws.
+    pub const PGSQL_EXCEPTION: &'static str = "Doctrine\\DBAL\\Driver\\PgSQL\\Exception";
+    pub const PGSQL_UNEXPECTED_VALUE: &'static str =
+        "Doctrine\\DBAL\\Driver\\PgSQL\\Exception\\UnexpectedValue";
+    pub const PGSQL_UNKNOWN_PARAMETER: &'static str =
+        "Doctrine\\DBAL\\Driver\\PgSQL\\Exception\\UnknownParameter";
     /// `Doctrine\DBAL\Platforms\Exception\InvalidPlatformVersion`.
     pub const INVALID_PLATFORM_VERSION: &'static str =
         "Doctrine\\DBAL\\Platforms\\Exception\\InvalidPlatformVersion";

@@ -18,7 +18,7 @@ fn get_valid_charsets() -> [&'static str; 2] {
 
 #[tokio::test]
 async fn testConnectsWithValidCharsetOption() {
-    let Some(live) = pgsql_support::pgsql("testConnectsWithValidCharsetOption").await else {
+    let Some(live) = pgsql_support::pdo_pgsql("testConnectsWithValidCharsetOption").await else {
         return;
     };
     for charset in get_valid_charsets() {
