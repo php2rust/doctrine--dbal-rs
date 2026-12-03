@@ -43,6 +43,9 @@ fallible-iterator = { version = "0.2", optional = true }
 # driven on a blocking std socket (each call finishes when it is first
 # polled), TLS by the system (SChannel on Windows).
 tiberius = { version = "0.13.0", default-features = false, features = ["tds73", "native-tls"], optional = true }
+# The oci8 and pdo_oci drivers' Oracle client: Oracle's pure-Rust thin
+# driver (no Instant Client), vendored (vendor/oracledb/PHP2RUST.md).
+oracledb = { version = "26.0.0-beta.6", optional = true }
 futures-util = { version = "0.3", default-features = false, features = ["io", "std"], optional = true }
 futures-executor = { version = "0.3", default-features = false, features = ["std"], optional = true }
 
@@ -68,6 +71,10 @@ pgsql = ["pdo_pgsql"]
 sqlsrv = ["dep:tiberius", "dep:futures-util", "dep:futures-executor"]
 # The pdo_sqlsrv driver (Driver\PDO\SQLSrv\Driver), on the same client.
 pdo_sqlsrv = ["sqlsrv"]
+# The oci8 driver (Driver\OCI8\Driver), on oracledb.
+oci8 = ["dep:oracledb"]
+# The pdo_oci driver (Driver\PDO\OCI\Driver), on the same client.
+pdo_oci = ["oci8"]
 
 [dev-dependencies]
 php-value = { workspace = true, features = ["vectors"] }
