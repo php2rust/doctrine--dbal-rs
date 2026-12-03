@@ -249,8 +249,7 @@ pub trait AbstractSchemaManager<'c> {
         let filter = self
             .connection()
             .get_configuration()
-            .get_schema_assets_filter()
-            .clone();
+            .get_schema_assets_filter();
         let mut names = Vec::new();
         for row in &rows {
             let name = self.get_portable_table_definition(row)?;
@@ -274,8 +273,7 @@ pub trait AbstractSchemaManager<'c> {
         let filter = self
             .connection()
             .get_configuration()
-            .get_schema_assets_filter()
-            .clone();
+            .get_schema_assets_filter();
         let mut tables = Vec::new();
 
         let configuration = self.create_schema_config().await?.to_table_configuration();
@@ -509,8 +507,7 @@ pub trait AbstractSchemaManager<'c> {
         let filter = self
             .connection()
             .get_configuration()
-            .get_schema_assets_filter()
-            .clone();
+            .get_schema_assets_filter();
         Ok(self
             .create_schema_provider()
             .await?
@@ -527,8 +524,7 @@ pub trait AbstractSchemaManager<'c> {
         let filter = self
             .connection()
             .get_configuration()
-            .get_schema_assets_filter()
-            .clone();
+            .get_schema_assets_filter();
         let mut tables = Vec::new();
         for table in self
             .create_schema_provider()
@@ -781,8 +777,7 @@ pub trait AbstractSchemaManager<'c> {
         let filter = self
             .connection()
             .get_configuration()
-            .get_schema_assets_filter()
-            .clone();
+            .get_schema_assets_filter();
         Ok(self
             .create_schema_provider()
             .await?
