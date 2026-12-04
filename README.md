@@ -34,7 +34,7 @@ the logging middleware logs to the psr/log port,
 [php2rust/php-fig--log-rs](https://github.com/php2rust/php-fig--log-rs).
 
 **Status.** Work in progress: see the crate's contract table in
-[crates/php2rust-doctrine-dbal/README.md](crates/php2rust-doctrine-dbal/README.md)
+[docs/port.md](docs/port.md)
 and the test manifest `parity/doctrine/dbal.tsv` (`ported`, `n/a` or
 `pending` for every upstream test). The drivers are synchronous, as
 PHP's are (each call is done when its future is first polled): SQLite on
@@ -276,7 +276,7 @@ that connects drops the objects of the test user's schema, as upstream's
 (`parity/packages.tsv`) into `upstream/` (ignored by Git, read only).
 `scripts/record.sh dbal|dbal-connection|dbal-mysql-schema|dbal-pgsql-schema|dbal-sqlsrv|dbal-oci|dbal-db2` runs the recorders in
 `oracle/recorders/` in the PHP 8.4.27 image (`oracle/`, Docker) and writes
-`crates/php2rust-doctrine-dbal/tests/data/`.
+`tests/data/`.
 
 ## Licence
 

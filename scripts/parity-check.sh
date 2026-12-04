@@ -79,6 +79,6 @@ while IFS= read -r file; do
             echo "$file::$fn ports an upstream test but no manifest row claims it" >&2; status=1
         fi
     done < <(grep -A3 -E '#\[(tokio::)?test' "$file" | grep -oE 'fn test[A-Za-z0-9_]*' | sed 's/^fn //' | sort -u)
-done < <(git ls-files --cached --others --exclude-standard -- 'crates/*.rs' 'examples/*.rs' | sort)
+done < <(git ls-files --cached --others --exclude-standard -- 'src/*.rs' 'tests/*.rs' 'examples/*.rs' | sort)
 
 exit $status

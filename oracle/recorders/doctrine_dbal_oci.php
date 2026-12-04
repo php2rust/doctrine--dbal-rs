@@ -3,7 +3,7 @@
 // (lib/typed.php): what the oci8 and pdo_oci extensions (Oracle Instant
 // Client) give through DBAL on a live Oracle Database 23 Free, with the
 // InitializeSession middleware of upstream's TestUtil, written to
-// crates/php2rust-doctrine-dbal/tests/data/oci.json, keyed by the driver.
+// tests/data/oci.json, keyed by the driver.
 //
 //   bind     each ParameterType with each value, bound to
 //            SELECT ?, CASE WHEN ? IS NULL ... FROM DUAL, and to

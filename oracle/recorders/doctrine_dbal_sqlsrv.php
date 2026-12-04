@@ -2,7 +2,7 @@
 // sqlsrv and pdo_sqlsrv vectors (scripts/record.sh dbal-sqlsrv), as typed
 // JSON (lib/typed.php): what the sqlsrv and pdo_sqlsrv extensions
 // (Microsoft's ODBC Driver 18) give through DBAL on a live SQL Server 2022,
-// written to crates/php2rust-doctrine-dbal/tests/data/sqlsrv.json, keyed by
+// written to tests/data/sqlsrv.json, keyed by
 // the driver.
 //
 //   bind     each ParameterType with each value, bound to

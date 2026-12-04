@@ -3,7 +3,7 @@
 // (lib/typed.php): what mysqli (mysqlnd) gives through DBAL on a live
 // server, for one server. scripts/record.sh runs it on MySQL 8.4 and on
 // MariaDB 11.4 and writes both, by the "server" key, to
-// crates/php2rust-doctrine-dbal/tests/data/mysqli.json.
+// tests/data/mysqli.json.
 //
 //   bind     each ParameterType with each value, bound twice to
 //            SELECT ?, ? IS NULL on a prepared statement.

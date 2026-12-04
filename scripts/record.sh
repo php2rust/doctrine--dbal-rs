@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Record test vectors from real PHP and doctrine/dbal (the oracle in
-# oracle/, Docker) into crates/php2rust-doctrine-dbal/tests/data/.
+# oracle/, Docker) into tests/data/.
 #
 #   scripts/record.sh dbal             tests/data/php.json (providers, SQL\Parser, ExpandArrayParameters, Query\QueryBuilder, date vectors)
 #   scripts/record.sh dbal-connection  tests/data/connection.json (pdo_sqlite behaviour, SQLitePlatform SQL and DDL, DsnParser/DriverManager providers)
@@ -139,7 +139,7 @@ record() {
     echo "written to $out"
 }
 
-data=crates/php2rust-doctrine-dbal/tests/data
+data=tests/data
 
 case "${1:-}" in
     dbal) record doctrine_dbal.php "$data/php.json" ;;

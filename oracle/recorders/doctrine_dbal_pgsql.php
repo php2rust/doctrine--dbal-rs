@@ -2,7 +2,7 @@
 // pgsql vectors (scripts/record.sh dbal-pgsql), as typed JSON
 // (lib/typed.php): what the pgsql extension (libpq) gives through DBAL on
 // a live PostgreSQL 17 server, written to
-// crates/php2rust-doctrine-dbal/tests/data/pgsql.json.
+// tests/data/pgsql.json.
 //
 //   bind     each ParameterType with each value, bound to
 //            SELECT ?::text, ?::text IS NULL on a prepared statement.

@@ -18,7 +18,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def rust_files(root: Path, *, fixtures: bool = False) -> list[str]:
-    patterns = ["crates/*.rs", "examples/*.rs"]
+    patterns = ["src/*.rs", "tests/*.rs", "examples/*.rs"]
     if fixtures:
         patterns.append("fixtures/*.rs")
     output = subprocess.check_output(

@@ -1,4 +1,4 @@
-//! Port of the doctrine/dbal database abstraction layer. See README.md for
+//! Port of the doctrine/dbal database abstraction layer. See docs/port.md for
 //! the contract.
 //!
 //! Doctrine source copyright (c) Doctrine Project; distributed under MIT.
@@ -8,7 +8,7 @@
 #![deny(unsafe_code)]
 
 #[cfg(doctest)]
-#[doc = include_str!("../README.md")]
+#[doc = include_str!("../docs/port.md")]
 struct ReadmeExample;
 
 mod array_parameter_type;

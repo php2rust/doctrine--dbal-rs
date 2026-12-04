@@ -1,7 +1,7 @@
 <?php
 // doctrine/dbal PostgreSQL schema manager vectors (scripts/record.sh
 // dbal-pgsql-schema), as typed JSON (lib/typed.php). Output:
-// crates/php2rust-doctrine-dbal/tests/data/postgresql_schema.json.
+// tests/data/postgresql_schema.json.
 //
 // No PostgreSQL server: a scripted driver answers each query with the
 // first response whose needle the SQL contains (an empty result

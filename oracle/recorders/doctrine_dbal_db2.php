@@ -2,7 +2,7 @@
 // ibm_db2 vectors (scripts/record.sh dbal-db2), as typed JSON
 // (lib/typed.php): what the ibm_db2 extension (IBM's CLI driver) gives
 // through DBAL on a live Db2 11.5, written to
-// crates/php2rust-doctrine-dbal/tests/data/db2.json.
+// tests/data/db2.json.
 //
 //   bind     each ParameterType with each value, bound to
 //            SELECT CAST(? AS VARCHAR(200)), CASE WHEN ... IS NULL ..., and
