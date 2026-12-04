@@ -3,7 +3,7 @@
 // (lib/typed.php): what pdo_mysql (mysqlnd) gives through DBAL on a live
 // server, for one server. scripts/record.sh runs it on MySQL 8.4 and on
 // MariaDB 11.4 and writes both, by the "server" key, to
-// crates/php2rust-doctrine-dbal/tests/data/pdo_mysql.json.
+// tests/data/pdo_mysql.json.
 //
 //   bind     each ParameterType with each value, bound twice to
 //            SELECT ?, ? IS NULL on a prepared statement.

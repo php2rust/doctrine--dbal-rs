@@ -1,7 +1,7 @@
 <?php
 // doctrine/dbal sqlite3 driver vectors (scripts/record.sh dbal-sqlite3),
 // as typed JSON (lib/typed.php). Output:
-// crates/php2rust-doctrine-dbal/tests/data/sqlite3.json.
+// tests/data/sqlite3.json.
 //
 // The cases of doctrine_dbal_connection.php ("bind", "errors", "fetched",
 // "sequence", "connect") on the sqlite3 driver (DriverManager, 'sqlite3',

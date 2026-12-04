@@ -1,5 +1,103 @@
+[package]
+name = "php2rust-doctrine-dbal"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+publish = false
+description = "Port of the doctrine/dbal database abstraction layer"
+# The integration tests build as one binary (tests/main.rs) instead of one
+# per file: one link and one set of build artifacts.
+autotests = false
+
+[[test]]
+name = "integration"
+path = "tests/main.rs"
+
+[dependencies]
+php-value = { workspace = true }
+php-regex = { workspace = true }
+psr-log = { workspace = true }
+# The pdo_mysql driver's MySQL client: synchronous and pure Rust
+# (rust-mysql-simple), so that a lazy load can run where PHP code reads a
+# property (doctrine--orm-rs PLAN.md, D1 and D4).
+mysql = { version = "28.0.4", default-features = false, features = ["minimal-rust"], optional = true }
+# The pdo_sqlite driver: a synchronous SQLite connection, so that a lazy
+# load can run where PHP code reads a property (doctrine--orm-rs PLAN.md,
+# D1). SQLite is bundled, as in sqlx.
+rusqlite = { version = "0.43.0", default-features = false, features = ["bundled"] }
+# The SQLite C API under rusqlite, to register the math functions that PHP's
+# SQLite has (driver/pdo_sqlite/math_functions.rs). Only one libsqlite3-sys
+# may link SQLite; this is the one rusqlite 0.43 uses.
+libsqlite3-sys = { version = "0.40.0", default-features = false }
+# The console's runtime.
+tokio = { version = "1.54.1", features = ["sync"], optional = true }
+sha1 = "0.10"
+sha2 = "0.10"
+symfony-console = { workspace = true, optional = true }
+# The pdo_pgsql driver: the PostgreSQL frontend/backend protocol messages
+# and SCRAM-SHA-256 (the libpq calls are ported on them).
+postgres-protocol = { version = "0.6.12", optional = true }
+bytes = { version = "1.11", optional = true }
+fallible-iterator = { version = "0.2", optional = true }
+# The sqlsrv and pdo_sqlsrv drivers' SQL Server client: TDS in pure Rust,
+# driven on a blocking std socket (each call finishes when it is first
+# polled), TLS by the system (SChannel on Windows).
+tiberius = { version = "0.13.0", default-features = false, features = ["tds73", "native-tls"], optional = true }
+# The oci8 and pdo_oci drivers' Oracle client: Oracle's pure-Rust thin
+# driver (no Instant Client), vendored (vendor/oracledb/PHP2RUST.md).
+oracledb = { version = "26.0.0-beta.6", optional = true }
+# The ibm_db2 driver's Db2 client: the ODBC API in (mostly) safe Rust, on
+# IBM's CLI driver (libdb2o, the ODBC library with 64-bit lengths, as the
+# ibm_db2 extension runs on the CLI driver).
+odbc-api = { version = "30.1.0", default-features = false, features = ["odbc_version_3_5"], optional = true }
+# The ibm_db2 driver's open cursor, which borrows its statement handle
+# while the statement and its results share the handle (as the
+# extension's statement resource is shared): a self-referencing struct.
+ouroboros = { version = "0.18.5", optional = true }
+futures-util = { version = "0.3", default-features = false, features = ["io", "std"], optional = true }
+futures-executor = { version = "0.3", default-features = false, features = ["std"], optional = true }
+
+[features]
+# The `Tools\Console` commands, on symfony-console (upstream suggests
+# symfony/console for them).
+console = ["dep:symfony-console", "dep:tokio", "tokio/rt", "tokio/rt-multi-thread"]
+# The pdo_mysql driver (the `mysql` crate; it does the RSA exchange of
+# caching_sha2_password without TLS, the default of MySQL 8.4).
+pdo_mysql = ["dep:mysql"]
+# The mysqli driver (Driver\Mysqli\Driver), on the same `mysql` crate.
+mysqli = ["dep:mysql"]
+# The pdo_pgsql driver (Driver\PDO\PgSQL\Driver) over TCP or a Unix socket,
+# on blocking std sockets (each call finishes when it is first polled).
+pdo_pgsql = [
+    "dep:postgres-protocol",
+    "dep:bytes",
+    "dep:fallible-iterator",
+]
+# The pgsql driver (Driver\PgSQL\Driver), on the same libpq calls.
+pgsql = ["pdo_pgsql"]
+# The sqlsrv driver (Driver\SQLSrv\Driver), on tiberius.
+sqlsrv = ["dep:tiberius", "dep:futures-util", "dep:futures-executor"]
+# The pdo_sqlsrv driver (Driver\PDO\SQLSrv\Driver), on the same client.
+pdo_sqlsrv = ["sqlsrv"]
+# The oci8 driver (Driver\OCI8\Driver), on oracledb.
+oci8 = ["dep:oracledb"]
+# The pdo_oci driver (Driver\PDO\OCI\Driver), on the same client.
+pdo_oci = ["oci8"]
+# The ibm_db2 driver (Driver\IBMDB2\Driver), on odbc-api over IBM's CLI
+# driver (libodbc linked to Db2's libdb2o, see README.md).
+ibm_db2 = ["dep:odbc-api", "dep:ouroboros"]
+
+[dev-dependencies]
+php-value = { workspace = true, features = ["vectors"] }
+serde_json = "1.0.154"
+tokio = { version = "1.54.1", features = ["macros", "rt", "sync"] }
+
+[lints]
+workspace = true
+
+# The package above is the whole workspace, laid out as upstream lays out
+# its repository (src/, tests/).
 [workspace]
-members = ["crates/php2rust-doctrine-dbal"]
 exclude = ["vendor"]
 resolver = "3"
 

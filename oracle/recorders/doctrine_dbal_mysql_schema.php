@@ -1,7 +1,7 @@
 <?php
 // doctrine/dbal MySQL schema manager vectors (scripts/record.sh
 // dbal-mysql-schema), as typed JSON (lib/typed.php). Output:
-// crates/php2rust-doctrine-dbal/tests/data/mysql_schema.json.
+// tests/data/mysql_schema.json.
 //
 // No MySQL server: a scripted driver answers each query with the first
 // response whose needle the SQL contains (an empty result otherwise),
