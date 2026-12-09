@@ -63,6 +63,35 @@ fn column_length_required() {
 }
 
 #[test]
+fn regular_expression_error() {
+    assert_ancestors(
+        Exception::REGULAR_EXPRESSION_ERROR,
+        &[
+            Exception::PARSER_EXCEPTION_INTERFACE,
+            "RuntimeException",
+            "Exception",
+            "Throwable",
+        ],
+    );
+}
+
+/// `RegularExpressionError::new()` after `preg_match()` hit
+/// `pcre.backtrack_limit` in PHP 8.3: `preg_last_error_msg()` and
+/// `preg_last_error()` (`PREG_BACKTRACK_LIMIT_ERROR`).
+#[test]
+fn regular_expression_error_new() {
+    let e = Exception::regular_expression_error("Backtrack limit exhausted", 2);
+    assert_eq!(
+        (
+            Exception::REGULAR_EXPRESSION_ERROR,
+            "Backtrack limit exhausted".to_owned(),
+            2
+        ),
+        (e.class(), e.message().to_string(), e.code()),
+    );
+}
+
+#[test]
 fn not_a_dbal_class() {
     assert_ancestors(r"App\Nope", &[]);
 }

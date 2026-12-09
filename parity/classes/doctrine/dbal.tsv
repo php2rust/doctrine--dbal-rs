@@ -253,8 +253,8 @@ src/SQL/Builder/SelectSQLBuilder.php	SelectSQLBuilder	8	ported	src/sql/builder/s
 src/SQL/Builder/UnionSQLBuilder.php	UnionSQLBuilder	8	ported	src/sql/builder/union_sql_builder.rs
 src/SQL/Builder/WithSQLBuilder.php	WithSQLBuilder	22	ported	src/sql/builder/with_sql_builder.rs
 src/SQL/Parser.php	Parser	82	ported	src/sql/parser.rs
-src/SQL/Parser/Exception.php	Exception	6	pending	
-src/SQL/Parser/Exception/RegularExpressionError.php	RegularExpressionError	13	pending	
+src/SQL/Parser/Exception.php	Exception	6	ported	src/exception/driver_exception.rs
+src/SQL/Parser/Exception/RegularExpressionError.php	RegularExpressionError	13	ported	src/exception/driver_exception.rs
 src/SQL/Parser/Visitor.php	Visitor	8	ported	src/sql/parser.rs
 src/Schema/AbstractAsset.php	AbstractAsset	283	ported	src/schema/abstract_asset.rs
 src/Schema/AbstractNamedObject.php	AbstractNamedObject	26	ported	src/schema/abstract_asset.rs
