@@ -9,7 +9,8 @@
 //! InvalidDriverClass.php, InvalidWrapperClass.php, MalformedDsnException.php),
 //! Exception\NoKeyValue.php, Exception\InvalidColumnIndex.php,
 //! Exception\ParseError.php, Exception\DatabaseRequired.php,
-//! Exception\RetryableException.php, and the driver exceptions
+//! Exception\RetryableException.php, the SQL parser's SQL\Parser\Exception.php
+//! and SQL\Parser\Exception\RegularExpressionError.php, and the driver exceptions
 //! Driver\Exception.php, Driver\AbstractException.php,
 //! Driver\Exception\IdentityColumnsNotSupported.php and NoIdentityValue.php.
 //!
@@ -40,6 +41,7 @@
 //! Upstream: doctrine/dbal src/Driver/Exception.php src/Driver/AbstractException.php
 //! Upstream: doctrine/dbal src/Driver/Exception/IdentityColumnsNotSupported.php src/Driver/Exception/NoIdentityValue.php
 //! Upstream: doctrine/dbal src/Platforms/Exception/InvalidPlatformVersion.php
+//! Upstream: doctrine/dbal src/SQL/Parser/Exception.php src/SQL/Parser/Exception/RegularExpressionError.php
 
 use php_value::PhpString;
 
@@ -83,6 +85,9 @@ pub(super) fn parents(class: &str) -> &'static [&'static str] {
         | Exception::COMMIT_FAILED_ROLLBACK_ONLY
         | Exception::SAVEPOINTS_NOT_SUPPORTED => &[Exception::CONNECTION_EXCEPTION],
         Exception::INVALID_COLUMN_INDEX => &[DBAL, "LogicException"],
+        Exception::REGULAR_EXPRESSION_ERROR => {
+            &["RuntimeException", Exception::PARSER_EXCEPTION_INTERFACE]
+        }
         Exception::INVALID_PLATFORM_VERSION => &[Exception::PLATFORM_EXCEPTION, "Exception"],
         Exception::PLATFORM_EXCEPTION => &[DBAL],
         Exception::DRIVER_REQUIRED
@@ -124,6 +129,7 @@ pub(super) fn parents(class: &str) -> &'static [&'static str] {
         | Exception::PDO_INVALID_CONFIGURATION => &[Exception::ABSTRACT_DRIVER_EXCEPTION],
         Exception::DRIVER_EXCEPTION_INTERFACE
         | Exception::RETRYABLE_EXCEPTION
+        | Exception::PARSER_EXCEPTION_INTERFACE
         | "Exception"
         | "Error" => &["Throwable"],
         "InvalidArgumentException" => &["LogicException"],
@@ -232,6 +238,11 @@ impl Exception {
     pub const INVALID_COLUMN_INDEX: &'static str = "Doctrine\\DBAL\\Exception\\InvalidColumnIndex";
     pub const PARSE_ERROR: &'static str = "Doctrine\\DBAL\\Exception\\ParseError";
     pub const DATABASE_REQUIRED: &'static str = "Doctrine\\DBAL\\Exception\\DatabaseRequired";
+    /// `Doctrine\DBAL\SQL\Parser\Exception` (deprecated upstream): the
+    /// interface of the SQL parser's exceptions.
+    pub const PARSER_EXCEPTION_INTERFACE: &'static str = "Doctrine\\DBAL\\SQL\\Parser\\Exception";
+    pub const REGULAR_EXPRESSION_ERROR: &'static str =
+        "Doctrine\\DBAL\\SQL\\Parser\\Exception\\RegularExpressionError";
     /// `Doctrine\DBAL\Driver\Exception`: the contract for a driver
     /// exception, which provides the `SQLSTATE` of the driver.
     pub const DRIVER_EXCEPTION_INTERFACE: &'static str = "Doctrine\\DBAL\\Driver\\Exception";
@@ -501,6 +512,13 @@ impl Exception {
     /// `ParseError::fromParserException($exception)`.
     pub fn parse_error(previous: Self) -> Self {
         Self::new(Self::PARSE_ERROR, "Unable to parse query.").with_previous(previous)
+    }
+
+    /// `RegularExpressionError::new()`: `message` and `code` are what
+    /// `preg_last_error_msg()` and `preg_last_error()` give. The Rust
+    /// SQL parser does not use PCRE, so it never raises it.
+    pub fn regular_expression_error(message: &str, code: i64) -> Self {
+        Self::new(Self::REGULAR_EXPRESSION_ERROR, message).with_code(code)
     }
 
     /// `DatabaseRequired::new($methodName)`.

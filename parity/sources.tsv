@@ -154,6 +154,8 @@ src/exception/driver_exception.rs	doctrine/dbal	src/Driver/AbstractException.php
 src/exception/driver_exception.rs	doctrine/dbal	src/Driver/Exception/IdentityColumnsNotSupported.php	c435cd7ea33e17d2a89288caf994cf3d4549b879
 src/exception/driver_exception.rs	doctrine/dbal	src/Driver/Exception/NoIdentityValue.php	c435cd7ea33e17d2a89288caf994cf3d4549b879
 src/exception/driver_exception.rs	doctrine/dbal	src/Platforms/Exception/InvalidPlatformVersion.php	c435cd7ea33e17d2a89288caf994cf3d4549b879
+src/exception/driver_exception.rs	doctrine/dbal	src/SQL/Parser/Exception.php	c435cd7ea33e17d2a89288caf994cf3d4549b879
+src/exception/driver_exception.rs	doctrine/dbal	src/SQL/Parser/Exception/RegularExpressionError.php	c435cd7ea33e17d2a89288caf994cf3d4549b879
 src/exception/mod.rs	doctrine/dbal	src/Exception.php	c435cd7ea33e17d2a89288caf994cf3d4549b879
 src/exception/mod.rs	doctrine/dbal	src/Exception/InvalidArgumentException.php	c435cd7ea33e17d2a89288caf994cf3d4549b879
 src/exception/mod.rs	doctrine/dbal	src/Exception/InvalidColumnDeclaration.php	c435cd7ea33e17d2a89288caf994cf3d4549b879
