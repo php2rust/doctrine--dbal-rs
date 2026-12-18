@@ -114,10 +114,12 @@ pub fn is_connection_class(class_name: &[u8]) -> bool {
         || registered_wrapper_class(class_name).is_some()
 }
 
-/// `new $className($params, $driver, $config)`: a connection of
-/// `Connection`, `PrimaryReadReplicaConnection` or a registered wrapper
-/// class, over a driver the caller already has (`DoctrineBundle`'s
-/// `ConnectionFactory` builds its wrapper class this way).
+/// `new $className($params, $driver, $config)`.
+///
+/// A connection of `Connection`, `PrimaryReadReplicaConnection` or a
+/// registered wrapper class, over a driver the caller already has
+/// (`DoctrineBundle`'s `ConnectionFactory` builds its wrapper class this
+/// way).
 ///
 /// # Errors
 ///
