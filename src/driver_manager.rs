@@ -74,7 +74,8 @@ fn wrapper_classes() -> &'static RwLock<HashMap<String, WrapperClass>> {
 
 /// PHP's class lookup: case-insensitive, without a leading `\`.
 fn class_key(class_name: &[u8]) -> String {
-    String::from_utf8_lossy(class_name.strip_prefix(b"\\").unwrap_or(class_name)).to_ascii_lowercase()
+    String::from_utf8_lossy(class_name.strip_prefix(b"\\").unwrap_or(class_name))
+        .to_ascii_lowercase()
 }
 
 /// Declares a class that extends `Doctrine\DBAL\Connection`, which the
