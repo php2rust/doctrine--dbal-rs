@@ -48,7 +48,10 @@ pub use column_case::ColumnCase;
 pub use configuration::{Configuration, SchemaAssetsFilter};
 pub use connection::{Connection, ConnectionOverrides};
 pub use connection_stand_in::ConnectionStandIn;
-pub use driver_manager::{DriverClass, DriverManager, PDO_MYSQL_DRIVER, PDO_SQLITE_DRIVER};
+pub use driver_manager::{
+    DriverClass, DriverManager, PDO_MYSQL_DRIVER, PDO_SQLITE_DRIVER, WrapperClass,
+    is_connection_class, register_wrapper_class,
+};
 pub use exception::{Exception, InvalidArgumentException};
 pub use expand_array_parameters::{ArrayParametersException, ExpandArrayParameters};
 pub use parameter_type::{ParameterType, WrapperParameterType};

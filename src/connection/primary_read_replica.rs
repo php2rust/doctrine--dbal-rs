@@ -132,14 +132,33 @@ pub(super) enum Name {
 }
 
 impl Connection {
-    /// The connection's class: `Connection::CLASS`, or
-    /// `PrimaryReadReplicaConnection::CLASS` (`$connection::class`).
+    /// The connection's class: `Connection::CLASS`,
+    /// `PrimaryReadReplicaConnection::CLASS`, or the registered wrapper
+    /// class that built it (`$connection::class`).
     pub fn class(&self) -> &'static str {
-        if self.replicas.is_some() {
+        if let Some(class) = self.class {
+            class
+        } else if self.replicas.is_some() {
             PrimaryReadReplicaConnection::CLASS
         } else {
             Self::CLASS
         }
+    }
+
+    /// `$connection instanceof $className`: the connection's class or
+    /// one it extends (a registered wrapper class extends `Connection`).
+    pub fn instance_of(&self, class_name: &str) -> bool {
+        let class_name = class_name.strip_prefix('\\').unwrap_or(class_name);
+        [self.class(), Self::CLASS]
+            .iter()
+            .any(|class| class.eq_ignore_ascii_case(class_name))
+    }
+
+    /// The connection as an object of `class` (a registered wrapper
+    /// class), as `new $wrapperClass(...)` makes it.
+    pub(crate) fn with_class(mut self, class: &'static str) -> Self {
+        self.class = Some(class);
+        self
     }
 
     /// `isConnectedToPrimary()`: `false` on a connection that is not a

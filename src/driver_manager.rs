@@ -8,15 +8,21 @@
 //! cargo feature (named as the driver) is on. Without it the driver is
 //! known by name: its connection can be built, as PHP builds it without
 //! connecting, and refuses to connect. A program's own driver class is given to
-//! [`DriverManager::get_connection_with`]. A wrapper class other than
-//! `Doctrine\DBAL\Connection` is refused, as Rust has no subclasses
-//! (README.md, Differences). Middlewares are not ported.
+//! [`DriverManager::get_connection_with`]. A wrapper class is
+//! `Doctrine\DBAL\Connection`, `PrimaryReadReplicaConnection`, or a
+//! program's own class that extends `Connection`, registered with
+//! [`register_wrapper_class`] (a [`WrapperClass`]: its name and its
+//! constructor, which builds a `Connection`, with its
+//! [`ConnectionOverrides`](crate::connection::ConnectionOverrides) for
+//! the methods it overrides); any other class is refused. Middlewares
+//! are not ported.
 //!
 //! Doctrine source copyright (c) Doctrine Project; distributed under MIT.
 //!
 //! Upstream: doctrine/dbal src/DriverManager.php
 
-use std::sync::Arc;
+use std::collections::HashMap;
+use std::sync::{Arc, OnceLock, PoisonError, RwLock};
 
 use php_value::{Key, PhpArray, PhpString, Value};
 
@@ -36,6 +42,70 @@ impl std::fmt::Debug for DriverClass {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_tuple("DriverClass").field(&self.name).finish()
     }
+}
+
+/// A class that extends `Doctrine\DBAL\Connection` and how
+/// `new $wrapperClass($params, $driver, $config)` builds it: the
+/// constructor builds the [`Connection`] (`Connection::new()` or
+/// `Connection::with_overrides()`); the connection's class is then
+/// [`Self::name`].
+#[derive(Clone, Copy)]
+pub struct WrapperClass {
+    pub name: &'static str,
+    pub construct: fn(PhpArray, Arc<dyn Driver>, Option<Configuration>) -> Result<Connection, Exception>,
+}
+
+impl std::fmt::Debug for WrapperClass {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_tuple("WrapperClass").field(&self.name).finish()
+    }
+}
+
+/// The registered wrapper classes, by PHP's class lookup key.
+fn wrapper_classes() -> &'static RwLock<HashMap<String, WrapperClass>> {
+    static CLASSES: OnceLock<RwLock<HashMap<String, WrapperClass>>> = OnceLock::new();
+    CLASSES.get_or_init(Default::default)
+}
+
+/// PHP's class lookup: case-insensitive, without a leading `\`.
+fn class_key(class_name: &[u8]) -> String {
+    String::from_utf8_lossy(class_name.strip_prefix(b"\\").unwrap_or(class_name)).to_ascii_lowercase()
+}
+
+/// Declares a class that extends `Doctrine\DBAL\Connection`, which the
+/// `wrapperClass` parameter can name (PHP's class table is global, as
+/// this registry is).
+#[expect(
+    clippy::disallowed_methods,
+    reason = "keeps the registry of a lock poisoned by a panic elsewhere: PHP has no locks to poison"
+)]
+pub fn register_wrapper_class(class: WrapperClass) {
+    wrapper_classes()
+        .write()
+        .unwrap_or_else(PoisonError::into_inner)
+        .insert(class_key(class.name.as_bytes()), class);
+}
+
+/// The registered wrapper class `class_name` names.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "keeps the registry of a lock poisoned by a panic elsewhere: PHP has no locks to poison"
+)]
+fn registered_wrapper_class(class_name: &[u8]) -> Option<WrapperClass> {
+    wrapper_classes()
+        .read()
+        .unwrap_or_else(PoisonError::into_inner)
+        .get(&class_key(class_name))
+        .copied()
+}
+
+/// `is_a($className, Connection::class, true)`: `Connection`,
+/// `PrimaryReadReplicaConnection` or a registered wrapper class.
+pub fn is_connection_class(class_name: &[u8]) -> bool {
+    let key = class_key(class_name);
+    key == class_key(Connection::CLASS.as_bytes())
+        || key == class_key(PrimaryReadReplicaConnection::CLASS.as_bytes())
+        || registered_wrapper_class(class_name).is_some()
 }
 
 /// The class of the `SQLite` driver.
@@ -145,11 +215,16 @@ impl DriverManager {
             driver = middleware.wrap(driver);
         }
         if let Some(wrapper_class) = params.get(&Key::from("wrapperClass")) {
-            // is_a($wrapperClass, Connection::class, true): the connection
-            // classes are `Connection` and `PrimaryReadReplicaConnection`.
+            // is_a($wrapperClass, Connection::class, true): `Connection`,
+            // `PrimaryReadReplicaConnection` or a registered class.
             let class = wrapper_class.as_string().map(PhpString::as_bytes);
             if class == Some(PrimaryReadReplicaConnection::CLASS.as_bytes()) {
                 return PrimaryReadReplicaConnection::new(params, driver, Some(config));
+            }
+            if let Some(registered) = class.and_then(registered_wrapper_class) {
+                // new $wrapperClass($params, $driver, $config)
+                let connection = (registered.construct)(params, driver, Some(config))?;
+                return Ok(connection.with_class(registered.name));
             }
             if class != Some(Connection::CLASS.as_bytes()) {
                 let name = wrapper_class.to_php_string().unwrap_or_default();
