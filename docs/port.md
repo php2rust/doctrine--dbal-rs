@@ -235,7 +235,9 @@ these cases. The owner decided not to copy these limits (PLAN.md, decision 21).
   `ConnectionOverrides` of the methods it overrides); any other class is
   refused with `InvalidWrapperClass`. `is_connection_class()` is
   `is_a($class, Connection::class, true)` and `Connection::instance_of()`
-  is `instanceof`.
+  is `instanceof`. `new_connection($class, $params, $driver, $config)`
+  is `new $class($params, $driver, $config)` for those classes, over a
+  driver the caller already has.
   A custom `driverClass` is registered with `DriverManager::get_connection_with()`
   (a `DriverClass`), and a DSN's driver class must be declared to
   `DsnParser`.

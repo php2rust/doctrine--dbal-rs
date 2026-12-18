@@ -114,6 +114,37 @@ pub fn is_connection_class(class_name: &[u8]) -> bool {
         || registered_wrapper_class(class_name).is_some()
 }
 
+/// `new $className($params, $driver, $config)`.
+///
+/// A connection of `Connection`, `PrimaryReadReplicaConnection` or a
+/// registered wrapper class, over a driver the caller already has
+/// (`DoctrineBundle`'s `ConnectionFactory` builds its wrapper class this
+/// way).
+///
+/// # Errors
+///
+/// What the class's constructor throws, and `InvalidWrapperClass` for a
+/// class that is not `Connection` and does not extend it.
+pub fn new_connection(
+    class_name: &[u8],
+    params: PhpArray,
+    driver: Arc<dyn Driver>,
+    config: Option<Configuration>,
+) -> Result<Connection, Exception> {
+    let key = class_key(class_name);
+    if key == class_key(Connection::CLASS.as_bytes()) {
+        return Ok(Connection::new(params, driver, config));
+    }
+    if key == class_key(PrimaryReadReplicaConnection::CLASS.as_bytes()) {
+        return PrimaryReadReplicaConnection::new(params, driver, config);
+    }
+    let Some(registered) = registered_wrapper_class(class_name) else {
+        return Err(Exception::invalid_wrapper_class(class_name));
+    };
+    let connection = (registered.construct)(params, driver, config)?;
+    Ok(connection.with_class(registered.name))
+}
+
 /// The class of the `SQLite` driver.
 pub const PDO_SQLITE_DRIVER: &str = "Doctrine\\DBAL\\Driver\\PDO\\SQLite\\Driver";
 
@@ -223,19 +254,16 @@ impl DriverManager {
         if let Some(wrapper_class) = params.get(&Key::from("wrapperClass")) {
             // is_a($wrapperClass, Connection::class, true): `Connection`,
             // `PrimaryReadReplicaConnection` or a registered class.
-            let class = wrapper_class.as_string().map(PhpString::as_bytes);
-            if class == Some(PrimaryReadReplicaConnection::CLASS.as_bytes()) {
-                return PrimaryReadReplicaConnection::new(params, driver, Some(config));
-            }
-            if let Some(registered) = class.and_then(registered_wrapper_class) {
-                // new $wrapperClass($params, $driver, $config)
-                let connection = (registered.construct)(params, driver, Some(config))?;
-                return Ok(connection.with_class(registered.name));
-            }
-            if class != Some(Connection::CLASS.as_bytes()) {
+            let Some(class) = wrapper_class
+                .as_string()
+                .map(PhpString::as_bytes)
+                .filter(|class| is_connection_class(class))
+            else {
                 let name = wrapper_class.to_php_string().unwrap_or_default();
                 return Err(Exception::invalid_wrapper_class(name.as_bytes()));
-            }
+            };
+            let class = class.to_vec();
+            return new_connection(&class, params, driver, Some(config));
         }
         Ok(Connection::new(params, driver, Some(config)))
     }
