@@ -182,6 +182,17 @@ tests; build them with `--features pgsql` (or `--all-features`).
 `DBAL_TEST_PGSQL_URL` is not in `test_util::SERVERS`: the general
 functional suite does not run on PostgreSQL yet. Stop the server with `docker rm -f dbal-pgsql`.
 
+The native connection of the pgsql driver (`get_native_connection()`, a
+`Mutex<driver::pgsql::PgSql>`, PHP's `PgSql\Connection`) has the `pg_*()`
+functions that LISTEN/NOTIFY and an asynchronous query need:
+`get_notify()` (`pg_get_notify()`, each mode), `consume_input()`,
+`connection_status()`, `get_pid()`, `wait_for_socket()` (`stream_select()`
+on `pg_socket()`), `send_query()`, `get_result()` and `close()` (after it,
+each call throws PHP's `Error`). A notification that arrives while a query
+runs is kept, as libpq keeps it. `tests/pgsql_notify_vectors.rs` checks
+them against PHP on the same server. The `pdo_pgsql` driver has no
+`Pdo\Pgsql::getNotify()` yet.
+
 ## Live SQL Server tests
 
 The tests that need a SQL Server (Functional/Driver/SQLSrv and
@@ -274,7 +285,7 @@ that connects drops the objects of the test user's schema, as upstream's
 
 `scripts/fetch-upstream.sh` checks out doctrine/dbal at the pinned commit
 (`parity/packages.tsv`) into `upstream/` (ignored by Git, read only).
-`scripts/record.sh dbal|dbal-connection|dbal-mysql-schema|dbal-pgsql-schema|dbal-sqlsrv|dbal-oci|dbal-db2` runs the recorders in
+`scripts/record.sh dbal|dbal-connection|dbal-mysql-schema|dbal-pgsql-schema|dbal-pgsql|dbal-pgsql-notify|dbal-sqlsrv|dbal-oci|dbal-db2` runs the recorders in
 `oracle/recorders/` in the PHP 8.4.27 image (`oracle/`, Docker) and writes
 `tests/data/`.
 
