@@ -181,12 +181,22 @@ async fn testConnectionExceptionSqLite() {
     let mut permissions = std::fs::metadata(&filename).unwrap().permissions();
     permissions.set_readonly(true);
     std::fs::set_permissions(&filename, permissions).unwrap();
-    if is_posix_super_user() {
-        std::process::Command::new("chattr")
+    if is_posix_super_user()
+        && !std::process::Command::new("chattr")
             .arg("+i")
             .arg(&filename)
             .status()
-            .unwrap();
+            .is_ok_and(|status| status.success())
+    {
+        // Root writes to a 0444 file; upstream relies on `chattr +i`, which
+        // a container without CAP_LINUX_IMMUTABLE refuses. PHP's test fails
+        // there the same way: the precondition, not the port, is missing.
+        cleanup_read_only_file(&filename);
+        test_util::mark_test_skipped(
+            "testConnectionExceptionSqLite",
+            "chattr +i is not permitted here, so root can write the read-only file",
+        );
+        return;
     }
     let conn = DriverManager::get_connection(
         array([
