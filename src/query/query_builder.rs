@@ -205,7 +205,7 @@ fn clone_parameter(value: &Value) -> Value {
     if object.downcast_ref::<StdClass>().is_some() {
         StdClass::object(object.properties())
     } else if let Some(array_object) = object.downcast_ref::<ArrayObject>() {
-        Value::Object(Arc::new(ArrayObject::new(array_object.storage().clone())))
+        Value::Object(Arc::new(ArrayObject::new(array_object.storage())))
     } else if object.downcast_ref::<GenericObject>().is_some() {
         Value::Object(Arc::new(GenericObject::new(
             object.class(),
