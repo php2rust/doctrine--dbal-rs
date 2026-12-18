@@ -1,5 +1,8 @@
 //! Port of tests/DriverManagerTest.php. The `databaseUrlProvider` rows are
 //! upstream's, recorded (tests/data/connection.json).
+//! `testCustomWrapper`'s `createStub(Connection::class)` is a class that
+//! extends `Connection` and overrides nothing, registered as a wrapper
+//! class.
 //!
 //! Upstream: doctrine/dbal tests/DriverManagerTest.php
 
@@ -7,7 +10,9 @@ use connection_support::{array, data, s};
 use php_value::vectors::{decode, phpunit_equals};
 use php_value::{Key, Value};
 use php2rust_doctrine_dbal::tools::DsnParser;
-use php2rust_doctrine_dbal::{Connection, DriverManager};
+use php2rust_doctrine_dbal::{
+    Connection, DriverManager, WrapperClass, is_connection_class, register_wrapper_class,
+};
 
 use crate::connection_support;
 
@@ -35,6 +40,31 @@ fn testDefaultWrapper() {
         None,
     );
     assert!(conn.is_ok());
+}
+
+/// The class of `createStub(Connection::class)`.
+const CONNECTION_STUB: &str = "MockObject_Connection_4f2c1d0e";
+
+#[test]
+fn testCustomWrapper() {
+    register_wrapper_class(WrapperClass {
+        name: CONNECTION_STUB,
+        construct: |params, driver, config| Ok(Connection::new(params, driver, config)),
+    });
+    let wrapper_class = CONNECTION_STUB;
+
+    let options = array([
+        ("driver", s("sqlite3")),
+        ("memory", Value::Bool(true)),
+        ("wrapperClass", s(wrapper_class)),
+    ]);
+
+    let conn = DriverManager::get_connection(options, None).unwrap();
+    assert!(conn.instance_of(wrapper_class));
+    assert_eq!(conn.class(), wrapper_class);
+    assert!(conn.instance_of(Connection::CLASS));
+    assert!(is_connection_class(b"\\mockobject_connection_4F2C1D0E"));
+    assert!(!is_connection_class(b"stdClass"));
 }
 
 #[test]

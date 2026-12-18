@@ -108,7 +108,7 @@ tests/Driver/VersionAwarePlatformDriverTest.php	VersionAwarePlatformDriverTest::
 tests/Driver/VersionAwarePlatformDriverTest.php	VersionAwarePlatformDriverTest::testPDOPgSQL	ported	tests/driver_version_aware_platform_driver_pgsql_test.rs::testPDOPgSQL
 tests/Driver/VersionAwarePlatformDriverTest.php	VersionAwarePlatformDriverTest::testPgSQL	ported	tests/driver_version_aware_platform_driver_pgsql_test.rs::testPgSQL
 tests/DriverManagerTest.php	DriverManagerTest::testCheckParams	ported	tests/driver_manager_test.rs::testCheckParams
-tests/DriverManagerTest.php	DriverManagerTest::testCustomWrapper	n/a: Rust representation (owner sign-off 2026-12-03): its wrapperClass is a stub subclass of Connection; a Rust Connection has no subclasses	
+tests/DriverManagerTest.php	DriverManagerTest::testCustomWrapper	ported	tests/driver_manager_test.rs::testCustomWrapper
 tests/DriverManagerTest.php	DriverManagerTest::testDatabaseUrl	ported	tests/driver_manager_test.rs::testDatabaseUrl
 tests/DriverManagerTest.php	DriverManagerTest::testDefaultWrapper	ported	tests/driver_manager_test.rs::testDefaultWrapper
 tests/DriverManagerTest.php	DriverManagerTest::testInvalidDriver	ported	tests/driver_manager_test.rs::testInvalidDriver

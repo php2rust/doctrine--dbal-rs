@@ -91,6 +91,9 @@ pub struct Connection {
     replicas: Option<Mutex<Replicas>>,
     /// The methods a subclass replaces ([`Connection::with_overrides`]).
     overrides: Option<Arc<dyn ConnectionOverrides>>,
+    /// The class of a connection built for a registered wrapper class
+    /// ([`crate::driver_manager::register_wrapper_class`]).
+    class: Option<&'static str>,
 }
 
 impl std::fmt::Debug for Connection {
@@ -214,6 +217,7 @@ impl Connection {
             parser: OnceLock::new(),
             replicas: None,
             overrides: None,
+            class: None,
         }
     }
 
