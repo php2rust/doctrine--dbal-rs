@@ -44,15 +44,20 @@ impl std::fmt::Debug for DriverClass {
     }
 }
 
-/// A class that extends `Doctrine\DBAL\Connection` and how
-/// `new $wrapperClass($params, $driver, $config)` builds it: the
-/// constructor builds the [`Connection`] (`Connection::new()` or
+/// `new $wrapperClass($params, $driver, $config)`: builds the
+/// [`Connection`] of a wrapper class.
+pub type WrapperConstructor =
+    fn(PhpArray, Arc<dyn Driver>, Option<Configuration>) -> Result<Connection, Exception>;
+
+/// A class that extends `Doctrine\DBAL\Connection`.
+///
+/// Its constructor builds the [`Connection`] (`Connection::new()` or
 /// `Connection::with_overrides()`); the connection's class is then
 /// [`Self::name`].
 #[derive(Clone, Copy)]
 pub struct WrapperClass {
     pub name: &'static str,
-    pub construct: fn(PhpArray, Arc<dyn Driver>, Option<Configuration>) -> Result<Connection, Exception>,
+    pub construct: WrapperConstructor,
 }
 
 impl std::fmt::Debug for WrapperClass {

@@ -50,7 +50,7 @@ pub use connection::{Connection, ConnectionOverrides};
 pub use connection_stand_in::ConnectionStandIn;
 pub use driver_manager::{
     DriverClass, DriverManager, PDO_MYSQL_DRIVER, PDO_SQLITE_DRIVER, WrapperClass,
-    is_connection_class, register_wrapper_class,
+    WrapperConstructor, is_connection_class, register_wrapper_class,
 };
 pub use exception::{Exception, InvalidArgumentException};
 pub use expand_array_parameters::{ArrayParametersException, ExpandArrayParameters};
