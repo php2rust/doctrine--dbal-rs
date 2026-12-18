@@ -82,12 +82,10 @@ impl Connection {
             .connection
             .exec_all(sql)
             .map_err(|e| exception::last_error(&e.message))?;
-        native.pending = results.len().saturating_sub(1);
+        let mut results = results.into_iter();
+        let first = results.next().unwrap_or_else(|| Ok(PgResult::default()));
+        native.pending = results.collect();
         drop(native);
-        let first = results
-            .into_iter()
-            .next()
-            .unwrap_or_else(|| Ok(PgResult::default()));
         Ok(PgSqlResult::new(result_of(first)?))
     }
 

@@ -20,9 +20,16 @@
 //!   `HINT:`, `QUERY:`, `CONTEXT:`), and its connection messages.
 //! - `PQtransactionStatus()`, `PQcmdTuples()`, `PQunescapeBytea()` and
 //!   `PQescapeStringConn()`.
+//! - `PQsendQuery()` and `PQgetResult()`: a query that runs while the
+//!   connection does something else, its results taken one at a time.
+//! - LISTEN/NOTIFY: `PQconsumeInput()`, `PQnotifies()`, `PQstatus()`,
+//!   `PQbackendPID()`, and a wait on `PQsocket()` (`poll()`). A
+//!   notification that arrives while a query runs is kept for
+//!   `PQnotifies()`, as libpq keeps it.
 //!
 //! Upstream: none
 
+use std::collections::VecDeque;
 use std::fmt::Write as _;
 use std::io;
 use std::io::{Read as _, Write as _};
@@ -115,22 +122,30 @@ pub(crate) struct ConnInfo {
 trait Stream: io::Read + io::Write + Send {
     /// The longest a read or a write may wait (`None`: no limit).
     fn set_timeout(&self, timeout: Option<Duration>) -> io::Result<()>;
+
+    /// Reads return at once with `WouldBlock` when nothing has arrived.
+    fn set_nonblocking(&self, nonblocking: bool) -> io::Result<()>;
 }
 
-impl Stream for std::net::TcpStream {
-    fn set_timeout(&self, timeout: Option<Duration>) -> io::Result<()> {
-        self.set_read_timeout(timeout)?;
-        self.set_write_timeout(timeout)
-    }
+/// [`Stream`] for a socket type of the standard library.
+macro_rules! impl_stream {
+    ($socket:ty) => {
+        impl Stream for $socket {
+            fn set_timeout(&self, timeout: Option<Duration>) -> io::Result<()> {
+                self.set_read_timeout(timeout)?;
+                self.set_write_timeout(timeout)
+            }
+
+            fn set_nonblocking(&self, nonblocking: bool) -> io::Result<()> {
+                <$socket>::set_nonblocking(self, nonblocking)
+            }
+        }
+    };
 }
 
+impl_stream!(std::net::TcpStream);
 #[cfg(unix)]
-impl Stream for std::os::unix::net::UnixStream {
-    fn set_timeout(&self, timeout: Option<Duration>) -> io::Result<()> {
-        self.set_read_timeout(timeout)?;
-        self.set_write_timeout(timeout)
-    }
-}
+impl_stream!(std::os::unix::net::UnixStream);
 
 /// A read or a write that waited past its timeout.
 fn timed_out(error: &io::Error) -> bool {
@@ -186,6 +201,15 @@ pub(crate) struct Param {
     pub binary: bool,
 }
 
+/// A notification (libpq's `PGnotify`): the channel, the process ID of
+/// the server process that sent it, and its payload.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct Notify {
+    pub relname: String,
+    pub be_pid: i32,
+    pub extra: String,
+}
+
 /// A connection to the server (libpq's `PGconn`).
 #[expect(
     clippy::struct_excessive_bools,
@@ -201,6 +225,18 @@ pub(crate) struct PgConn {
     bad: bool,
     /// A read or a write timed out (while connecting).
     timed_out: bool,
+    /// A query of `send_query()` whose results `get_result()` has not
+    /// all taken.
+    busy: bool,
+    /// The SQL of `send_query()`, for the position of an error in it.
+    query: String,
+    /// `PQbackendPID()`: the process ID of the server process.
+    backend_pid: i32,
+    /// The notifications `PQnotifies()` has not taken, oldest first.
+    notifies: VecDeque<Notify>,
+    /// A wait found the end of the stream (or an error) that the next
+    /// read reports.
+    eof: bool,
 }
 
 impl std::fmt::Debug for PgConn {
@@ -473,6 +509,11 @@ impl PgConn {
                 transaction_status: b'I',
                 bad: false,
                 timed_out: false,
+                busy: false,
+                query: String::new(),
+                backend_pid: 0,
+                notifies: VecDeque::new(),
+                eof: false,
             };
             // `connect_timeout` bounds each read and write of the startup;
             // the connection then waits as long as the server takes.
@@ -513,15 +554,25 @@ impl PgConn {
         })
     }
 
+    /// The next message of the server, waiting for it. A notification is
+    /// kept for `PQnotifies()` and not returned.
     fn read_message(&mut self) -> Result<Message, PgError> {
         loop {
             match Message::parse(&mut self.buffer) {
+                Ok(Some(Message::NotificationResponse(body))) => {
+                    self.keep_notify(&body)?;
+                    continue;
+                }
                 Ok(Some(message)) => return Ok(message),
                 Ok(None) => {}
                 Err(e) => {
                     self.bad = true;
                     return Err(protocol_error(&e));
                 }
+            }
+            if self.eof {
+                self.bad = true;
+                return Err(PgError::libpq(SERVER_CLOSED));
             }
             let mut chunk = [0; 8192];
             match self.stream.read(&mut chunk) {
@@ -558,9 +609,8 @@ impl PgConn {
         let mut scram: Option<ScramSha256> = None;
         loop {
             match self.read_message()? {
-                Message::AuthenticationOk
-                | Message::BackendKeyData(_)
-                | Message::NoticeResponse(_) => {}
+                Message::AuthenticationOk | Message::NoticeResponse(_) => {}
+                Message::BackendKeyData(body) => self.backend_pid = body.process_id(),
                 Message::AuthenticationCleartextPassword => {
                     let password = Self::password(info)?;
                     let mut buffer = BytesMut::new();
@@ -691,9 +741,7 @@ impl PgConn {
     /// `PQexec()`: the simple query protocol; the result of the last
     /// statement, or the first error.
     pub fn exec(&mut self, sql: &str) -> Result<PgResult, PgError> {
-        if self.bad {
-            return Err(PgError::libpq("no connection to the server\n"));
-        }
+        self.ready()?;
         let mut buffer = BytesMut::new();
         frontend::query(sql, &mut buffer).map_err(|e| protocol_error(&e))?;
         self.send(&buffer)?;
@@ -703,9 +751,7 @@ impl PgConn {
     /// `PQexecParams()`: the unnamed statement, its parameters of unknown
     /// type, text results.
     pub fn exec_params(&mut self, sql: &str, params: &[Param]) -> Result<PgResult, PgError> {
-        if self.bad {
-            return Err(PgError::libpq("no connection to the server\n"));
-        }
+        self.ready()?;
         let mut buffer = BytesMut::new();
         frontend::parse("", sql, params.iter().map(|_| 0), &mut buffer)
             .map_err(|e| protocol_error(&e))?;
@@ -757,7 +803,6 @@ impl PgConn {
                 | Message::NoticeResponse(_)
                 | Message::ParameterDescription(_)
                 | Message::BackendKeyData(_)
-                | Message::NotificationResponse(_)
                 | Message::PortalSuspended
                 | Message::CopyData(_)
                 | Message::CopyDone
@@ -836,16 +881,44 @@ impl PgConn {
     /// result of each statement in order (the server stops at the first
     /// error), an empty query as an empty result.
     pub fn exec_all(&mut self, sql: &str) -> Result<Vec<Result<PgResult, PgError>>, PgError> {
-        if self.bad {
-            return Err(PgError::libpq("no connection to the server\n"));
+        self.send_query(sql)?;
+        let mut results = Vec::new();
+        while let Some(result) = self.get_result()? {
+            results.push(result);
         }
+        Ok(results)
+    }
+
+    /// `PQsendQuery()`: sends the SQL (several statements allowed) and
+    /// returns without waiting; `get_result()` takes its results.
+    pub fn send_query(&mut self, sql: &str) -> Result<(), PgError> {
+        self.ready()?;
         let mut buffer = BytesMut::new();
         frontend::query(sql, &mut buffer).map_err(|e| protocol_error(&e))?;
         self.send(&buffer)?;
-        let mut results = Vec::new();
+        self.busy = true;
+        sql.clone_into(&mut self.query);
+        Ok(())
+    }
+
+    /// `PQgetResult()`: the result of the next statement of the query of
+    /// `send_query()`, waiting for it (an empty query as an empty
+    /// result), or `None` once they are all taken. The outer error is a
+    /// lost connection.
+    pub fn get_result(&mut self) -> Result<Option<Result<PgResult, PgError>>, PgError> {
+        if !self.busy {
+            return Ok(None);
+        }
         let mut current = PgResult::default();
         loop {
-            match self.read_message()? {
+            let message = match self.read_message() {
+                Ok(message) => message,
+                Err(e) => {
+                    self.busy = false;
+                    return Err(e);
+                }
+            };
+            match message {
                 Message::ParameterStatus(body) => {
                     if let (Ok(name), Ok(value)) = (body.name(), body.value()) {
                         self.set_parameter(name.to_owned(), value.to_owned());
@@ -869,29 +942,29 @@ impl PgConn {
                     body.tag()
                         .map_err(|e| protocol_error(&e))?
                         .clone_into(&mut current.command_tag);
-                    results.push(Ok(std::mem::take(&mut current)));
+                    return Ok(Some(Ok(current)));
                 }
-                Message::EmptyQueryResponse => {
-                    results.push(Ok(std::mem::take(&mut current)));
-                }
+                Message::EmptyQueryResponse => return Ok(Some(Ok(current))),
                 Message::ErrorResponse(body) => {
                     if field(&error_fields(&body), b'V') == Some("FATAL") {
                         self.bad = true;
                     }
-                    results.push(Err(server_error(&body, Some(sql))));
-                    current = PgResult::default();
+                    return Ok(Some(Err(server_error(&body, Some(&self.query)))));
                 }
                 Message::ReadyForQuery(body) => {
                     self.transaction_status = body.status();
-                    return Ok(results);
+                    self.busy = false;
+                    return Ok(None);
                 }
                 Message::CopyInResponse(_) | Message::CopyOutResponse(_) => {
                     self.bad = true;
+                    self.busy = false;
                     return Err(PgError::libpq("COPY is not supported by this driver\n"));
                 }
-                Message::NoticeResponse(_) | Message::NotificationResponse(_) => {}
+                Message::NoticeResponse(_) => {}
                 _ => {
                     self.bad = true;
+                    self.busy = false;
                     return Err(PgError::libpq("unexpected message from the server\n"));
                 }
             }
@@ -901,9 +974,7 @@ impl PgConn {
     /// `PQsendPrepare()` and its result: the named statement, its
     /// parameters of unknown type.
     pub fn prepare(&mut self, name: &str, sql: &str) -> Result<(), PgError> {
-        if self.bad {
-            return Err(PgError::libpq("no connection to the server\n"));
-        }
+        self.ready()?;
         let mut buffer = BytesMut::new();
         frontend::parse(name, sql, std::iter::empty(), &mut buffer)
             .map_err(|e| protocol_error(&e))?;
@@ -938,9 +1009,7 @@ impl PgConn {
         name: &str,
         params: &[Option<Vec<u8>>],
     ) -> Result<PgResult, PgError> {
-        if self.bad {
-            return Err(PgError::libpq("no connection to the server\n"));
-        }
+        self.ready()?;
         let mut buffer = BytesMut::new();
         let bound = frontend::bind(
             "",
@@ -971,6 +1040,185 @@ impl PgConn {
         frontend::sync(&mut buffer);
         self.send(&buffer)?;
         self.read_results("")
+    }
+
+    /// What a send checks first: a lost connection, or a query whose
+    /// results are not all taken.
+    fn ready(&self) -> Result<(), PgError> {
+        if self.bad {
+            return Err(PgError::libpq("no connection to the server\n"));
+        }
+        if self.busy {
+            return Err(PgError::libpq("another command is already in progress\n"));
+        }
+        Ok(())
+    }
+
+    /// Keeps a notification for `PQnotifies()`.
+    fn keep_notify(
+        &mut self,
+        body: &postgres_protocol::message::backend::NotificationResponseBody,
+    ) -> Result<(), PgError> {
+        self.notifies.push_back(Notify {
+            relname: body.channel().map_err(|e| protocol_error(&e))?.to_owned(),
+            be_pid: body.process_id(),
+            extra: body.message().map_err(|e| protocol_error(&e))?.to_owned(),
+        });
+        Ok(())
+    }
+
+    /// A query of `send_query()` has results `get_result()` has not
+    /// taken (`PQisBusy()`, or results not yet read).
+    pub fn is_busy(&self) -> bool {
+        self.busy
+    }
+
+    /// `PQfinish()`: sends `Terminate`; the connection is then lost.
+    pub fn finish(&mut self) {
+        if !self.bad {
+            let mut buffer = BytesMut::new();
+            frontend::terminate(&mut buffer);
+            let _ = self.send(&buffer);
+        }
+        self.bad = true;
+        self.busy = false;
+        self.notifies.clear();
+    }
+
+    /// `PQstatus() == CONNECTION_OK`.
+    pub fn status_ok(&self) -> bool {
+        !self.bad
+    }
+
+    /// `PQbackendPID()`.
+    pub fn backend_pid(&self) -> i32 {
+        self.backend_pid
+    }
+
+    /// `PQconsumeInput()`: takes what the server has sent, without
+    /// waiting. `false` when the connection is lost (or was already).
+    pub fn consume_input(&mut self) -> bool {
+        if self.eof {
+            self.bad = true;
+        }
+        if self.bad {
+            return false;
+        }
+        if self.stream.set_nonblocking(true).is_err() {
+            self.bad = true;
+            return false;
+        }
+        let mut ok = true;
+        let mut chunk = [0; 8192];
+        loop {
+            match self.stream.read(&mut chunk) {
+                // The end of the stream: the server closed the connection.
+                Ok(0) => {
+                    self.bad = true;
+                    ok = false;
+                    break;
+                }
+                Ok(read) => {
+                    self.buffer.extend_from_slice(&chunk[..read]);
+                    // libpq reads again only when the read filled its buffer.
+                    if read < chunk.len() {
+                        break;
+                    }
+                }
+                Err(e) if e.kind() == io::ErrorKind::Interrupted => {}
+                Err(e) if e.kind() == io::ErrorKind::WouldBlock => break,
+                Err(_) => {
+                    self.bad = true;
+                    ok = false;
+                    break;
+                }
+            }
+        }
+        if self.stream.set_nonblocking(false).is_err() {
+            self.bad = true;
+            ok = false;
+        }
+        ok
+    }
+
+    /// `PQnotifies()`: the oldest notification not yet taken. While no
+    /// query runs, the messages that have arrived are read first: a
+    /// notification is kept, the other messages the server may send at
+    /// any time (a notice, a parameter, the error before it closes the
+    /// connection) are taken.
+    pub fn notifies(&mut self) -> Option<Notify> {
+        if !self.busy {
+            loop {
+                match Message::parse(&mut self.buffer) {
+                    Ok(Some(Message::NotificationResponse(body))) => {
+                        if self.keep_notify(&body).is_err() {
+                            self.bad = true;
+                            break;
+                        }
+                    }
+                    Ok(Some(Message::ParameterStatus(body))) => {
+                        if let (Ok(name), Ok(value)) = (body.name(), body.value()) {
+                            self.set_parameter(name.to_owned(), value.to_owned());
+                        }
+                    }
+                    Ok(Some(_)) => {}
+                    Ok(None) => break,
+                    Err(_) => {
+                        self.bad = true;
+                        break;
+                    }
+                }
+            }
+        }
+        self.notifies.pop_front()
+    }
+
+    /// Waits up to `timeout` for the server to send something, or to
+    /// close the connection (`poll()` on `PQsocket()`): whether it did.
+    /// What arrives is kept for the next read; the end of the stream is
+    /// reported by it.
+    pub fn wait_readable(&mut self, timeout: Duration) -> bool {
+        if self.eof {
+            return true;
+        }
+        // A zero read timeout is refused: wait no time without blocking
+        // instead.
+        let zero = timeout.is_zero();
+        let set = if zero {
+            self.stream.set_nonblocking(true)
+        } else {
+            self.stream.set_timeout(Some(timeout))
+        };
+        if set.is_err() {
+            self.eof = true;
+            return true;
+        }
+        let mut chunk = [0; 8192];
+        let ready = match self.stream.read(&mut chunk) {
+            Ok(0) => {
+                self.eof = true;
+                true
+            }
+            Ok(read) => {
+                self.buffer.extend_from_slice(&chunk[..read]);
+                true
+            }
+            // A signal ends the wait, as it ends `poll()`.
+            Err(e) if timed_out(&e) || e.kind() == io::ErrorKind::Interrupted => false,
+            Err(_) => {
+                self.eof = true;
+                true
+            }
+        };
+        let restored = if zero {
+            self.stream.set_nonblocking(false)
+        } else {
+            self.stream.set_timeout(None)
+        };
+        if restored.is_err() {
+            self.eof = true;
+        }
+        ready
     }
 
     /// `PQescapeStringConn()` inside single quotes: the value up to its
@@ -1347,6 +1595,123 @@ mod tests {
             "ERROR:  syntax error at or near \"SELEC\"\nLINE 1: SELEC 1\n        ^\n"
         );
         backend.join().unwrap();
+    }
+
+    /// A `NotificationResponse` message.
+    fn notification(pid: i32, channel: &str, payload: &str) -> Vec<u8> {
+        let mut body = pid.to_be_bytes().to_vec();
+        body.extend(cstr(channel));
+        body.extend(cstr(payload));
+        backend(b'A', &body)
+    }
+
+    /// A mock backend that trusts the client, then sends notifications:
+    /// while the client waits, in the middle of the results of a query
+    /// of `send_query()`, and before it closes the connection.
+    #[test]
+    fn keeps_notifications_and_takes_results_one_at_a_time() {
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let port = listener.local_addr().unwrap().port();
+        let (go, wait) = std::sync::mpsc::channel::<()>();
+        let backend = std::thread::spawn(move || {
+            let (mut socket, _) = listener.accept().unwrap();
+            let length = read_u32(&mut socket);
+            let mut startup = vec![0; usize::try_from(length - 4).unwrap()];
+            socket.read_exact(&mut startup).unwrap();
+            let mut reply = backend(b'R', &0u32.to_be_bytes());
+            let mut key = 4242i32.to_be_bytes().to_vec();
+            key.extend_from_slice(&7i32.to_be_bytes());
+            reply.extend(backend(b'K', &key));
+            reply.extend(backend(b'Z', b"I"));
+            socket.write_all(&reply).unwrap();
+
+            // While the client waits.
+            wait.recv().unwrap();
+            socket
+                .write_all(&notification(99, "queue_table", "default"))
+                .unwrap();
+
+            // Two statements, a notification between their results.
+            let (tag, body) = frontend_message(&mut socket);
+            assert_eq!(tag, b'Q');
+            assert_eq!(body, cstr("SELECT 1; SELECT 2"));
+            let mut reply = backend(b'C', &cstr("SELECT 0"));
+            reply.extend(notification(98, "other", ""));
+            reply.extend(backend(b'C', &cstr("SELECT 0")));
+            reply.extend(backend(b'Z', b"I"));
+            socket.write_all(&reply).unwrap();
+
+            // The error of a terminated backend, then the end.
+            wait.recv().unwrap();
+            let mut error = Vec::new();
+            for (code, value) in [
+                (b'S', "FATAL"),
+                (b'V', "FATAL"),
+                (b'C', "57P01"),
+                (b'M', "terminating connection due to administrator command"),
+            ] {
+                error.push(code);
+                error.extend(cstr(value));
+            }
+            error.push(0);
+            socket.write_all(&backend(b'E', &error)).unwrap();
+        });
+
+        let info = ConnInfo {
+            host: Some("127.0.0.1".to_owned()),
+            port: Some(port.to_string()),
+            user: "u".to_owned(),
+            connect_timeout: 5,
+            ..ConnInfo::default()
+        };
+        let mut connection = PgConn::connect(&info).unwrap();
+        assert_eq!(connection.backend_pid(), 4242);
+        assert!(connection.status_ok());
+
+        assert!(connection.consume_input());
+        assert_eq!(connection.notifies(), None);
+        assert!(!connection.wait_readable(Duration::ZERO));
+        assert!(!connection.wait_readable(Duration::from_millis(50)));
+
+        go.send(()).unwrap();
+        assert!(connection.wait_readable(Duration::from_secs(10)));
+        assert!(connection.consume_input());
+        let first = Notify {
+            relname: "queue_table".to_owned(),
+            be_pid: 99,
+            extra: "default".to_owned(),
+        };
+        assert_eq!(connection.notifies(), Some(first));
+        assert_eq!(connection.notifies(), None);
+
+        connection.send_query("SELECT 1; SELECT 2").unwrap();
+        let busy = connection.exec("SELECT 3").unwrap_err();
+        assert_eq!(busy.message, "another command is already in progress\n");
+        let result = connection.get_result().unwrap().unwrap().unwrap();
+        assert_eq!(result.command_tag, "SELECT 0");
+        assert!(connection.get_result().unwrap().unwrap().is_ok());
+        assert!(connection.get_result().unwrap().is_none());
+        assert!(connection.get_result().unwrap().is_none());
+        let second = Notify {
+            relname: "other".to_owned(),
+            be_pid: 98,
+            extra: String::new(),
+        };
+        assert_eq!(connection.notifies(), Some(second));
+
+        go.send(()).unwrap();
+        backend.join().unwrap();
+        // The error and the end of the stream: the error is taken, the
+        // connection is lost.
+        while connection.consume_input() {
+            assert_eq!(connection.notifies(), None);
+        }
+        assert!(!connection.status_ok());
+        // The end of the stream can be read.
+        assert!(connection.wait_readable(Duration::from_secs(10)));
+        assert_eq!(connection.notifies(), None);
+        let lost = connection.exec("SELECT 1").unwrap_err();
+        assert_eq!(lost.message, "no connection to the server\n");
     }
 
     #[test]

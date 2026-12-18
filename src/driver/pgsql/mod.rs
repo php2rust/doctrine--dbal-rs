@@ -23,6 +23,14 @@
 //!   (`NaN` and `Infinity` give 0.0), `int2`, `int4` and `int8` as `(int)`,
 //!   the others as strings.
 //!
+//! - The native connection (`get_native_connection()`, a
+//!   `Mutex<PgSql>`) has the `pg_*()` functions that LISTEN/NOTIFY and an
+//!   asynchronous query need, as recorded from PHP
+//!   (`tests/data/pgsql_notify.json`, `scripts/record.sh
+//!   dbal-pgsql-notify`): `pg_get_notify()`, `pg_consume_input()`,
+//!   `pg_connection_status()`, `pg_get_pid()`, a wait on `pg_socket()`,
+//!   `pg_send_query()`, `pg_get_result()` and `pg_close()`.
+//!
 //! What the port does not do (README.md, Differences): TLS, so `sslmode`
 //! `require` and stricter fail; `gssencmode` is ignored; `quote()` does not
 //! check the encoding of the value.
@@ -37,18 +45,19 @@ mod exception;
 mod result;
 mod statement;
 
+use std::collections::VecDeque;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 pub use convert_parameters::ConvertParameters;
 use php_value::{Key, PhpArray, Value};
 
 use super::api::ExceptionConverter;
-use super::pdo_pgsql::libpq::{ConnInfo, PgConn};
+use super::pdo_pgsql::libpq::{ConnInfo, Notify, PgConn, PgError, PgResult};
 use super::{
     AbstractPostgreSQLDriver, BoxFuture, Connection as DriverConnection, Driver as DriverInterface,
-    NativeConnection, PlatformBox,
+    NativeConnection, PlatformBox, Result as DriverResult,
 };
 use crate::{Exception, ServerVersionProvider};
 
@@ -58,24 +67,67 @@ pub fn is_pgsql(native_connection: &NativeConnection) -> bool {
     native_connection.is::<Mutex<PgSql>>()
 }
 
+/// `PGSQL_ASSOC`: `pg_get_notify()`'s array by field name.
+pub const PGSQL_ASSOC: i64 = 1;
+/// `PGSQL_NUM`: `pg_get_notify()`'s array by position.
+pub const PGSQL_NUM: i64 = 2;
+/// `PGSQL_BOTH`: `pg_get_notify()`'s array by position and by name.
+pub const PGSQL_BOTH: i64 = 3;
+/// `PGSQL_CONNECTION_OK`.
+pub const PGSQL_CONNECTION_OK: i64 = 0;
+/// `PGSQL_CONNECTION_BAD`.
+pub const PGSQL_CONNECTION_BAD: i64 = 1;
+
 /// PHP's `PgSql\Connection`: the libpq connection, the results that
 /// `pg_get_result()` has not taken, and `PQerrorMessage()` of a send that
 /// failed.
 pub struct PgSql {
     connection: PgConn,
     /// The results of a query that are left on the connection.
-    pending: usize,
+    pending: VecDeque<Result<PgResult, PgError>>,
     /// `PQerrorMessage()` since the last query started.
     error: String,
+    /// `pg_close()` has closed it.
+    closed: bool,
+}
+
+/// The `Error` of a function called on a closed connection.
+fn closed_error() -> Exception {
+    Exception::new("Error", "PostgreSQL connection has already been closed")
 }
 
 impl PgSql {
+    fn new(connection: PgConn) -> Self {
+        Self {
+            connection,
+            pending: VecDeque::new(),
+            error: String::new(),
+            closed: false,
+        }
+    }
+
+    /// The `Error` of a closed connection.
+    fn check_open(&self) -> Result<(), Exception> {
+        if self.closed {
+            return Err(closed_error());
+        }
+        Ok(())
+    }
+
     /// What `pg_send_query()`, `pg_send_prepare()` and `pg_send_execute()`
     /// do before they send: take a result that is left, and fail while
     /// libpq is still busy (PHP tries the send twice).
     fn start_send(&mut self) -> Result<(), Exception> {
-        if self.pending > 0 {
-            self.pending -= 1;
+        self.check_open()?;
+        let left = if self.pending.pop_front().is_some() {
+            true
+        } else if self.connection.is_busy() {
+            let _ = self.connection.get_result();
+            true
+        } else {
+            false
+        };
+        if left {
             for _ in 0..2 {
                 self.error
                     .push_str("another command is already in progress\n");
@@ -88,9 +140,160 @@ impl PgSql {
 
     /// `pg_query()`: takes the results that are left, then runs the SQL.
     fn query(&mut self, sql: &str) {
-        self.pending = 0;
+        if self.closed {
+            return;
+        }
+        self.pending.clear();
+        while let Ok(Some(_)) = self.connection.get_result() {}
         self.error.clear();
         let _ = self.connection.exec(sql);
+    }
+
+    /// `pg_get_notify($connection, $mode)`: the oldest notification not
+    /// yet taken (`message`, `pid` and `payload`, by name with
+    /// `PGSQL_ASSOC`, by position with `PGSQL_NUM`, both with
+    /// `PGSQL_BOTH`), reading what the server has sent first; `None` for
+    /// `false`.
+    ///
+    /// # Errors
+    ///
+    /// An `Error` when the connection is closed, a `ValueError` for
+    /// another mode.
+    pub fn get_notify(&mut self, mode: i64) -> Result<Option<PhpArray>, Exception> {
+        self.check_open()?;
+        if !matches!(mode, PGSQL_ASSOC | PGSQL_NUM | PGSQL_BOTH) {
+            return Err(Exception::new(
+                "ValueError",
+                "pg_get_notify(): Argument #2 ($mode) must be one of PGSQL_ASSOC, PGSQL_NUM, or PGSQL_BOTH",
+            ));
+        }
+        self.connection.consume_input();
+        let Some(Notify {
+            relname,
+            be_pid,
+            extra,
+        }) = self.connection.notifies()
+        else {
+            return Ok(None);
+        };
+        let fields = [
+            ("message", Value::string(relname)),
+            ("pid", Value::Int(i64::from(be_pid))),
+            ("payload", Value::string(extra)),
+        ];
+        let mut notification = PhpArray::new();
+        if mode & PGSQL_NUM != 0 {
+            for (index, (_, value)) in (0_i64..).zip(&fields) {
+                notification.insert(index, value.clone());
+            }
+        }
+        if mode & PGSQL_ASSOC != 0 {
+            for (name, value) in fields {
+                notification.insert(name, value);
+            }
+        }
+        Ok(Some(notification))
+    }
+
+    /// `pg_consume_input()`: takes what the server has sent, without
+    /// waiting; `false` once the connection is lost.
+    ///
+    /// # Errors
+    ///
+    /// An `Error` when the connection is closed.
+    pub fn consume_input(&mut self) -> Result<bool, Exception> {
+        self.check_open()?;
+        Ok(self.connection.consume_input())
+    }
+
+    /// `pg_connection_status()`: [`PGSQL_CONNECTION_OK`] or
+    /// [`PGSQL_CONNECTION_BAD`].
+    ///
+    /// # Errors
+    ///
+    /// An `Error` when the connection is closed.
+    pub fn connection_status(&self) -> Result<i64, Exception> {
+        self.check_open()?;
+        Ok(if self.connection.status_ok() {
+            PGSQL_CONNECTION_OK
+        } else {
+            PGSQL_CONNECTION_BAD
+        })
+    }
+
+    /// `pg_get_pid()`: the process ID of the server process.
+    ///
+    /// # Errors
+    ///
+    /// An `Error` when the connection is closed.
+    pub fn get_pid(&self) -> Result<i64, Exception> {
+        self.check_open()?;
+        Ok(i64::from(self.connection.backend_pid()))
+    }
+
+    /// `stream_select()` on `pg_socket($connection)` with a timeout:
+    /// whether the server sent something (or closed the connection)
+    /// within it.
+    ///
+    /// # Errors
+    ///
+    /// An `Error` when the connection is closed.
+    pub fn wait_for_socket(&mut self, timeout: Duration) -> Result<bool, Exception> {
+        self.check_open()?;
+        Ok(self.connection.wait_readable(timeout))
+    }
+
+    /// `pg_send_query()`: sends the SQL (several statements allowed)
+    /// without waiting for it; `false` when the send fails (a result that
+    /// is left is taken first, as [`Self::get_result`] would).
+    ///
+    /// # Errors
+    ///
+    /// An `Error` when the connection is closed.
+    pub fn send_query(&mut self, sql: &str) -> Result<bool, Exception> {
+        self.check_open()?;
+        if self.start_send().is_err() {
+            return Ok(false);
+        }
+        match self.connection.send_query(sql) {
+            Ok(()) => Ok(true),
+            Err(error) => {
+                self.error.push_str(&error.message);
+                Ok(false)
+            }
+        }
+    }
+
+    /// `pg_get_result()`: the result of the next statement of a query,
+    /// waiting for it (an error is a result too); `None` for `false` when
+    /// they are all taken.
+    ///
+    /// # Errors
+    ///
+    /// An `Error` when the connection is closed.
+    pub fn get_result(&mut self) -> Result<Option<Box<dyn DriverResult>>, Exception> {
+        self.check_open()?;
+        let next = match self.pending.pop_front() {
+            Some(result) => Some(result),
+            None => self.connection.get_result().unwrap_or(None),
+        };
+        Ok(next.map(|result| {
+            Box::new(result::Result::new(result.unwrap_or_default())) as Box<dyn DriverResult>
+        }))
+    }
+
+    /// `pg_close()`: ends the connection; every `pg_*()` call on it then
+    /// throws an `Error`.
+    ///
+    /// # Errors
+    ///
+    /// An `Error` when the connection is already closed.
+    pub fn close(&mut self) -> Result<bool, Exception> {
+        self.check_open()?;
+        self.closed = true;
+        self.pending.clear();
+        self.connection.finish();
+        Ok(true)
     }
 }
 
@@ -178,11 +381,8 @@ impl DriverInterface for Driver {
         Box::pin(async move {
             let info = conn_info(params)?;
             let connection = PgConn::connect(&info).map_err(|e| exception::connect_failed(&e))?;
-            let connection = connection::Connection::new(Arc::new(Mutex::new(PgSql {
-                connection,
-                pending: 0,
-                error: String::new(),
-            })));
+            let connection =
+                connection::Connection::new(Arc::new(Mutex::new(PgSql::new(connection))));
 
             if let Some(name) = params
                 .get(&Key::from("application_name"))
