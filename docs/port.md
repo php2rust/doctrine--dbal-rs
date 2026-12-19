@@ -392,10 +392,10 @@ these cases. The owner decided not to copy these limits (PLAN.md, decision 21).
 - An `ArrayParameterType` that reaches `getBindingInfo()` (a value that
   was not expanded) throws the `TypeError` of PHP's parameter check, with
   its message but without the `called in <file> on line <n>` suffix.
-- `ConnectionStandIn` is synchronous: through it, `quote()` needs a
-  connection that is already open (otherwise `Unsupported`), and the
-  platform is known without the database only for a driver that does not
-  read the server version (the `SQLite` driver does not).
+- `ConnectionStandIn` is synchronous: through it, `quote()` and the
+  platform connect when needed, as in PHP, by polling once. The drivers
+  here do not wait; a connection or a driver that does gives
+  `Unsupported` until `connect()` is awaited.
 - `executeQuery()`'s optional `$qcp` is a separate method,
   `execute_query_with_profile()`. ConnectionTest's cache test mocks
   `QueryCacheProfile` (a value here): it gives the profile the key

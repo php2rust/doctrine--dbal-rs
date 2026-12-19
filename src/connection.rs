@@ -1392,25 +1392,18 @@ impl ConnectionStandIn for Connection {
         })
     }
 
-    /// The driver connection's quoting, once the connection is open: await
+    /// The driver connection's quoting, connecting first if needed as PHP
+    /// does: every driver here connects without waiting. A connection that
+    /// waits (an overridden `connect()`) refuses: await
     /// `Connection::connect()` first.
     fn quote(&self, value: &str) -> StdResult<String> {
-        if let Some(overridden) = self
-            .overrides
-            .as_ref()
-            .and_then(|o| o.quote(self, value.as_bytes()))
-        {
-            return overridden.map(|quoted| quoted.to_string_lossy().into_owned());
-        }
-        match self.driver_connection() {
-            Some(connection) => Ok(connection
-                .quote(value.as_bytes())
-                .to_string_lossy()
-                .into_owned()),
-            None => Err(Exception::new(
-                Exception::UNSUPPORTED,
-                "quote() needs an open connection: await Connection::connect() first",
-            )),
-        }
+        poll_once(Self::quote(self, value.as_bytes()))
+            .unwrap_or_else(|| {
+                Err(Exception::new(
+                    Exception::UNSUPPORTED,
+                    "quote() needs an open connection: await Connection::connect() first",
+                ))
+            })
+            .map(|quoted| quoted.to_string_lossy().into_owned())
     }
 }
