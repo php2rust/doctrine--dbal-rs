@@ -22,8 +22,8 @@ use php2rust_doctrine_dbal::schema::{
     AbstractSchemaManager as _, OracleSchemaManager, SchemaManager, SchemaManagerFactory,
 };
 use php2rust_doctrine_dbal::{
-    Configuration, Connection, ConnectionOverrides, DriverManager, Exception, ParameterType,
-    WrapperParameterType,
+    Configuration, Connection, ConnectionOverrides, ConnectionStandIn, DriverManager, Exception,
+    ParameterType, WrapperParameterType,
 };
 
 use crate::connection_support;
@@ -738,4 +738,31 @@ async fn testItFailsDuringCommitBeforeTouchingDb() {
         .await
         .unwrap_err();
     assert_eq!("Rollback got triggered", e.message().to_string_lossy());
+}
+
+/// `quote()` connects when nothing has yet, also from synchronous code
+/// (the port's own test).
+#[test]
+fn quote_connects_lazily() {
+    let connection = connection_support::sqlite();
+    assert!(!connection.is_connected());
+
+    let quoted = ConnectionStandIn::quote(&connection, "it's").unwrap();
+
+    assert_eq!("'it''s'", quoted);
+    assert!(connection.is_connected());
+}
+
+/// A connection that fails gives its exception, as in PHP.
+#[test]
+fn quote_gives_the_connection_exception() {
+    let connection = Connection::new(
+        array([("path", s("/nonexistent/dir/db.sqlite"))]),
+        Arc::new(sqlite3::Driver::new()),
+        None,
+    );
+
+    let e = ConnectionStandIn::quote(&connection, "x").unwrap_err();
+
+    assert!(e.class().ends_with("ConnectionException"), "{}", e.class());
 }
