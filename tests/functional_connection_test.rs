@@ -2,16 +2,26 @@
 //! tests' connection (`tests/test_util`: `pdo_sqlite` in memory, or a
 //! server)
 //! (the functional suite's default connection). The table comes from the
-//! DDL the schema manager creates for it (tests/data/connection.json).
+//! DDL the schema manager creates for it (tests/data/connection.json). The
+//! tests that upstream skips on `SQLite` and `MySQL` run on the servers of
+//! `tests/servers_support`.
 //!
 //! Upstream: doctrine/dbal tests/Functional/ConnectionTest.php
 
 use connection_support::{array, drop_and_create_table, i, no_types, none, platform_sql, s};
 use php_value::vectors::phpunit_equals;
 use php_value::{Key, Value};
+use php2rust_doctrine_dbal::driver::NativeConnection;
+#[cfg(feature = "pdo_mysql")]
+use php2rust_doctrine_dbal::driver::pdo_mysql;
+#[cfg(feature = "pdo_oci")]
+use php2rust_doctrine_dbal::driver::pdo_oci;
+#[cfg(feature = "pdo_pgsql")]
+use php2rust_doctrine_dbal::driver::pdo_pgsql;
 use php2rust_doctrine_dbal::{Connection, DriverManager, Exception};
+use servers_support::{On, for_each};
 
-use crate::{connection_support, test_util};
+use crate::{connection_support, servers_support, test_util};
 
 const TABLE: &str = "connection_test";
 
@@ -302,4 +312,90 @@ async fn testExceptionOnPrepareAndExecute() {
         .await
         .unwrap_err();
     assert!(e.is_instance_of(Exception::DRIVER_EXCEPTION));
+}
+
+/// Db2, the one platform without savepoints: upstream skips the tests on
+/// the others.
+const WITHOUT_SAVEPOINTS: &[On] = &[On::Db2];
+
+fn assert_savepoints_not_supported(result: Result<(), Exception>) {
+    let e = result.unwrap_err();
+    assert!(e.is_instance_of(Exception::CONNECTION_EXCEPTION), "{e}");
+    assert_eq!(
+        "Savepoints are not supported by this driver.",
+        e.message().to_string_lossy()
+    );
+}
+
+#[tokio::test]
+async fn testCreateSavepointsNotSupportedThrowsException() {
+    let test = "testCreateSavepointsNotSupportedThrowsException";
+    for_each(test, WITHOUT_SAVEPOINTS, async |connection| {
+        assert_savepoints_not_supported(connection.create_savepoint("foo").await);
+    })
+    .await;
+}
+
+#[tokio::test]
+async fn testReleaseSavepointsNotSupportedThrowsException() {
+    let test = "testReleaseSavepointsNotSupportedThrowsException";
+    for_each(test, WITHOUT_SAVEPOINTS, async |connection| {
+        assert_savepoints_not_supported(connection.release_savepoint("foo").await);
+    })
+    .await;
+}
+
+#[tokio::test]
+async fn testRollbackSavepointsNotSupportedThrowsException() {
+    let test = "testRollbackSavepointsNotSupportedThrowsException";
+    for_each(test, WITHOUT_SAVEPOINTS, async |connection| {
+        assert_savepoints_not_supported(connection.rollback_savepoint("foo").await);
+    })
+    .await;
+}
+
+/// `$nativeConnection->getAttribute(PDO::ATTR_PERSISTENT)`, or `None` when
+/// the native connection is not a `PDO`.
+#[allow(
+    unused_variables,
+    reason = "a build without the PDO drivers of the servers"
+)]
+fn persistent_attribute(native_connection: &NativeConnection) -> Option<Value> {
+    #[cfg(feature = "pdo_mysql")]
+    if let Some(pdo) = native_connection.downcast_ref::<std::sync::Mutex<pdo_mysql::Inner>>() {
+        return pdo
+            .lock()
+            .unwrap()
+            .get_attribute(pdo_mysql::Inner::ATTR_PERSISTENT);
+    }
+    #[cfg(feature = "pdo_pgsql")]
+    if let Some(pdo) = native_connection.downcast_ref::<pdo_pgsql::Pdo>() {
+        return pdo.get_attribute(pdo_pgsql::Pdo::ATTR_PERSISTENT);
+    }
+    #[cfg(feature = "pdo_oci")]
+    if let Some(pdo) = native_connection.downcast_ref::<pdo_oci::Pdo>() {
+        return pdo.get_attribute(pdo_oci::Pdo::ATTR_PERSISTENT);
+    }
+    None
+}
+
+#[tokio::test]
+async fn testPersistentConnection() {
+    let test = "testPersistentConnection";
+    let servers = [On::MySql, On::PgSql, On::Oracle, On::Db2];
+    for_each(test, &servers, async |this| {
+        let mut params = this.get_params().clone();
+        params.insert("persistent", Value::Bool(true));
+
+        let connection = DriverManager::get_connection(params, None).unwrap();
+        let native_connection = connection.get_native_connection().await.unwrap();
+
+        let Some(attribute) = persistent_attribute(&native_connection) else {
+            test_util::mark_test_skipped(test, "Unable to test if the connection is persistent");
+            return;
+        };
+
+        assert!(attribute.identical(&Value::Bool(true)));
+    })
+    .await;
 }
