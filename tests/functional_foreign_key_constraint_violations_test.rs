@@ -1,10 +1,9 @@
 //! Port of tests/Functional/ForeignKeyConstraintViolationsTest.php at
 //! doctrine/dbal c435cd7ea33e17d2a89288caf994cf3d4549b879, on the functional
 //! tests' connection (`tests/test_util`: `pdo_sqlite` in memory, or a
-//! server). Names and assertions are PHPUnit's. The tests
-//! on deferred constraints, which upstream skips on `SQLite` and `MySQL`,
-//! are not here (parity marks them n/a). The connection is the functional
-//! tests' (`tests/test_util`). The connection has the `EnableForeignKeys`
+//! server). Names and assertions are PHPUnit's. The tests on deferred
+//! constraints, which upstream skips on `SQLite` and `MySQL`, run on
+//! `PostgreSQL` and Oracle (`tests/servers_support`). The connection has the `EnableForeignKeys`
 //! middleware on `SQLite` (`tests/test_util`), as tests/TestUtil.php
 //! gives it.
 //! `tearDown()`'s drops run before each test.
@@ -15,22 +14,37 @@ use php_value::PhpArray;
 use php2rust_doctrine_dbal::schema::{AbstractSchemaManager, ForeignKeyConstraint, Table};
 use php2rust_doctrine_dbal::types::Types;
 use php2rust_doctrine_dbal::{Connection, Exception, ParameterTypes};
-use schema_manager_support::{column, drop_table_if_exists, primary_key, schema_manager};
+use schema_manager_support::{column, drop_table_if_exists, exec, primary_key, schema_manager};
+use servers_support::{On, for_each};
 use test_util::TestConnection;
 
-use crate::{schema_manager_support, test_util};
+use crate::{schema_manager_support, servers_support, test_util};
 
-const CONSTRAINT_NAME: &str = "fk1";
+/// `$this->constraintName` of the platform.
+async fn constraint_name(connection: &Connection) -> &'static str {
+    if test_util::instance_of(connection, "OraclePlatform").await {
+        "FK1"
+    } else {
+        "fk1"
+    }
+}
 
 async fn set_up() -> TestConnection {
     let connection = test_util::connection().await;
+    set_up_on(&connection).await;
+    connection
+}
+
+/// `setUp()` on the connection.
+async fn set_up_on(connection: &Connection) {
+    let constraint_name = constraint_name(connection).await;
 
     // `tearDown()`'s drops, before the test: a server keeps the tables of
     // a failed test.
-    drop_table_if_exists(&connection, "test_t1").await;
-    drop_table_if_exists(&connection, "test_t2").await;
+    drop_table_if_exists(connection, "test_t1").await;
+    drop_table_if_exists(connection, "test_t2").await;
 
-    let schema_manager = schema_manager(&connection).await;
+    let schema_manager = schema_manager(connection).await;
 
     let table = Table::editor()
         .set_unquoted_name("test_t1", None)
@@ -49,11 +63,21 @@ async fn set_up() -> TestConnection {
 
     schema_manager.create_table(&table2).await.unwrap();
 
+    if test_util::instance_of(connection, "OraclePlatform").await {
+        let sql = format!(
+            "ALTER TABLE test_t1 ADD CONSTRAINT {constraint_name} \
+             FOREIGN KEY (ref_id) REFERENCES test_t2 (id) \
+             DEFERRABLE INITIALLY IMMEDIATE"
+        );
+        exec(connection, &sql).await;
+        return;
+    }
+
     let create_constraint = ForeignKeyConstraint::new(
         ["ref_id"],
         "test_t2",
         ["id"],
-        CONSTRAINT_NAME,
+        constraint_name,
         PhpArray::new(),
     )
     .unwrap();
@@ -63,7 +87,10 @@ async fn set_up() -> TestConnection {
         .await
         .unwrap();
 
-    connection
+    if test_util::instance_of(connection, "PostgreSQLPlatform").await {
+        let sql = format!("ALTER TABLE test_t1 ALTER CONSTRAINT {constraint_name} DEFERRABLE");
+        exec(connection, &sql).await;
+    }
 }
 
 async fn insert(connection: &Connection) -> Result<i64, Exception> {
@@ -138,4 +165,135 @@ async fn platform_supports_savepoints(connection: &Connection) -> bool {
     schema_manager_support::platform(connection)
         .await
         .supports_savepoints()
+}
+
+/// The platforms of `supportsDeferrableConstraints()`.
+const DEFERRABLE: &[On] = &[On::PgSql, On::Oracle];
+
+/// `SET CONSTRAINTS "$constraintName" DEFERRED`.
+async fn defer_constraint(connection: &Connection) -> Result<i64, Exception> {
+    let name = constraint_name(connection).await;
+    connection
+        .execute_statement(
+            &format!("SET CONSTRAINTS \"{name}\" DEFERRED"),
+            &PhpArray::new(),
+            &ParameterTypes::new(),
+        )
+        .await
+}
+
+/// `expectConstraintViolation(true)`.
+async fn expect_deferred_constraint_violation<T: std::fmt::Debug>(
+    connection: &Connection,
+    result: Result<T, Exception>,
+) {
+    let e = result.unwrap_err();
+    let message = e.message().to_string_lossy();
+    if test_util::instance_of(connection, "OraclePlatform").await {
+        assert!(
+            message.contains("integrity constraint (") && message.contains(".FK1) violated"),
+            "{e}"
+        );
+        return;
+    }
+
+    assert!(
+        message.contains("violates foreign key constraint \"fk1\""),
+        "{e}"
+    );
+    assert!(
+        e.is_instance_of(Exception::FOREIGN_KEY_CONSTRAINT_VIOLATION_EXCEPTION),
+        "{e}"
+    );
+}
+
+#[tokio::test]
+async fn testTransactionalViolatesDeferredConstraint() {
+    let test = "testTransactionalViolatesDeferredConstraint";
+    for_each(test, DEFERRABLE, async |connection| {
+        set_up_on(&connection).await;
+
+        let result = connection
+            .transactional(async |connection: &Connection| {
+                defer_constraint(connection).await?;
+                insert(connection).await
+            })
+            .await;
+        expect_deferred_constraint_violation(&connection, result).await;
+    })
+    .await;
+}
+
+#[tokio::test]
+async fn testTransactionalViolatesDeferredConstraintWhileUsingTransactionNesting() {
+    let test = "testTransactionalViolatesDeferredConstraintWhileUsingTransactionNesting";
+    for_each(test, DEFERRABLE, async |connection| {
+        set_up_on(&connection).await;
+        assert!(platform_supports_savepoints(&connection).await);
+
+        let result = connection
+            .transactional(async |connection: &Connection| {
+                defer_constraint(connection).await?;
+                connection.begin_transaction().await?;
+                insert(connection).await?;
+                // The nested commit does not check the constraint.
+                connection.commit().await.unwrap();
+                Ok(())
+            })
+            .await;
+        expect_deferred_constraint_violation(&connection, result).await;
+    })
+    .await;
+}
+
+#[tokio::test]
+async fn testCommitViolatesDeferredConstraint() {
+    let test = "testCommitViolatesDeferredConstraint";
+    for_each(test, DEFERRABLE, async |connection| {
+        set_up_on(&connection).await;
+
+        connection.begin_transaction().await.unwrap();
+        defer_constraint(&connection).await.unwrap();
+        insert(&connection).await.unwrap();
+
+        let result = connection.commit().await;
+        expect_deferred_constraint_violation(&connection, result).await;
+    })
+    .await;
+}
+
+#[tokio::test]
+async fn testCommitViolatesDeferredConstraintWhileUsingTransactionNesting() {
+    let test = "testCommitViolatesDeferredConstraintWhileUsingTransactionNesting";
+    for_each(test, DEFERRABLE, async |connection| {
+        set_up_on(&connection).await;
+        assert!(platform_supports_savepoints(&connection).await);
+
+        connection.begin_transaction().await.unwrap();
+        defer_constraint(&connection).await.unwrap();
+        connection.begin_transaction().await.unwrap();
+        insert(&connection).await.unwrap();
+        connection.commit().await.unwrap();
+
+        let result = connection.commit().await;
+        expect_deferred_constraint_violation(&connection, result).await;
+    })
+    .await;
+}
+
+#[tokio::test]
+async fn testCommitViolatesConstraintWhileUsingTransactionNesting() {
+    let test = "testCommitViolatesConstraintWhileUsingTransactionNesting";
+    for_each(test, DEFERRABLE, async |connection| {
+        set_up_on(&connection).await;
+        assert!(platform_supports_savepoints(&connection).await);
+
+        connection.begin_transaction().await.unwrap();
+        connection.begin_transaction().await.unwrap();
+
+        let result = insert(&connection).await;
+        connection.roll_back().await.unwrap();
+        expect_constraint_violation(result);
+    })
+    .await;
 }
