@@ -4,7 +4,7 @@
 //! upstream's `setUp()` skips it.
 //!
 //! PHP keeps the driver's `mysqli_stmt` (through reflection), drops the
-//! statement and expects "mysqli_stmt object is already closed" from
+//! statement and expects "`mysqli_stmt` object is already closed" from
 //! `execute()`. In Rust no code can hold the native statement past its
 //! owner, so the test checks what the close does: the session's
 //! `Com_stmt_close` counter shows that the server got the close of this
@@ -45,10 +45,13 @@ async fn testStatementsAreDeallocatedProperly() {
     let connection = test_util::connection().await;
 
     let statement = connection.prepare("SELECT 1").await.unwrap();
-    let before = closed_statements(&connection).await;
-    assert_eq!(before, closed_statements(&connection).await);
+    // The SHOW query is prepared and closed too, so each reading adds the
+    // same number.
+    let first = closed_statements(&connection).await;
+    let second = closed_statements(&connection).await;
+    let reading = second - first;
 
     drop(statement);
 
-    assert_eq!(before + 1, closed_statements(&connection).await);
+    assert_eq!(second + reading + 1, closed_statements(&connection).await);
 }
