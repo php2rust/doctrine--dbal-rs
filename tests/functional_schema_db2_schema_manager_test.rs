@@ -116,8 +116,6 @@ async fn testSchemaIntrospection() {
     schema_manager_functional_support::testSchemaIntrospection::<Case>().await;
 }
 
-/// `SchemaEditor::modifyTableByUnquotedName()` is not ported: the table is
-/// edited and put back in place of the old one.
 #[tokio::test]
 async fn testMigrateSchema() {
     schema_manager_functional_support::testMigrateSchema::<Case>().await;

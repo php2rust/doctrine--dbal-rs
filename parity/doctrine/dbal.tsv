@@ -234,7 +234,7 @@ tests/Functional/Driver/Mysqli/ConnectionTest.php	ConnectionTest::testUnsupporte
 tests/Functional/Driver/Mysqli/DriverTest.php	DriverTest::testConnectsWithoutDatabaseNameParameter	ported	tests/functional_driver_mysqli_driver_test.rs::testConnectsWithoutDatabaseNameParameter
 tests/Functional/Driver/Mysqli/DriverTest.php	DriverTest::testProvidesAccessToTheNativeConnection	ported	tests/functional_driver_mysqli_driver_test.rs::testProvidesAccessToTheNativeConnection
 tests/Functional/Driver/Mysqli/DriverTest.php	DriverTest::testReturnsDatabaseNameWithoutDatabaseNameParameter	ported	tests/functional_driver_mysqli_driver_test.rs::testReturnsDatabaseNameWithoutDatabaseNameParameter
-tests/Functional/Driver/Mysqli/StatementTest.php	StatementTest::testStatementsAreDeallocatedProperly	n/a: Rust representation (owner sign-off 2026-12-03): needs a closed mysqli_stmt object through reflection, which the Rust statement has no form of	
+tests/Functional/Driver/Mysqli/StatementTest.php	StatementTest::testStatementsAreDeallocatedProperly	ported	tests/functional_driver_mysqli_statement_test.rs::testStatementsAreDeallocatedProperly
 tests/Functional/Driver/OCI8/DriverTest.php	DriverTest::testConnectsWithoutDatabaseNameParameter	n/a: upstream does not run it on Oracle (markTestSkipped: Oracle does not support connecting without database name.)	
 tests/Functional/Driver/OCI8/DriverTest.php	DriverTest::testProvidesAccessToTheNativeConnection	ported	tests/functional_driver_oci8_driver_test.rs::testProvidesAccessToTheNativeConnection
 tests/Functional/Driver/OCI8/DriverTest.php	DriverTest::testReturnsDatabaseNameWithoutDatabaseNameParameter	n/a: upstream does not run it on Oracle (markTestSkipped: Oracle does not support connecting without database name.)	
@@ -267,7 +267,7 @@ tests/Functional/Driver/PgSQL/DriverTest.php	DriverTest::testConnectsWithApplica
 tests/Functional/Driver/PgSQL/DriverTest.php	DriverTest::testConnectsWithoutDatabaseNameParameter	ported	tests/functional_driver_pgsql_driver_test.rs::testConnectsWithoutDatabaseNameParameter
 tests/Functional/Driver/PgSQL/DriverTest.php	DriverTest::testProvidesAccessToTheNativeConnection	ported	tests/functional_driver_pgsql_driver_test.rs::testProvidesAccessToTheNativeConnection
 tests/Functional/Driver/PgSQL/DriverTest.php	DriverTest::testReturnsDatabaseNameWithoutDatabaseNameParameter	ported	tests/functional_driver_pgsql_driver_test.rs::testReturnsDatabaseNameWithoutDatabaseNameParameter
-tests/Functional/Driver/PgSQL/ResultTest.php	ResultTest::testResultIsFreedOnDestruct	n/a: Rust representation (owner sign-off 2026-12-03): calls pg_query() and pg_result_status() on the native connection; the Rust driver has no PHP pgsql functions for a test to call	
+tests/Functional/Driver/PgSQL/ResultTest.php	ResultTest::testResultIsFreedOnDestruct	n/a: Rust representation: it uses the native result after the Result that owns it freed it; in Rust that use of a moved value does not compile	
 tests/Functional/Driver/PgSQL/ResultTest.php	ResultTest::testTypeConversionFetchAllAssociative	ported	tests/functional_driver_pgsql_result_test.rs::testTypeConversionFetchAllAssociative
 tests/Functional/Driver/PgSQL/ResultTest.php	ResultTest::testTypeConversionFetchAllNumeric	ported	tests/functional_driver_pgsql_result_test.rs::testTypeConversionFetchAllNumeric
 tests/Functional/Driver/PgSQL/ResultTest.php	ResultTest::testTypeConversionFetchAssociative	ported	tests/functional_driver_pgsql_result_test.rs::testTypeConversionFetchAssociative
@@ -275,7 +275,7 @@ tests/Functional/Driver/PgSQL/ResultTest.php	ResultTest::testTypeConversionFetch
 tests/Functional/Driver/PgSQL/ResultTest.php	ResultTest::testTypeConversionFetchNumeric	ported	tests/functional_driver_pgsql_result_test.rs::testTypeConversionFetchNumeric
 tests/Functional/Driver/PgSQL/ResultTest.php	ResultTest::testTypeConversionFetchOne	ported	tests/functional_driver_pgsql_result_test.rs::testTypeConversionFetchOne
 tests/Functional/Driver/PgSQL/ResultTest.php	ResultTest::testTypeConversionWithDuplicateFieldNames	ported	tests/functional_driver_pgsql_result_test.rs::testTypeConversionWithDuplicateFieldNames
-tests/Functional/Driver/PgSQL/StatementTest.php	StatementTest::testStatementsAreDeallocatedProperly	n/a: Rust representation (owner sign-off 2026-12-03): needs the statement name through reflection, which the Rust statement does not expose	
+tests/Functional/Driver/PgSQL/StatementTest.php	StatementTest::testStatementsAreDeallocatedProperly	ported	tests/functional_driver_pgsql_statement_test.rs::testStatementsAreDeallocatedProperly
 tests/Functional/Driver/SQLSrv/DriverTest.php	DriverTest::testConnectsWithoutDatabaseNameParameter	ported	tests/functional_driver_sqlsrv_driver_test.rs::testConnectsWithoutDatabaseNameParameter
 tests/Functional/Driver/SQLSrv/DriverTest.php	DriverTest::testProvidesAccessToTheNativeConnection	ported	tests/functional_driver_sqlsrv_driver_test.rs::testProvidesAccessToTheNativeConnection
 tests/Functional/Driver/SQLSrv/DriverTest.php	DriverTest::testReturnsDatabaseNameWithoutDatabaseNameParameter	ported	tests/functional_driver_sqlsrv_driver_test.rs::testReturnsDatabaseNameWithoutDatabaseNameParameter
@@ -349,12 +349,12 @@ tests/Functional/Platform/ColumnTest/MySQL.php	MySQL::testVariableLengthStringNo
 tests/Functional/Platform/ColumnTest/MySQL.php	MySQL::testVariableLengthStringWithLength	ported	tests/functional_platform_column_test_mysql_test.rs::testVariableLengthStringWithLength
 tests/Functional/Platform/ColumnTest/Oracle.php	Oracle::testFixedLengthBinaryNoLength	n/a: upstream does not run it on Oracle (markTestSkipped)	
 tests/Functional/Platform/ColumnTest/Oracle.php	Oracle::testFixedLengthBinaryWithLength	ported	tests/functional_platform_column_test_oracle_test.rs::testFixedLengthBinaryWithLength
-tests/Functional/Platform/ColumnTest/Oracle.php	Oracle::testFixedLengthStringNoLength	n/a: its unicode case fails in PHP too on Oracle Database 23 Free (ORA-12899: the AL32UTF8 value is longer than the column in bytes)	
-tests/Functional/Platform/ColumnTest/Oracle.php	Oracle::testFixedLengthStringWithLength	n/a: its unicode case fails in PHP too on Oracle Database 23 Free (ORA-12899: the AL32UTF8 value is longer than the column in bytes)	
+tests/Functional/Platform/ColumnTest/Oracle.php	Oracle::testFixedLengthStringNoLength	ported	tests/functional_platform_column_test_oracle_test.rs::testFixedLengthStringNoLength
+tests/Functional/Platform/ColumnTest/Oracle.php	Oracle::testFixedLengthStringWithLength	ported	tests/functional_platform_column_test_oracle_test.rs::testFixedLengthStringWithLength
 tests/Functional/Platform/ColumnTest/Oracle.php	Oracle::testVariableLengthBinaryNoLength	n/a: upstream does not run it on Oracle (markTestSkipped)	
 tests/Functional/Platform/ColumnTest/Oracle.php	Oracle::testVariableLengthBinaryWithLength	ported	tests/functional_platform_column_test_oracle_test.rs::testVariableLengthBinaryWithLength
 tests/Functional/Platform/ColumnTest/Oracle.php	Oracle::testVariableLengthStringNoLength	n/a: upstream does not run it on Oracle (markTestSkipped)	
-tests/Functional/Platform/ColumnTest/Oracle.php	Oracle::testVariableLengthStringWithLength	n/a: its unicode case fails in PHP too on Oracle Database 23 Free (ORA-12899: the AL32UTF8 value is longer than the column in bytes)	
+tests/Functional/Platform/ColumnTest/Oracle.php	Oracle::testVariableLengthStringWithLength	ported	tests/functional_platform_column_test_oracle_test.rs::testVariableLengthStringWithLength
 tests/Functional/Platform/ColumnTest/PostgreSQL.php	PostgreSQL::testFixedLengthBinaryNoLength	ported	tests/functional_platform_column_test_postgresql_test.rs::testFixedLengthBinaryNoLength
 tests/Functional/Platform/ColumnTest/PostgreSQL.php	PostgreSQL::testFixedLengthBinaryWithLength	ported	tests/functional_platform_column_test_postgresql_test.rs::testFixedLengthBinaryWithLength
 tests/Functional/Platform/ColumnTest/PostgreSQL.php	PostgreSQL::testFixedLengthStringNoLength	ported	tests/functional_platform_column_test_postgresql_test.rs::testFixedLengthStringNoLength
@@ -2217,7 +2217,7 @@ tests/Query/QueryBuilderTest.php	QueryBuilderTest::testDeleteWhere	ported	tests/
 tests/Query/QueryBuilderTest.php	QueryBuilderTest::testEmptySelect	ported	tests/query_builder_test.rs::testEmptySelect
 tests/Query/QueryBuilderTest.php	QueryBuilderTest::testExecuteQuery	ported	tests/query_builder_execution_test.rs::testExecuteQuery
 tests/Query/QueryBuilderTest.php	QueryBuilderTest::testExecuteQueryWithResultCaching	ported	tests/query_builder_execution_test.rs::testExecuteQueryWithResultCaching
-tests/Query/QueryBuilderTest.php	QueryBuilderTest::testExecuteStatement	n/a: Rust representation (owner sign-off 2026-12-03): mocks Connection::executeStatement() with named parameters on positional SQL; a real Connection rejects them (MissingPositionalParameter)	
+tests/Query/QueryBuilderTest.php	QueryBuilderTest::testExecuteStatement	ported	tests/query_builder_execution_test.rs::testExecuteStatement
 tests/Query/QueryBuilderTest.php	QueryBuilderTest::testFetchAllAssociative	ported	tests/query_builder_execution_test.rs::testFetchAllAssociative
 tests/Query/QueryBuilderTest.php	QueryBuilderTest::testFetchAllAssociativeIndexed	ported	tests/query_builder_execution_test.rs::testFetchAllAssociativeIndexed
 tests/Query/QueryBuilderTest.php	QueryBuilderTest::testFetchAllKeyValue	ported	tests/query_builder_execution_test.rs::testFetchAllKeyValue
@@ -2300,7 +2300,7 @@ tests/Schema/AbstractAssetTest.php	AbstractAssetTest::testNoNameParsingDeprecati
 tests/Schema/AbstractNamedObjectTest.php	AbstractNamedObjectTest::testEmptyName	ported	tests/schema_abstract_named_object_test.rs::testEmptyName
 tests/Schema/AbstractNamedObjectTest.php	AbstractNamedObjectTest::testSetAccessToUninitializedName	ported	tests/schema_abstract_named_object_test.rs::testSetAccessToUninitializedName
 tests/Schema/AbstractOptionallyNamedObjectTest.php	AbstractOptionallyNamedObjectTest::testEmptyName	ported	tests/schema_abstract_optionally_named_object_test.rs::testEmptyName
-tests/Schema/AbstractOptionallyNamedObjectTest.php	AbstractOptionallyNamedObjectTest::testSetAccessToUninitializedName	n/a: Rust representation (owner sign-off 2026-12-03): its subclass skips parent::__construct(), which AbstractAsset::new() cannot do	
+tests/Schema/AbstractOptionallyNamedObjectTest.php	AbstractOptionallyNamedObjectTest::testSetAccessToUninitializedName	ported	tests/schema_abstract_optionally_named_object_test.rs::testSetAccessToUninitializedName
 tests/Schema/Collections/OptionallyUnqualifiedNamedObjectSetTest.php	OptionallyUnqualifiedNamedObjectSetTest::testAdd	ported	tests/schema_collections_optionally_unqualified_named_object_set_test.rs::testAdd
 tests/Schema/Collections/OptionallyUnqualifiedNamedObjectSetTest.php	OptionallyUnqualifiedNamedObjectSetTest::testAddExistingObject	ported	tests/schema_collections_optionally_unqualified_named_object_set_test.rs::testAddExistingObject
 tests/Schema/Collections/OptionallyUnqualifiedNamedObjectSetTest.php	OptionallyUnqualifiedNamedObjectSetTest::testGetExistingObject	ported	tests/schema_collections_optionally_unqualified_named_object_set_test.rs::testGetExistingObject
@@ -2463,7 +2463,7 @@ tests/Schema/PrimaryKeyConstraintEditorTest.php	PrimaryKeyConstraintEditorTest::
 tests/Schema/PrimaryKeyConstraintEditorTest.php	PrimaryKeyConstraintEditorTest::testSetUnquotedColumnNames	ported	tests/schema_primary_key_constraint_editor_test.rs::testSetUnquotedColumnNames
 tests/Schema/PrimaryKeyConstraintEditorTest.php	PrimaryKeyConstraintEditorTest::testSetUnquotedName	ported	tests/schema_primary_key_constraint_editor_test.rs::testSetUnquotedName
 tests/Schema/PrimaryKeyConstraintTest.php	PrimaryKeyConstraintTest::testEmptyReferencingColumnNames	ported	tests/schema_primary_key_constraint_test.rs::testEmptyReferencingColumnNames
-tests/Schema/SQLiteSchemaManagerTest.php	SQLiteSchemaManagerTest::testListTableForeignKeysDefaultDatabasePassing	n/a: Rust representation (owner sign-off 2026-12-03): needs a stubbed Connection and a subclass that intercepts selectForeignKeyColumns()	
+tests/Schema/SQLiteSchemaManagerTest.php	SQLiteSchemaManagerTest::testListTableForeignKeysDefaultDatabasePassing	ported	tests/schema_sqlite_schema_manager_test.rs::testListTableForeignKeysDefaultDatabasePassing
 tests/Schema/SchemaEditorTest.php	SchemaEditorTest::testAddSequenceRejectsDuplicateName	ported	tests/schema_editor_test.rs::testAddSequenceRejectsDuplicateName
 tests/Schema/SchemaEditorTest.php	SchemaEditorTest::testAddTableRejectsDuplicateName	ported	tests/schema_editor_test.rs::testAddTableRejectsDuplicateName
 tests/Schema/SchemaEditorTest.php	SchemaEditorTest::testDefaultNamespaceLookupParity	ported	tests/schema_editor_test.rs::testDefaultNamespaceLookupParity
@@ -2584,7 +2584,7 @@ tests/Schema/TableTest.php	TableTest::testAddIndexes	ported	tests/schema_table_t
 tests/Schema/TableTest.php	TableTest::testAddPrimaryKeyColumnsAreExplicitlySetToNotNull	ported	tests/schema_table_test.rs::testAddPrimaryKeyColumnsAreExplicitlySetToNotNull
 tests/Schema/TableTest.php	TableTest::testAddTwoIndexesWithSameNameThrowsException	ported	tests/schema_table_test.rs::testAddTwoIndexesWithSameNameThrowsException
 tests/Schema/TableTest.php	TableTest::testAddTwoPrimaryThrowsException	ported	tests/schema_table_test.rs::testAddTwoPrimaryThrowsException
-tests/Schema/TableTest.php	TableTest::testAddingFulfillingExplicitIndexOverridingImplicitForeignKeyConstraintIndexWithSameName	n/a: Rust representation (owner sign-off 2026-12-03): assertNotSame() on two equal Index values has no Rust counterpart	
+tests/Schema/TableTest.php	TableTest::testAddingFulfillingExplicitIndexOverridingImplicitForeignKeyConstraintIndexWithSameName	ported	tests/schema_table_test.rs::testAddingFulfillingExplicitIndexOverridingImplicitForeignKeyConstraintIndexWithSameName
 tests/Schema/TableTest.php	TableTest::testAddingFulfillingPrimaryKeyOverridesImplicitForeignKeyConstraintIndex	ported	tests/schema_table_test.rs::testAddingFulfillingPrimaryKeyOverridesImplicitForeignKeyConstraintIndex
 tests/Schema/TableTest.php	TableTest::testAddingFulfillingRegularIndexOverridesImplicitForeignKeyConstraintIndex	ported	tests/schema_table_test.rs::testAddingFulfillingRegularIndexOverridesImplicitForeignKeyConstraintIndex
 tests/Schema/TableTest.php	TableTest::testAddingFulfillingUniqueIndexOverridesImplicitForeignKeyConstraintIndex	ported	tests/schema_table_test.rs::testAddingFulfillingUniqueIndexOverridesImplicitForeignKeyConstraintIndex

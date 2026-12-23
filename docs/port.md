@@ -138,10 +138,10 @@ these cases. The owner decided not to copy these limits (PLAN.md, decision 21).
   `Connection::executeQuery()` to check that it gets the profile; here
   the builder runs on a connection whose configuration has a result
   cache, and the second run reads the cached rows.
-- QueryBuilderTest `testExecuteStatement` is n/a: it
-  passes named parameters to `?` placeholders, which only a mocked
-  `Connection::executeStatement()` accepts (a real one throws
-  `MissingPositionalParameter`), and `Connection` cannot be mocked here.
+- QueryBuilderTest `testExecuteStatement` passes named parameters to `?`
+  placeholders, which only a mocked `Connection::executeStatement()`
+  accepts (a real one throws `MissingPositionalParameter`); its mock is a
+  `ConnectionOverrides`.
 - `(string) $qb` is `get_sql()`, which returns the exceptions that PHP's
   `__toString()` throws; there is no `Display`.
 - A `QueryBuilder` given to `with()`, `union()` or `addUnion()` is moved
@@ -368,7 +368,9 @@ these cases. The owner decided not to copy these limits (PLAN.md, decision 21).
   prepare SQL with an inner `;` first and gives its syntax error, as
   mysqli's single-statement query does. The socket and network messages
   are those of `pdo_mysql` above. Functional/Driver/Mysqli/StatementTest
-  is n/a: it reads the closed `mysqli_stmt` through reflection.
+  reads the closed `mysqli_stmt` through reflection; dropping the Rust
+  statement leaves nothing to read, so the test checks that the server
+  closed it (`Com_stmt_close`).
 - `pgsql` (the `pgsql` feature) runs on the protocol code of `pdo_pgsql`
   above, with its limits (no TLS: `sslmode` `require` and stricter fail,
   with libpq's message when the server has no TLS either; `gssencmode`
@@ -381,10 +383,11 @@ these cases. The owner decided not to copy these limits (PLAN.md, decision 21).
   line. A parameter of the wrong type is the `TypeError` of the
   connection string's closure. `quote()` does not check that the value
   is valid in the client encoding (libpq returns an error for an
-  incomplete character). Functional/Driver/PgSQL/StatementTest and
-  ResultTest `testResultIsFreedOnDestruct` are n/a: they read the
-  statement name through reflection and call `pg_query()` on the native
-  connection.
+  incomplete character). Functional/Driver/PgSQL/StatementTest reads
+  the statement name from `pg_prepared_statements` instead of reflection.
+  ResultTest `testResultIsFreedOnDestruct` is n/a: it uses the native
+  result after the `Result` that freed it, and a Rust `Result` owns its
+  native result, so that use does not compile.
 - Parameter types are a `BTreeMap` (integer keys first), so
   `is_string(key($types))` is true only when every key is a string; PHP
   looks at the first key in insertion order. Mixed keys do not occur in
@@ -485,8 +488,8 @@ these cases. The owner decided not to copy these limits (PLAN.md, decision 21).
 - Platform/ColumnTest on Db2: the unicode cases of the string tests fail
   in PHP too on Db2 11.5 (a UTF-8 database whose lengths count bytes: the
   CLI refuses the value with CLI0109E, `22001`), and assert that failure.
-  On Oracle the string tests are n/a: their unicode case fails in PHP too on
-  Oracle Database 23 Free (ORA-12899, the column length counts bytes);
+  On Oracle too: Oracle Database 23 Free refuses them with ORA-12899 (the
+  column length counts bytes), and the tests assert that;
   the binary tests run on oci8 only, as pdo_oci inserts a binary value
   bound as a LOB into a `RAW` column as `NULL` (ORA-01400), in PHP too.
 - The Oracle test setup (`initializeDatabase()`) ends the test user's
@@ -535,10 +538,9 @@ these cases. The owner decided not to copy these limits (PLAN.md, decision 21).
   addresses.
 - PHP compares objects by identity where this port compares values:
   `TableDiff::unsetAddedIndex()` and `unsetDroppedIndex()` remove every
-  equal index, and TableTest
+  equal index. TableTest
   `testAddingFulfillingExplicitIndexOverridingImplicitForeignKeyConstraintIndexWithSameName`
-  is n/a, as its last assertion tells two equal indexes apart by
-  identity.
+  compares the addresses of the two indexes.
 - SQL, identifiers and names are UTF-8 `String`s; a non-UTF-8 PHP string
   given as an option or default is refused (`Unsupported`). A non-string
   given to a `string` parameter (a `bool` column default passed to
@@ -547,8 +549,6 @@ these cases. The owner decided not to copy these limits (PLAN.md, decision 21).
 - `$options` of `_getCreateTableSQL()` is the `CreateTableOptions` struct
   (the table options plus `primary`, `primary_index`, `indexes`,
   `uniqueConstraints` and `foreignKeys`).
-- testMigrateSchema edits the table and puts it back, in place of
-  `SchemaEditor::modifyTableByUnquotedName()`.
 - `AbstractSchemaManager` is a trait (its protected methods are public
   trait methods) and is not object-safe: a connection hands out a
   `SchemaManager` enum, whose own methods are `createComparator()`
@@ -557,11 +557,9 @@ these cases. The owner decided not to copy these limits (PLAN.md, decision 21).
   give the concrete manager. The current schema name is not cached (`SQLite` has
   none). The schema assets filter is a `Configuration` closure set
   before the connection is made. A PHP regular expression that fails to
-  match (PHP's warning and `false`) is an exception. Unit
-  SQLiteSchemaManagerTest `testListTableForeignKeysDefaultDatabasePassing`
-  is n/a (it stubs `Connection` and intercepts a protected method).
-- AbstractOptionallyNamedObjectTest `testSetAccessToUninitializedName`
-  is n/a: it builds a subclass whose constructor skips
-  `parent::__construct()`, which `AbstractAsset::new()` cannot do.
+  match (PHP's warning and `false`) is an exception.
+- A subclass whose constructor skips `parent::__construct()`
+  (AbstractOptionallyNamedObjectTest `testSetAccessToUninitializedName`)
+  is `AbstractAsset::without_parent_constructor()`.
 - `TransactionIsolationLevel` and `LockMode` are at the crate root, as in
   PHP's namespace.
