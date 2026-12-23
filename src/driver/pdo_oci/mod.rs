@@ -10,7 +10,8 @@
 //! character outside ASCII is `?`, and any other is spoken as UTF-8). The int
 //! keys of `driverOptions` are PDO attributes (`PDO::getAttribute()`;
 //! `PDO::ATTR_CASE` changes the case of fetched column names);
-//! `persistent` (`PDO::ATTR_PERSISTENT`) changes nothing.
+//! `persistent` (`PDO::ATTR_PERSISTENT`) is only what
+//! `getAttribute()` gives.
 //!
 //! An error is `pdo_oci`'s `PDOException`: `SQLSTATE[HY000]: General
 //! error: <code> <OCI call>: <message>` and the source line of the
@@ -60,6 +61,8 @@ pub struct Pdo {
 }
 
 impl Pdo {
+    /// `PDO::ATTR_PERSISTENT`.
+    pub const ATTR_PERSISTENT: i64 = 12;
     /// `PDO::ATTR_CASE`.
     pub const ATTR_CASE: i64 = 8;
     /// `PDO::CASE_NATURAL`.
@@ -202,6 +205,13 @@ impl DriverInterface for Driver {
                         attributes.insert(*attribute, value.clone());
                     }
                 }
+            }
+
+            if params
+                .get(&Key::from("persistent"))
+                .is_some_and(Value::is_truthy)
+            {
+                attributes.insert(Pdo::ATTR_PERSISTENT, Value::Bool(true));
             }
 
             for key in ["user", "password"] {
