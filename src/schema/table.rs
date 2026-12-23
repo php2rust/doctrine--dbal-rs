@@ -32,11 +32,11 @@ use crate::exception::Exception;
 
 const LINK_EDIT: &str = "https://github.com/doctrine/dbal/pull/7389";
 
-fn edit_deprecated(method: &str, replacement: &str) -> impl FnOnce() -> String {
+fn edit_deprecated(method: &str, replacement: &str) -> impl Fn() -> String {
     let message = format!(
         "Doctrine\\DBAL\\Schema\\Table::{method} is deprecated. Use Table::edit() and TableEditor::{replacement}() instead."
     );
-    move || message
+    move || message.clone()
 }
 
 /// An object representation of a database table.

@@ -14,6 +14,7 @@ name = "integration"
 path = "tests/main.rs"
 
 [dependencies]
+php2rust-doctrine-deprecations = { workspace = true }
 php-value = { workspace = true }
 php-regex = { workspace = true }
 psr-log = { workspace = true }
@@ -118,6 +119,7 @@ oracledb = { path = "vendor/oracledb" }
 # repositories, override the git source with a local path in an
 # uncommitted .cargo/config.toml (see README.md).
 [workspace.dependencies]
+php2rust-doctrine-deprecations = { git = "https://github.com/php2rust/doctrine--deprecations-rs", rev = "4f1442ca18b8619989a8925be4fc1b0390840e46" }
 php-value = { package = "php2rust-value", git = "https://github.com/php2rust/compatibility-tools", rev = "caad50e90883b96b4ac9403567726f62843d1e16" }
 # Slice SchemaManager: PHP's preg_* patterns (the SQLite schema manager
 # parses CREATE TABLE statements with them).

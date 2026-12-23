@@ -32,10 +32,10 @@ pub struct UniqueConstraint {
     options: PhpArray,
 }
 
-fn method_deprecated(method: &str, hint: &str) -> impl FnOnce() -> String {
+fn method_deprecated(method: &str, hint: &str) -> impl Fn() -> String {
     let message =
         format!("Doctrine\\DBAL\\Schema\\UniqueConstraint::{method} is deprecated.{hint}");
-    move || message
+    move || message.clone()
 }
 
 impl UniqueConstraint {
