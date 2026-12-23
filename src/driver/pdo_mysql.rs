@@ -50,7 +50,8 @@
 //! polls it, as it blocks PHP.
 //!
 //! What PDO does that this driver does not (README.md, Differences): the
-//! `driverOptions` PDO attributes and `persistent` are ignored; without a
+//! `driverOptions` PDO attributes are ignored and `persistent` is only
+//! what `getAttribute()` gives ([`Inner::get_attribute`]); without a
 //! `host` (or with `localhost`) PDO uses the Unix socket, this driver
 //! connects over TCP to `localhost` unless `unix_socket` is given;
 //! `inTransaction()` is PDO's own flag, not the server's status (an
@@ -341,6 +342,7 @@ impl DriverInterface for Driver {
                     in_transaction: false,
                     last_insert_id: 0,
                     out_of_sync: false,
+                    persistent: is_persistent(params),
                 })),
                 server_version,
             }) as Arc<dyn DriverConnection>)
@@ -359,6 +361,18 @@ impl DriverInterface for Driver {
     }
 }
 
+/// `! empty($params['persistent'])`, or the `PDO::ATTR_PERSISTENT` driver
+/// option.
+fn is_persistent(params: &PhpArray) -> bool {
+    params
+        .get(&Key::from("persistent"))
+        .is_some_and(Value::is_truthy)
+        || matches!(params.get(&Key::from("driverOptions")), Some(Value::Array(options))
+            if options
+                .get(&Key::Int(Inner::ATTR_PERSISTENT))
+                .is_some_and(Value::is_truthy))
+}
+
 /// The `MySQL` connection (PHP's `PDO` object).
 #[expect(
     clippy::struct_excessive_bools,
@@ -375,9 +389,20 @@ pub struct Inner {
     /// unread, and mysqlnd refuses every later statement on the
     /// connection (`CR_COMMANDS_OUT_OF_SYNC`).
     out_of_sync: bool,
+    /// `PDO::ATTR_PERSISTENT`.
+    persistent: bool,
 }
 
 impl Inner {
+    /// `PDO::ATTR_PERSISTENT`.
+    pub const ATTR_PERSISTENT: i64 = 12;
+
+    /// `PDO::getAttribute($attribute)` of `ATTR_PERSISTENT`, or `None` for
+    /// an attribute this driver does not have.
+    pub fn get_attribute(&self, attribute: i64) -> Option<Value> {
+        (attribute == Self::ATTR_PERSISTENT).then_some(Value::Bool(self.persistent))
+    }
+
     /// The `mysql` crate's connection.
     pub fn connection(&mut self) -> &mut Conn {
         &mut self.connection
