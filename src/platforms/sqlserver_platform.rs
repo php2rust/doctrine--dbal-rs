@@ -7,8 +7,6 @@
 //! after a `\n`. The deprecations `createReservedKeywordsList()` and
 //! `getCreatePrimaryKeySQL()` raise when called from outside the package
 //! are not raised: the trait method is the one the package calls.
-//! `createMetadataProvider()` and `createSchemaManager()` are not ported
-//! (no SQL Server connection).
 //!
 //! Doctrine source copyright (c) Doctrine Project; distributed under MIT.
 //!

@@ -58,6 +58,14 @@ impl<T: AbstractPlatform> AsDynPlatform for T {
     }
 }
 
+/// `AbstractPlatform::CREATE_INDEXES`, which upstream deprecates and no
+/// longer reads.
+pub const CREATE_INDEXES: i64 = 1;
+
+/// `AbstractPlatform::CREATE_FOREIGNKEYS`, which upstream deprecates and
+/// no longer reads.
+pub const CREATE_FOREIGNKEYS: i64 = 2;
+
 /// Base contract for the SQL dialects (`AbstractPlatform`).
 pub trait AbstractPlatform: AsDynPlatform {
     // Slice Types: the column declarations, boolean conversions and date
@@ -159,8 +167,6 @@ pub trait AbstractPlatform: AsDynPlatform {
     }
 
     /// Returns the SQL snippet to declare a JSON column: by default a CLOB.
-    /// (Upstream also reports the deprecated `jsonb` column option through
-    /// doctrine/deprecations, which is silent unless enabled; not ported.)
     fn get_json_type_declaration_sql(&self, column: &PhpArray) -> Result<PhpString, Exception> {
         if column_flag(column, "jsonb") {
             deprecations::trigger("https://github.com/doctrine/dbal/pull/6939", || {
@@ -377,10 +383,7 @@ pub trait AbstractPlatform: AsDynPlatform {
     // declarations and the platform's capabilities. The PHP-abstract
     // methods of this slice have a default that throws `NotSupported`
     // (their body is the subclass's), so test doubles need not define
-    // them. `createSchemaManager()`, `createMetadataProvider()` and
-    // `getAlterSchemaSQL()` / the sequence methods taking a `Sequence`
-    // are not ported (they need a Connection, a SchemaDiff or a
-    // Sequence).
+    // them.
 
     /// The instance state (type mapping, keyword list); `None` for a
     /// platform that keeps none (then nothing is cached and

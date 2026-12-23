@@ -6,6 +6,8 @@
 
 use std::fmt;
 
+use php_value::Thrown;
+
 /// `ConnectionNotFound` (extends `OutOfBoundsException`): no connection
 /// has the given name.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -37,3 +39,9 @@ impl fmt::Display for ConnectionNotFound {
 }
 
 impl std::error::Error for ConnectionNotFound {}
+
+impl From<ConnectionNotFound> for Thrown {
+    fn from(e: ConnectionNotFound) -> Self {
+        Self::new(ConnectionNotFound::CLASS, e.message, 0)
+    }
+}

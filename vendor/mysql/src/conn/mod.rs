@@ -566,10 +566,15 @@ impl Conn {
     }
 
     fn raw_read_packet(&mut self, buffer: &mut Vec<u8>) -> Result<()> {
-        if !self.stream_mut().next_packet(buffer)? {
-            Err(Error::server_disconnected())
-        } else {
-            Ok(())
+        match self.stream_mut().next_packet(buffer) {
+            Ok(true) => Ok(()),
+            Ok(false) => Err(Error::server_disconnected()),
+            // php2rust: an error that the server sent before it closed an
+            // idle connection (4031, `wait_timeout`) has the sequence id of
+            // no command. mysqlnd reports that error; the codec has read
+            // the packet into `buffer`, for `read_packet()` to parse.
+            Err(mysql_common::proto::codec::error::PacketCodecError::PacketsOutOfSync) if buffer.first() == Some(&0xff) => Ok(()),
+            Err(e) => Err(e.into()),
         }
     }
 

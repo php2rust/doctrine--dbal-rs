@@ -16,7 +16,7 @@
 //! `tests/pdo_sqlite_vectors.rs` checks them against PHP's answers.
 //!
 //! This is the crate's only `unsafe` code: the `SQLite` C API through
-//! `libsqlite3-sys`, the bindings that rusqlite itself uses. (rusqlite's
+//! `rusqlite::ffi`, the bindings that rusqlite itself uses. (rusqlite's
 //! safe function API reads an argument's storage class; these functions
 //! need `sqlite3_value_numeric_type()`, which reads text that looks like a
 //! number as one.)
@@ -29,7 +29,7 @@ use std::f64::consts::{LN_2, LN_10};
 use std::ffi::{CStr, c_int, c_void};
 use std::ptr;
 
-use libsqlite3_sys as ffi;
+use rusqlite::ffi;
 
 /// A function name and what it computes on one REAL.
 type Unary = (&'static CStr, fn(f64) -> f64);

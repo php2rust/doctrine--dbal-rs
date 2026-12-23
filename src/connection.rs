@@ -20,9 +20,6 @@
 //! [`Connection::execute_query_with_profile`]; `executeCacheQuery()`
 //! caches the rows in the profile's or the configuration's PSR-6 pool.
 //!
-//! What is not ported: a configured schema manager factory
-//! (`createSchemaManager()` uses the default one), `getNativeConnection()`, the configured middlewares and the deprecation notices.
-//!
 //! Doctrine source copyright (c) Doctrine Project; distributed under MIT.
 //!
 //! Upstream: doctrine/dbal src/Connection.php
@@ -44,7 +41,7 @@ use crate::sql::Parser;
 use crate::{
     Configuration, ConnectionStandIn, Exception, ExpandArrayParameters, ParameterType,
     ParameterTypes, Query, Result, ServerVersionProvider, Statement, StaticServerVersionProvider,
-    TransactionIsolationLevel, WrapperParameterType, types,
+    TransactionIsolationLevel, WrapperParameterType, deprecations, types,
 };
 
 type StdResult<T> = std::result::Result<T, Exception>;
@@ -583,6 +580,11 @@ impl Connection {
     /// Quotes a string so it can be safely used as a table or column name,
     /// even if it is a reserved name (deprecated upstream).
     pub async fn quote_identifier(&self, identifier: &str) -> StdResult<String> {
+        deprecations::trigger("https://github.com/doctrine/dbal/pull/6590", || {
+            "Method Doctrine\\DBAL\\Connection::quoteIdentifier is deprecated and will be removed in 5.0.\n\
+             Use quoteSingleIdentifier() individually for each part of a qualified name instead."
+                .to_owned()
+        });
         Ok(self
             .get_database_platform()
             .await?
@@ -985,6 +987,7 @@ impl Connection {
                  to enable nesting transactions without savepoints is no longer supported.",
             ));
         }
+        nested_savepoints_deprecation("setNestTransactionsWithSavepoints");
         Ok(())
     }
 
@@ -994,6 +997,7 @@ impl Connection {
         reason = "an instance method in PHP; callers keep its call shape"
     )]
     pub fn get_nest_transactions_with_savepoints(&self) -> bool {
+        nested_savepoints_deprecation("getNestTransactionsWithSavepoints");
         true
     }
 
@@ -1341,6 +1345,14 @@ impl Connection {
         }
         exception
     }
+}
+
+/// The deprecation of the two savepoint options.
+#[track_caller]
+fn nested_savepoints_deprecation(method: &str) {
+    deprecations::trigger("https://github.com/doctrine/dbal/pull/5383", || {
+        format!("Doctrine\\DBAL\\Connection::{method} is deprecated and will be removed in 5.0")
+    });
 }
 
 // Slice SchemaManager.

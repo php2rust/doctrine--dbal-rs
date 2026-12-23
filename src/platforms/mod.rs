@@ -5,7 +5,7 @@
 mod abstract_platform;
 mod exception;
 
-pub use abstract_platform::AbstractPlatform;
+pub use abstract_platform::{AbstractPlatform, CREATE_FOREIGNKEYS, CREATE_INDEXES};
 pub use exception::NotSupported;
 
 /// A platform that several owners keep (a connection and the ORM's entity

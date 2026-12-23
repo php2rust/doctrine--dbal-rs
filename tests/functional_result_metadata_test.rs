@@ -3,22 +3,29 @@
 //! tests' connection (`tests/test_util`: `pdo_sqlite` in memory, or a
 //! server)
 //! under the oracle's PHP 8.4.27. Names and assertions are PHPUnit's.
-//! `testColumnCountAfterFree`, which upstream skips on `pdo_sqlite`, is
-//! not here (parity marks it n/a).
+//! `testColumnCountAfterFree`, which upstream skips on `pdo_sqlite`, runs
+//! on the sqlite3 driver, and on the pgsql driver when
+//! `DBAL_TEST_PGSQL_URL` names it.
 //!
 //! Upstream: doctrine/dbal tests/Functional/ResultMetadataTest.php
 
 use php_value::{PhpArray, Value};
 use php2rust_doctrine_dbal::schema::Table;
 use php2rust_doctrine_dbal::types::Types;
-use php2rust_doctrine_dbal::{Connection, Exception, ParameterTypes, Result};
+use php2rust_doctrine_dbal::{Connection, DriverManager, Exception, ParameterTypes, Result};
 use schema_manager_support::{column, drop_and_create_table, platform, primary_key};
 use test_util::TestConnection;
 
-use crate::{schema_manager_support, test_util};
+use crate::{pgsql_support, schema_manager_support, test_util};
 
 async fn set_up() -> TestConnection {
     let connection = test_util::connection().await;
+    set_up_on(&connection).await;
+    connection
+}
+
+/// `setUp()` on the connection.
+async fn set_up_on(connection: &Connection) {
     let table = Table::editor()
         .set_unquoted_name("result_metadata_table", None)
         .set_columns(vec![column("test_int", Types::INTEGER).create().unwrap()])
@@ -26,7 +33,7 @@ async fn set_up() -> TestConnection {
         .create()
         .unwrap();
 
-    drop_and_create_table(&connection, &table).await;
+    drop_and_create_table(connection, &table).await;
 
     let mut data = PhpArray::new();
     data.insert("test_int", Value::Int(1));
@@ -34,8 +41,6 @@ async fn set_up() -> TestConnection {
         .insert("result_metadata_table", &data, &ParameterTypes::new())
         .await
         .unwrap();
-
-    connection
 }
 
 async fn execute_query<'c>(connection: &'c Connection, sql: &str) -> Result<'c> {
@@ -115,4 +120,33 @@ async fn testColumnNameWithoutResults() {
 
     assert_eq!("test_int", column_name(&result, 0));
     assert_eq!("alternate_name", column_name(&result, 1));
+}
+
+/// `getFreedResult()` and the assertion.
+async fn assert_no_columns_after_free(connection: &Connection) {
+    set_up_on(connection).await;
+    let sql = platform(connection).await.get_dummy_select_sql("1");
+    let mut result = execute_query(connection, &sql).await;
+    result.free();
+
+    assert_eq!(0, result.column_count().unwrap());
+}
+
+/// Whether a freed result reports zero columns is driver-specific: the
+/// sqlite3 and pgsql drivers do.
+#[tokio::test]
+async fn testColumnCountAfterFree() {
+    let test = "testColumnCountAfterFree";
+    let mut params = PhpArray::new();
+    params.insert("driver", Value::string("sqlite3"));
+    params.insert("memory", Value::Bool(true));
+    let connection = DriverManager::get_connection(params, None).unwrap();
+    assert_no_columns_after_free(&connection).await;
+
+    if let Some(params) = pgsql_support::params(test)
+        && pgsql_support::is_pgsql_driver(test, &params)
+    {
+        let connection = test_util::connect(params, None).await;
+        assert_no_columns_after_free(&connection).await;
+    }
 }

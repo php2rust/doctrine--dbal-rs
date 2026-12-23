@@ -42,12 +42,14 @@ pub mod pdo_mysql;
 pub mod pdo_oci;
 #[cfg(feature = "pdo_pgsql")]
 pub mod pdo_pgsql;
+#[cfg(feature = "pdo_sqlite")]
 pub mod pdo_sqlite;
 #[cfg(feature = "pdo_sqlsrv")]
 pub mod pdo_sqlsrv;
 #[cfg(feature = "pgsql")]
 pub mod pgsql;
 mod result;
+#[cfg(feature = "sqlite3")]
 pub mod sqlite3;
 #[cfg(feature = "sqlsrv")]
 pub mod sqlsrv;
@@ -97,6 +99,14 @@ pub trait Driver: Send + Sync {
 /// (`pdo_sqlite`, `pdo_mysql`, `pdo_pgsql`): a stream resource binds as
 /// what is left of it (`php_stream_copy_to_mem()`), and a closed one
 /// fails with `HY105`. Other values give `None` and bind as before.
+#[cfg(any(
+    feature = "mysqli",
+    feature = "pdo_mysql",
+    feature = "pdo_oci",
+    feature = "pdo_pgsql",
+    feature = "pdo_sqlite",
+    feature = "pdo_sqlsrv"
+))]
 pub(crate) fn pdo_lob_stream(
     value: &php_value::Value,
 ) -> std::result::Result<Option<Vec<u8>>, Exception> {

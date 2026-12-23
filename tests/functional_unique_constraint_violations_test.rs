@@ -1,12 +1,11 @@
 //! Port of tests/Functional/UniqueConstraintViolationsTest.php at
 //! doctrine/dbal c435cd7ea33e17d2a89288caf994cf3d4549b879, on the functional
 //! tests' connection (`tests/test_util`: `pdo_sqlite` in memory, or a
-//! server). Names and assertions are PHPUnit's. The tests
-//! on deferred constraints, which upstream skips on `SQLite` and `MySQL`,
-//! are not here (parity marks them n/a); so is `testCommitViolatesConstraintWhileUsing
-//! TransactionNesting`, which skips on them too. The connection is the
-//! functional tests' (`tests/test_util`); `tearDown()`'s drop runs before
-//! each test.
+//! server). Names and assertions are PHPUnit's. The tests on deferred
+//! constraints and `testCommitViolatesConstraintWhileUsingTransactionNesting`,
+//! which upstream skips on `SQLite` and `MySQL`, run on `PostgreSQL` and
+//! Oracle (`tests/servers_support`). `tearDown()`'s drop runs before each
+//! test.
 //!
 //! Upstream: doctrine/dbal tests/Functional/UniqueConstraintViolationsTest.php
 
@@ -15,21 +14,35 @@ use php2rust_doctrine_dbal::schema::{AbstractSchemaManager, Table, UniqueConstra
 use php2rust_doctrine_dbal::types::Types;
 use php2rust_doctrine_dbal::{Connection, Exception, ParameterTypes};
 use schema_manager_support::{column, drop_table_if_exists, exec, schema_manager};
+use servers_support::{On, for_each};
 use test_util::TestConnection;
 
-use crate::{schema_manager_support, test_util};
+use crate::{schema_manager_support, servers_support, test_util};
 
-/// `$this->constraintName` on a platform other than Oracle.
-const CONSTRAINT_NAME: &str = "c1_unique";
+/// `$this->constraintName` of the platform.
+async fn constraint_name(connection: &Connection) -> &'static str {
+    if test_util::instance_of(connection, "OraclePlatform").await {
+        "C1_UNIQUE"
+    } else {
+        "c1_unique"
+    }
+}
 
 async fn set_up() -> TestConnection {
     let connection = test_util::connection().await;
+    set_up_on(&connection).await;
+    connection
+}
+
+/// `setUp()` on the connection.
+async fn set_up_on(connection: &Connection) {
+    let constraint_name = constraint_name(connection).await;
 
     // `tearDown()`'s drop, before the test: a server keeps the table of a
     // failed test.
-    drop_table_if_exists(&connection, "unique_constraint_violations").await;
+    drop_table_if_exists(connection, "unique_constraint_violations").await;
 
-    let schema_manager = schema_manager(&connection).await;
+    let schema_manager = schema_manager(connection).await;
 
     let table = Table::editor()
         .set_unquoted_name("unique_constraint_violations", None)
@@ -41,14 +54,22 @@ async fn set_up() -> TestConnection {
 
     schema_manager.create_table(&table).await.unwrap();
 
-    if test_util::is_sqlite(&connection).await {
+    if test_util::instance_of(connection, "OraclePlatform").await
+        || test_util::instance_of(connection, "PostgreSQLPlatform").await
+    {
         let create_constraint = format!(
-            "CREATE UNIQUE INDEX {CONSTRAINT_NAME} ON unique_constraint_violations(unique_field)"
+            "ALTER TABLE unique_constraint_violations \
+             ADD CONSTRAINT {constraint_name} UNIQUE (unique_field) DEFERRABLE INITIALLY IMMEDIATE"
         );
-        exec(&connection, &create_constraint).await;
+        exec(connection, &create_constraint).await;
+    } else if test_util::is_sqlite(connection).await {
+        let create_constraint = format!(
+            "CREATE UNIQUE INDEX {constraint_name} ON unique_constraint_violations(unique_field)"
+        );
+        exec(connection, &create_constraint).await;
     } else {
         let create_constraint = UniqueConstraint::editor()
-            .set_unquoted_name(CONSTRAINT_NAME)
+            .set_unquoted_name(constraint_name)
             .set_unquoted_column_names(&["unique_field"])
             .create()
             .unwrap();
@@ -59,12 +80,10 @@ async fn set_up() -> TestConnection {
     }
 
     exec(
-        &connection,
+        connection,
         "INSERT INTO unique_constraint_violations VALUES (1)",
     )
     .await;
-
-    connection
 }
 
 async fn insert(connection: &Connection) -> Result<i64, Exception> {
@@ -137,4 +156,141 @@ async fn testInsertViolatesConstraint() {
         }
     };
     expect_unique_constraint_violation(result);
+}
+
+async fn platform_supports_savepoints(connection: &Connection) -> bool {
+    schema_manager_support::platform(connection)
+        .await
+        .supports_savepoints()
+}
+
+/// The platforms of `supportsDeferrableConstraints()`.
+const DEFERRABLE: &[On] = &[On::PgSql, On::Oracle];
+
+/// `SET CONSTRAINTS "$constraintName" DEFERRED`.
+async fn defer_constraint(connection: &Connection) -> Result<i64, Exception> {
+    let name = constraint_name(connection).await;
+    connection
+        .execute_statement(
+            &format!("SET CONSTRAINTS \"{name}\" DEFERRED"),
+            &PhpArray::new(),
+            &ParameterTypes::new(),
+        )
+        .await
+}
+
+/// `expectUniqueConstraintViolation(true)`.
+async fn expect_deferred_unique_constraint_violation<T: std::fmt::Debug>(
+    connection: &Connection,
+    result: Result<T, Exception>,
+) {
+    let e = result.unwrap_err();
+    let message = e.message().to_string_lossy();
+    if test_util::instance_of(connection, "OraclePlatform").await {
+        assert!(
+            message.contains("unique constraint (") && message.contains(".C1_UNIQUE) violated"),
+            "{e}"
+        );
+        return;
+    }
+
+    assert!(
+        message.contains("duplicate key value violates unique constraint \"c1_unique\""),
+        "{e}"
+    );
+    assert!(
+        e.is_instance_of(Exception::UNIQUE_CONSTRAINT_VIOLATION_EXCEPTION),
+        "{e}"
+    );
+}
+
+#[tokio::test]
+async fn testTransactionalViolatesDeferredConstraint() {
+    let test = "testTransactionalViolatesDeferredConstraint";
+    for_each(test, DEFERRABLE, async |connection| {
+        set_up_on(&connection).await;
+
+        let result = connection
+            .transactional(async |connection: &Connection| {
+                defer_constraint(connection).await?;
+                insert(connection).await
+            })
+            .await;
+        expect_deferred_unique_constraint_violation(&connection, result).await;
+    })
+    .await;
+}
+
+#[tokio::test]
+async fn testTransactionalViolatesDeferredConstraintWhileUsingTransactionNesting() {
+    let test = "testTransactionalViolatesDeferredConstraintWhileUsingTransactionNesting";
+    for_each(test, DEFERRABLE, async |connection| {
+        set_up_on(&connection).await;
+        assert!(platform_supports_savepoints(&connection).await);
+
+        let result = connection
+            .transactional(async |connection: &Connection| {
+                defer_constraint(connection).await?;
+                connection.begin_transaction().await?;
+                insert(connection).await?;
+                // The nested commit does not check the constraint.
+                connection.commit().await.unwrap();
+                Ok(())
+            })
+            .await;
+        expect_deferred_unique_constraint_violation(&connection, result).await;
+    })
+    .await;
+}
+
+#[tokio::test]
+async fn testCommitViolatesDeferredConstraint() {
+    let test = "testCommitViolatesDeferredConstraint";
+    for_each(test, DEFERRABLE, async |connection| {
+        set_up_on(&connection).await;
+
+        connection.begin_transaction().await.unwrap();
+        defer_constraint(&connection).await.unwrap();
+        insert(&connection).await.unwrap();
+
+        let result = connection.commit().await;
+        expect_deferred_unique_constraint_violation(&connection, result).await;
+    })
+    .await;
+}
+
+#[tokio::test]
+async fn testCommitViolatesDeferredConstraintWhileUsingTransactionNesting() {
+    let test = "testCommitViolatesDeferredConstraintWhileUsingTransactionNesting";
+    for_each(test, DEFERRABLE, async |connection| {
+        set_up_on(&connection).await;
+        assert!(platform_supports_savepoints(&connection).await);
+
+        connection.begin_transaction().await.unwrap();
+        defer_constraint(&connection).await.unwrap();
+        connection.begin_transaction().await.unwrap();
+        insert(&connection).await.unwrap();
+        connection.commit().await.unwrap();
+
+        let result = connection.commit().await;
+        expect_deferred_unique_constraint_violation(&connection, result).await;
+    })
+    .await;
+}
+
+#[tokio::test]
+async fn testCommitViolatesConstraintWhileUsingTransactionNesting() {
+    let test = "testCommitViolatesConstraintWhileUsingTransactionNesting";
+    for_each(test, DEFERRABLE, async |connection| {
+        set_up_on(&connection).await;
+        assert!(platform_supports_savepoints(&connection).await);
+
+        connection.begin_transaction().await.unwrap();
+        connection.begin_transaction().await.unwrap();
+
+        let result = insert(&connection).await;
+        connection.roll_back().await.unwrap();
+        expect_unique_constraint_violation(result);
+    })
+    .await;
 }

@@ -4,25 +4,26 @@
 //! provider's (or `TestWith`'s) cases run in one test, in order, without
 //! the cases that upstream marks incomplete or skipped on the platform.
 //! The tests that upstream skips on both `SQLite` and `MySQL` (schemas,
-//! sequences) are not here (parity marks them n/a); the platforms here
-//! do not fold unquoted names.
+//! sequences) run on the other servers (`tests/servers_support`).
 //!
 //! Upstream: doctrine/dbal tests/Functional/Schema/SchemaManagerTest.php
 
 use php2rust_doctrine_dbal::schema::metadata::MetadataProvider;
-use php2rust_doctrine_dbal::schema::name::{OptionallyQualifiedName, UnqualifiedName};
+use php2rust_doctrine_dbal::schema::name::{Identifier, OptionallyQualifiedName, UnqualifiedName};
 use php2rust_doctrine_dbal::schema::{
-    AbstractSchemaManager, Column, ForeignKeyConstraint, Index, IndexType, Sequence, Table,
+    AbstractSchemaManager, Column, ForeignKeyConstraint, Index, IndexType, Schema, Sequence, Table,
     UniqueConstraint,
 };
 use php2rust_doctrine_dbal::types::Types;
 use php2rust_doctrine_dbal::{Connection, Exception, deprecations};
 use schema_manager_support::{
-    assert_index_equals, column, drop_and_create_table, drop_table_if_exists, exec, foreign_key,
-    index, platform, primary_key, schema_manager, to_quoted_unqualified_name,
+    assert_index_equals, column, drop_and_create_schema, drop_and_create_table,
+    drop_table_if_exists, exec, foreign_key, index, platform, primary_key, schema_manager,
+    to_quoted_unqualified_name,
 };
+use servers_support::{On, for_each};
 
-use crate::{schema_manager_support, test_util};
+use crate::{schema_manager_support, servers_support, test_util};
 
 const LINK_6768: &str = "https://github.com/doctrine/dbal/pull/6768";
 const NOT_SUPPORTED: &str = "Doctrine\\DBAL\\Platforms\\Exception\\NotSupported";
@@ -559,16 +560,20 @@ fn create_unique_constraint() -> UniqueConstraint {
         .unwrap()
 }
 
-/// `findTable($tables, $name)`: the platforms here do not fold.
-fn find_table<'t>(tables: &'t [Table], name: &OptionallyQualifiedName) -> Option<&'t Table> {
-    let expected_name = name.get_unqualified_name().get_value();
+/// `findTable($tables, $name)`.
+async fn find_table<'t>(
+    connection: &Connection,
+    tables: &'t [Table],
+    name: &OptionallyQualifiedName,
+) -> Option<&'t Table> {
+    let folding = platform(connection).await.get_unquoted_identifier_folding();
+    let expected_name = name.get_unqualified_name();
     tables.iter().find(|table| {
         table
             .get_object_name()
             .unwrap()
             .get_unqualified_name()
-            .get_value()
-            == expected_name
+            .equals(expected_name, folding)
     })
 }
 
@@ -584,7 +589,7 @@ async fn testIntrospectAllTablesUniqueConstraintsOnSchemalessPlatform() {
     create_table_with_unique_constraint(&connection, table_name.clone(), &unique_constraint).await;
 
     let tables = sm.introspect_tables().await.unwrap();
-    let table = find_table(&tables, &table_name);
+    let table = find_table(&connection, &tables, &table_name).await;
     assert!(table.is_some());
 
     assert_unique_constraint_list_equals(
@@ -749,13 +754,33 @@ async fn testIntrospectionWithSchemaNameWithoutSchemaSupport() {
     }
     let sm = schema_manager(&connection).await;
     let provider = sm.create_metadata_provider().await.unwrap();
+    assert_unsupported_name(&provider, Some("billing"), "orders").await;
+}
 
-    // perTableIntrospectionProvider()
+/// Upstream skips it on the platforms without schemas.
+#[tokio::test]
+async fn testIntrospectionWithoutSchemaNameWithSchemaSupport() {
+    let test = "testIntrospectionWithoutSchemaNameWithSchemaSupport";
+    for_each(test, WITH_SCHEMAS, async |connection| {
+        assert!(platform(&connection).await.supports_schemas());
+        let sm = schema_manager(&connection).await;
+        let provider = sm.create_metadata_provider().await.unwrap();
+        assert_unsupported_name(&provider, None, "orders").await;
+    })
+    .await;
+}
+
+/// The cases of `perTableIntrospectionProvider()`: each throws
+/// `UnsupportedName`.
+async fn assert_unsupported_name(
+    provider: &impl MetadataProvider,
+    schema_name: Option<&str>,
+    table_name: &str,
+) {
     let check = |case: &str, result: Result<usize, Exception>| {
         let e = result.unwrap_err();
         assert!(e.is_instance_of(UNSUPPORTED_NAME), "{case}: {e}");
     };
-    let (schema_name, table_name) = (Some("billing"), "orders");
 
     check(
         "columns",
@@ -878,4 +903,286 @@ async fn testIntrospectionDistinguishesTablesWhoseNamesDifferOnlyInCase() {
 
     assert_eq!(names(&[id.clone(), lower_column]), names(&lower.unwrap()));
     assert_eq!(names(&[id, upper_column]), names(&upper.unwrap()));
+}
+
+/// The platforms that support schemas.
+const WITH_SCHEMAS: &[On] = &[On::PgSql, On::SqlSrv];
+
+/// The platforms that support sequences (`DB2Platform` does not).
+const WITH_SEQUENCES: &[On] = &[On::PgSql, On::SqlSrv, On::Oracle];
+
+fn name(unqualified_name: Identifier, qualifier: Option<Identifier>) -> OptionallyQualifiedName {
+    OptionallyQualifiedName::new(unqualified_name, qualifier)
+}
+
+fn quoted(value: &str) -> Identifier {
+    Identifier::quoted(value).unwrap()
+}
+
+fn unquoted(value: &str) -> Identifier {
+    Identifier::unquoted(value).unwrap()
+}
+
+#[tokio::test]
+async fn testEmptyDiffRegardlessOfForeignTableQuotes() {
+    let test = "testEmptyDiffRegardlessOfForeignTableQuotes";
+    for_each(test, WITH_SCHEMAS, async |connection| {
+        // dataEmptyDiffRegardlessOfForeignTableQuotes()
+        for foreign_table_name in [
+            name(unquoted("user"), Some(unquoted("other_schema"))),
+            name(quoted("user"), Some(unquoted("other_schema"))),
+            name(quoted("user"), Some(quoted("other_schema"))),
+        ] {
+            empty_diff_regardless_of_foreign_table_quotes(&connection, foreign_table_name).await;
+        }
+    })
+    .await;
+}
+
+async fn empty_diff_regardless_of_foreign_table_quotes(
+    connection: &Connection,
+    foreign_table_name: OptionallyQualifiedName,
+) {
+    let case = foreign_table_name.to_string();
+    let other_schema = UnqualifiedName::unquoted("other_schema").unwrap();
+    drop_and_create_schema(connection, &other_schema).await;
+
+    let table_foreign = Table::editor()
+        .set_name(foreign_table_name.clone())
+        .set_columns(vec![column("id", Types::INTEGER).create().unwrap()])
+        .set_primary_key_constraint(primary_key(&["id"]))
+        .create()
+        .unwrap();
+
+    drop_and_create_table(connection, &table_foreign).await;
+
+    let table_to = Table::editor()
+        .set_unquoted_name("other_table", Some("other_schema"))
+        .set_columns(vec![
+            column("id", Types::INTEGER).create().unwrap(),
+            column("user_id", Types::INTEGER).create().unwrap(),
+        ])
+        .set_primary_key_constraint(primary_key(&["id"]))
+        .set_foreign_key_constraints(vec![
+            ForeignKeyConstraint::editor()
+                .set_unquoted_referencing_column_names(&["user_id"])
+                .set_referenced_table_name(foreign_table_name)
+                .set_unquoted_referenced_column_names(&["id"])
+                .set_unquoted_name("fk_user_id")
+                .create()
+                .unwrap(),
+        ])
+        .create()
+        .unwrap();
+
+    drop_and_create_table(connection, &table_to).await;
+
+    let sm = schema_manager(connection).await;
+    let schema_from = sm.introspect_schema().await.unwrap();
+    let table_from = schema_from.get_table("other_schema.other_table").unwrap();
+
+    let diff = sm
+        .create_comparator()
+        .await
+        .unwrap()
+        .compare_tables(table_from, &table_to)
+        .unwrap();
+    assert!(diff.is_empty(), "{case}");
+}
+
+#[tokio::test]
+async fn testDropIndexInAnotherSchema() {
+    let test = "testDropIndexInAnotherSchema";
+    for_each(test, WITH_SCHEMAS, async |connection| {
+        // dataDropIndexInAnotherSchema()
+        for table_name in [
+            // default schema
+            name(unquoted("some_table"), None),
+            // unquoted schema
+            name(unquoted("some_table"), Some(unquoted("other_schema"))),
+            // quoted schema
+            name(unquoted("some_table"), Some(quoted("other_schema"))),
+            // reserved schema
+            name(unquoted("some_table"), Some(unquoted("case"))),
+        ] {
+            drop_index_in_another_schema(&connection, table_name).await;
+        }
+    })
+    .await;
+}
+
+async fn drop_index_in_another_schema(
+    connection: &Connection,
+    table_name: OptionallyQualifiedName,
+) {
+    let case = table_name.to_string();
+    let other_schema = UnqualifiedName::unquoted("other_schema").unwrap();
+    drop_and_create_schema(connection, &other_schema).await;
+    let reserved_schema = UnqualifiedName::quoted("case").unwrap();
+    drop_and_create_schema(connection, &reserved_schema).await;
+
+    let table_from = Table::editor()
+        .set_name(table_name)
+        .set_columns(vec![
+            column("id", Types::INTEGER).create().unwrap(),
+            column("name", Types::STRING)
+                .set_length(Some(32))
+                .create()
+                .unwrap(),
+        ])
+        .set_indexes(vec![
+            Index::editor()
+                .set_unquoted_name("some_table_name_unique_index")
+                .set_unquoted_column_names(&["name"])
+                .set_type(IndexType::Unique)
+                .create()
+                .unwrap(),
+        ])
+        .create()
+        .unwrap();
+
+    drop_and_create_table(connection, &table_from).await;
+
+    let table_to = table_from
+        .edit()
+        .unwrap()
+        .drop_index_by_unquoted_name("some_table_name_unique_index")
+        .create()
+        .unwrap();
+
+    let sm = schema_manager(connection).await;
+    let diff = sm
+        .create_comparator()
+        .await
+        .unwrap()
+        .compare_tables(&table_from, &table_to)
+        .unwrap();
+    assert!(!diff.is_empty(), "{case}");
+
+    sm.alter_table(&diff).await.unwrap();
+    let table_final = sm.introspect_table(&case).await.unwrap();
+    assert!(table_final.get_indexes().is_empty(), "{case}");
+}
+
+#[tokio::test]
+async fn testIntrospectTableUniqueConstraintsInNonDefaultSchema() {
+    let test = "testIntrospectTableUniqueConstraintsInNonDefaultSchema";
+    for_each(test, WITH_SCHEMAS, async |connection| {
+        let other_schema = UnqualifiedName::unquoted("other_schema").unwrap();
+        drop_and_create_schema(&connection, &other_schema).await;
+
+        let unique_constraint = create_unique_constraint();
+        let table_name = name(unquoted("Enrollments"), Some(unquoted("other_schema")));
+        create_table_with_unique_constraint(&connection, table_name, &unique_constraint).await;
+
+        let sm = schema_manager(&connection).await;
+        let actual = sm
+            .introspect_table_unique_constraints_by_unquoted_name(
+                "Enrollments",
+                Some("other_schema"),
+            )
+            .await
+            .unwrap();
+        assert_unique_constraint_list_equals(
+            &[&unique_constraint],
+            &actual.iter().collect::<Vec<_>>(),
+        );
+    })
+    .await;
+}
+
+#[tokio::test]
+async fn testIntrospectAllTablesUniqueConstraintsInNonDefaultSchema() {
+    let test = "testIntrospectAllTablesUniqueConstraintsInNonDefaultSchema";
+    for_each(test, WITH_SCHEMAS, async |connection| {
+        let other_schema = UnqualifiedName::unquoted("other_schema").unwrap();
+        drop_and_create_schema(&connection, &other_schema).await;
+
+        let unique_constraint = create_unique_constraint();
+        let table_name = name(unquoted("Enrollments"), Some(unquoted("other_schema")));
+        create_table_with_unique_constraint(&connection, table_name.clone(), &unique_constraint)
+            .await;
+
+        let sm = schema_manager(&connection).await;
+        let tables = sm.introspect_tables().await.unwrap();
+        let table = find_table(&connection, &tables, &table_name).await;
+        assert!(table.is_some());
+
+        assert_unique_constraint_list_equals(
+            &[&unique_constraint],
+            &table
+                .unwrap()
+                .get_unique_constraints()
+                .values()
+                .collect::<Vec<_>>(),
+        );
+    })
+    .await;
+}
+
+/// `findSequence($sequences, $name)`.
+async fn find_sequence(
+    connection: &Connection,
+    sequences: Vec<Sequence>,
+    name: &str,
+) -> Option<Sequence> {
+    let expected_name = unquoted(name);
+    let folding = platform(connection).await.get_unquoted_identifier_folding();
+    sequences.into_iter().find(|sequence| {
+        sequence
+            .get_object_name()
+            .unwrap()
+            .get_unqualified_name()
+            .equals(&expected_name, folding)
+    })
+}
+
+#[tokio::test]
+async fn testAlterSequence() {
+    for_each("testAlterSequence", WITH_SEQUENCES, async |connection| {
+        assert!(platform(&connection).await.supports_sequences());
+        let sm = schema_manager(&connection).await;
+        let name = "alter_sequence_test_seq";
+
+        sm.create_sequence(
+            &Sequence::editor()
+                .set_unquoted_name(name, None)
+                .set_allocation_size(1)
+                .create()
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+
+        let sequences = sm.introspect_sequences().await.unwrap();
+        let sequence = find_sequence(&connection, sequences, name).await.unwrap();
+        let object_name = sequence.get_object_name().unwrap();
+
+        let old_schema = Schema::editor().add_sequence(sequence).create().unwrap();
+        let new_schema = Schema::editor()
+            .add_sequence(
+                Sequence::editor()
+                    .set_name(object_name)
+                    .set_allocation_size(5)
+                    .create()
+                    .unwrap(),
+            )
+            .create()
+            .unwrap();
+
+        let diff = sm
+            .create_comparator()
+            .await
+            .unwrap()
+            .compare_schemas(&old_schema, &new_schema)
+            .unwrap();
+        assert!(!diff.is_empty());
+
+        sm.alter_schema(&diff).await.unwrap();
+
+        let sequences = sm.introspect_sequences().await.unwrap();
+        let sequence = find_sequence(&connection, sequences, name).await.unwrap();
+        assert_eq!(5, sequence.get_allocation_size());
+    })
+    .await;
 }

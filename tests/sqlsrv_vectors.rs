@@ -555,10 +555,32 @@ async fn sequence() {
                 panic!("step");
             };
             let outcome = step(&connection, driver, &steps).await;
-            assert_outcome(&format!("{driver} {steps:?}"), &case[1], outcome);
+            let context = format!("{driver} {steps:?}");
+            if arg_text(&steps, 0) == "serverVersion" {
+                assert_server_version(&context, &case[1], outcome.unwrap());
+                continue;
+            }
+            assert_outcome(&context, &case[1], outcome);
         }
     }
     report();
+}
+
+/// The driver's version and the server's `ProductVersion`: the recorded
+/// pair and this server's pair, which can be a later build of the same
+/// image, both follow `SQL_DBMS_VER` (two, two and four digits).
+fn assert_server_version(context: &str, recorded: &serde_json::Value, actual: Value) {
+    let recorded = decode(&recorded[1]).expect("typed value");
+    for pair in [recorded, actual] {
+        let pair = pair.as_array().expect("a pair");
+        let product = arg_text(pair, 1);
+        let parts: Vec<&str> = product.split('.').collect();
+        assert_eq!(
+            arg_text(pair, 0),
+            format!("{:0>2}.{:0>2}.{:0>4}", parts[0], parts[1], parts[2]),
+            "{context}"
+        );
+    }
 }
 
 #[tokio::test]

@@ -413,7 +413,12 @@ these cases. The owner decided not to copy these limits (PLAN.md, decision 21).
   ported managers (Rust has no subclasses of them), on the platform it
   likes. `createSchemaManager()` asks the configuration's factory each
   time, as PHP's connection keeps the one it was constructed with.
-- Not ported: the deprecation notices.
+- Some `Deprecation::triggerIfCalledFromOutside()` notices are not raised,
+  because Rust cannot see that a caller is outside the package and the
+  package calls these methods itself: the getters and `_setName()` of
+  `AbstractAsset`, the setters of `Column`, and
+  `getReservedKeywordsList()` with the keyword lists. PHP drops these
+  notices too, unless an application enables them.
 - The tests upstream skips on every ported platform (ConnectionTest's
   three savepoints-not-supported tests and `testPersistentConnection`,
   WriteTest `testLastInsertIdNotSupported`) are n/a; the others run on a
@@ -542,10 +547,8 @@ these cases. The owner decided not to copy these limits (PLAN.md, decision 21).
 - `$options` of `_getCreateTableSQL()` is the `CreateTableOptions` struct
   (the table options plus `primary`, `primary_index`, `indexes`,
   `uniqueConstraints` and `foreignKeys`).
-- Not ported: the `SchemaDiff`, `Sequence` and `View` methods of the
-  platforms that `SQLite` does not support (`NotSupported`), and
-  `SchemaEditor::modifyTableByUnquotedName()` (testMigrateSchema edits the
-  table and puts it back).
+- testMigrateSchema edits the table and puts it back, in place of
+  `SchemaEditor::modifyTableByUnquotedName()`.
 - `AbstractSchemaManager` is a trait (its protected methods are public
   trait methods) and is not object-safe: a connection hands out a
   `SchemaManager` enum, whose own methods are `createComparator()`

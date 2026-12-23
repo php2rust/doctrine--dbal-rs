@@ -87,11 +87,11 @@ tests/Driver/PDO/MySQL/DriverTest.php	DriverTest::testUserIsFalse	ported	tests/d
 tests/Driver/PDO/OCI/DriverTest.php	DriverTest::testPasswordIsFalse	ported	tests/driver_pdo_oci_driver_test.rs::testPasswordIsFalse
 tests/Driver/PDO/OCI/DriverTest.php	DriverTest::testThrowsExceptionOnCreatingDatabasePlatformsForInvalidVersion	n/a: upstream always skips it (markTestSkipped: Oracle drivers do not use server version to instantiate platform)	
 tests/Driver/PDO/OCI/DriverTest.php	DriverTest::testUserIsFalse	ported	tests/driver_pdo_oci_driver_test.rs::testUserIsFalse
-tests/Driver/PDO/PgSQL/DriverTest.php	DriverTest::testConnectionDisablePreparesWhenDisablePreparesIsExplicitlyDefined	n/a: upstream does not run it on pdo_sqlite (markTestSkipped: Test enabled only when using pdo_pgsql specific phpunit.xml)	
-tests/Driver/PDO/PgSQL/DriverTest.php	DriverTest::testConnectionDisablesPrepares	n/a: upstream does not run it on pdo_sqlite (markTestSkipped: Test enabled only when using pdo_pgsql specific phpunit.xml)	
-tests/Driver/PDO/PgSQL/DriverTest.php	DriverTest::testConnectionDoesNotDisablePreparesWhenAttributeDefined	n/a: upstream does not run it on pdo_sqlite (markTestSkipped: Test enabled only when using pdo_pgsql specific phpunit.xml)	
-tests/Driver/PDO/PgSQL/DriverTest.php	DriverTest::testPasswordIsFalse	n/a: upstream does not run it on pdo_sqlite (markTestSkipped: Test enabled only when using pdo_pgsql specific phpunit.xml)	
-tests/Driver/PDO/PgSQL/DriverTest.php	DriverTest::testUserIsFalse	n/a: upstream does not run it on pdo_sqlite (markTestSkipped: Test enabled only when using pdo_pgsql specific phpunit.xml)	
+tests/Driver/PDO/PgSQL/DriverTest.php	DriverTest::testConnectionDisablePreparesWhenDisablePreparesIsExplicitlyDefined	ported	tests/driver_pdo_pgsql_driver_test.rs::testConnectionDisablePreparesWhenDisablePreparesIsExplicitlyDefined
+tests/Driver/PDO/PgSQL/DriverTest.php	DriverTest::testConnectionDisablesPrepares	ported	tests/driver_pdo_pgsql_driver_test.rs::testConnectionDisablesPrepares
+tests/Driver/PDO/PgSQL/DriverTest.php	DriverTest::testConnectionDoesNotDisablePreparesWhenAttributeDefined	ported	tests/driver_pdo_pgsql_driver_test.rs::testConnectionDoesNotDisablePreparesWhenAttributeDefined
+tests/Driver/PDO/PgSQL/DriverTest.php	DriverTest::testPasswordIsFalse	ported	tests/driver_pdo_pgsql_driver_test.rs::testPasswordIsFalse
+tests/Driver/PDO/PgSQL/DriverTest.php	DriverTest::testUserIsFalse	ported	tests/driver_pdo_pgsql_driver_test.rs::testUserIsFalse
 tests/Driver/PDO/SQLSrv/DriverTest.php	DriverTest::testPasswordIsFalse	ported	tests/driver_pdo_sqlsrv_driver_test.rs::testPasswordIsFalse
 tests/Driver/PDO/SQLSrv/DriverTest.php	DriverTest::testPortWithoutHost	ported	tests/driver_pdo_sqlsrv_driver_test.rs::testPortWithoutHost
 tests/Driver/PDO/SQLSrv/DriverTest.php	DriverTest::testThrowsExceptionOnCreatingDatabasePlatformsForInvalidVersion	n/a: upstream always skips it (markTestSkipped: SQL Server drivers do not use server version to instantiate platform)	
@@ -168,14 +168,14 @@ tests/Functional/Connection/FetchTest.php	FetchTest::testIterateKeyValueOneColum
 tests/Functional/Connection/FetchTest.php	FetchTest::testIterateNumeric	ported	tests/functional_connection_fetch_test.rs::testIterateNumeric
 tests/Functional/ConnectionTest.php	ConnectionTest::testCommitWithRollbackOnlyThrowsException	ported	tests/functional_connection_test.rs::testCommitWithRollbackOnlyThrowsException
 tests/Functional/ConnectionTest.php	ConnectionTest::testConnectWithoutExplicitDatabaseName	ported	tests/functional_connection_test.rs::testConnectWithoutExplicitDatabaseName
-tests/Functional/ConnectionTest.php	ConnectionTest::testCreateSavepointsNotSupportedThrowsException	n/a: upstream does not run it on SQLite (markTestSkipped: This test requires the platform not to support savepoints.)	
+tests/Functional/ConnectionTest.php	ConnectionTest::testCreateSavepointsNotSupportedThrowsException	ported	tests/functional_connection_test.rs::testCreateSavepointsNotSupportedThrowsException
 tests/Functional/ConnectionTest.php	ConnectionTest::testDeterminesDatabasePlatformWhenConnectingToNonExistentDatabase	ported	tests/functional_connection_test.rs::testDeterminesDatabasePlatformWhenConnectingToNonExistentDatabase
 tests/Functional/ConnectionTest.php	ConnectionTest::testExceptionOnExecuteQuery	ported	tests/functional_connection_test.rs::testExceptionOnExecuteQuery
 tests/Functional/ConnectionTest.php	ConnectionTest::testExceptionOnExecuteStatement	ported	tests/functional_connection_test.rs::testExceptionOnExecuteStatement
 tests/Functional/ConnectionTest.php	ConnectionTest::testExceptionOnPrepareAndExecute	ported	tests/functional_connection_test.rs::testExceptionOnPrepareAndExecute
-tests/Functional/ConnectionTest.php	ConnectionTest::testPersistentConnection	n/a: upstream does not run it on SQLite (markTestSkipped: The platform does not support persistent connections)	
-tests/Functional/ConnectionTest.php	ConnectionTest::testReleaseSavepointsNotSupportedThrowsException	n/a: upstream does not run it on SQLite (markTestSkipped: This test requires the platform not to support savepoints.)	
-tests/Functional/ConnectionTest.php	ConnectionTest::testRollbackSavepointsNotSupportedThrowsException	n/a: upstream does not run it on SQLite (markTestSkipped: This test requires the platform not to support savepoints.)	
+tests/Functional/ConnectionTest.php	ConnectionTest::testPersistentConnection	ported	tests/functional_connection_test.rs::testPersistentConnection
+tests/Functional/ConnectionTest.php	ConnectionTest::testReleaseSavepointsNotSupportedThrowsException	ported	tests/functional_connection_test.rs::testReleaseSavepointsNotSupportedThrowsException
+tests/Functional/ConnectionTest.php	ConnectionTest::testRollbackSavepointsNotSupportedThrowsException	ported	tests/functional_connection_test.rs::testRollbackSavepointsNotSupportedThrowsException
 tests/Functional/ConnectionTest.php	ConnectionTest::testServerVersion	ported	tests/functional_connection_test.rs::testServerVersion
 tests/Functional/ConnectionTest.php	ConnectionTest::testTransactionBehaviorWithRollback	ported	tests/functional_connection_test.rs::testTransactionBehaviorWithRollback
 tests/Functional/ConnectionTest.php	ConnectionTest::testTransactionBehaviour	ported	tests/functional_connection_test.rs::testTransactionBehaviour
@@ -296,21 +296,21 @@ tests/Functional/ExceptionTest.php	ExceptionTest::testSyntaxErrorException	porte
 tests/Functional/ExceptionTest.php	ExceptionTest::testTableExistsException	ported	tests/functional_exception_test.rs::testTableExistsException
 tests/Functional/ExceptionTest.php	ExceptionTest::testTableNotFoundException	ported	tests/functional_exception_test.rs::testTableNotFoundException
 tests/Functional/ExceptionTest.php	ExceptionTest::testUniqueConstraintViolationException	ported	tests/functional_exception_test.rs::testUniqueConstraintViolationException
-tests/Functional/FetchBooleanTest.php	FetchBooleanTest::testBooleanConversionSqlLiteral	n/a: upstream does not run it on SQLite (markTestSkipped: Only PostgreSQL supports boolean values natively, as long as PDO does not stringify them.)	
-tests/Functional/ForeignKeyConstraintViolationsTest.php	ForeignKeyConstraintViolationsTest::testCommitViolatesConstraintWhileUsingTransactionNesting	n/a: upstream does not run it on SQLite (markTestSkipped: Only databases supporting deferrable constraints are eligible for this test.)	
-tests/Functional/ForeignKeyConstraintViolationsTest.php	ForeignKeyConstraintViolationsTest::testCommitViolatesDeferredConstraint	n/a: upstream does not run it on SQLite (markTestSkipped: Only databases supporting deferrable constraints are eligible for this test.)	
-tests/Functional/ForeignKeyConstraintViolationsTest.php	ForeignKeyConstraintViolationsTest::testCommitViolatesDeferredConstraintWhileUsingTransactionNesting	n/a: upstream does not run it on SQLite (markTestSkipped: Only databases supporting deferrable constraints are eligible for this test.)	
+tests/Functional/FetchBooleanTest.php	FetchBooleanTest::testBooleanConversionSqlLiteral	ported	tests/functional_fetch_boolean_test.rs::testBooleanConversionSqlLiteral
+tests/Functional/ForeignKeyConstraintViolationsTest.php	ForeignKeyConstraintViolationsTest::testCommitViolatesConstraintWhileUsingTransactionNesting	ported	tests/functional_foreign_key_constraint_violations_test.rs::testCommitViolatesConstraintWhileUsingTransactionNesting
+tests/Functional/ForeignKeyConstraintViolationsTest.php	ForeignKeyConstraintViolationsTest::testCommitViolatesDeferredConstraint	ported	tests/functional_foreign_key_constraint_violations_test.rs::testCommitViolatesDeferredConstraint
+tests/Functional/ForeignKeyConstraintViolationsTest.php	ForeignKeyConstraintViolationsTest::testCommitViolatesDeferredConstraintWhileUsingTransactionNesting	ported	tests/functional_foreign_key_constraint_violations_test.rs::testCommitViolatesDeferredConstraintWhileUsingTransactionNesting
 tests/Functional/ForeignKeyConstraintViolationsTest.php	ForeignKeyConstraintViolationsTest::testInsertViolatesConstraint	ported	tests/functional_foreign_key_constraint_violations_test.rs::testInsertViolatesConstraint
 tests/Functional/ForeignKeyConstraintViolationsTest.php	ForeignKeyConstraintViolationsTest::testTransactionalViolatesConstraint	ported	tests/functional_foreign_key_constraint_violations_test.rs::testTransactionalViolatesConstraint
 tests/Functional/ForeignKeyConstraintViolationsTest.php	ForeignKeyConstraintViolationsTest::testTransactionalViolatesConstraintWhileUsingTransactionNesting	ported	tests/functional_foreign_key_constraint_violations_test.rs::testTransactionalViolatesConstraintWhileUsingTransactionNesting
-tests/Functional/ForeignKeyConstraintViolationsTest.php	ForeignKeyConstraintViolationsTest::testTransactionalViolatesDeferredConstraint	n/a: upstream does not run it on SQLite (markTestSkipped: Only databases supporting deferrable constraints are eligible for this test.)	
-tests/Functional/ForeignKeyConstraintViolationsTest.php	ForeignKeyConstraintViolationsTest::testTransactionalViolatesDeferredConstraintWhileUsingTransactionNesting	n/a: upstream does not run it on SQLite (markTestSkipped: Only databases supporting deferrable constraints are eligible for this test.)	
+tests/Functional/ForeignKeyConstraintViolationsTest.php	ForeignKeyConstraintViolationsTest::testTransactionalViolatesDeferredConstraint	ported	tests/functional_foreign_key_constraint_violations_test.rs::testTransactionalViolatesDeferredConstraint
+tests/Functional/ForeignKeyConstraintViolationsTest.php	ForeignKeyConstraintViolationsTest::testTransactionalViolatesDeferredConstraintWhileUsingTransactionNesting	ported	tests/functional_foreign_key_constraint_violations_test.rs::testTransactionalViolatesDeferredConstraintWhileUsingTransactionNesting
 tests/Functional/ForeignKeyExceptionTest.php	ForeignKeyExceptionTest::testForeignKeyConstraintViolationExceptionOnDelete	ported	tests/functional_foreign_key_exception_test.rs::testForeignKeyConstraintViolationExceptionOnDelete
 tests/Functional/ForeignKeyExceptionTest.php	ForeignKeyExceptionTest::testForeignKeyConstraintViolationExceptionOnInsert	ported	tests/functional_foreign_key_exception_test.rs::testForeignKeyConstraintViolationExceptionOnInsert
 tests/Functional/ForeignKeyExceptionTest.php	ForeignKeyExceptionTest::testForeignKeyConstraintViolationExceptionOnTruncate	ported	tests/functional_foreign_key_exception_test.rs::testForeignKeyConstraintViolationExceptionOnTruncate
 tests/Functional/ForeignKeyExceptionTest.php	ForeignKeyExceptionTest::testForeignKeyConstraintViolationExceptionOnUpdate	ported	tests/functional_foreign_key_exception_test.rs::testForeignKeyConstraintViolationExceptionOnUpdate
 tests/Functional/LikeWildcardsEscapingTest.php	LikeWildcardsEscapingTest::testFetchLikeExpressionResult	ported	tests/functional_like_wildcards_escaping_test.rs::testFetchLikeExpressionResult
-tests/Functional/LockMode/NoneTest.php	NoneTest::testLockModeNoneDoesNotBreakTransactionIsolation	n/a: upstream does not run it on SQLite (markTestSkipped: This test cannot run on SQLite using an in-memory database)	
+tests/Functional/LockMode/NoneTest.php	NoneTest::testLockModeNoneDoesNotBreakTransactionIsolation	ported	tests/functional_lock_mode_none_test.rs::testLockModeNoneDoesNotBreakTransactionIsolation
 tests/Functional/ModifyLimitQueryTest.php	ModifyLimitQueryTest::testLimitWhenOrderByWithSubqueryWithOrderBy	ported	tests/functional_modify_limit_query_test.rs::testLimitWhenOrderByWithSubqueryWithOrderBy
 tests/Functional/ModifyLimitQueryTest.php	ModifyLimitQueryTest::testModifyLimitQueryFromSubSelect	ported	tests/functional_modify_limit_query_test.rs::testModifyLimitQueryFromSubSelect
 tests/Functional/ModifyLimitQueryTest.php	ModifyLimitQueryTest::testModifyLimitQueryGroupBy	ported	tests/functional_modify_limit_query_test.rs::testModifyLimitQueryGroupBy
@@ -321,13 +321,13 @@ tests/Functional/ModifyLimitQueryTest.php	ModifyLimitQueryTest::testModifyLimitQ
 tests/Functional/ModifyLimitQueryTest.php	ModifyLimitQueryTest::testModifyLimitQuerySubSelect	ported	tests/functional_modify_limit_query_test.rs::testModifyLimitQuerySubSelect
 tests/Functional/ModifyLimitQueryTest.php	ModifyLimitQueryTest::testModifyLimitQueryZeroOffsetNoLimit	ported	tests/functional_modify_limit_query_test.rs::testModifyLimitQueryZeroOffsetNoLimit
 tests/Functional/NamedParametersTest.php	NamedParametersTest::testTicket	ported	tests/functional_named_parameters_test.rs::testTicket
-tests/Functional/ParameterTypes/AsciiTest.php	AsciiTest::testAsciiBinding	n/a: upstream does not run it on SQLite (markTestSkipped: Driver does not support ascii string binding)	
+tests/Functional/ParameterTypes/AsciiTest.php	AsciiTest::testAsciiBinding	ported	tests/functional_parameter_types_ascii_test.rs::testAsciiBinding
 tests/Functional/Platform/AddColumnWithDefaultTest.php	AddColumnWithDefaultTest::testAddColumnWithCurrentTimestampDefaultToPopulatedTable	ported	tests/functional_platform_add_column_with_default_test.rs::testAddColumnWithCurrentTimestampDefaultToPopulatedTable
 tests/Functional/Platform/AddColumnWithDefaultTest.php	AddColumnWithDefaultTest::testAddColumnWithDefault	ported	tests/functional_platform_add_column_with_default_test.rs::testAddColumnWithDefault
 tests/Functional/Platform/AlterColumnLengthChangeTest.php	AlterColumnLengthChangeTest::testColumnLengthIsChanged	ported	tests/functional_platform_alter_column_length_change_test.rs::testColumnLengthIsChanged
 tests/Functional/Platform/AlterColumnTest.php	AlterColumnTest::testColumnPositionRetainedAfterAltering	ported	tests/functional_platform_alter_column_test.rs::testColumnPositionRetainedAfterAltering
-tests/Functional/Platform/AlterColumnTest.php	AlterColumnTest::testSupportsCollations	n/a: upstream does not run it on SQLite (markTestSkipped: This test covers PostgreSQL-specific schema comparison scenarios.)
-tests/Functional/Platform/AlterColumnTest.php	AlterColumnTest::testSupportsIcuCollationProviders	n/a: upstream does not run it on SQLite (markTestSkipped: This test covers PostgreSQL-specific schema comparison scenarios.)
+tests/Functional/Platform/AlterColumnTest.php	AlterColumnTest::testSupportsCollations	ported	tests/functional_platform_alter_column_test.rs::testSupportsCollations
+tests/Functional/Platform/AlterColumnTest.php	AlterColumnTest::testSupportsIcuCollationProviders	ported	tests/functional_platform_alter_column_test.rs::testSupportsIcuCollationProviders
 tests/Functional/Platform/AlterDecimalColumnTest.php	AlterDecimalColumnTest::testAlterPrecisionAndScale	ported	tests/functional_platform_alter_decimal_column_test.rs::testAlterPrecisionAndScale
 tests/Functional/Platform/BitwiseExpressionTest.php	BitwiseExpressionTest::testBitwiseAnd	ported	tests/functional_platform_bitwise_expression_test.rs::testBitwiseAnd
 tests/Functional/Platform/BitwiseExpressionTest.php	BitwiseExpressionTest::testBitwiseOr	ported	tests/functional_platform_bitwise_expression_test.rs::testBitwiseOr
@@ -428,7 +428,7 @@ tests/Functional/Query/QueryBuilderTest.php	QueryBuilderTest::testUnionIsDistinc
 tests/Functional/Query/QueryBuilderTest.php	QueryBuilderTest::testUnionWithDescOrderByReturnsExpectedResult	ported	tests/functional_query_query_builder_test.rs::testUnionWithDescOrderByReturnsExpectedResult
 tests/Functional/Query/QueryBuilderTest.php	QueryBuilderTest::testUnionWithLimitAndOffsetClauseReturnsExpectedResult	ported	tests/functional_query_query_builder_test.rs::testUnionWithLimitAndOffsetClauseReturnsExpectedResult
 tests/Functional/Query/QueryBuilderTest.php	QueryBuilderTest::testUnionWithLimitClauseReturnsExpectedResult	ported	tests/functional_query_query_builder_test.rs::testUnionWithLimitClauseReturnsExpectedResult
-tests/Functional/ResultMetadataTest.php	ResultMetadataTest::testColumnCountAfterFree	n/a: upstream does not run it on pdo_sqlite (markTestSkipped: This driver does not report zero columns for a freed result.)	
+tests/Functional/ResultMetadataTest.php	ResultMetadataTest::testColumnCountAfterFree	ported	tests/functional_result_metadata_test.rs::testColumnCountAfterFree
 tests/Functional/ResultMetadataTest.php	ResultMetadataTest::testColumnNameAfterFree	ported	tests/functional_result_metadata_test.rs::testColumnNameAfterFree
 tests/Functional/ResultMetadataTest.php	ResultMetadataTest::testColumnNameWithInvalidIndex	ported	tests/functional_result_metadata_test.rs::testColumnNameWithInvalidIndex
 tests/Functional/ResultMetadataTest.php	ResultMetadataTest::testColumnNameWithResults	ported	tests/functional_result_metadata_test.rs::testColumnNameWithResults
@@ -441,9 +441,9 @@ tests/Functional/Schema/AlterTableTest.php	AlterTableTest::testAddNewColumnToPri
 tests/Functional/Schema/AlterTableTest.php	AlterTableTest::testAddNonAutoincrementColumnToPrimaryKeyWithAutoincrementColumn	ported	tests/functional_schema_alter_table_test.rs::testAddNonAutoincrementColumnToPrimaryKeyWithAutoincrementColumn
 tests/Functional/Schema/AlterTableTest.php	AlterTableTest::testAddPrimaryKeyOnExistingColumn	ported	tests/functional_schema_alter_table_test.rs::testAddPrimaryKeyOnExistingColumn
 tests/Functional/Schema/AlterTableTest.php	AlterTableTest::testAddPrimaryKeyOnNewAutoIncrementColumn	ported	tests/functional_schema_alter_table_test.rs::testAddPrimaryKeyOnNewAutoIncrementColumn
-tests/Functional/Schema/AlterTableTest.php	AlterTableTest::testAlterPrimaryKeyFromAutoincrementToNonAutoincrementColumn	n/a: upstream does not run it on SQLite (markTestSkipped: SQLite does not support auto-increment columns that are not part the primary key constraint)	
+tests/Functional/Schema/AlterTableTest.php	AlterTableTest::testAlterPrimaryKeyFromAutoincrementToNonAutoincrementColumn	ported	tests/functional_schema_alter_table_test.rs::testAlterPrimaryKeyFromAutoincrementToNonAutoincrementColumn
 tests/Functional/Schema/AlterTableTest.php	AlterTableTest::testDropNonAutoincrementColumnFromCompositePrimaryKeyWithAutoincrementColumn	ported	tests/functional_schema_alter_table_test.rs::testDropNonAutoincrementColumnFromCompositePrimaryKeyWithAutoincrementColumn
-tests/Functional/Schema/AlterTableTest.php	AlterTableTest::testDropPrimaryKeyWithAutoincrementColumn	n/a: upstream does not run it on SQLite (markTestSkipped: SQLite does not support auto-increment columns as part of composite primary key constraint)	
+tests/Functional/Schema/AlterTableTest.php	AlterTableTest::testDropPrimaryKeyWithAutoincrementColumn	ported	tests/functional_schema_alter_table_test.rs::testDropPrimaryKeyWithAutoincrementColumn
 tests/Functional/Schema/AlterTableTest.php	AlterTableTest::testReplaceForeignKeyConstraint	ported	tests/functional_schema_alter_table_test.rs::testReplaceForeignKeyConstraint
 tests/Functional/Schema/ColumnCommentTest.php	ColumnCommentTest::testAddColumnWithComment	ported	tests/functional_schema_column_comment_test.rs::testAddColumnWithComment
 tests/Functional/Schema/ColumnCommentTest.php	ColumnCommentTest::testAlterColumnComment	ported	tests/functional_schema_column_comment_test.rs::testAlterColumnComment
@@ -500,19 +500,19 @@ tests/Functional/Schema/Db2SchemaManagerTest.php	Db2SchemaManagerTest::testUpdat
 tests/Functional/Schema/DefaultValueTest.php	DefaultValueTest::testEscapedDefaultValueCanBeInserted	ported	tests/functional_schema_default_value_test.rs::testEscapedDefaultValueCanBeInserted
 tests/Functional/Schema/DefaultValueTest.php	DefaultValueTest::testEscapedDefaultValueCanBeIntrospected	ported	tests/functional_schema_default_value_test.rs::testEscapedDefaultValueCanBeIntrospected
 tests/Functional/Schema/ForeignKeyConstraintTest.php	ForeignKeyConstraintTest::testColumnIntrospection	ported	tests/functional_schema_foreign_key_constraint_test.rs::testColumnIntrospection
-tests/Functional/Schema/ForeignKeyConstraintTest.php	ForeignKeyConstraintTest::testDeferrabilityIntrospection	n/a: upstream does not run it on SQLite (markTestIncomplete: Not all combinations of options are currently properly introspected on SQLite.)	
+tests/Functional/Schema/ForeignKeyConstraintTest.php	ForeignKeyConstraintTest::testDeferrabilityIntrospection	ported	tests/functional_schema_foreign_key_constraint_test.rs::testDeferrabilityIntrospection
 tests/Functional/Schema/ForeignKeyConstraintTest.php	ForeignKeyConstraintTest::testOnDeleteIntrospection	ported	tests/functional_schema_foreign_key_constraint_test.rs::testOnDeleteIntrospection
 tests/Functional/Schema/ForeignKeyConstraintTest.php	ForeignKeyConstraintTest::testOnUpdateIntrospection	ported	tests/functional_schema_foreign_key_constraint_test.rs::testOnUpdateIntrospection
 tests/Functional/Schema/ForeignKeyConstraintTest.php	ForeignKeyConstraintTest::testUnnamedForeignKeyConstraint	ported	tests/functional_schema_foreign_key_constraint_test.rs::testUnnamedForeignKeyConstraint
-tests/Functional/Schema/MySQL/ComparatorTest.php	ComparatorTest::testChangeColumnCharsetAndCollation	n/a: upstream does not run it on SQLite (markTestSkipped() unless the platform is an AbstractMySQLPlatform)	
-tests/Functional/Schema/MySQL/ComparatorTest.php	ComparatorTest::testChangeColumnCollation	n/a: upstream does not run it on SQLite (markTestSkipped() unless the platform is an AbstractMySQLPlatform)	
-tests/Functional/Schema/MySQL/ComparatorTest.php	ComparatorTest::testExplicitDefaultCollation	n/a: upstream does not run it on SQLite (markTestSkipped() unless the platform is an AbstractMySQLPlatform)	
-tests/Functional/Schema/MySQL/ComparatorTest.php	ComparatorTest::testLobLengthIncrementOverLimit	n/a: upstream does not run it on SQLite (markTestSkipped() unless the platform is an AbstractMySQLPlatform)	
-tests/Functional/Schema/MySQL/ComparatorTest.php	ComparatorTest::testLobLengthIncrementWithinLimit	n/a: upstream does not run it on SQLite (markTestSkipped() unless the platform is an AbstractMySQLPlatform)	
-tests/Functional/Schema/MySQL/ComparatorTest.php	ComparatorTest::testMariaDb1043NativeJsonUpgradeDetected	n/a: upstream does not run it on SQLite (markTestSkipped() unless the platform is an AbstractMySQLPlatform)	
-tests/Functional/Schema/MySQL/ComparatorTest.php	ComparatorTest::testSimpleArrayTypeNonChangeNotDetected	n/a: upstream does not run it on SQLite (markTestSkipped() unless the platform is an AbstractMySQLPlatform)	
-tests/Functional/Schema/MySQL/ComparatorTest.php	ComparatorTest::testTableAndColumnOptions	n/a: upstream does not run it on SQLite (markTestSkipped() unless the platform is an AbstractMySQLPlatform)	
-tests/Functional/Schema/MySQL/JsonCollationTest.php	JsonCollationTest::testJsonColumnComparison	n/a: upstream does not run it on SQLite (markTestSkipped() unless the platform is a MariaDBPlatform)	
+tests/Functional/Schema/MySQL/ComparatorTest.php	ComparatorTest::testChangeColumnCharsetAndCollation	ported	tests/functional_schema_mysql_comparator_test.rs::testChangeColumnCharsetAndCollation
+tests/Functional/Schema/MySQL/ComparatorTest.php	ComparatorTest::testChangeColumnCollation	ported	tests/functional_schema_mysql_comparator_test.rs::testChangeColumnCollation
+tests/Functional/Schema/MySQL/ComparatorTest.php	ComparatorTest::testExplicitDefaultCollation	ported	tests/functional_schema_mysql_comparator_test.rs::testExplicitDefaultCollation
+tests/Functional/Schema/MySQL/ComparatorTest.php	ComparatorTest::testLobLengthIncrementOverLimit	ported	tests/functional_schema_mysql_comparator_test.rs::testLobLengthIncrementOverLimit
+tests/Functional/Schema/MySQL/ComparatorTest.php	ComparatorTest::testLobLengthIncrementWithinLimit	ported	tests/functional_schema_mysql_comparator_test.rs::testLobLengthIncrementWithinLimit
+tests/Functional/Schema/MySQL/ComparatorTest.php	ComparatorTest::testMariaDb1043NativeJsonUpgradeDetected	ported	tests/functional_schema_mysql_comparator_test.rs::testMariaDb1043NativeJsonUpgradeDetected
+tests/Functional/Schema/MySQL/ComparatorTest.php	ComparatorTest::testSimpleArrayTypeNonChangeNotDetected	ported	tests/functional_schema_mysql_comparator_test.rs::testSimpleArrayTypeNonChangeNotDetected
+tests/Functional/Schema/MySQL/ComparatorTest.php	ComparatorTest::testTableAndColumnOptions	ported	tests/functional_schema_mysql_comparator_test.rs::testTableAndColumnOptions
+tests/Functional/Schema/MySQL/JsonCollationTest.php	JsonCollationTest::testJsonColumnComparison	ported	tests/functional_schema_mysql_json_collation_test.rs::testJsonColumnComparison
 tests/Functional/Schema/MySQLSchemaManagerTest.php	MySQLSchemaManagerTest::testAlterColumnCharset	ported	tests/functional_schema_mysql_schema_manager_test.rs::testAlterColumnCharset
 tests/Functional/Schema/MySQLSchemaManagerTest.php	MySQLSchemaManagerTest::testAlterIntrospectedTablePreservesIndexesAndForeignKeys	ported	tests/functional_schema_mysql_schema_manager_test.rs::testAlterIntrospectedTablePreservesIndexesAndForeignKeys
 tests/Functional/Schema/MySQLSchemaManagerTest.php	MySQLSchemaManagerTest::testAlterTableScenario	ported	tests/functional_schema_mysql_schema_manager_test.rs::testAlterTableScenario
@@ -812,27 +812,27 @@ tests/Functional/Schema/SQLiteSchemaManagerTest.php	SQLiteSchemaManagerTest::tes
 tests/Functional/Schema/SQLiteSchemaManagerTest.php	SQLiteSchemaManagerTest::testTableInNamespace	n/a: upstream does not run it on SQLite (markTestSkipped: Schema definition is not supported by this platform.)	
 tests/Functional/Schema/SQLiteSchemaManagerTest.php	SQLiteSchemaManagerTest::testTableWithSchema	n/a: upstream does not run it on SQLite (markTestSkipped: The currently used database platform does not support schemas.)	
 tests/Functional/Schema/SQLiteSchemaManagerTest.php	SQLiteSchemaManagerTest::testUpdateSchemaWithForeignKeyRenaming	ported	tests/functional_schema_sqlite_schema_manager_test.rs::testUpdateSchemaWithForeignKeyRenaming
-tests/Functional/Schema/SchemaManagerTest.php	SchemaManagerTest::testAlterSequence	n/a: upstream does not run it on SQLite (markTestSkipped: The platform does not support sequences.)	
+tests/Functional/Schema/SchemaManagerTest.php	SchemaManagerTest::testAlterSequence	ported	tests/functional_schema_schema_manager_test.rs::testAlterSequence
 tests/Functional/Schema/SchemaManagerTest.php	SchemaManagerTest::testAutoIncrementColumnInCompositePrimaryKeyIntrospection	ported	tests/functional_schema_schema_manager_test.rs::testAutoIncrementColumnInCompositePrimaryKeyIntrospection
 tests/Functional/Schema/SchemaManagerTest.php	SchemaManagerTest::testAutoIncrementColumnIntrospection	ported	tests/functional_schema_schema_manager_test.rs::testAutoIncrementColumnIntrospection
 tests/Functional/Schema/SchemaManagerTest.php	SchemaManagerTest::testChangeColumnNullability	ported	tests/functional_schema_schema_manager_test.rs::testChangeColumnNullability
 tests/Functional/Schema/SchemaManagerTest.php	SchemaManagerTest::testCreateSequenceWithoutSequenceSupport	ported	tests/functional_schema_schema_manager_test.rs::testCreateSequenceWithoutSequenceSupport
 tests/Functional/Schema/SchemaManagerTest.php	SchemaManagerTest::testDropForeignKey	ported	tests/functional_schema_schema_manager_test.rs::testDropForeignKey
-tests/Functional/Schema/SchemaManagerTest.php	SchemaManagerTest::testDropIndexInAnotherSchema	n/a: upstream does not run it on SQLite (markTestSkipped: Platform does not support schemas.)	
-tests/Functional/Schema/SchemaManagerTest.php	SchemaManagerTest::testEmptyDiffRegardlessOfForeignTableQuotes	n/a: upstream does not run it on SQLite (markTestSkipped: Platform does not support schemas.)	
-tests/Functional/Schema/SchemaManagerTest.php	SchemaManagerTest::testIntrospectAllTablesUniqueConstraintsInNonDefaultSchema	n/a: upstream does not run it on SQLite (markTestSkipped: Platform does not support schemas.)	
+tests/Functional/Schema/SchemaManagerTest.php	SchemaManagerTest::testDropIndexInAnotherSchema	ported	tests/functional_schema_schema_manager_test.rs::testDropIndexInAnotherSchema
+tests/Functional/Schema/SchemaManagerTest.php	SchemaManagerTest::testEmptyDiffRegardlessOfForeignTableQuotes	ported	tests/functional_schema_schema_manager_test.rs::testEmptyDiffRegardlessOfForeignTableQuotes
+tests/Functional/Schema/SchemaManagerTest.php	SchemaManagerTest::testIntrospectAllTablesUniqueConstraintsInNonDefaultSchema	ported	tests/functional_schema_schema_manager_test.rs::testIntrospectAllTablesUniqueConstraintsInNonDefaultSchema
 tests/Functional/Schema/SchemaManagerTest.php	SchemaManagerTest::testIntrospectAllTablesUniqueConstraintsOnSchemalessPlatform	ported	tests/functional_schema_schema_manager_test.rs::testIntrospectAllTablesUniqueConstraintsOnSchemalessPlatform
 tests/Functional/Schema/SchemaManagerTest.php	SchemaManagerTest::testIntrospectSchemaNamesOnSchemalessPlatform	ported	tests/functional_schema_schema_manager_test.rs::testIntrospectSchemaNamesOnSchemalessPlatform
 tests/Functional/Schema/SchemaManagerTest.php	SchemaManagerTest::testIntrospectSequencesWithoutSequenceSupport	ported	tests/functional_schema_schema_manager_test.rs::testIntrospectSequencesWithoutSequenceSupport
 tests/Functional/Schema/SchemaManagerTest.php	SchemaManagerTest::testIntrospectTableForeignKeyConstraints	ported	tests/functional_schema_schema_manager_test.rs::testIntrospectTableForeignKeyConstraints
 tests/Functional/Schema/SchemaManagerTest.php	SchemaManagerTest::testIntrospectTableIndexes	ported	tests/functional_schema_schema_manager_test.rs::testIntrospectTableIndexes
 tests/Functional/Schema/SchemaManagerTest.php	SchemaManagerTest::testIntrospectTableUniqueConstraints	ported	tests/functional_schema_schema_manager_test.rs::testIntrospectTableUniqueConstraints
-tests/Functional/Schema/SchemaManagerTest.php	SchemaManagerTest::testIntrospectTableUniqueConstraintsInNonDefaultSchema	n/a: upstream does not run it on SQLite (markTestSkipped: Platform does not support schemas.)	
+tests/Functional/Schema/SchemaManagerTest.php	SchemaManagerTest::testIntrospectTableUniqueConstraintsInNonDefaultSchema	ported	tests/functional_schema_schema_manager_test.rs::testIntrospectTableUniqueConstraintsInNonDefaultSchema
 tests/Functional/Schema/SchemaManagerTest.php	SchemaManagerTest::testIntrospectTableWithDotInName	ported	tests/functional_schema_schema_manager_test.rs::testIntrospectTableWithDotInName
 tests/Functional/Schema/SchemaManagerTest.php	SchemaManagerTest::testIntrospectTableWithInvalidName	ported	tests/functional_schema_schema_manager_test.rs::testIntrospectTableWithInvalidName
 tests/Functional/Schema/SchemaManagerTest.php	SchemaManagerTest::testIntrospectionDistinguishesTablesWhoseNamesDifferOnlyInCase	ported	tests/functional_schema_schema_manager_test.rs::testIntrospectionDistinguishesTablesWhoseNamesDifferOnlyInCase
 tests/Functional/Schema/SchemaManagerTest.php	SchemaManagerTest::testIntrospectionWithSchemaNameWithoutSchemaSupport	ported	tests/functional_schema_schema_manager_test.rs::testIntrospectionWithSchemaNameWithoutSchemaSupport
-tests/Functional/Schema/SchemaManagerTest.php	SchemaManagerTest::testIntrospectionWithoutSchemaNameWithSchemaSupport	n/a: upstream does not run it on SQLite (markTestSkipped: The platform does not support schemas.)	
+tests/Functional/Schema/SchemaManagerTest.php	SchemaManagerTest::testIntrospectionWithoutSchemaNameWithSchemaSupport	ported	tests/functional_schema_schema_manager_test.rs::testIntrospectionWithoutSchemaNameWithSchemaSupport
 tests/Functional/Schema/SchemaManagerTest.php	SchemaManagerTest::testReplaceIndexBackingForeignKey	ported	tests/functional_schema_schema_manager_test.rs::testReplaceIndexBackingForeignKey
 tests/Functional/SequenceTest.php	SequenceTest::testNextValue	ported	tests/functional_sequence_test.rs::testNextValue
 tests/Functional/StatementTest.php	StatementTest::testBindInvalidNamedParameter	ported	tests/functional_statement_test.rs::testBindInvalidNamedParameter
@@ -849,8 +849,8 @@ tests/Functional/StatementTest.php	StatementTest::testReuseStatementWithReboundV
 tests/Functional/StatementTest.php	StatementTest::testStatementIsReusableAfterFreeingResult	ported	tests/functional_statement_test.rs::testStatementIsReusableAfterFreeingResult
 tests/Functional/TemporaryTableTest.php	TemporaryTableTest::testCreateTemporaryTableNotAutoCommitTransaction	ported	tests/functional_temporary_table_test.rs::testCreateTemporaryTableNotAutoCommitTransaction
 tests/Functional/TemporaryTableTest.php	TemporaryTableTest::testDropTemporaryTableNotAutoCommitTransaction	ported	tests/functional_temporary_table_test.rs::testDropTemporaryTableNotAutoCommitTransaction
-tests/Functional/Ticket/DBAL202Test.php	DBAL202Test::testStatementCommit	n/a: upstream does not run it on SQLite (markTestSkipped: Oracle only test)	
-tests/Functional/Ticket/DBAL202Test.php	DBAL202Test::testStatementRollback	n/a: upstream does not run it on SQLite (markTestSkipped: Oracle only test)	
+tests/Functional/Ticket/DBAL202Test.php	DBAL202Test::testStatementCommit	ported	tests/functional_ticket_dbal202_test.rs::testStatementCommit
+tests/Functional/Ticket/DBAL202Test.php	DBAL202Test::testStatementRollback	ported	tests/functional_ticket_dbal202_test.rs::testStatementRollback
 tests/Functional/Ticket/DBAL752Test.php	DBAL752Test::testUnsignedIntegerDetection	ported	tests/functional_ticket_dbal752_test.rs::testUnsignedIntegerDetection
 tests/Functional/TransactionTest.php	TransactionTest::testBeginTransactionFailure	ported	tests/functional_transaction_test.rs::testBeginTransactionFailure
 tests/Functional/TransactionTest.php	TransactionTest::testCommitFailure	ported	tests/functional_transaction_test.rs::testCommitFailure
@@ -883,14 +883,14 @@ tests/Functional/Types/JsonbObjectTest.php	JsonbObjectTest::testInsertAndSelect	
 tests/Functional/Types/JsonbTest.php	JsonbTest::testJsonbColumnIntrospection	ported	tests/functional_types_jsonb_test.rs::testJsonbColumnIntrospection
 tests/Functional/Types/NumberTest.php	NumberTest::testCompareNumberTable	ported	tests/functional_types_number_test.rs::testCompareNumberTable
 tests/Functional/Types/NumberTest.php	NumberTest::testInsertAndRetrieveNumber	ported	tests/functional_types_number_test.rs::testInsertAndRetrieveNumber
-tests/Functional/UniqueConstraintViolationsTest.php	UniqueConstraintViolationsTest::testCommitViolatesConstraintWhileUsingTransactionNesting	n/a: upstream does not run it on SQLite (markTestSkipped: Only databases supporting deferrable constraints are eligible for this test.)	
-tests/Functional/UniqueConstraintViolationsTest.php	UniqueConstraintViolationsTest::testCommitViolatesDeferredConstraint	n/a: upstream does not run it on SQLite (markTestSkipped: Only databases supporting deferrable constraints are eligible for this test.)	
-tests/Functional/UniqueConstraintViolationsTest.php	UniqueConstraintViolationsTest::testCommitViolatesDeferredConstraintWhileUsingTransactionNesting	n/a: upstream does not run it on SQLite (markTestSkipped: Only databases supporting deferrable constraints are eligible for this test.)	
+tests/Functional/UniqueConstraintViolationsTest.php	UniqueConstraintViolationsTest::testCommitViolatesConstraintWhileUsingTransactionNesting	ported	tests/functional_unique_constraint_violations_test.rs::testCommitViolatesConstraintWhileUsingTransactionNesting
+tests/Functional/UniqueConstraintViolationsTest.php	UniqueConstraintViolationsTest::testCommitViolatesDeferredConstraint	ported	tests/functional_unique_constraint_violations_test.rs::testCommitViolatesDeferredConstraint
+tests/Functional/UniqueConstraintViolationsTest.php	UniqueConstraintViolationsTest::testCommitViolatesDeferredConstraintWhileUsingTransactionNesting	ported	tests/functional_unique_constraint_violations_test.rs::testCommitViolatesDeferredConstraintWhileUsingTransactionNesting
 tests/Functional/UniqueConstraintViolationsTest.php	UniqueConstraintViolationsTest::testInsertViolatesConstraint	ported	tests/functional_unique_constraint_violations_test.rs::testInsertViolatesConstraint
 tests/Functional/UniqueConstraintViolationsTest.php	UniqueConstraintViolationsTest::testTransactionalViolatesConstraint	ported	tests/functional_unique_constraint_violations_test.rs::testTransactionalViolatesConstraint
 tests/Functional/UniqueConstraintViolationsTest.php	UniqueConstraintViolationsTest::testTransactionalViolatesConstraintWhileUsingTransactionNesting	ported	tests/functional_unique_constraint_violations_test.rs::testTransactionalViolatesConstraintWhileUsingTransactionNesting
-tests/Functional/UniqueConstraintViolationsTest.php	UniqueConstraintViolationsTest::testTransactionalViolatesDeferredConstraint	n/a: upstream does not run it on SQLite (markTestSkipped: Only databases supporting deferrable constraints are eligible for this test.)	
-tests/Functional/UniqueConstraintViolationsTest.php	UniqueConstraintViolationsTest::testTransactionalViolatesDeferredConstraintWhileUsingTransactionNesting	n/a: upstream does not run it on SQLite (markTestSkipped: Only databases supporting deferrable constraints are eligible for this test.)	
+tests/Functional/UniqueConstraintViolationsTest.php	UniqueConstraintViolationsTest::testTransactionalViolatesDeferredConstraint	ported	tests/functional_unique_constraint_violations_test.rs::testTransactionalViolatesDeferredConstraint
+tests/Functional/UniqueConstraintViolationsTest.php	UniqueConstraintViolationsTest::testTransactionalViolatesDeferredConstraintWhileUsingTransactionNesting	ported	tests/functional_unique_constraint_violations_test.rs::testTransactionalViolatesDeferredConstraintWhileUsingTransactionNesting
 tests/Functional/WriteTest.php	WriteTest::testDelete	ported	tests/functional_write_test.rs::testDelete
 tests/Functional/WriteTest.php	WriteTest::testDeleteAll	ported	tests/functional_write_test.rs::testDeleteAll
 tests/Functional/WriteTest.php	WriteTest::testDeleteWhereIsNull	ported	tests/functional_write_test.rs::testDeleteWhereIsNull
@@ -902,7 +902,7 @@ tests/Functional/WriteTest.php	WriteTest::testInsert	ported	tests/functional_wri
 tests/Functional/WriteTest.php	WriteTest::testInsertWithKeyValueTypes	ported	tests/functional_write_test.rs::testInsertWithKeyValueTypes
 tests/Functional/WriteTest.php	WriteTest::testLastInsertId	ported	tests/functional_write_test.rs::testLastInsertId
 tests/Functional/WriteTest.php	WriteTest::testLastInsertIdNewConnection	ported	tests/functional_write_test.rs::testLastInsertIdNewConnection
-tests/Functional/WriteTest.php	WriteTest::testLastInsertIdNotSupported	n/a: upstream does not run it on SQLite (markTestSkipped: This test targets platforms that don't support identity columns.)	
+tests/Functional/WriteTest.php	WriteTest::testLastInsertIdNotSupported	ported	tests/functional_write_test.rs::testLastInsertIdNotSupported
 tests/Functional/WriteTest.php	WriteTest::testPrepareRowCountReturnsAffectedRows	ported	tests/functional_write_test.rs::testPrepareRowCountReturnsAffectedRows
 tests/Functional/WriteTest.php	WriteTest::testPrepareWithDoctrineMappingTypeNames	ported	tests/functional_write_test.rs::testPrepareWithDoctrineMappingTypeNames
 tests/Functional/WriteTest.php	WriteTest::testPrepareWithDoctrineMappingTypes	ported	tests/functional_write_test.rs::testPrepareWithDoctrineMappingTypes
