@@ -1,5 +1,6 @@
 //! Port of the execution tests of tests/Query/QueryBuilderTest.php
-//! (`testFetch*`, `testExecuteQuery`, `testExecuteQueryWithResultCaching`);
+//! (`testFetch*`, `testExecuteQuery`, `testExecuteQueryWithResultCaching`,
+//! `testExecuteStatement`);
 //! the SQL-building tests are in
 //! `query_builder_test.rs`.
 //!
@@ -16,8 +17,11 @@
 use connection_support::{Script, TestDriver, array, i, list, none, s};
 use php_value::vectors::phpunit_equals;
 use php_value::{Key, PhpArray, Value};
+use php2rust_doctrine_dbal::driver::BoxFuture;
 use php2rust_doctrine_dbal::query::QueryBuilder;
-use php2rust_doctrine_dbal::{Connection, WrapperParameterType};
+use php2rust_doctrine_dbal::{
+    Connection, ConnectionOverrides, Exception, ParameterTypes, WrapperParameterType,
+};
 
 use crate::connection_support;
 
@@ -350,4 +354,65 @@ async fn testExecuteQueryWithResultCaching() {
         }
         assert_eq!(driver.calls.all(), row.calls, "{name}");
     }
+}
+
+/// The mock of `testExecuteStatement`: `executeStatement()` is expected
+/// once, with these arguments, and returns 123.
+struct ExpectExecuteStatement {
+    calls: std::sync::atomic::AtomicUsize,
+    sql: &'static str,
+    params: PhpArray,
+    types: ParameterTypes,
+}
+
+impl ConnectionOverrides for ExpectExecuteStatement {
+    fn execute_statement<'a>(
+        &'a self,
+        _connection: &'a Connection,
+        sql: &'a str,
+        params: &'a PhpArray,
+        types: &'a ParameterTypes,
+    ) -> Option<BoxFuture<'a, Result<i64, Exception>>> {
+        self.calls.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        assert_eq!(self.sql, sql);
+        assert_eq!(&self.params, params);
+        assert_eq!(&self.types, types);
+        Some(Box::pin(std::future::ready(Ok(123))))
+    }
+}
+
+#[tokio::test]
+async fn testExecuteStatement() {
+    let parameters = array([("foo", s("jwage")), ("bar", Value::Bool(false))]);
+    let parameter_types = [
+        (Key::from("foo"), WrapperParameterType::from("string")),
+        (Key::from("bar"), WrapperParameterType::from("boolean")),
+    ];
+
+    let mock = std::sync::Arc::new(ExpectExecuteStatement {
+        calls: std::sync::atomic::AtomicUsize::new(0),
+        sql: "UPDATE users SET foo = ?, bar = ? WHERE bar = 1",
+        params: parameters.clone(),
+        types: parameter_types.iter().cloned().collect(),
+    });
+    let conn = Connection::with_overrides(
+        none(),
+        TestDriver::new(Script::default()),
+        None,
+        mock.clone(),
+    );
+
+    let mut qb = QueryBuilder::new(&conn);
+    let results = qb
+        .update("users")
+        .set("foo", "?")
+        .set("bar", "?")
+        .r#where("bar = 1", [])
+        .set_parameters(parameters, parameter_types)
+        .execute_statement()
+        .await
+        .unwrap();
+
+    assert_eq!(123, results);
+    assert_eq!(1, mock.calls.load(std::sync::atomic::Ordering::SeqCst));
 }
