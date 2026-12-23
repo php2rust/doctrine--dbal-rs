@@ -38,9 +38,10 @@
 //! thread that polls it, as it blocks PHP.
 //!
 //! What PDO does that this driver does not (README.md, Differences):
-//! `persistent` connections and the other `driverOptions` (PDO attributes)
-//! are ignored; prepares stay disabled whatever
-//! `ATTR_DISABLE_PREPARES` says; TLS is not supported.
+//! `persistent` and `ATTR_DISABLE_PREPARES` are what `getAttribute()`
+//! gives ([`Pdo::get_attribute`]), but each connection is its own and
+//! prepares stay disabled; the other `driverOptions` (PDO attributes) are
+//! ignored; TLS is not supported.
 //!
 //! Doctrine source copyright (c) Doctrine Project; distributed under MIT.
 //!
@@ -80,7 +81,62 @@ impl AbstractPostgreSQLDriver for Driver {}
 /// `$nativeConnection instanceof \Pdo\Pgsql`: whether a native
 /// connection is the one this driver's connections return.
 pub fn is_pgsql(native_connection: &NativeConnection) -> bool {
-    native_connection.is::<Arc<Mutex<PgConn>>>()
+    native_connection.is::<Pdo>()
+}
+
+/// PHP's `PDO` object on a `PostgreSQL` connection.
+#[derive(Debug)]
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "independent attributes of PHP's PDO object"
+)]
+pub struct Pdo {
+    connection: Arc<Mutex<PgConn>>,
+    /// `PDO::ATTR_PERSISTENT`.
+    persistent: bool,
+    /// `Pdo\Pgsql::ATTR_DISABLE_PREPARES`.
+    disable_prepares: bool,
+}
+
+impl Pdo {
+    /// `PDO::ATTR_PERSISTENT`.
+    pub const ATTR_PERSISTENT: i64 = 12;
+    /// `Pdo\Pgsql::ATTR_DISABLE_PREPARES`.
+    pub const ATTR_DISABLE_PREPARES: i64 = 1000;
+
+    /// `new PDO(...)` with the options `connect()` gives it, and the
+    /// `setAttribute()` call after it: `ATTR_DISABLE_PREPARES` is on
+    /// unless the option is set to something else than `true`.
+    fn new(connection: PgConn, params: &PhpArray) -> Self {
+        let options = match params.get(&Key::from("driverOptions")) {
+            Some(Value::Array(options)) => Some(options),
+            _ => None,
+        };
+        let option = |attribute: i64| {
+            options
+                .and_then(|options| options.get(&Key::Int(attribute)))
+                .filter(|value| !value.is_null())
+        };
+        Self {
+            connection: Arc::new(Mutex::new(connection)),
+            persistent: params
+                .get(&Key::from("persistent"))
+                .is_some_and(Value::is_truthy)
+                || option(Self::ATTR_PERSISTENT).is_some_and(Value::is_truthy),
+            disable_prepares: option(Self::ATTR_DISABLE_PREPARES).is_none_or(Value::is_truthy),
+        }
+    }
+
+    /// `PDO::getAttribute($attribute)` of `ATTR_PERSISTENT` and
+    /// `ATTR_DISABLE_PREPARES`, or `None` for an attribute this driver
+    /// does not have.
+    pub fn get_attribute(&self, attribute: i64) -> Option<Value> {
+        match attribute {
+            Self::ATTR_PERSISTENT => Some(Value::Bool(self.persistent)),
+            Self::ATTR_DISABLE_PREPARES => Some(Value::Bool(self.disable_prepares)),
+            _ => None,
+        }
+    }
 }
 
 /// `InvalidConfiguration::notAStringOrNull($key, $value)`.
@@ -216,7 +272,7 @@ impl DriverInterface for Driver {
             })?;
 
             let connection = PdoConnection {
-                inner: Arc::new(Mutex::new(connection)),
+                pdo: Arc::new(Pdo::new(connection, params)),
             };
 
             // Defining client_encoding via SET NAMES to avoid inconsistent
@@ -254,7 +310,7 @@ fn lock(inner: &Mutex<PgConn>) -> MutexGuard<'_, PgConn> {
 
 /// `Doctrine\DBAL\Driver\PDO\Connection` on a `PostgreSQL` server.
 struct PdoConnection {
-    inner: Arc<Mutex<PgConn>>,
+    pdo: Arc<Pdo>,
 }
 
 /// The SQL that `PQexecParams()` runs: placeholders as `$n`, `names` the
@@ -469,7 +525,7 @@ impl DriverConnection for PdoConnection {
                 return Err(empty_statement("prepare", "query"));
             }
             Ok(Box::new(PdoStatement {
-                inner: Arc::clone(&self.inner),
+                inner: Arc::clone(&self.pdo.connection),
                 prepared: prepare(sql)?,
                 bound: BTreeMap::new(),
             }) as Box<dyn DriverStatement>)
@@ -485,7 +541,7 @@ impl DriverConnection for PdoConnection {
                 return Err(empty_statement("query", "query"));
             }
             let prepared = prepare(sql)?;
-            let mut connection = lock(&self.inner);
+            let mut connection = lock(&self.pdo.connection);
             let outcome = connection.exec_params(&prepared.sql, &[]);
             outcome
                 .map(|r| Box::new(result(r)) as Box<dyn DriverResult>)
@@ -494,7 +550,7 @@ impl DriverConnection for PdoConnection {
     }
 
     fn quote(&self, value: &[u8]) -> PhpString {
-        if let Ok(connection) = self.inner.try_lock() {
+        if let Ok(connection) = self.pdo.connection.try_lock() {
             return PhpString::from(connection.quote(value));
         }
         // While a query runs, quote as with standard_conforming_strings on.
@@ -515,7 +571,7 @@ impl DriverConnection for PdoConnection {
             if sql.is_empty() {
                 return Err(empty_statement("exec", "statement"));
             }
-            let mut connection = lock(&self.inner);
+            let mut connection = lock(&self.pdo.connection);
             let outcome = connection.exec(sql).map_err(|e| pdo_exception(&e))?;
             Ok(if outcome.tuples {
                 0
@@ -527,7 +583,7 @@ impl DriverConnection for PdoConnection {
 
     fn last_insert_id(&self) -> BoxFuture<'_, Result<Value, Exception>> {
         Box::pin(async move {
-            let mut connection = lock(&self.inner);
+            let mut connection = lock(&self.pdo.connection);
             match connection.exec("SELECT LASTVAL()") {
                 Ok(outcome) if outcome.tuples => {
                     let value = outcome
@@ -565,7 +621,7 @@ impl DriverConnection for PdoConnection {
 
     fn begin_transaction(&self) -> BoxFuture<'_, Result<(), Exception>> {
         Box::pin(async move {
-            let mut connection = lock(&self.inner);
+            let mut connection = lock(&self.pdo.connection);
             if connection.in_transaction() {
                 return Err(pdo_message("There is already an active transaction"));
             }
@@ -575,7 +631,7 @@ impl DriverConnection for PdoConnection {
 
     fn commit(&self) -> BoxFuture<'_, Result<(), Exception>> {
         Box::pin(async move {
-            let mut connection = lock(&self.inner);
+            let mut connection = lock(&self.pdo.connection);
             if !connection.in_transaction() {
                 return Err(pdo_message("There is no active transaction"));
             }
@@ -585,7 +641,7 @@ impl DriverConnection for PdoConnection {
 
     fn roll_back(&self) -> BoxFuture<'_, Result<(), Exception>> {
         Box::pin(async move {
-            let mut connection = lock(&self.inner);
+            let mut connection = lock(&self.pdo.connection);
             if !connection.in_transaction() {
                 return Err(pdo_message("There is no active transaction"));
             }
@@ -597,7 +653,7 @@ impl DriverConnection for PdoConnection {
     /// parameter.
     fn get_server_version(&self) -> BoxFuture<'_, Result<String, Exception>> {
         Box::pin(async move {
-            let connection = lock(&self.inner);
+            let connection = lock(&self.pdo.connection);
             Ok(connection
                 .parameter_status("server_version")
                 .unwrap_or_default()
@@ -605,10 +661,9 @@ impl DriverConnection for PdoConnection {
         })
     }
 
-    /// The connection (PHP's `PDO` object): the mutex that holds the
-    /// protocol connection.
+    /// The connection: PHP's `PDO` object ([`Pdo`]).
     fn get_native_connection(&self) -> NativeConnection {
-        Arc::new(Arc::clone(&self.inner)) as NativeConnection
+        Arc::clone(&self.pdo) as NativeConnection
     }
 }
 
