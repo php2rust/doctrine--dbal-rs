@@ -1857,11 +1857,11 @@ dependencies = [
  "fallible-iterator 0.2.0",
  "futures-executor",
  "futures-util",
- "libsqlite3-sys",
  "mysql",
  "odbc-api",
  "oracledb",
  "ouroboros",
+ "php2rust-doctrine-deprecations",
  "php2rust-regex",
  "php2rust-symfony-console",
  "php2rust-value",
@@ -1869,10 +1869,18 @@ dependencies = [
  "psr-log",
  "rusqlite",
  "serde_json",
- "sha1 0.10.7",
- "sha2 0.10.9",
+ "sha1 0.11.0",
+ "sha2 0.11.2",
  "tiberius",
  "tokio",
+]
+
+[[package]]
+name = "php2rust-doctrine-deprecations"
+version = "0.1.0"
+source = "git+https://github.com/php2rust/doctrine--deprecations-rs?rev=4f1442ca18b8619989a8925be4fc1b0390840e46#4f1442ca18b8619989a8925be4fc1b0390840e46"
+dependencies = [
+ "php2rust-value",
 ]
 
 [[package]]
