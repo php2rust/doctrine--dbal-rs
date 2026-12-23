@@ -102,8 +102,8 @@ python scripts/classes.py check      # parity/classes/ against parity/sources.ts
 The tests that need a MySQL server (functional MySQLSchemaManagerTest,
 Functional/Driver/PDO/MySQL, ...) read the server from
 `DBAL_TEST_MYSQL_URL` and pass with a note on stderr when it is not set,
-so their rows in `parity/doctrine/dbal.tsv` stay `pending` until they are
-run on a machine with a server. Start MySQL 8.4 in Docker and wait until
+so run them with a server after each change to a driver, a platform or a
+schema manager. Start MySQL 8.4 in Docker and wait until
 it accepts TCP connections:
 
 ```sh
@@ -151,8 +151,8 @@ Functional/Schema/PostgreSQL, Functional/Platform/ColumnTest/PostgreSQL,
 the PostgreSQL tests of Functional/SQL/ParserTest and PDOSubclassTest,
 and `tests/pdo_pgsql_live_test.rs`) read the server from
 `DBAL_TEST_PGSQL_URL` and pass with a note on stderr when it is not set,
-so their rows in `parity/doctrine/dbal.tsv` stay `pending` until they are
-run on a machine with a server. Start PostgreSQL 17 in Docker and wait
+so run them with a server after each change to a driver, a platform or a
+schema manager. Start PostgreSQL 17 in Docker and wait
 until it accepts connections:
 
 ```sh

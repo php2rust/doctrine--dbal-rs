@@ -908,8 +908,8 @@ async fn testIntrospectionDistinguishesTablesWhoseNamesDifferOnlyInCase() {
 /// The platforms that support schemas.
 const WITH_SCHEMAS: &[On] = &[On::PgSql, On::SqlSrv];
 
-/// The platforms that support sequences.
-const WITH_SEQUENCES: &[On] = &[On::PgSql, On::SqlSrv, On::Oracle, On::Db2];
+/// The platforms that support sequences (`DB2Platform` does not).
+const WITH_SEQUENCES: &[On] = &[On::PgSql, On::SqlSrv, On::Oracle];
 
 fn name(unqualified_name: Identifier, qualifier: Option<Identifier>) -> OptionallyQualifiedName {
     OptionallyQualifiedName::new(unqualified_name, qualifier)
