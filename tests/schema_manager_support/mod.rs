@@ -14,7 +14,7 @@ use php2rust_doctrine_dbal::schema::name::{
 };
 use php2rust_doctrine_dbal::schema::{
     AbstractSchemaManager, Column, ColumnEditor, ForeignKeyConstraint, Index, IndexedColumn,
-    PrimaryKeyConstraint, SchemaManager, Table,
+    PrimaryKeyConstraint, Schema, SchemaManager, Table,
 };
 use php2rust_doctrine_dbal::types::Types;
 use php2rust_doctrine_dbal::{Configuration, Connection, DriverManager, Exception, ParameterTypes};
@@ -86,6 +86,63 @@ pub async fn drop_and_create_table(connection: &Connection, table: &Table) {
     schema_manager(connection)
         .await
         .create_table(table)
+        .await
+        .unwrap();
+}
+
+/// `dropSchemaIfExists($schemaName)`.
+pub async fn drop_schema_if_exists(connection: &Connection, schema_name: &UnqualifiedName) {
+    let platform = platform(connection).await;
+    assert!(platform.supports_schemas());
+
+    let folding = platform.get_unquoted_identifier_folding();
+    let normalized_schema_name = schema_name.get_identifier().to_normalized_value(folding);
+    let in_schema = |name: &OptionallyQualifiedName| {
+        name.get_qualifier().is_some_and(|qualifier| {
+            qualifier.to_normalized_value(folding) == normalized_schema_name
+        })
+    };
+
+    let schema_manager = schema_manager(connection).await;
+    let mut schema_to_drop = Schema::editor();
+
+    if platform.supports_sequences() {
+        for sequence in schema_manager.introspect_sequences().await.unwrap() {
+            if in_schema(&sequence.get_object_name().unwrap()) {
+                schema_to_drop = schema_to_drop.add_sequence(sequence);
+            }
+        }
+    }
+
+    for table in schema_manager.introspect_tables().await.unwrap() {
+        if in_schema(&table.get_object_name().unwrap()) {
+            schema_to_drop = schema_to_drop.add_table(table);
+        }
+    }
+
+    schema_manager
+        .drop_schema_objects(&schema_to_drop.create().unwrap())
+        .await
+        .unwrap();
+
+    match schema_manager
+        .drop_schema(&schema_name.to_sql(platform))
+        .await
+    {
+        Ok(()) => {}
+        Err(e) if e.is_instance_of(Exception::DATABASE_OBJECT_NOT_FOUND_EXCEPTION) => {}
+        Err(e) => panic!("{e}"),
+    }
+}
+
+/// `dropAndCreateSchema($schemaName)`.
+pub async fn drop_and_create_schema(connection: &Connection, schema_name: &UnqualifiedName) {
+    let schema_to_create = Schema::new(vec![], vec![], None, &[&schema_name.to_string()]).unwrap();
+
+    drop_schema_if_exists(connection, schema_name).await;
+    schema_manager(connection)
+        .await
+        .create_schema_objects(&schema_to_create)
         .await
         .unwrap();
 }
