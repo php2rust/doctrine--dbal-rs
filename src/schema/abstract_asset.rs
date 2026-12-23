@@ -86,18 +86,7 @@ impl AbstractAsset {
         parser: NameParser,
         name: Option<&str>,
     ) -> Self {
-        let mut asset = Self {
-            class,
-            kind,
-            parser,
-            name: String::new(),
-            is_name_initialized: false,
-            namespace: None,
-            quoted: false,
-            identifiers: Vec::new(),
-            validate_future: false,
-            object_name: None,
-        };
+        let mut asset = Self::without_parent_constructor(class, kind, parser);
         // AbstractOptionallyNamedObject::__construct(): `$name ?? ''`.
         let name = match (kind, name) {
             (AssetKind::OptionallyNamed, None) => Some(""),
@@ -111,6 +100,28 @@ impl AbstractAsset {
             Some(name) => asset.set_name_string(name),
         }
         asset
+    }
+
+    /// The object of a subclass whose own constructor does not call
+    /// `parent::__construct()`: its properties keep their declared
+    /// defaults, and `getObjectName()` throws `InvalidState`.
+    pub const fn without_parent_constructor(
+        class: &'static str,
+        kind: AssetKind,
+        parser: NameParser,
+    ) -> Self {
+        Self {
+            class,
+            kind,
+            parser,
+            name: String::new(),
+            is_name_initialized: false,
+            namespace: None,
+            quoted: false,
+            identifiers: Vec::new(),
+            validate_future: false,
+            object_name: None,
+        }
     }
 
     /// `static::class` of the object holding this state.
