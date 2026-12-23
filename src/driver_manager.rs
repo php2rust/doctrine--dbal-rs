@@ -2,10 +2,9 @@
 //! connection parameters.
 //!
 //! PHP instantiates the class names it is given. Here a driver class is a
-//! [`DriverClass`]: the name and how to build it. `pdo_sqlite` (and its
-//! class, `Doctrine\DBAL\Driver\PDO\SQLite\Driver`) and `sqlite3` build
-//! the `SQLite` drivers; every other driver of the map is built when its
-//! cargo feature (named as the driver) is on. Without it the driver is
+//! [`DriverClass`]: the name and how to build it. A driver of the
+//! map is built when its cargo feature (named as the driver) is on;
+//! `pdo_sqlite` and `sqlite3` are on by default. Without it the driver is
 //! known by name: its connection can be built, as PHP builds it without
 //! connecting, and refuses to connect. A program's own driver class is given to
 //! [`DriverManager::get_connection_with`]. A wrapper class is
@@ -14,8 +13,8 @@
 //! [`register_wrapper_class`] (a [`WrapperClass`]: its name and its
 //! constructor, which builds a `Connection`, with its
 //! [`ConnectionOverrides`](crate::connection::ConnectionOverrides) for
-//! the methods it overrides); any other class is refused. Middlewares
-//! are not ported.
+//! the methods it overrides); any other class is refused. The
+//! configuration's middlewares wrap the driver, in their order.
 //!
 //! Doctrine source copyright (c) Doctrine Project; distributed under MIT.
 //!
@@ -28,7 +27,7 @@ use php_value::{Key, PhpArray, PhpString, Value};
 
 use crate::connections::PrimaryReadReplicaConnection;
 use crate::driver::api::ExceptionConverter;
-use crate::driver::{BoxFuture, Connection as DriverConnection, Driver, PlatformBox, pdo_sqlite};
+use crate::driver::{BoxFuture, Connection as DriverConnection, Driver, PlatformBox};
 use crate::{Configuration, Connection, Exception, Query, ServerVersionProvider};
 
 /// A driver class name and how `new $driverClass()` builds it.
@@ -188,10 +187,6 @@ const DRIVER_MAP: [(&str, &str); 11] = [
     ("sqlite3", SQLITE3_DRIVER),
 ];
 
-fn pdo_sqlite_driver() -> Arc<dyn Driver> {
-    Arc::new(pdo_sqlite::Driver::new())
-}
-
 /// Whether the class is one of the drivers DBAL ships.
 pub(crate) fn is_dbal_driver_class(class: &[u8]) -> bool {
     DRIVER_MAP
@@ -298,9 +293,11 @@ impl DriverManager {
             }
             Some(driver_class) => driver_class,
         };
+        #[cfg(feature = "pdo_sqlite")]
         if driver_class.as_bytes() == PDO_SQLITE_DRIVER.as_bytes() {
-            return Ok(pdo_sqlite_driver());
+            return Ok(Arc::new(crate::driver::pdo_sqlite::Driver::new()));
         }
+        #[cfg(feature = "sqlite3")]
         if driver_class.as_bytes() == SQLITE3_DRIVER.as_bytes() {
             return Ok(Arc::new(crate::driver::sqlite3::Driver::new()));
         }
@@ -350,21 +347,25 @@ impl DriverManager {
             .iter()
             .find(|(_, class)| class.as_bytes() == driver_class.as_bytes())
         {
-            return Ok(Arc::new(NotPortedDriver { class }));
+            return Ok(Arc::new(UnavailableDriver { class }));
         }
         Err(Exception::invalid_driver_class(driver_class.as_bytes()))
     }
 }
 
-/// A driver of the map that is not ported: it has its class, and refuses
+/// A driver of the map whose cargo feature is off: it has its class, and refuses
 /// to connect or to give a platform.
-struct NotPortedDriver {
+struct UnavailableDriver {
     class: &'static str,
 }
 
-impl NotPortedDriver {
+impl UnavailableDriver {
     fn refusal(&self) -> Exception {
-        let reason = if self.class == PDO_MYSQL_DRIVER {
+        let reason = if self.class == PDO_SQLITE_DRIVER {
+            "needs the pdo_sqlite cargo feature"
+        } else if self.class == SQLITE3_DRIVER {
+            "needs the sqlite3 cargo feature"
+        } else if self.class == PDO_MYSQL_DRIVER {
             "needs the pdo_mysql cargo feature"
         } else if self.class == MYSQLI_DRIVER {
             "needs the mysqli cargo feature"
@@ -383,7 +384,7 @@ impl NotPortedDriver {
         } else if self.class == IBM_DB2_DRIVER {
             "needs the ibm_db2 cargo feature"
         } else {
-            "is not ported"
+            "is not in this build"
         };
         Exception::new(
             Exception::UNSUPPORTED,
@@ -392,7 +393,7 @@ impl NotPortedDriver {
     }
 }
 
-/// The converter of a driver that is not ported: it never has an
+/// The converter of a driver whose feature is off: it never has an
 /// exception to convert, and keeps one as it is.
 struct NoConversion;
 
@@ -402,7 +403,7 @@ impl ExceptionConverter for NoConversion {
     }
 }
 
-impl Driver for NotPortedDriver {
+impl Driver for UnavailableDriver {
     fn class(&self) -> &str {
         self.class
     }

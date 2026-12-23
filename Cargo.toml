@@ -25,15 +25,11 @@ mysql = { version = "28.0.4", default-features = false, features = ["minimal-rus
 # The pdo_sqlite driver: a synchronous SQLite connection, so that a lazy
 # load can run where PHP code reads a property (doctrine--orm-rs PLAN.md,
 # D1). SQLite is bundled, as in sqlx.
-rusqlite = { version = "0.43.0", default-features = false, features = ["bundled"] }
-# The SQLite C API under rusqlite, to register the math functions that PHP's
-# SQLite has (driver/pdo_sqlite/math_functions.rs). Only one libsqlite3-sys
-# may link SQLite; this is the one rusqlite 0.43 uses.
-libsqlite3-sys = { version = "0.40.0", default-features = false }
+rusqlite = { version = "0.43.0", default-features = false, features = ["bundled"], optional = true }
 # The console's runtime.
-tokio = { version = "1.54.1", features = ["sync"], optional = true }
-sha1 = "0.10"
-sha2 = "0.10"
+tokio = { version = "1.54.1", features = ["rt", "rt-multi-thread"], optional = true }
+sha1 = "0.11"
+sha2 = "0.11"
 symfony-console = { workspace = true, optional = true }
 # The pdo_pgsql driver: the PostgreSQL frontend/backend protocol messages
 # and SCRAM-SHA-256 (the libpq calls are ported on them).
@@ -59,9 +55,16 @@ futures-util = { version = "0.3", default-features = false, features = ["io", "s
 futures-executor = { version = "0.3", default-features = false, features = ["std"], optional = true }
 
 [features]
+# SQLite is on by default. A program for another database turns it off with
+# `default-features = false`, and then does not build SQLite.
+default = ["pdo_sqlite", "sqlite3"]
+# The pdo_sqlite driver (Driver\PDO\SQLite\Driver).
+pdo_sqlite = ["dep:rusqlite"]
+# The sqlite3 driver (Driver\SQLite3\Driver), on the same `rusqlite` crate.
+sqlite3 = ["pdo_sqlite"]
 # The `Tools\Console` commands, on symfony-console (upstream suggests
 # symfony/console for them).
-console = ["dep:symfony-console", "dep:tokio", "tokio/rt", "tokio/rt-multi-thread"]
+console = ["dep:symfony-console", "dep:tokio"]
 # The pdo_mysql driver (the `mysql` crate; it does the RSA exchange of
 # caching_sha2_password without TLS, the default of MySQL 8.4).
 pdo_mysql = ["dep:mysql"]

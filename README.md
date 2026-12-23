@@ -38,7 +38,8 @@ the logging middleware logs to the psr/log port,
 and the test manifest `parity/doctrine/dbal.tsv` (`ported`, `n/a` or
 `pending` for every upstream test). The drivers are synchronous, as
 PHP's are (each call is done when its future is first polled): SQLite on
-rusqlite, MySQL on the `mysql` crate (`pdo_mysql`, behind the `pdo_mysql`
+rusqlite (`pdo_sqlite` and `sqlite3`, on by default;
+`default-features = false` turns them off), MySQL on the `mysql` crate (`pdo_mysql`, behind the `pdo_mysql`
 cargo feature, so that the default build has no MySQL client) and
 PostgreSQL on `postgres-protocol` over blocking sockets (`pdo_pgsql`,
 behind the `pdo_pgsql` feature, and `pgsql`, behind the `pgsql`
