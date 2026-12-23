@@ -14,9 +14,10 @@ use php_value::{PhpArray, Value};
 use php2rust_doctrine_dbal::{
     Connection, Exception, ParameterType, ParameterTypes, WrapperParameterType,
 };
+use servers_support::{On, for_each};
 use test_util::TestConnection;
 
-use crate::{connection_support, test_util};
+use crate::{connection_support, servers_support, test_util};
 
 /// A numeric `int|string` id as an integer, as `assertGreaterThan()`
 /// compares it.
@@ -254,6 +255,25 @@ async fn testLastInsertId() {
         int(&num) > 0,
         "LastInsertId() should be non-negative number."
     );
+}
+
+/// On Oracle, the one platform without identity columns.
+#[tokio::test]
+async fn testLastInsertIdNotSupported() {
+    let test = "testLastInsertIdNotSupported";
+    for_each(test, &[On::Oracle], async |connection| {
+        drop_and_create_table(&connection, "write_table").await;
+
+        let e = connection.last_insert_id().await.unwrap_err();
+        assert!(e.is_instance_of(Exception::DRIVER_EXCEPTION), "{e}");
+        assert!(
+            e.previous()
+                .unwrap()
+                .is_instance_of(Exception::IDENTITY_COLUMNS_NOT_SUPPORTED),
+            "{e}"
+        );
+    })
+    .await;
 }
 
 #[tokio::test]
