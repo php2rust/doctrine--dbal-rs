@@ -3,8 +3,7 @@
 //!
 //! The free functions below are its methods, which the versioned
 //! platforms (`MariaDB1052Platform` ...) inherit. `getColumnTypeSQLSnippet()`
-//! is a `MySQLSchemaManager` helper and is not ported (the schema manager
-//! is not). `in_array($foreignKey, $modifiedForeignKeys, true)` compares
+//! is a method of the `AbstractMySQLPlatform` trait. `in_array($foreignKey, $modifiedForeignKeys, true)` compares
 //! foreign keys by value: PHP compares object identity. The deprecation
 //! `createReservedKeywordsList()` raises when called from outside the
 //! package is not raised (the package calls it itself).

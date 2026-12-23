@@ -2,8 +2,7 @@
 //! a `MariaDB1060Platform`.
 //!
 //! `fetchTableOptionsByTable()` (`FULL_COLLATION_NAME`) is a
-//! `MySQLSchemaManager` helper and is not ported (the schema manager is
-//! not).
+//! method of the `AbstractMySQLPlatform` trait.
 //!
 //! Doctrine source copyright (c) Doctrine Project; distributed under MIT.
 //!

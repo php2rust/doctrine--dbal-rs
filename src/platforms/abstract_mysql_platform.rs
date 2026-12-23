@@ -18,10 +18,8 @@
 //! `fetchTableOptionsByTable()`) and `instanceof MariaDBPlatform` are the
 //! [`AbstractMySQLPlatform`] trait, which every `MySQL`-like platform
 //! implements; `createMetadataProvider()` is
-//! `MySQLMetadataProvider::new()`. `createSchemaManager()` is not ported:
-//! a connection's schema manager is `SQLite`'s (see
-//! `AbstractPlatform::create_schema_manager()`), and a `MySQLSchemaManager`
-//! is made with `MySQLSchemaManager::new()`.
+//! `MySQLMetadataProvider::new()`. `createSchemaManager()` gives a
+//! `MySQLSchemaManager`.
 //!
 //! Doctrine source copyright (c) Doctrine Project; distributed under MIT.
 //!

@@ -3,8 +3,7 @@
 //!
 //! The deprecation `createReservedKeywordsList()` raises when called from
 //! outside the package is not raised: the trait method is the one the
-//! package calls. `createMetadataProvider()` and `createSchemaManager()`
-//! are not ported (no Db2 connection).
+//! package calls.
 //!
 //! Doctrine source copyright (c) Doctrine Project; distributed under MIT.
 //!

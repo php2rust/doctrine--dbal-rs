@@ -5,9 +5,7 @@
 //! behind `&self` (PHP objects are shared). The deprecations
 //! `createReservedKeywordsList()` and `getDropIndexSQL()` (for a primary
 //! key) raise when called from outside the package are not raised: the
-//! trait method is the one the package calls. `createMetadataProvider()`
-//! and `createSchemaManager()` are not ported (no `PostgreSQL`
-//! connection); `getDefaultColumnValueSQLSnippet()`, used by the schema
+//! trait method is the one the package calls. `getDefaultColumnValueSQLSnippet()`, used by the schema
 //! manager, is an inherent method.
 //!
 //! Doctrine source copyright (c) Doctrine Project; distributed under MIT.
