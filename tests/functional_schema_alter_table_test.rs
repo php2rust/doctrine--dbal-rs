@@ -2,7 +2,7 @@
 //! tests' connection (`tests/test_util`: `pdo_sqlite` in memory, or a
 //! server). A test that upstream skips on the connection's platform
 //! returns early; the two that upstream marks incomplete on `MySQL` and
-//! skips on `SQLite` are not here (parity marks them n/a).
+//! skips on `SQLite` run on `PostgreSQL` (`tests/servers_support`).
 //!
 //! Upstream: doctrine/dbal tests/Functional/Schema/AlterTableTest.php
 
@@ -14,8 +14,9 @@ use php2rust_doctrine_dbal::types::Types;
 use schema_manager_support::{
     column, drop_and_create_table, drop_table_if_exists, foreign_key, primary_key, schema_manager,
 };
+use servers_support::{On, for_each};
 
-use crate::{schema_manager_support, test_util};
+use crate::{schema_manager_support, servers_support, test_util};
 
 /// `testMigration($oldTable, $migration, $config)`.
 async fn test_migration(
@@ -302,5 +303,44 @@ async fn testAddNonAutoincrementColumnToPrimaryKeyWithAutoincrementColumn() {
         },
         Some(ComparatorConfig::default().with_report_modified_indexes(false)),
     )
+    .await;
+}
+
+/// The platforms on which upstream runs the two tests below: `MySQL` needs
+/// an auto-increment column in the primary key, `SQLite` has none outside
+/// it, and on the others dropping the constraint is not implemented.
+const DROPS_PRIMARY_KEY: &[On] = &[On::PgSql];
+
+#[tokio::test]
+async fn testAlterPrimaryKeyFromAutoincrementToNonAutoincrementColumn() {
+    let test = "testAlterPrimaryKeyFromAutoincrementToNonAutoincrementColumn";
+    for_each(test, DROPS_PRIMARY_KEY, async |connection| {
+        test_migration(
+            &connection,
+            &alter_pk_with_autoincrement(&["id1"]),
+            |editor| {
+                editor
+                    .drop_primary_key_constraint()
+                    .add_primary_key_constraint(primary_key(&["id2"]).unwrap())
+            },
+            None,
+        )
+        .await;
+    })
+    .await;
+}
+
+#[tokio::test]
+async fn testDropPrimaryKeyWithAutoincrementColumn() {
+    let test = "testDropPrimaryKeyWithAutoincrementColumn";
+    for_each(test, DROPS_PRIMARY_KEY, async |connection| {
+        test_migration(
+            &connection,
+            &alter_pk_with_autoincrement(&["id1", "id2"]),
+            TableEditor::drop_primary_key_constraint,
+            None,
+        )
+        .await;
+    })
     .await;
 }
