@@ -20,8 +20,11 @@ php-regex = { workspace = true }
 psr-log = { workspace = true }
 # The pdo_mysql driver's MySQL client: synchronous and pure Rust
 # (rust-mysql-simple), so that a lazy load can run where PHP code reads a
-# property (doctrine--orm-rs PLAN.md, D1 and D4).
-mysql = { version = "28.0.4", default-features = false, features = ["minimal-rust"], optional = true }
+# property (doctrine--orm-rs PLAN.md, D1 and D4). Vendored with
+# `sha256_password` (vendor/mysql/PHP2RUST.md): mysqlnd speaks it, the
+# published crate does not. The vendored crates are path dependencies, not a
+# [patch.crates-io] table: Cargo ignores the [patch] tables of a dependency.
+mysql = { path = "vendor/mysql", version = "28.0.4", default-features = false, features = ["minimal-rust"], optional = true }
 # The pdo_sqlite driver: a synchronous SQLite connection, so that a lazy
 # load can run where PHP code reads a property (doctrine--orm-rs PLAN.md,
 # D1). SQLite is bundled, as in sqlx.
@@ -38,11 +41,14 @@ bytes = { version = "1.11", optional = true }
 fallible-iterator = { version = "0.2", optional = true }
 # The sqlsrv and pdo_sqlsrv drivers' SQL Server client: TDS in pure Rust,
 # driven on a blocking std socket (each call finishes when it is first
-# polled), TLS by the system (SChannel on Windows).
-tiberius = { version = "0.13.0", default-features = false, features = ["tds73", "native-tls"], optional = true }
+# polled), TLS by the system (SChannel on Windows). Vendored with the row
+# counts and errors of each statement in its query stream
+# (vendor/tiberius/PHP2RUST.md): sqlsrv_rows_affected() needs them.
+tiberius = { path = "vendor/tiberius", version = "0.13.0", default-features = false, features = ["tds73", "native-tls"], optional = true }
 # The oci8 and pdo_oci drivers' Oracle client: Oracle's pure-Rust thin
-# driver (no Instant Client), vendored (vendor/oracledb/PHP2RUST.md).
-oracledb = { version = "26.0.0-beta.6", optional = true }
+# driver (no Instant Client). Vendored on ring and with the time zone of a
+# TIMESTAMP WITH TIME ZONE value (vendor/oracledb/PHP2RUST.md).
+oracledb = { path = "vendor/oracledb", version = "26.0.0-beta.6", optional = true }
 # The ibm_db2 driver's Db2 client: the ODBC API in (mostly) safe Rust, on
 # IBM's CLI driver (libdb2o, the ODBC library with 64-bit lengths, as the
 # ibm_db2 extension runs on the CLI driver).
@@ -105,46 +111,24 @@ workspace = true
 exclude = ["vendor"]
 resolver = "3"
 
-# The `mysql` crate with `sha256_password` (vendor/mysql/PHP2RUST.md):
-# mysqlnd speaks it, the published crate does not.
-[patch.crates-io]
-mysql = { path = "vendor/mysql" }
-# tiberius with the row counts and errors of each statement in its
-# query stream (vendor/tiberius/PHP2RUST.md): sqlsrv_rows_affected()
-# needs them.
-tiberius = { path = "vendor/tiberius" }
-# oracledb on ring and with the time zone of a TIMESTAMP WITH TIME ZONE
-# value (vendor/oracledb/PHP2RUST.md).
-oracledb = { path = "vendor/oracledb" }
-
-# PHP behaviour crates from php2rust-compatibility-tools, pinned to a
-# commit. The alias keeps `php_value::` in code. To work on both
-# repositories, override the git source with a local path in an
-# uncommitted .cargo/config.toml (see README.md).
+# PHP behaviour crates from php2rust/compatibility-tools. The php2rust
+# repositories name each other by `branch = "main"`, so a build has one copy
+# of each crate; Cargo.lock records the commits. The alias keeps
+# `php_value::` in code. To work on both repositories, override the git
+# source with a local path in an uncommitted .cargo/config.toml (see
+# README.md).
 [workspace.dependencies]
-php2rust-doctrine-deprecations = { git = "https://github.com/php2rust/doctrine--deprecations-rs", rev = "4f1442ca18b8619989a8925be4fc1b0390840e46" }
-php-value = { package = "php2rust-value", git = "https://github.com/php2rust/compatibility-tools", rev = "caad50e90883b96b4ac9403567726f62843d1e16" }
+php2rust-doctrine-deprecations = { git = "https://github.com/php2rust/doctrine--deprecations-rs", branch = "main" }
+php-value = { package = "php2rust-value", git = "https://github.com/php2rust/compatibility-tools", branch = "main" }
 # Slice SchemaManager: PHP's preg_* patterns (the SQLite schema manager
 # parses CREATE TABLE statements with them).
-php-regex = { package = "php2rust-regex", git = "https://github.com/php2rust/compatibility-tools", rev = "caad50e90883b96b4ac9403567726f62843d1e16" }
+php-regex = { package = "php2rust-regex", git = "https://github.com/php2rust/compatibility-tools", branch = "main" }
 # psr/log for the logging middleware (Logging\Middleware), as upstream's
-# composer.json requires it. symfony-rs pins the same revision.
-psr-log = { git = "https://github.com/php2rust/php-fig--log-rs", rev = "c57d971657cf942ac05d0a09cc379371640c5c9c" }
+# composer.json requires it.
+psr-log = { git = "https://github.com/php2rust/php-fig--log-rs", branch = "main" }
 # symfony/console for the `Tools\Console` commands (optional in upstream's
 # composer.json too: `console` feature).
-symfony-console = { package = "php2rust-symfony-console", git = "https://github.com/php2rust/symfony--symfony-rs", rev = "76eed4ed8d12794187cea07bf7db208e07faf4e1" }
-
-# One compatibility-tools rev for the whole build, the one symfony-rs pins.
-# psr-log and symfony/console pin their own compatibility-tools rev; this
-# patch replaces those crates with the rev above, so Cargo builds one copy
-# of php2rust-value. Move this rev together with the
-# [workspace.dependencies] revs. Cargo refuses a patch to the same URL, so
-# the patch uses the old repository name compatibility-tools-rs, which
-# GitHub redirects (301) to php2rust/compatibility-tools: it is the same
-# repository, not a copy.
-[patch."https://github.com/php2rust/compatibility-tools"]
-php2rust-value = { git = "https://github.com/php2rust/compatibility-tools-rs", rev = "caad50e90883b96b4ac9403567726f62843d1e16" }
-php2rust-regex = { git = "https://github.com/php2rust/compatibility-tools-rs", rev = "caad50e90883b96b4ac9403567726f62843d1e16" }
+symfony-console = { package = "php2rust-symfony-console", git = "https://github.com/php2rust/symfony--symfony-rs", branch = "main" }
 
 # Lints for every member (`[lints] workspace = true`), the same rule set as
 # symfony-rs and php2rust-compatibility-tools, plus the Google Rust style

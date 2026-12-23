@@ -2,8 +2,8 @@
 
 A copy of the published `oracledb` crate 26.0.0-beta.6 (UPL-1.0 or
 Apache-2.0, see LICENSE.txt and NOTICE.txt): its `src/` (without
-`src/bin/`), `doc/` text, manifest and README, used through
-`[patch.crates-io]` in the workspace's Cargo.toml. The manifest lost its
+`src/bin/`), `doc/` text, manifest and README, used as a
+path dependency in the workspace's Cargo.toml. The manifest lost its
 binary, example and test targets and its dev-dependencies (their files are
 not copied).
 
@@ -22,4 +22,5 @@ The changes, each marked `php2rust:`:
   closing line break, not other trailing spaces, as OCI gives it
   (`ORA-01438: ... for column `).
 
-To drop the patch, remove the `[patch.crates-io]` entry and this directory.
+To drop the patch, remove `path` from the dependency and delete this
+directory.
