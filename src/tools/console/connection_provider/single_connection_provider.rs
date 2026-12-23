@@ -6,6 +6,8 @@
 
 use std::sync::Arc;
 
+use php_value::Thrown;
+
 use super::ConnectionProvider;
 use crate::Connection;
 use crate::tools::console::ConnectionNotFound;
@@ -35,15 +37,16 @@ impl SingleConnectionProvider {
 }
 
 impl ConnectionProvider for SingleConnectionProvider {
-    fn get_default_connection(&self) -> Arc<Connection> {
-        Arc::clone(&self.connection)
+    fn get_default_connection(&self) -> Result<Arc<Connection>, Thrown> {
+        Ok(Arc::clone(&self.connection))
     }
 
-    fn get_connection(&self, name: &str) -> Result<Arc<Connection>, ConnectionNotFound> {
+    fn get_connection(&self, name: &str) -> Result<Arc<Connection>, Thrown> {
         if name != self.default_connection_name {
             return Err(ConnectionNotFound::new(format!(
                 "Connection with name \"{name}\" does not exist."
-            )));
+            ))
+            .into());
         }
 
         Ok(Arc::clone(&self.connection))

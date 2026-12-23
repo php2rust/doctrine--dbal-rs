@@ -11,8 +11,8 @@ use std::sync::Arc;
 
 use connection_support::{Script, TestDriver, none};
 use php_value::{PhpArray, Value};
-use php2rust_doctrine_dbal::tools::console::SingleConnectionProvider;
 use php2rust_doctrine_dbal::tools::console::command::RunSqlCommand;
+use php2rust_doctrine_dbal::tools::console::{ConnectionNotFound, SingleConnectionProvider};
 use symfony_console::application::{Application, SharedCommand};
 use symfony_console::tester::command_tester::{CommandTester, ExecuteOptions};
 
@@ -169,4 +169,27 @@ fn testStatementsWithFetchResultPrintsResult() {
     assert_eq!(fixture.display(), SELECT_1);
     assert_eq!(fixture.calls("query ").len(), 1);
     assert_eq!(fixture.calls("exec "), [] as [std::string::String; 0]);
+}
+
+/// Not in the upstream test: `--connection` with a name the provider does
+/// not have throws the provider's exception out of the command.
+#[test]
+fn connection_option_throws_what_the_provider_throws() {
+    let mut fixture = set_up(fetch_all_associative());
+    let input = fixture.input(&[
+        ("sql", Value::from("SELECT 1")),
+        ("--connection", Value::from("other")),
+    ]);
+
+    let error = fixture
+        .command_tester
+        .execute(input, ExecuteOptions::default())
+        .unwrap_err();
+
+    assert_eq!(error.class(), ConnectionNotFound::CLASS);
+    assert_eq!(
+        error.message(),
+        "Connection with name \"other\" does not exist."
+    );
+    assert_eq!(fixture.calls("query "), [] as [std::string::String; 0]);
 }

@@ -4,6 +4,6 @@
 //!
 //! Upstream: none
 
-mod run_sql_command;
+pub mod run_sql_command;
 
 pub use run_sql_command::RunSqlCommand;

@@ -3,7 +3,8 @@
 //! line.
 //!
 //! A DBAL exception leaves the command as a `ConsoleError::Other` of the
-//! same class and message; the connection's async calls run on the current
+//! same class and message, and what the connection provider throws as a
+//! `ConsoleError::Thrown`; the connection's async calls run on the current
 //! Tokio runtime (a multi-threaded one) or on a new current-thread runtime.
 //!
 //! Doctrine source copyright (c) Doctrine Project; distributed under MIT.
@@ -25,7 +26,7 @@ use symfony_console::input::input_option::{self, InputOption, Shortcut};
 use symfony_console::output::output::OutputInterface;
 use symfony_console::style::symfony_style::SymfonyStyle;
 
-use crate::tools::console::{ConnectionNotFound, ConnectionProvider};
+use crate::tools::console::ConnectionProvider;
 use crate::{Connection, Exception, ParameterTypes};
 
 /// `RunSqlCommand::class`.
@@ -62,10 +63,12 @@ impl RunSqlCommand {
             return self
                 .connection_provider
                 .get_connection(&name.to_string_lossy())
-                .map_err(|e| other(ConnectionNotFound::CLASS, e.message()));
+                .map_err(ConsoleError::Thrown);
         }
 
-        Ok(self.connection_provider.get_default_connection())
+        self.connection_provider
+            .get_default_connection()
+            .map_err(ConsoleError::Thrown)
     }
 }
 
