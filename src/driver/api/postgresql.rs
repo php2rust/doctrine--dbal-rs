@@ -31,7 +31,7 @@ impl ExceptionConverterInterface for ExceptionConverter {
                 Some(Exception::FOREIGN_KEY_CONSTRAINT_VIOLATION_EXCEPTION)
             }
             Some("23502") => Some(Exception::NOT_NULL_CONSTRAINT_VIOLATION_EXCEPTION),
-            Some("23503") => Some(Exception::FOREIGN_KEY_CONSTRAINT_VIOLATION_EXCEPTION),
+            Some("23001" | "23503") => Some(Exception::FOREIGN_KEY_CONSTRAINT_VIOLATION_EXCEPTION),
             Some("23505") => Some(Exception::UNIQUE_CONSTRAINT_VIOLATION_EXCEPTION),
             Some("3D000") => Some(Exception::DATABASE_DOES_NOT_EXIST),
             Some("3F000") => Some(Exception::SCHEMA_DOES_NOT_EXIST),

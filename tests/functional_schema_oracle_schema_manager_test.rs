@@ -760,9 +760,12 @@ async fn testListTableDateTypeColumns() {
         panic!("three columns: {columns:?}");
     };
 
-    assert_eq!(Types::DATE_MUTABLE, col_date.get_type_name());
-    assert_eq!(Types::DATETIME_MUTABLE, col_date_time.get_type_name());
-    assert_eq!(Types::DATETIMETZ_MUTABLE, col_date_time_tz.get_type_name());
+    assert_eq!(Types::DATE_IMMUTABLE, col_date.get_type_name());
+    assert_eq!(Types::DATETIME_IMMUTABLE, col_date_time.get_type_name());
+    assert_eq!(
+        Types::DATETIMETZ_IMMUTABLE,
+        col_date_time_tz.get_type_name()
+    );
 }
 
 /// Upstream skips it: "Skipped for uppercase letters are contained in

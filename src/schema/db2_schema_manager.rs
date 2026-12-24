@@ -213,11 +213,15 @@ impl<'c> AbstractSchemaManager<'c> for DB2SchemaManager<'c> {
             options.insert("precision", precision);
         }
 
-        Column::new(
+        let mut column = Column::new(
             &field_text(&table_column, "colname")?,
             type_.as_str(),
             &options,
-        )
+        )?;
+        column.set_type_provider(Some(
+            self.connection().get_configuration().get_type_provider(),
+        ));
+        Ok(column)
     }
 
     /// `_getPortableTableDefinition($table)` (deprecated).

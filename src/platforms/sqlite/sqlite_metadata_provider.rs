@@ -417,6 +417,7 @@ impl<'c> SQLiteMetadataProvider<'c> {
                 Some(RowId::String(index_name)),
                 name.as_deref(),
                 &text(cell(&row, 2))?,
+                Some(false),
             )?);
         }
 

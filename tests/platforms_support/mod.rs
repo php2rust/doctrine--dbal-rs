@@ -1,5 +1,5 @@
 //! Port of tests/Platforms/AbstractPlatformTestCase.php at doctrine/dbal
-//! c435cd7ea33e17d2a89288caf994cf3d4549b879, for the platform tests that
+//! 1b56fbfb22704712786fea81ff4bb156fcc6427e, for the platform tests that
 //! extend it (`MySQLPlatformTest`, `PostgreSQLPlatformTest`, ...).
 //!
 //! PHPUnit's abstract test case is the trait [`AbstractPlatformTestCase`]:

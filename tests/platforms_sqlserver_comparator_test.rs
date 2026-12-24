@@ -1,6 +1,6 @@
 //! Port of tests/Platforms/SQLServer/ComparatorTest.php with the tests it
 //! inherits from tests/Schema/AbstractComparatorTestCase.php, at
-//! doctrine/dbal c435cd7ea33e17d2a89288caf994cf3d4549b879. Names and
+//! doctrine/dbal 1b56fbfb22704712786fea81ff4bb156fcc6427e. Names and
 //! assertions are PHPUnit's. `assertEquals()` of two diffs compares
 //! their `Debug` output; `assertSame()` of sequences compares values.
 //! PHP's schema keeps the caller's table handle (and gives it the

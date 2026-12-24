@@ -26,7 +26,7 @@ use super::platform_state::{CreateTableOptions, PlatformState, utf8};
 use crate::exception::Exception;
 use crate::schema::name::UnquotedIdentifierFolding;
 use crate::schema::{Column, ForeignKeyConstraint, Identifier, Index, Sequence, TableDiff};
-use crate::types::{self, Types};
+use crate::types::Types;
 use crate::{TransactionIsolationLevel, deprecations};
 
 const DEFAULT_COLLATION: &str = "default";
@@ -158,7 +158,10 @@ impl PostgreSQLPlatform {
 
     /// `getTypeSQLDeclaration()` (private).
     fn get_type_sql_declaration(&self, column: &Column) -> Result<PhpString, Exception> {
-        let type_ = types::get_type(column.get_type_name()).map_err(Exception::from)?;
+        let type_ = self
+            .type_provider()
+            .get(column.get_type_name())
+            .map_err(Exception::from)?;
 
         // SERIAL/BIGSERIAL are not "real" types and we can't alter a column to that type
         let mut column_definition = column.to_array(true)?;
@@ -518,6 +521,7 @@ impl AbstractPlatform for PostgreSQLPlatform {
         Ok(self.get_drop_constraint_sql(foreign_key, table))
     }
 
+    #[track_caller]
     fn get_drop_index_sql(&self, name: &str, table: &str) -> String {
         let primary_key_name = match table.strip_suffix('"') {
             Some(unquoted) => format!("{unquoted}_pkey\""),
@@ -525,6 +529,12 @@ impl AbstractPlatform for PostgreSQLPlatform {
         };
 
         if name == "\"primary\"" || name == primary_key_name {
+            crate::deprecations::trigger_if_caller_is_outside(
+                "https://github.com/doctrine/dbal/pull/6867",
+                || {
+                    "Building the SQL for dropping primary key constraint via Doctrine\\DBAL\\Platforms\\PostgreSQLPlatform::getDropIndexSQL() is deprecated. Use getDropConstraintSQL() instead.".to_owned()
+                },
+            );
             return self.get_drop_constraint_sql(&primary_key_name, table);
         }
 
@@ -761,7 +771,7 @@ impl AbstractPlatform for PostgreSQLPlatform {
             ("bpchar", Types::STRING),
             ("bytea", Types::BLOB),
             ("char", Types::STRING),
-            ("date", Types::DATE_MUTABLE),
+            ("date", Types::DATE_IMMUTABLE),
             ("decimal", Types::DECIMAL),
             ("double precision", Types::FLOAT),
             ("float", Types::FLOAT),
@@ -784,10 +794,10 @@ impl AbstractPlatform for PostgreSQLPlatform {
             ("real", Types::SMALLFLOAT),
             ("smallint", Types::SMALLINT),
             ("text", Types::TEXT),
-            ("time", Types::TIME_MUTABLE),
-            ("timestamp", Types::DATETIME_MUTABLE),
-            ("timestamptz", Types::DATETIMETZ_MUTABLE),
-            ("timetz", Types::TIME_MUTABLE),
+            ("time", Types::TIME_IMMUTABLE),
+            ("timestamp", Types::DATETIME_IMMUTABLE),
+            ("timestamptz", Types::DATETIMETZ_IMMUTABLE),
+            ("timetz", Types::TIME_IMMUTABLE),
             ("tsvector", Types::TEXT),
             ("uuid", Types::GUID),
             ("varchar", Types::STRING),

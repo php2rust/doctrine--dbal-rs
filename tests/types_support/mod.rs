@@ -13,12 +13,14 @@
 
 use std::cell::RefCell;
 use std::collections::HashMap;
+use std::sync::Arc;
 
 use php_value::datetime::{DateTime, DateTimeImmutable};
 use php_value::vectors::decode;
 use php_value::{PhpArray, PhpString, Value};
 use php2rust_doctrine_dbal::exception::Exception;
 use php2rust_doctrine_dbal::platforms::AbstractPlatform;
+use php2rust_doctrine_dbal::types::{Type, TypeIterator, TypeProvider, TypesException};
 use serde_json::Value as Json;
 
 /// `createStub(AbstractPlatform::class)`.
@@ -300,4 +302,39 @@ pub fn is_date_time_immutable(value: &Value) -> bool {
     value
         .as_object()
         .is_some_and(|o| o.downcast_ref::<DateTimeImmutable>().is_some())
+}
+
+/// Port of tests/Types/InMemoryTypeProvider.php.
+#[derive(Debug)]
+pub struct InMemoryTypeProvider {
+    types: Vec<(String, Arc<dyn Type>)>,
+}
+
+impl InMemoryTypeProvider {
+    pub fn new<const N: usize>(types: [(&str, Arc<dyn Type>); N]) -> Self {
+        Self {
+            types: types
+                .into_iter()
+                .map(|(name, type_)| (name.to_owned(), type_))
+                .collect(),
+        }
+    }
+}
+
+impl TypeProvider for InMemoryTypeProvider {
+    fn get(&self, name: &str) -> Result<Arc<dyn Type>, TypesException> {
+        self.types
+            .iter()
+            .find(|(n, _)| n == name)
+            .map(|(_, type_)| Arc::clone(type_))
+            .ok_or_else(|| TypesException::UnknownColumnType(name.to_owned()))
+    }
+
+    fn has(&self, name: &str) -> bool {
+        self.types.iter().any(|(n, _)| n == name)
+    }
+
+    fn types(&self) -> TypeIterator<'_> {
+        Box::new(self.types.iter().cloned().map(Ok))
+    }
 }

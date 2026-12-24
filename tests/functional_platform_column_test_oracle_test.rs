@@ -1,6 +1,6 @@
 //! Port of tests/Functional/Platform/ColumnTest/Oracle.php and the tests it
 //! inherits from tests/Functional/Platform/AbstractColumnTestCase.php, at
-//! doctrine/dbal c435cd7ea33e17d2a89288caf994cf3d4549b879, on a live Oracle
+//! doctrine/dbal 1b56fbfb22704712786fea81ff4bb156fcc6427e, on a live Oracle
 //! Database: the `pdo_oci` cargo feature and `DBAL_TEST_OCI_URL` (without
 //! the variable each test passes with a note). Names and assertions are
 //! PHPUnit's; a data provider's cases run in one test, in order.

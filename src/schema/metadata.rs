@@ -20,12 +20,12 @@
 //! Upstream: doctrine/dbal src/Schema/Metadata/TableColumnMetadataRow.php src/Schema/Metadata/TableMetadataRow.php
 //! Upstream: doctrine/dbal src/Schema/Metadata/UniqueConstraintColumnMetadataRow.php
 //! Upstream: doctrine/dbal src/Schema/Metadata/ViewMetadataRow.php
-
 use php_value::PhpArray;
 
 use super::column::Column;
 use super::foreign_key_constraint::{MatchType, ReferentialAction};
 use super::index::IndexType;
+use crate::deprecations;
 use crate::exception::Exception;
 
 /// The `int|string` id of a constraint's rows.
@@ -272,22 +272,32 @@ pub struct UniqueConstraintColumnMetadataRow {
     id: RowId,
     name: Option<String>,
     column_name: String,
+    is_clustered: bool,
 }
 
 impl UniqueConstraintColumnMetadataRow {
+    /// `new UniqueConstraintColumnMetadataRow(...)`. `is_clustered` is
+    /// `None` for an argument that is not passed, which is deprecated.
     pub fn new(
         schema_name: Option<&str>,
         table_name: &str,
         id: Option<RowId>,
         name: Option<&str>,
         column_name: &str,
+        is_clustered: Option<bool>,
     ) -> Result<Self, Exception> {
+        if is_clustered.is_none() {
+            deprecations::trigger("https://github.com/doctrine/dbal/pull/7591", || {
+                "Not passing $isClustered to Doctrine\\DBAL\\Schema\\Metadata\\UniqueConstraintColumnMetadataRow::__construct() is deprecated.".to_owned()
+            });
+        }
         Ok(Self {
             schema_name: schema_name.map(str::to_owned),
             table_name: table_name.to_owned(),
             id: row_id(id, name)?,
             name: name.map(str::to_owned),
             column_name: column_name.to_owned(),
+            is_clustered: is_clustered.unwrap_or(false),
         })
     }
 
@@ -309,6 +319,10 @@ impl UniqueConstraintColumnMetadataRow {
 
     pub fn get_column_name(&self) -> &str {
         &self.column_name
+    }
+
+    pub fn is_clustered(&self) -> bool {
+        self.is_clustered
     }
 }
 

@@ -1,6 +1,6 @@
 //! Port of `testMySQLSubclass` and `testSQLiteSubclass` of
 //! tests/Functional/Driver/PDO/PDOSubclassTest.php at doctrine/dbal
-//! c435cd7ea33e17d2a89288caf994cf3d4549b879, on the functional tests'
+//! 1b56fbfb22704712786fea81ff4bb156fcc6427e, on the functional tests'
 //! connection (`tests/test_util`: `pdo_sqlite` in memory, or
 //! `pdo_mysql` with `DBAL_TEST_MYSQL_URL`); each test is skipped off its
 //! driver, as upstream. `assertInstanceOf(Mysql::class, ...)` is

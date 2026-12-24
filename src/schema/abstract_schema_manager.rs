@@ -295,7 +295,7 @@ pub trait AbstractSchemaManager<'c> {
                             .map_or(&[][..], Vec::as_slice),
                     )
                     .await?;
-                tables.push(Table::with_parts(
+                let mut table = Table::with_parts(
                     table_name,
                     TableParts {
                         columns: columns.values().cloned().collect(),
@@ -308,7 +308,11 @@ pub trait AbstractSchemaManager<'c> {
                         configuration: Some(configuration),
                         ..TableParts::default()
                     },
-                )?);
+                )?;
+                table.set_type_provider(Some(
+                    self.connection().get_configuration().get_type_provider(),
+                ));
+                tables.push(table);
             }
         }
 
@@ -430,7 +434,7 @@ pub trait AbstractSchemaManager<'c> {
         let foreign_keys = self.list_table_foreign_keys(name).await?;
         let options = self.get_table_options(name).await?;
 
-        Table::with_parts(
+        let mut table = Table::with_parts(
             name,
             TableParts {
                 columns: columns.values().cloned().collect(),
@@ -439,7 +443,11 @@ pub trait AbstractSchemaManager<'c> {
                 options,
                 ..TableParts::default()
             },
-        )
+        )?;
+        table.set_type_provider(Some(
+            self.connection().get_configuration().get_type_provider(),
+        ));
+        Ok(table)
     }
 
     /// Lists the views this connection has (deprecated).
@@ -1062,6 +1070,7 @@ pub trait AbstractSchemaManager<'c> {
         }
 
         schema_config.set_default_table_options(default_table_options);
+        schema_config.set_type_provider(self.connection().get_configuration().get_type_provider());
 
         Ok(schema_config)
     }

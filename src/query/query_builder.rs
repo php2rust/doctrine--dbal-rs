@@ -139,6 +139,8 @@ pub struct QueryBuilder<'c, C: ?Sized> {
     common_table_expressions: Vec<CommonTableExpression<'c>>,
     /// The query cache profile used for caching results.
     result_cache_profile: Option<crate::cache::QueryCacheProfile>,
+    /// The comments to be added to the SQL query.
+    comments: Vec<String>,
 }
 
 impl<C: ?Sized> fmt::Debug for QueryBuilder<'_, C> {
@@ -192,6 +194,7 @@ impl<C: ?Sized> Clone for QueryBuilder<'_, C> {
             union_parts: self.union_parts.clone(),
             common_table_expressions: self.common_table_expressions.clone(),
             result_cache_profile: self.result_cache_profile.clone(),
+            comments: self.comments.clone(),
         }
     }
 }
@@ -256,6 +259,7 @@ impl<'c, C: ?Sized> QueryBuilder<'c, C> {
             union_parts: Vec::new(),
             common_table_expressions: Vec::new(),
             result_cache_profile: None,
+            comments: Vec::new(),
         }
     }
 
@@ -943,7 +947,54 @@ impl<'c, C: ConnectionStandIn + ?Sized> QueryBuilder<'c, C> {
             QueryType::Union => self.get_sql_for_union()?,
         };
 
-        Ok(self.sql.get_or_init(|| sql).clone())
+        Ok(self
+            .sql
+            .get_or_init(|| self.add_comments_to_sql(sql))
+            .clone())
+    }
+
+    /// Adds a comment to the SQL query (`addComment($comment)`).
+    ///
+    /// The comment is prepended to the generated SQL query. Multiple
+    /// comments can be added and will appear in the order they were added.
+    ///
+    /// Comments are rendered above the query, using the double-hyphen
+    /// syntax. A comment may span multiple lines: the delimiter is repeated
+    /// on each of them, which is also what keeps the comment from escaping
+    /// into the query as SQL.
+    pub fn add_comment(&mut self, comment: &str) -> &mut Self {
+        self.comments.push(comment.to_owned());
+        self.sql = OnceLock::new();
+        self
+    }
+
+    /// `addCommentsToSQL($sql)` (private): the SQL query with the comments
+    /// prepended.
+    ///
+    /// A double-hyphen comment terminates at the end of the line, so every
+    /// line terminator has to start a new comment line. Line terminators
+    /// are normalized to "\n" first, otherwise a lone carriage return would
+    /// end the comment on the platforms that treat it as one while leaving
+    /// the rest of the line uncommented.
+    fn add_comments_to_sql(&self, sql: String) -> String {
+        if self.comments.is_empty() {
+            return sql;
+        }
+        let mut commented = String::new();
+        for comment in &self.comments {
+            for line in comment
+                .replace("\r\n", "\n")
+                .replace('\r', "\n")
+                .split('\n')
+            {
+                commented.push_str("-- ");
+                commented.push_str(line);
+                commented.push('\n');
+            }
+        }
+        commented.push('\n');
+        commented.push_str(&sql);
+        commented
     }
 
     fn get_sql_for_select(&self) -> Result<String, Exception> {

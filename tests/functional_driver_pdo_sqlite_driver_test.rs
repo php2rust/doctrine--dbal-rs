@@ -1,6 +1,6 @@
 //! Port of tests/Functional/Driver/PDO/SQLite/DriverTest.php and the
 //! tests it inherits from tests/Functional/Driver/AbstractDriverTestCase.php
-//! at doctrine/dbal c435cd7ea33e17d2a89288caf994cf3d4549b879, on the
+//! at doctrine/dbal 1b56fbfb22704712786fea81ff4bb156fcc6427e, on the
 //! functional tests' connection (`tests/test_util`): the tests run on
 //! `pdo_sqlite` in memory and are skipped on a server, as upstream skips
 //! them off `pdo_sqlite`.

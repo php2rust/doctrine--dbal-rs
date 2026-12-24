@@ -1,5 +1,5 @@
 //! Port of tests/Functional/SQL/Builder/CreateAndDropSchemaObjectsSQLBuilderTest.php
-//! at doctrine/dbal c435cd7ea33e17d2a89288caf994cf3d4549b879, on the
+//! at doctrine/dbal 1b56fbfb22704712786fea81ff4bb156fcc6427e, on the
 //! functional tests' connection (`tests/test_util`: `pdo_sqlite` in
 //! memory, or a server); with the `pdo_pgsql` feature and
 //! `DBAL_TEST_PGSQL_URL` the test also runs on `PostgreSQL`.

@@ -676,3 +676,85 @@ async fn testPlatformDoesNotSupportCTE() {
         "{e}"
     );
 }
+
+/// `self::assertEquals($ids, $qb->fetchFirstColumn())`.
+async fn assert_first_column(ids: &[i64], qb: &QueryBuilder<'_, Connection>) {
+    let expected = PhpArray::list(ids.iter().map(|id| Value::Int(*id)));
+    let actual = PhpArray::list(qb.fetch_first_column().await.unwrap());
+    assert!(
+        phpunit_equals(&Value::Array(expected), &Value::Array(actual.clone())),
+        "{ids:?}: {actual:?}"
+    );
+}
+
+/// `lineTerminatorProvider()`.
+const LINE_TERMINATORS: [&str; 3] = ["\n", "\r", "\r\n"];
+
+#[tokio::test]
+async fn testCommentedQueryIsUnderstoodByThePlatform() {
+    let connection = set_up().await;
+    let mut qb = connection.create_query_builder();
+    qb.select(&["id"])
+        .from("for_update", None)
+        .r#where("id = 1", [])
+        .add_comment("a comment");
+
+    assert_first_column(&[1], &qb).await;
+}
+
+#[tokio::test]
+async fn testCommentedStatementIsUnderstoodByThePlatform() {
+    let connection = set_up().await;
+    let mut qb = connection.create_query_builder();
+    qb.delete("for_update")
+        .r#where("id = 2", [])
+        .add_comment("a comment");
+
+    assert_eq!(1, qb.execute_statement().await.unwrap());
+}
+
+#[tokio::test]
+async fn testCommentSpanningMultipleLinesIsUnderstoodByThePlatform() {
+    let connection = set_up().await;
+    for line_terminator in LINE_TERMINATORS {
+        let mut qb = connection.create_query_builder();
+        qb.select(&["id"])
+            .from("for_update", None)
+            .r#where("id = 1", [])
+            .add_comment(&format!(
+                "a comment{line_terminator}spanning multiple lines"
+            ));
+
+        assert_first_column(&[1], &qb).await;
+    }
+}
+
+/// A line terminator inside a comment must not let its remainder escape
+/// into the query, otherwise the comment would be a way to inject
+/// arbitrary SQL.
+#[tokio::test]
+async fn testCommentCannotEscapeIntoTheQuery() {
+    let connection = set_up().await;
+    for line_terminator in LINE_TERMINATORS {
+        let mut qb = connection.create_query_builder();
+        qb.select(&["id"])
+            .from("for_update", None)
+            .order_by("id", None)
+            .add_comment(&format!("a comment{line_terminator}AND id = 2"));
+
+        assert_first_column(&[1, 2], &qb).await;
+    }
+}
+
+#[tokio::test]
+async fn testCommentDoesNotContributeQueryParameters() {
+    let connection = set_up().await;
+    let mut qb = connection.create_query_builder();
+    qb.select(&["id"])
+        .from("for_update", None)
+        .r#where("id = ?", [])
+        .set_parameter(0, Value::Int(1), ParameterType::Integer)
+        .add_comment("is this a placeholder? no, it is not");
+
+    assert_first_column(&[1], &qb).await;
+}

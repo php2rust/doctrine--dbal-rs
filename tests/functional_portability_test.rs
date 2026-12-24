@@ -1,5 +1,5 @@
 //! Port of tests/Functional/PortabilityTest.php at doctrine/dbal
-//! c435cd7ea33e17d2a89288caf994cf3d4549b879, on the functional tests'
+//! 1b56fbfb22704712786fea81ff4bb156fcc6427e, on the functional tests'
 //! connection (`tests/test_util`: `pdo_sqlite` in memory, or a server),
 //! with the portability middleware in the configuration. Names and
 //! assertions are PHPUnit's; a data provider's rows run in one test.

@@ -41,7 +41,7 @@ use crate::sql::Parser;
 use crate::{
     Configuration, ConnectionStandIn, Exception, ExpandArrayParameters, ParameterType,
     ParameterTypes, Query, Result, ServerVersionProvider, Statement, StaticServerVersionProvider,
-    TransactionIsolationLevel, WrapperParameterType, deprecations, types,
+    TransactionIsolationLevel, WrapperParameterType, deprecations,
 };
 
 type StdResult<T> = std::result::Result<T, Exception>;
@@ -298,6 +298,7 @@ impl Connection {
             }
             None => self.driver.get_database_platform(self).await?,
         };
+        platform.set_type_provider(self.config.get_type_provider());
         Ok(self
             .platform
             .get_or_init(|| SharedPlatform::from(platform))
@@ -1201,7 +1202,7 @@ impl Connection {
     /// Converts a given value to its database representation according to
     /// the conversion rules of a specific DBAL mapping type.
     pub async fn convert_to_database_value(&self, value: &Value, r#type: &str) -> StdResult<Value> {
-        let type_ = types::get_type(r#type)?;
+        let type_ = self.config.get_type_provider().get(r#type)?;
         let platform = self.get_database_platform().await?;
         Ok(type_.convert_to_database_value(value, platform)?)
     }
@@ -1209,7 +1210,7 @@ impl Connection {
     /// Converts a given value to its PHP representation according to the
     /// conversion rules of a specific DBAL mapping type.
     pub async fn convert_to_php_value(&self, value: &Value, r#type: &str) -> StdResult<Value> {
-        let type_ = types::get_type(r#type)?;
+        let type_ = self.config.get_type_provider().get(r#type)?;
         let platform = self.get_database_platform().await?;
         Ok(type_.convert_to_php_value(value, platform)?)
     }
@@ -1260,7 +1261,10 @@ impl Connection {
                      Doctrine\\DBAL\\ArrayParameterType given",
                 ));
             }
-            WrapperParameterType::Name(name) => types::get_type(&name.to_string_lossy())?,
+            WrapperParameterType::Name(name) => self
+                .config
+                .get_type_provider()
+                .get(&name.to_string_lossy())?,
             WrapperParameterType::Type(type_) => type_.clone(),
         };
         let platform = self.get_database_platform().await?;

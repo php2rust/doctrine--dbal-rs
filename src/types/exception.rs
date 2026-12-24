@@ -22,8 +22,9 @@ use super::Type;
 pub enum TypesException {
     /// `TypeAlreadyRegistered`: the message names the instance.
     TypeAlreadyRegistered(String),
-    /// `TypeArgumentCountError`, with the `ArgumentCountError` as previous.
-    TypeArgumentCountError { name: String, previous: Thrown },
+    /// `TypeArgumentCountError`: the type's name and the class whose
+    /// constructor has required parameters.
+    TypeArgumentCountError { name: String, class: String },
     /// `TypeNotFound`.
     TypeNotFound(String),
     /// `TypeNotRegistered`: the message names the instance.
@@ -32,6 +33,12 @@ pub enum TypesException {
     TypesAlreadyExists(String),
     /// `UnknownColumnType`.
     UnknownColumnType(String),
+    /// PHP's `InvalidArgumentException`, with its message: a class that
+    /// cannot be a type, or a service that is not one. It is not a
+    /// `TypesException` in PHP.
+    InvalidArgument(String),
+    /// What a type's constructor or the service container threw, as it is.
+    Thrown(Thrown),
 }
 
 /// `spl_object_hash($object)`: 32 hexadecimal digits that tell objects
@@ -60,16 +67,16 @@ impl TypesException {
         ))
     }
 
-    /// `TypeArgumentCountError::new($name, $previous)`.
-    pub fn type_argument_count_error(name: &str, previous: Thrown) -> Self {
-        Self::TypeArgumentCountError {
-            name: name.to_owned(),
-            previous,
+    /// The exception's class.
+    pub fn class(&self) -> &str {
+        match self {
+            Self::Thrown(thrown) => &thrown.class,
+            other => other.static_class(),
         }
     }
 
-    /// The exception's class.
-    pub fn class(&self) -> &'static str {
+    /// The class of the exceptions this package creates.
+    pub(crate) fn static_class(&self) -> &'static str {
         match self {
             Self::TypeAlreadyRegistered(_) => {
                 "Doctrine\\DBAL\\Types\\Exception\\TypeAlreadyRegistered"
@@ -81,29 +88,32 @@ impl TypesException {
             Self::TypeNotRegistered(_) => "Doctrine\\DBAL\\Types\\Exception\\TypeNotRegistered",
             Self::TypesAlreadyExists(_) => "Doctrine\\DBAL\\Types\\Exception\\TypesAlreadyExists",
             Self::UnknownColumnType(_) => "Doctrine\\DBAL\\Types\\Exception\\UnknownColumnType",
+            Self::InvalidArgument(_) => "InvalidArgumentException",
+            Self::Thrown(_) => "Throwable",
         }
     }
 
     /// `getMessage()`.
     pub fn message(&self) -> String {
         match self {
-            Self::TypeAlreadyRegistered(message) | Self::TypeNotRegistered(message) => {
-                message.clone()
-            }
-            Self::TypeArgumentCountError { name, .. } => {
-                format!("To register \"{name}\" pass an instance to `Type::addType` instead.")
-            }
+            Self::TypeAlreadyRegistered(message)
+            | Self::TypeNotRegistered(message)
+            | Self::InvalidArgument(message) => message.clone(),
+            Self::Thrown(thrown) => thrown.message.to_string_lossy().into_owned(),
+            Self::TypeArgumentCountError { name, class } => format!(
+                "Cannot register type \"{name}\" by class \"{class}\": its constructor has required parameters. Pass an instance."
+            ),
             Self::TypeNotFound(name) => {
                 format!("Type to be overwritten \"{name}\" does not exist.")
             }
             Self::TypesAlreadyExists(name) => format!("Type \"{name}\" already exists."),
             Self::UnknownColumnType(name) => format!(
-                "Unknown column type \"{name}\" requested. Any Doctrine type that you use has \
-                 to be registered with \\Doctrine\\DBAL\\Types\\Type::addType(). You can get a list of all the \
-                 known types with \\Doctrine\\DBAL\\Types\\Type::getTypesMap(). If this error occurs during database \
-                 introspection then you might have forgotten to register all database types for a Doctrine Type. \
-                 Use AbstractPlatform#registerDoctrineTypeMapping() or have your custom types implement \
-                 Type#getMappedDatabaseTypes(). If the type name is empty you might \
+                "Unknown column type \"{name}\" requested. Register it in the TypeProvider of the connection, which is \
+                 configured with Configuration::setTypeProvider() and does not see types registered globally. \
+                 If this error occurs during database introspection then you might have forgotten to register \
+                 all database types for a Doctrine Type. Use \
+                 AbstractPlatform::registerDoctrineTypeMapping() or have your custom types implement \
+                 Type::getMappedDatabaseTypes(). If the type name is empty you might \
                  have a problem with the cache or forgot some mapping information."
             ),
         }
@@ -112,7 +122,7 @@ impl TypesException {
     /// `getPrevious()`.
     pub fn previous(&self) -> Option<&Thrown> {
         match self {
-            Self::TypeArgumentCountError { previous, .. } => Some(previous),
+            Self::Thrown(thrown) => thrown.previous.as_deref(),
             _ => None,
         }
     }

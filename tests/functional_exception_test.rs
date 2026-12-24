@@ -12,9 +12,13 @@ use connection_support::{
     array, create_table_sql, ddl, drop_and_create_table, i, no_types, none, s,
 };
 use php_value::Value;
-use php2rust_doctrine_dbal::{DriverManager, Exception};
+use php2rust_doctrine_dbal::schema::Table;
+use php2rust_doctrine_dbal::types::Types;
+use php2rust_doctrine_dbal::{DriverManager, Exception, TransactionIsolationLevel};
+use schema_manager_support::{column, exec, primary_key};
+use servers_support::On;
 
-use crate::{connection_support, test_util};
+use crate::{connection_support, schema_manager_support, servers_support, test_util};
 
 #[tokio::test]
 async fn testPrimaryConstraintViolationException() {
@@ -223,6 +227,94 @@ async fn testConnectionExceptionSqLite() {
         ),
         "{e}"
     );
+}
+
+#[tokio::test]
+async fn testDeadlockExceptionOnSnapshotIsolationConflict() {
+    let test = "testDeadlockExceptionOnSnapshotIsolationConflict";
+    let Some(connection) = servers_support::connection(test, On::MySql).await else {
+        return;
+    };
+    if !test_util::instance_of(&connection, "MariaDBPlatform").await {
+        test_util::mark_test_skipped(test, "Restricted to MariaDB.");
+        return;
+    }
+    let variable = connection
+        .fetch_one(
+            "SHOW VARIABLES LIKE 'innodb_snapshot_isolation'",
+            &none(),
+            &no_types(),
+        )
+        .await
+        .unwrap();
+    if variable.is_none() {
+        test_util::mark_test_skipped(
+            test,
+            "Requires a MariaDB version with innodb_snapshot_isolation.",
+        );
+        return;
+    }
+
+    let table = Table::editor()
+        .set_unquoted_name("snapshot_isolation_table", None)
+        .set_columns(vec![
+            column("id", Types::INTEGER).create().unwrap(),
+            column("val", Types::INTEGER).create().unwrap(),
+        ])
+        .set_primary_key_constraint(primary_key(&["id"]))
+        .create()
+        .unwrap();
+    schema_manager_support::drop_and_create_table(&connection, &table).await;
+
+    let id = array([("id", i(1))]);
+    connection
+        .insert(
+            "snapshot_isolation_table",
+            &array([("id", i(1)), ("val", i(1))]),
+            &no_types(),
+        )
+        .await
+        .unwrap();
+
+    exec(&connection, "SET SESSION innodb_snapshot_isolation = ON").await;
+    connection
+        .set_transaction_isolation(TransactionIsolationLevel::RepeatableRead)
+        .await
+        .unwrap();
+
+    connection.begin_transaction().await.unwrap();
+    connection
+        .fetch_one(
+            "SELECT val FROM snapshot_isolation_table WHERE id = 1",
+            &none(),
+            &no_types(),
+        )
+        .await
+        .unwrap();
+
+    let other = DriverManager::get_connection(connection.get_params().clone(), None).unwrap();
+    other
+        .update(
+            "snapshot_isolation_table",
+            &array([("val", i(2))]),
+            &id,
+            &no_types(),
+        )
+        .await
+        .unwrap();
+    other.close();
+
+    let e = connection
+        .update(
+            "snapshot_isolation_table",
+            &array([("val", i(3))]),
+            &id,
+            &no_types(),
+        )
+        .await
+        .unwrap_err();
+    assert!(e.is_instance_of(Exception::DEADLOCK_EXCEPTION), "{e}");
+    assert_eq!(1020, e.code());
 }
 
 #[tokio::test]

@@ -1,5 +1,5 @@
 //! Port of tests/Platforms/MariaDBPlatformTest.php's own tests at
-//! doctrine/dbal c435cd7ea33e17d2a89288caf994cf3d4549b879, for
+//! doctrine/dbal 1b56fbfb22704712786fea81ff4bb156fcc6427e, for
 //! `MariaDBPlatformTest` and the tests that extend it
 //! (`MariaDB1052PlatformTest`, `MariaDB110700PlatformTest`,
 //! `MariaDB120300PlatformTest`). Each test is a generic function that a

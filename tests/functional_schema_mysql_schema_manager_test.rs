@@ -25,7 +25,7 @@ use php2rust_doctrine_dbal::platforms::{
 };
 use php2rust_doctrine_dbal::schema::{
     AbstractSchemaManager, Column, CurrentTimestamp, DefaultExpression, Index, IndexType,
-    PrimaryKeyConstraint, Table,
+    PrimaryKeyConstraint, Table, UniqueConstraint,
 };
 use php2rust_doctrine_dbal::types::{self, Type, TypeArgument, Types};
 use php2rust_doctrine_dbal::{
@@ -1072,7 +1072,7 @@ async fn testColumnIntrospection() {
     let sm = schema_manager(&connection).await;
     let mut table_editor = Table::editor().set_unquoted_name("test_column_introspection", None);
 
-    for (type_, _) in types::get_types_map() {
+    for (type_, _) in types::get_types_map().unwrap() {
         let column_editor = column(&format!("col_{type_}"), &type_);
         let column_editor = if type_ == Types::ENUM {
             column_editor.set_values(PhpArray::list([Value::string("foo"), Value::string("bar")]))
@@ -1375,4 +1375,59 @@ async fn testSwitchPrimaryKeyOrder() {
 #[tokio::test]
 async fn testUpdateSchemaWithForeignKeyRenaming() {
     schema_manager_functional_support::testUpdateSchemaWithForeignKeyRenaming::<Case>().await;
+}
+
+#[tokio::test]
+async fn testRecreateIntrospectedTableWithUniqueIndexAndConstraint() {
+    let Some(connection) =
+        connection("testRecreateIntrospectedTableWithUniqueIndexAndConstraint").await
+    else {
+        return;
+    };
+    let sm = schema_manager(&connection).await;
+    let table = Table::editor()
+        .set_unquoted_name("unique_round_trip", None)
+        .set_columns(vec![
+            column("a", Types::INTEGER).create().unwrap(),
+            column("b", Types::INTEGER).create().unwrap(),
+        ])
+        .set_indexes(vec![
+            Index::editor()
+                .set_unquoted_name("uniq_a")
+                .set_type(IndexType::Unique)
+                .set_unquoted_column_names(&["a"])
+                .create()
+                .unwrap(),
+        ])
+        .set_unique_constraints(vec![
+            UniqueConstraint::editor()
+                .set_unquoted_name("uniq_b")
+                .set_unquoted_column_names(&["b"])
+                .create()
+                .unwrap(),
+        ])
+        .create()
+        .unwrap();
+
+    drop_and_create_table(&connection, &table).await;
+
+    let introspected_table = sm
+        .introspect_table_by_unquoted_name("unique_round_trip", None)
+        .await
+        .unwrap();
+
+    drop_and_create_table(&connection, &introspected_table).await;
+
+    let recreated_table = sm
+        .introspect_table_by_unquoted_name("unique_round_trip", None)
+        .await
+        .unwrap();
+    assert!(
+        sm.create_comparator()
+            .await
+            .unwrap()
+            .compare_tables(&introspected_table, &recreated_table)
+            .unwrap()
+            .is_empty()
+    );
 }

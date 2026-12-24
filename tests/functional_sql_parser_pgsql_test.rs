@@ -1,6 +1,6 @@
 //! Port of `testPostgreSQLJSONBQuestionOperator` of
 //! tests/Functional/SQL/ParserTest.php at doctrine/dbal
-//! c435cd7ea33e17d2a89288caf994cf3d4549b879, on a live `PostgreSQL`
+//! 1b56fbfb22704712786fea81ff4bb156fcc6427e, on a live `PostgreSQL`
 //! server: the `pdo_pgsql` cargo feature and `DBAL_TEST_PGSQL_URL`
 //! (without the variable the test passes with a note). The driver does
 //! not stringify fetches (`PDO::ATTR_STRINGIFY_FETCHES` is off, as on PHP

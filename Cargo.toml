@@ -18,6 +18,7 @@ php2rust-doctrine-deprecations = { workspace = true }
 php-value = { workspace = true }
 php-regex = { workspace = true }
 psr-log = { workspace = true }
+symfony-service-contracts = { workspace = true }
 # The pdo_mysql driver's MySQL client: synchronous and pure Rust
 # (rust-mysql-simple), so that a lazy load can run where PHP code reads a
 # property (doctrine--orm-rs PLAN.md, D1 and D4). Vendored with
@@ -98,6 +99,7 @@ pdo_oci = ["oci8"]
 ibm_db2 = ["dep:odbc-api", "dep:ouroboros"]
 
 [dev-dependencies]
+psr-container = { workspace = true }
 php-value = { workspace = true, features = ["vectors"] }
 serde_json = "1.0.154"
 tokio = { version = "1.54.1", features = ["macros", "rt", "sync"] }
@@ -129,6 +131,11 @@ psr-log = { git = "https://github.com/php2rust/php-fig--log-rs", branch = "main"
 # symfony/console for the `Tools\Console` commands (optional in upstream's
 # composer.json too: `console` feature).
 symfony-console = { package = "php2rust-symfony-console", git = "https://github.com/php2rust/symfony--symfony-rs", branch = "main" }
+# symfony/service-contracts: the service provider that a `TypeRegistry`
+# reads its types from.
+symfony-service-contracts = { git = "https://github.com/php2rust/symfony--symfony-rs", branch = "main" }
+# psr/container, which the service providers of the tests implement.
+psr-container = { git = "https://github.com/php2rust/php-fig--container-rs", branch = "main" }
 
 # Lints for every member (`[lints] workspace = true`), the same rule set as
 # symfony-rs and php2rust-compatibility-tools, plus the Google Rust style

@@ -2,7 +2,7 @@
 //! inherits from tests/Platforms/MySQLPlatformTest.php,
 //! tests/Platforms/AbstractMySQLPlatformTestCase.php and
 //! tests/Platforms/AbstractPlatformTestCase.php, at doctrine/dbal
-//! c435cd7ea33e17d2a89288caf994cf3d4549b879. The test names are
+//! 1b56fbfb22704712786fea81ff4bb156fcc6427e. The test names are
 //! PHPUnit's; each calls the shared port of the class that declares it
 //! (`tests/platforms_support`, `tests/platforms_mysql_support`) on `Case`.
 //!

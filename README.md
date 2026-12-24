@@ -20,7 +20,7 @@ package substitutes. Supported behavior is limited to each project's
 documented scope.
 
 An unofficial Rust port of [Doctrine DBAL](https://github.com/doctrine/dbal)
-4.5.0, behaviour for behaviour: the same SQL, parameters, messages and
+4.6.0, behaviour for behaviour: the same SQL, parameters, messages and
 errors as the PHP library. The upstream PHPUnit tests are ported with the
 same names, and vectors recorded from real PHP 8.4.27 and doctrine/dbal
 pin what the tests leave open. Not affiliated with or endorsed by the

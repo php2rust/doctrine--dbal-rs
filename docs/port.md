@@ -29,13 +29,13 @@ assert_eq!(visitor.get_parameters(), &[Value::Int(1), Value::Int(2)]);
 | Statement parameters found by `SQL\Parser`: named (`:name`), positional (`?`, not `??`), skipped inside ANSI or MySQL string literals, backtick and bracket identifiers (not `ARRAY[`), `::` casts and comments | `SQL/Parser.php`, `SQL/Parser/Visitor.php` | ParserTest (4); oracle vectors (`tests/parser_vectors.rs`) |
 | List parameters expanded (`IN (?)` to `IN (?, ?, ?)`, empty list to `NULL`), named parameters made positional, types moved to their new positions; `MissingNamedParameter` / `MissingPositionalParameter` messages | `ExpandArrayParameters.php`, `ArrayParameters/Exception/*.php` | ExpandArrayParametersTest (3); oracle vectors |
 | `ParameterType` and `ArrayParameterType` cases and `toElementParameterType()` | `ParameterType.php`, `ArrayParameterType.php` | ExpandArrayParametersTest |
-| `QueryBuilder` SQL for SELECT (DISTINCT, FROM with aliases, inner/left/right/full joins in upstream's nesting order, WHERE, GROUP BY, HAVING, ORDER BY, LIMIT/OFFSET, FOR UPDATE [SKIP LOCKED], WITH), UNION [ALL], INSERT, UPDATE and DELETE; `where`/`andWhere`/`orWhere` and the HAVING equivalents' nesting; resets; the SQL cache, kept by `setValue()`, `setParameter()` and a failed `addUnion()` as in PHP | `Query/QueryBuilder.php`, `Query/*.php`, `SQL/Builder/{Select,DefaultSelect,Union,DefaultUnion,With}SQLBuilder.php` | QueryBuilderTest (73 of 84); oracle call sequences on two platforms (`tests/query_builder_vectors.rs`) |
+| `QueryBuilder` SQL for SELECT (DISTINCT, FROM with aliases, inner/left/right/full joins in upstream's nesting order, WHERE, GROUP BY, HAVING, ORDER BY, LIMIT/OFFSET, FOR UPDATE [SKIP LOCKED], WITH), UNION [ALL], INSERT, UPDATE and DELETE; `where`/`andWhere`/`orWhere` and the HAVING equivalents' nesting; resets; the SQL cache, kept by `setValue()`, `setParameter()` and a failed `addUnion()` as in PHP | `Query/QueryBuilder.php`, `Query/*.php`, `SQL/Builder/{Select,DefaultSelect,Union,DefaultUnion,With}SQLBuilder.php` | `addComment()`; QueryBuilderTest (83 of 94); oracle call sequences on two platforms (`tests/query_builder_vectors.rs`) |
 | Parameters: `setParameter(s)`, `getParameter(Type)(s)` with PHP's key normalization and order, `createNamedParameter()` (`:dcValueN`, custom placeholder) and `createPositionalParameter()` sharing one counter; `clone` gives object parameters a new identity | `Query/QueryBuilder.php` | QueryBuilderTest; oracle call sequences |
 | Messages of `QueryException`, `NonUniqueAlias`, `UnknownAlias`, `NotSupported` (`FOR UPDATE`, `SKIP LOCKED`) and the negative-offset `InvalidArgumentException` | `Query/QueryException.php`, `Query/Exception/*.php`, `Platforms/Exception/NotSupported.php`, `Exception/InvalidArgumentException.php` | QueryBuilderTest; oracle call sequences |
 | `ExpressionBuilder` comparisons, `IS [NOT] NULL`, `[NOT] LIKE ... ESCAPE`, `[NOT] IN (...)`, `and()`/`or()`; `literal()` delegates to the connection's `quote()` | `Query/Expression/ExpressionBuilder.php` | ExpressionBuilderTest (19) |
 | `CompositeExpression` `and()`/`or()`, immutable `with()`, `count()`, string form (one part bare, else parenthesized and joined) | `Query/Expression/CompositeExpression.php` | CompositeExpressionTest (3) |
 | `AbstractPlatform` defaults: `createSelectSQLBuilder()` (`FOR UPDATE`, `SKIP LOCKED`), `createUnionSQLBuilder()`, `createWithSQLBuilder()`, `modifyLimitQuery()`/`doModifyLimitQuery()`, `getUnionSelectPartSQL()` (`(sub)`), `getUnionAllSQL()`, `getUnionDistinctSQL()` | `Platforms/AbstractPlatform.php` | oracle call sequences ("default" platform: the methods as PostgreSQLPlatform keeps them) |
-| `Type` trait and the process-wide registry: `getType()`, `hasType()`, `addType()` (class or instance), `overrideType()`, `lookupName()`, `getTypesMap()`, identity by instance; `TypeRegistry` and its `TypeNotFound`, `TypesAlreadyExists`, `TypeAlreadyRegistered`, `TypeNotRegistered`, `UnknownColumnType`, `TypeArgumentCountError` messages | `Types/Type.php`, `Types/TypeRegistry.php`, `Types/Types.php`, `Types/Exception/*.php` | TypeTest (4), TypeRegistryTest (13), TypeAlreadyRegisteredTest (1), TypeNotRegisteredTest (1) |
+| `Type` trait and the process-wide registry: `getType()`, `hasType()`, `addType()` (class or instance), `overrideType()`, `lookupName()`, `getTypesMap()`, identity by instance; `TypeRegistry` and its `TypeNotFound`, `TypesAlreadyExists`, `TypeAlreadyRegistered`, `TypeNotRegistered`, `UnknownColumnType`, `TypeArgumentCountError` messages. The type provider of a connection (`TypeProvider`, `Configuration::setTypeProvider()`), which the connection, its platform and its schema objects use; a `TypeRegistry` has the built-in types and takes instances, classes (`TypeClass`: Rust has no reflection, so it tells how its constructor goes) or a service provider, and makes a type when it is first used; `Type`'s static methods are deprecated | `Types/Type.php`, `Types/TypeProvider.php`, `Types/TypeRegistry.php`, `Types/Types.php`, `Types/Exception/*.php` | TypeTest (4), TypeRegistryTest (35), ConfigurationTest (4), TypeAlreadyRegisteredTest (1), TypeNotRegisteredTest (1) |
 | The 31 built-in types' PHP and database conversions, binding types, SQL declarations (through the platform) and `ConversionException` messages: strings, GUID, integers, floats, decimal, `BcMath\Number`, boolean, binary, blob, JSON and JSON object, simple array, enum, date, time, date-time (mutable, immutable, tz, UTC, variable) and date interval | `Types/*Type.php`, `Types/ConversionException.php`, `Types/Exception/*.php` | 164 tests of the 27 type test files (`tests/types_*_test.rs`; the inherited `BaseDateTypeTestCase` tests repeated in each date class), ConversionExceptionTest (4), SerializationFailedTest (1) |
 | The `AbstractPlatform` methods the types call (declaration snippets, boolean conversion, date formats) and the column exceptions they throw (`ColumnLengthRequired`, `ColumnPrecisionRequired`, `ColumnScaleRequired`, `ColumnValuesRequired`, `InvalidColumnDeclaration`) | `Platforms/AbstractPlatform.php`, `Exception/*.php` | The type tests above, through a stub platform as upstream mocks it |
 | `DateTime::createFromFormat()`, `new DateTime($text)` and `new DateInterval($duration)` as the date types use them (in php-value) | php-value | 12,036 + 89 + 1,602 recorded answers (`tests/date_vectors.rs`); the texts refused are counted there |
@@ -111,21 +111,11 @@ merged.
 
 ## Differences
 
-PHP's parser is one PCRE pattern. PCRE stops at its limits where these
-matchers, which do not backtrack, go on; PHP then throws
-`SQL\Parser\Exception\RegularExpressionError`, which is not ported. Found
-with the oracle (PHP 8.4.27, default `pcre.backtrack_limit` and JIT):
-
-- An unterminated `/*` comment followed by about 20 or more bytes without
-  `*`: "Backtrack limit exhausted" (the comment pattern backtracks
-  exponentially). The Rust parser reads `/` as a single byte and goes on,
-  as PHP does for shorter tails; the database then refuses the SQL.
-- A MySQL-mode string literal of about 6,200 bytes or more, a bracket
-  identifier of about 25,000 bytes, or an unterminated comment with many
-  `*`: "JIT stack limit exhausted". The Rust parser accepts them.
-
-`tests/parser_vectors.rs` checks that each statement PHP refuses is one of
-these cases. The owner decided not to copy these limits (PLAN.md, decision 21).
+PHP's parser is one PCRE pattern, and `SQL\Parser\Exception\RegularExpressionError`
+tells that PCRE stopped at one of its limits. These matchers do not
+backtrack and have no such limit, so `parse()` never gives it. In
+4.6.0 PHP parses all the 3,027 recorded statements too, each with the
+same calls (`tests/parser_vectors.rs`); 4.5.0 refused some long ones.
 
 - A list parameter given as an object is refused with the `TypeError`
   message that `count()` gives for a non-countable value. For a
@@ -416,12 +406,13 @@ these cases. The owner decided not to copy these limits (PLAN.md, decision 21).
   ported managers (Rust has no subclasses of them), on the platform it
   likes. `createSchemaManager()` asks the configuration's factory each
   time, as PHP's connection keeps the one it was constructed with.
-- Some `Deprecation::triggerIfCalledFromOutside()` notices are not raised,
-  because Rust cannot see that a caller is outside the package and the
-  package calls these methods itself: the getters and `_setName()` of
-  `AbstractAsset`, the setters of `Column`, and
-  `getReservedKeywordsList()` with the keyword lists. PHP drops these
-  notices too, unless an application enables them.
+- `Deprecation::triggerIfCalledFromOutside()` looks at the backtrace; here
+  a method that the package calls too is `#[track_caller]` and looks at
+  its caller's file. Rust gives no caller for a call through
+  `dyn AbstractPlatform`, so `getReservedKeywordsList()`,
+  `supportsColumnLengthIndexes()` and the primary key case of
+  PostgreSQL's `getDropIndexSQL()` raise their notice only on the
+  platform's own type.
 - The tests upstream skips on every ported platform (ConnectionTest's
   three savepoints-not-supported tests and `testPersistentConnection`,
   WriteTest `testLastInsertIdNotSupported`) are n/a; the others run on a
@@ -512,11 +503,6 @@ these cases. The owner decided not to copy these limits (PLAN.md, decision 21).
   `PlatformState` the platform hands out (`platform_state()`). A platform
   that hands out none (the test stubs) has no type mapping, and
   `getReservedKeywordsList()` builds a new list on each call.
-- `Deprecation::triggerIfCalledFromOutside()` is raised by the public
-  methods only; the crate's own code calls internal variants, which gives
-  PHP's result for a caller outside DBAL. The two outside-caller checks of
-  overridable methods are not reproduced: `getReservedKeywordsList()`
-  (6607) and `supportsColumnLengthIndexes()` (6886) raise nothing.
 - The editors (`TableEditor`, `ColumnEditor`, `IndexEditor`,
   `ForeignKeyConstraintEditor`, `UniqueConstraintEditor`,
   `PrimaryKeyConstraintEditor`) are by-value builders. A call PHP throws

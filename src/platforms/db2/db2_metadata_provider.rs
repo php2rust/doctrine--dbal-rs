@@ -347,6 +347,7 @@ ORDER BY TC.TABNAME,
                     None,
                     Some(&cell_text(row, 1)?),
                     &cell_text(row, 2)?,
+                    Some(false),
                 )
             })
             .collect()

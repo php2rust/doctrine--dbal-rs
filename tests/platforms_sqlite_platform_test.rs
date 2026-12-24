@@ -1,6 +1,6 @@
 //! Port of tests/Platforms/SQLitePlatformTest.php with the tests it
 //! inherits from tests/Platforms/AbstractPlatformTestCase.php, at
-//! doctrine/dbal c435cd7ea33e17d2a89288caf994cf3d4549b879. The test names
+//! doctrine/dbal 1b56fbfb22704712786fea81ff4bb156fcc6427e. The test names
 //! are PHPUnit's; `SQLitePlatformTest`'s overridden expectations
 //! (`getGenerateTableSql()`, ...) are written in place. The data
 //! providers' rows are the recorded ones (tests/data/php.json).

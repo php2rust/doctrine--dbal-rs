@@ -9,6 +9,8 @@
 //!
 //! Upstream: doctrine/dbal src/Schema/TableEditor.php
 
+use std::sync::Arc;
+
 use php_value::{PhpArray, Value};
 
 use super::collections::{
@@ -26,6 +28,7 @@ use super::schema_config::TableConfiguration;
 use super::table::{Table, TableParts};
 use super::unique_constraint::UniqueConstraint;
 use crate::exception::Exception;
+use crate::types::TypeProvider;
 
 /// An argument of `setIndexes()` / `addIndex()`: `Index|IndexEditor`.
 #[derive(Debug, Clone)]
@@ -60,6 +63,7 @@ pub struct TableEditor {
     options: PhpArray,
     comment: String,
     configuration: Option<TableConfiguration>,
+    type_provider: Option<Arc<dyn TypeProvider>>,
 }
 
 fn names_equal(a: &UnqualifiedName, b: &UnqualifiedName) -> bool {
@@ -572,6 +576,14 @@ impl TableEditor {
         self
     }
 
+    /// `setTypeProvider($typeProvider)` (`@internal`): the types of the
+    /// deprecated `Column::getType()`.
+    #[must_use]
+    pub fn set_type_provider(mut self, type_provider: Option<Arc<dyn TypeProvider>>) -> Self {
+        self.type_provider = type_provider;
+        self
+    }
+
     /// `create()`.
     pub fn create(self) -> Result<Table, Exception> {
         if let Some(error) = self.error {
@@ -602,6 +614,8 @@ impl TableEditor {
                 renamed_columns: self.renamed_columns.clone(),
             },
         )?;
+
+        table.set_type_provider(self.type_provider);
 
         for editor in self.index_editors {
             editor.add_to_table(&mut table)?;

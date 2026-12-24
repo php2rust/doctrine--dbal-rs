@@ -24,7 +24,7 @@ use crate::exception::Exception;
 use crate::schema::name::UnquotedIdentifierFolding;
 use crate::schema::{ColumnDiff, Identifier, Index, TableDiff};
 use crate::sql::builder::{DefaultSelectSQLBuilder, SelectSQLBuilder};
-use crate::types::{self, PhpMappingType, Types};
+use crate::types::{PhpMappingType, Types};
 use crate::{TransactionIsolationLevel, deprecations};
 
 /// `NotSupported::new(__METHOD__)` of a `DB2Platform` method.
@@ -126,7 +126,10 @@ impl DB2Platform {
             || column_diff.has_fixed_changed()
         {
             *needs_reorg = true;
-            let type_ = types::get_type(new_column.get_type_name()).map_err(Exception::from)?;
+            let type_ = self
+                .type_provider()
+                .get(new_column.get_type_name())
+                .map_err(Exception::from)?;
             let declaration = type_.get_sql_declaration(&column_array, self)?;
             clauses.push(format!(
                 "{alter_clause} SET DATA TYPE {}",
@@ -205,14 +208,14 @@ impl AbstractPlatform for DB2Platform {
             ("blob", Types::BLOB),
             ("character", Types::STRING),
             ("clob", Types::TEXT),
-            ("date", Types::DATE_MUTABLE),
+            ("date", Types::DATE_IMMUTABLE),
             ("decimal", Types::DECIMAL),
             ("double", Types::FLOAT),
             ("integer", Types::INTEGER),
             ("real", Types::SMALLFLOAT),
             ("smallint", Types::SMALLINT),
-            ("time", Types::TIME_MUTABLE),
-            ("timestamp", Types::DATETIME_MUTABLE),
+            ("time", Types::TIME_IMMUTABLE),
+            ("timestamp", Types::DATETIME_IMMUTABLE),
             ("varbinary", Types::BINARY),
             ("varchar", Types::STRING),
         ]

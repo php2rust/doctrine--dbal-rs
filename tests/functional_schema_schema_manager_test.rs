@@ -17,9 +17,9 @@ use php2rust_doctrine_dbal::schema::{
 use php2rust_doctrine_dbal::types::Types;
 use php2rust_doctrine_dbal::{Connection, Exception, deprecations};
 use schema_manager_support::{
-    assert_index_equals, column, drop_and_create_schema, drop_and_create_table,
-    drop_table_if_exists, exec, foreign_key, index, platform, primary_key, schema_manager,
-    to_quoted_unqualified_name,
+    assert_index_equals, assert_unique_constraint_list_equals, column, drop_and_create_schema,
+    drop_and_create_table, drop_table_if_exists, exec, foreign_key, index, platform, primary_key,
+    schema_manager, to_quoted_unqualified_name,
 };
 use servers_support::{On, for_each};
 
@@ -428,43 +428,6 @@ async fn testIntrospectTableIndexes() {
     }
 }
 
-/// `toQuotedUniqueConstraint($constraint)`.
-fn to_quoted_unique_constraint(constraint: &UniqueConstraint) -> UniqueConstraint {
-    constraint
-        .edit()
-        .unwrap()
-        .set_name(
-            constraint
-                .get_object_name()
-                .unwrap()
-                .as_ref()
-                .map(to_quoted_unqualified_name),
-        )
-        .set_column_names(
-            constraint
-                .get_column_names()
-                .unwrap()
-                .iter()
-                .map(to_quoted_unqualified_name)
-                .collect(),
-        )
-        .create()
-        .unwrap()
-}
-
-/// `assertUniqueConstraintListEquals($expected, $actual)`.
-fn assert_unique_constraint_list_equals(
-    expected: &[&UniqueConstraint],
-    actual: &[&UniqueConstraint],
-) {
-    let quoted = |list: &[&UniqueConstraint]| -> Vec<UniqueConstraint> {
-        list.iter()
-            .map(|c| to_quoted_unique_constraint(c))
-            .collect()
-    };
-    assert_eq!(quoted(expected), quoted(actual));
-}
-
 /// `createTableWithUniqueConstraint($tableName, $uniqueConstraint)`.
 async fn create_table_with_unique_constraint(
     connection: &Connection,
@@ -510,6 +473,13 @@ async fn testIntrospectTableUniqueConstraints() {
     // quotedAndUnquotedUniqueConstraintIntrospection()
     for quoted in [false, true] {
         let connection = test_util::connection().await;
+        if test_util::instance_of(&connection, "AbstractMySQLPlatform").await {
+            test_util::mark_test_skipped(
+                "testIntrospectTableUniqueConstraints",
+                "MySQL and MariaDB introspect unique constraints as indexes.",
+            );
+            return;
+        }
         let sm = schema_manager(&connection).await;
         let (table_name, unique_constraint) = if quoted {
             (
@@ -582,6 +552,13 @@ async fn testIntrospectAllTablesUniqueConstraintsOnSchemalessPlatform() {
     let connection = test_util::connection().await;
     let sm = schema_manager(&connection).await;
     assert!(!platform(&connection).await.supports_schemas());
+    if test_util::instance_of(&connection, "AbstractMySQLPlatform").await {
+        test_util::mark_test_skipped(
+            "testIntrospectAllTablesUniqueConstraintsOnSchemalessPlatform",
+            "MySQL and MariaDB introspect unique constraints as indexes.",
+        );
+        return;
+    }
 
     let unique_constraint = create_unique_constraint();
     let table_name = OptionallyQualifiedName::unquoted("Enrollments", None).unwrap();

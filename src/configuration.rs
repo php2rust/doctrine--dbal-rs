@@ -1,7 +1,8 @@
 //! Port of Doctrine\DBAL\Configuration.php: what the connection reads of
 //! it, the result cache (a PSR-6 pool, compared by identity) and the
 //! driver middlewares (compared by identity) and the schema manager
-//! factory (compared by identity). The schema
+//! factory (compared by identity) and the type provider (compared by
+//! identity). The schema
 //! assets filter is a `Fn(&str) -> bool` (PHP's callable takes the asset
 //! name); configurations compare it by identity. The filter sits behind a
 //! lock, so `setSchemaAssetsFilter()` works on the configuration that a
@@ -18,6 +19,7 @@ use crate::Exception;
 use crate::cache::CacheItemPool;
 use crate::driver::middleware::Middleware;
 use crate::schema::SchemaManagerFactory;
+use crate::types::{self, TypeProvider};
 
 /// The callable that filters schema assets by name.
 pub type SchemaAssetsFilter = Arc<dyn Fn(&str) -> bool + Send + Sync>;
@@ -36,6 +38,8 @@ pub struct Configuration {
     /// The factory of the connection's schema managers (the default one
     /// without it).
     schema_manager_factory: Option<Arc<dyn SchemaManagerFactory>>,
+    /// The types of the connection (the global registry without it).
+    type_provider: Option<Arc<dyn TypeProvider>>,
 }
 
 impl fmt::Debug for Configuration {
@@ -54,6 +58,7 @@ impl Clone for Configuration {
             result_cache: self.result_cache.clone(),
             middlewares: self.middlewares.clone(),
             schema_manager_factory: self.schema_manager_factory.clone(),
+            type_provider: self.type_provider.clone(),
         }
     }
 }
@@ -81,6 +86,7 @@ impl PartialEq for Configuration {
                 (None, None) => true,
                 _ => false,
             }
+            && Arc::ptr_eq(&self.get_type_provider(), &other.get_type_provider())
     }
 }
 
@@ -100,6 +106,7 @@ impl Configuration {
             result_cache: None,
             middlewares: Vec::new(),
             schema_manager_factory: None,
+            type_provider: None,
         }
     }
 
@@ -137,6 +144,21 @@ impl Configuration {
         schema_manager_factory: Arc<dyn SchemaManagerFactory>,
     ) -> &mut Self {
         self.schema_manager_factory = Some(schema_manager_factory);
+        self
+    }
+
+    /// `getTypeProvider()`: the global type registry until
+    /// [`Self::set_type_provider`] gives another one.
+    pub fn get_type_provider(&self) -> Arc<dyn TypeProvider> {
+        match &self.type_provider {
+            Some(type_provider) => Arc::clone(type_provider),
+            None => Arc::clone(types::global_type_registry()) as Arc<dyn TypeProvider>,
+        }
+    }
+
+    /// `setTypeProvider($typeProvider)`.
+    pub fn set_type_provider(&mut self, type_provider: Arc<dyn TypeProvider>) -> &mut Self {
+        self.type_provider = Some(type_provider);
         self
     }
 

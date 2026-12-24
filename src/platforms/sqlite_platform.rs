@@ -22,7 +22,7 @@ use crate::schema::exception::column_does_not_exist;
 use crate::schema::name::UnquotedIdentifierFolding;
 use crate::schema::{
     ArrayMap, Column, DefaultExpressionObject, ForeignKeyConstraint, Identifier, Index, Table,
-    TableDiff, TableParts,
+    TableDiff, TableParts, UniqueConstraint,
 };
 use crate::sql::builder::{DefaultSelectSQLBuilder, SelectSQLBuilder};
 use crate::types::PhpMappingType;
@@ -195,8 +195,21 @@ impl SQLitePlatform {
         map
     }
 
-    /// `getIndexesInAlteredTable()` (private).
-    fn get_indexes_in_altered_table(diff: &TableDiff) -> Result<ArrayMap<Index>, Exception> {
+    /// `getColumnNamesForAlteredTable()` (private): the names to give the
+    /// given columns in the altered table, or `None` if the table drops
+    /// any of them.
+    fn get_column_names_for_altered_table(
+        column_names: &[String],
+        name_map: &ArrayMap<String>,
+    ) -> Option<Vec<String>> {
+        column_names
+            .iter()
+            .map(|column_name| name_map.get(&column_name.to_ascii_lowercase()).cloned())
+            .collect()
+    }
+
+    /// `getIndexesForAlteredTable()` (private).
+    fn get_indexes_for_altered_table(diff: &TableDiff) -> Result<ArrayMap<Index>, Exception> {
         let old_table = diff.get_old_table();
         let mut indexes = old_table.get_indexes().clone();
         let name_map = Self::get_diff_column_name_map(diff);
@@ -209,29 +222,18 @@ impl SQLitePlatform {
                 }
             }
 
-            let mut changed = false;
-            let mut index_columns = Vec::new();
-            let mut dropped = false;
             // Use the unquoted column names so the lookup is agnostic of
             // whether the index was introspected (which marks its column
             // names as quoted) or built in memory.
-            for column_name in index.get_unquoted_columns() {
-                let normalized_column_name = column_name.to_ascii_lowercase();
-                let Some(new_name) = name_map.get(&normalized_column_name) else {
-                    indexes.remove(key);
-                    dropped = true;
-                    break;
-                };
-                index_columns.push(new_name.clone());
-                if column_name != *new_name {
-                    changed = true;
-                }
-            }
-            if dropped {
+            let column_names = index.get_unquoted_columns();
+            let Some(index_columns) =
+                Self::get_column_names_for_altered_table(&column_names, &name_map)
+            else {
+                indexes.remove(key);
                 continue;
-            }
+            };
 
-            if changed {
+            if index_columns != column_names {
                 indexes.insert(
                     key,
                     Index::new(
@@ -271,8 +273,39 @@ impl SQLitePlatform {
         Ok(indexes)
     }
 
-    /// `getForeignKeysInAlteredTable()` (private).
-    fn get_foreign_keys_in_altered_table(
+    /// `getUniqueConstraintsForAlteredTable()` (private): the unique
+    /// constraints to create the altered table with, leaving out those over
+    /// a dropped column.
+    fn get_unique_constraints_for_altered_table(
+        diff: &TableDiff,
+    ) -> Result<Vec<UniqueConstraint>, Exception> {
+        let name_map = Self::get_diff_column_name_map(diff);
+        let mut unique_constraints = Vec::new();
+
+        for unique_constraint in diff.get_old_table().get_unique_constraints().values() {
+            let column_names: Vec<String> = unique_constraint
+                .get_column_names()?
+                .iter()
+                .map(|column_name| column_name.get_identifier().get_value().to_owned())
+                .collect();
+            if let Some(column_names) =
+                Self::get_column_names_for_altered_table(&column_names, &name_map)
+            {
+                let column_names: Vec<&str> = column_names.iter().map(String::as_str).collect();
+                unique_constraints.push(
+                    unique_constraint
+                        .edit()?
+                        .set_unquoted_column_names(&column_names)
+                        .create()?,
+                );
+            }
+        }
+
+        Ok(unique_constraints)
+    }
+
+    /// `getForeignKeysForAlteredTable()` (private).
+    fn get_foreign_keys_for_altered_table(
         diff: &TableDiff,
     ) -> Result<ArrayMap<ForeignKeyConstraint>, Exception> {
         let old_table = diff.get_old_table();
@@ -280,29 +313,18 @@ impl SQLitePlatform {
         let name_map = Self::get_diff_column_name_map(diff);
 
         for (key, constraint) in old_table.get_foreign_keys().iter() {
-            let mut changed = false;
-            let mut local_columns = Vec::new();
-            let mut dropped = false;
             // Use the unquoted column names so the lookup is agnostic of
             // whether the constraint was introspected (which marks its
             // column names as quoted) or built in memory.
-            for column_name in constraint.unquoted_local_columns() {
-                let normalized_column_name = column_name.to_ascii_lowercase();
-                let Some(new_name) = name_map.get(&normalized_column_name) else {
-                    foreign_keys.remove(key);
-                    dropped = true;
-                    break;
-                };
-                local_columns.push(new_name.clone());
-                if column_name != *new_name {
-                    changed = true;
-                }
-            }
-            if dropped {
+            let column_names = constraint.unquoted_local_columns();
+            let Some(local_columns) =
+                Self::get_column_names_for_altered_table(&column_names, &name_map)
+            else {
+                foreign_keys.remove(key);
                 continue;
-            }
+            };
 
-            if changed {
+            if local_columns != column_names {
                 foreign_keys.insert(
                     key,
                     ForeignKeyConstraint::new(
@@ -339,10 +361,10 @@ impl SQLitePlatform {
         Ok(foreign_keys)
     }
 
-    /// `getPrimaryIndexInAlteredTable()` (private).
-    fn get_primary_index_in_altered_table(diff: &TableDiff) -> Result<Vec<Index>, Exception> {
+    /// `getPrimaryIndexForAlteredTable()` (private).
+    fn get_primary_index_for_altered_table(diff: &TableDiff) -> Result<Vec<Index>, Exception> {
         let mut primary_index = Vec::new();
-        for index in Self::get_indexes_in_altered_table(diff)?.values() {
+        for index in Self::get_indexes_for_altered_table(diff)?.values() {
             if index.is_primary() {
                 primary_index = vec![index.clone()];
             }
@@ -721,8 +743,8 @@ impl AbstractPlatform for SQLitePlatform {
             ("boolean", "boolean"),
             ("char", "string"),
             ("clob", "text"),
-            ("date", "date"),
-            ("datetime", "datetime"),
+            ("date", "date_immutable"),
+            ("datetime", "datetime_immutable"),
             ("decimal", "decimal"),
             ("double", "float"),
             ("double precision", "float"),
@@ -742,8 +764,8 @@ impl AbstractPlatform for SQLitePlatform {
             ("smallint", "smallint"),
             ("string", "string"),
             ("text", "text"),
-            ("time", "time"),
-            ("timestamp", "datetime"),
+            ("time", "time_immutable"),
+            ("timestamp", "datetime_immutable"),
             ("tinyint", "boolean"),
             ("tinytext", "text"),
             ("varchar", "string"),
@@ -768,7 +790,7 @@ impl AbstractPlatform for SQLitePlatform {
     ) -> Result<Vec<String>, Exception> {
         let table = diff.get_old_table();
         let mut sql = Vec::new();
-        for index in Self::get_indexes_in_altered_table(diff)?.values() {
+        for index in Self::get_indexes_for_altered_table(diff)?.values() {
             if !index.is_primary() {
                 sql.push(self.get_create_index_sql(index, &table.get_quoted_name(self))?);
             }
@@ -920,8 +942,9 @@ impl AbstractPlatform for SQLitePlatform {
             &table.get_quoted_name(self),
             TableParts {
                 columns: columns.values().cloned().collect(),
-                indexes: Self::get_primary_index_in_altered_table(diff)?,
-                fk_constraints: Self::get_foreign_keys_in_altered_table(diff)?
+                indexes: Self::get_primary_index_for_altered_table(diff)?,
+                unique_constraints: Self::get_unique_constraints_for_altered_table(diff)?,
+                fk_constraints: Self::get_foreign_keys_for_altered_table(diff)?
                     .values()
                     .cloned()
                     .collect(),

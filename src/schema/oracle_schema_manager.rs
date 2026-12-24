@@ -316,11 +316,15 @@ impl<'c> AbstractSchemaManager<'c> for OracleSchemaManager<'c> {
             options.insert("comment", value(&table_column, "comments"));
         }
 
-        Column::new(
+        let mut column = Column::new(
             &self.get_quoted_identifier_name(&field_text(&table_column, "column_name")?),
             type_.as_str(),
             &options,
-        )
+        )?;
+        column.set_type_provider(Some(
+            self.connection().get_configuration().get_type_provider(),
+        ));
+        Ok(column)
     }
 
     #[allow(

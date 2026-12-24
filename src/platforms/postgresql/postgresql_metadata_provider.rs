@@ -483,6 +483,7 @@ ORDER BY n.nspname,
                     None,
                     Some(&cell_text(row, 2)?),
                     &cell_text(row, 3)?,
+                    Some(false),
                 )
             })
             .collect()

@@ -90,12 +90,12 @@ impl DriverConnection for Connection {
 
     fn commit(&self) -> BoxFuture<'_, Result<(), Exception>> {
         Box::pin(async move {
-            lock(&self.handle.resource)
+            let committed = lock(&self.handle.resource)
                 .client
                 .commit()
-                .map_err(|e| error(&e))?;
+                .map_err(|e| error(&e));
             self.handle.mode().enable_auto_commit();
-            Ok(())
+            committed
         })
     }
 

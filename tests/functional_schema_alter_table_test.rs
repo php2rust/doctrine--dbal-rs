@@ -12,7 +12,8 @@ use php2rust_doctrine_dbal::schema::{
 };
 use php2rust_doctrine_dbal::types::Types;
 use schema_manager_support::{
-    column, drop_and_create_table, drop_table_if_exists, foreign_key, primary_key, schema_manager,
+    assert_unique_constraint_list_equals, column, drop_and_create_table, drop_table_if_exists,
+    foreign_key, primary_key, schema_manager,
 };
 use servers_support::{On, for_each};
 
@@ -343,4 +344,67 @@ async fn testDropPrimaryKeyWithAutoincrementColumn() {
         .await;
     })
     .await;
+}
+
+#[tokio::test]
+async fn testAlterTableKeepsUniqueConstraint() {
+    let connection = test_util::connection().await;
+    drop_table_if_exists(&connection, "users").await;
+
+    let schema_manager = schema_manager(&connection).await;
+    let table = Table::editor()
+        .set_unquoted_name("users", None)
+        .set_columns(vec![
+            column("id", Types::INTEGER).create().unwrap(),
+            column("email", Types::STRING)
+                .set_length(Some(64))
+                .create()
+                .unwrap(),
+            column("name", Types::STRING)
+                .set_length(Some(32))
+                .create()
+                .unwrap(),
+        ])
+        .set_unique_constraints(vec![
+            UniqueConstraint::editor()
+                .set_unquoted_name("users_email_uq")
+                .set_unquoted_column_names(&["email"])
+                .create()
+                .unwrap(),
+        ])
+        .create()
+        .unwrap();
+    schema_manager.create_table(&table).await.unwrap();
+
+    let old_table = schema_manager
+        .introspect_table_by_unquoted_name("users", None)
+        .await
+        .unwrap();
+
+    let new_table = old_table
+        .edit()
+        .unwrap()
+        .modify_column_by_unquoted_name("name", |editor| editor.set_length(Some(64)))
+        .create()
+        .unwrap();
+
+    let diff = schema_manager
+        .create_comparator()
+        .await
+        .unwrap()
+        .compare_tables(&old_table, &new_table)
+        .unwrap();
+    schema_manager.alter_table(&diff).await.unwrap();
+
+    let actual = schema_manager
+        .introspect_table_unique_constraints_by_unquoted_name("users", None)
+        .await
+        .unwrap();
+    assert_unique_constraint_list_equals(
+        &old_table
+            .get_unique_constraints()
+            .values()
+            .collect::<Vec<_>>(),
+        &actual.iter().collect::<Vec<_>>(),
+    );
 }

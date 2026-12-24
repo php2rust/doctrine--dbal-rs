@@ -58,6 +58,16 @@ impl NameParser {
     }
 }
 
+/// The notice of a deprecated getter of `AbstractAsset`.
+#[track_caller]
+fn asset_deprecation(link: &str, method: &str, instead: &str) {
+    deprecations::trigger_if_caller_is_outside(link, || {
+        format!(
+            "Doctrine\\DBAL\\Schema\\AbstractAsset::{method} is deprecated and will be removed in 5.0.{instead}"
+        )
+    });
+}
+
 /// The state of `AbstractAsset` and its named subclasses.
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[expect(
@@ -256,19 +266,43 @@ impl AbstractAsset {
     }
 
     /// Is this asset in the default namespace?
+    #[track_caller]
     pub fn is_in_default_namespace(&self, default_namespace_name: &str) -> bool {
+        asset_deprecation(
+            "https://github.com/doctrine/dbal/pull/6664",
+            "isInDefaultNamespace",
+            "",
+        );
         self.namespace.is_none() || self.namespace.as_deref() == Some(default_namespace_name)
     }
 
     /// Gets the namespace name of this asset.
+    #[track_caller]
     pub fn get_namespace_name(&self) -> Option<&str> {
+        asset_deprecation(
+            "https://github.com/doctrine/dbal/pull/6664",
+            "getNamespaceName",
+            " Use NamedObject::getObjectName() and OptionallyQualifiedName::getQualifier() instead.",
+        );
         self.namespace.as_deref()
     }
 
     /// The shortest name is stripped of the default namespace. All other
     /// namespaced elements are returned as full-qualified names.
+    #[track_caller]
     pub fn get_shortest_name(&self, default_namespace_name: Option<&str>) -> String {
-        let mut shortest_name = self.get_name();
+        asset_deprecation(
+            "https://github.com/doctrine/dbal/pull/6657",
+            "getShortestName",
+            "",
+        );
+        self.shortest_name(default_namespace_name)
+    }
+
+    /// The body of [`Self::get_shortest_name`]: a `#[track_caller]` method would give
+    /// its own caller to the deprecated methods that the body calls.
+    fn shortest_name(&self, default_namespace_name: Option<&str>) -> String {
+        let mut shortest_name = self.full_name();
         if self.namespace.as_deref() == default_namespace_name {
             shortest_name.clone_from(&self.name);
         }
@@ -276,12 +310,22 @@ impl AbstractAsset {
     }
 
     /// Checks if this asset's name is quoted.
+    #[track_caller]
     pub fn is_quoted(&self) -> bool {
+        asset_deprecation("https://github.com/doctrine/dbal/pull/7084", "isQuoted", "");
         self.quoted
     }
 
     /// Returns the name of this schema asset.
+    #[track_caller]
     pub fn get_name(&self) -> String {
+        asset_deprecation("https://github.com/doctrine/dbal/pull/7094", "getName", "");
+        self.full_name()
+    }
+
+    /// The body of [`Self::get_name`]: a `#[track_caller]` method would give
+    /// its own caller to the deprecated methods that the body calls.
+    fn full_name(&self) -> String {
         match &self.namespace {
             Some(namespace) => format!("{namespace}.{}", self.name),
             None => self.name.clone(),
@@ -292,13 +336,25 @@ impl AbstractAsset {
     /// defined with one. Otherwise return the plain unquoted value.
     ///
     /// Reserved keywords are quoted.
+    #[track_caller]
     pub fn get_quoted_name(&self, platform: &(impl AbstractPlatform + ?Sized)) -> String {
+        asset_deprecation(
+            "https://github.com/doctrine/dbal/pull/6674",
+            "getQuotedName",
+            "",
+        );
+        self.quoted_name(platform)
+    }
+
+    /// The body of [`Self::get_quoted_name`]: a `#[track_caller]` method would give
+    /// its own caller to the deprecated methods that the body calls.
+    fn quoted_name(&self, platform: &(impl AbstractPlatform + ?Sized)) -> String {
         let keywords = platform.get_reserved_keywords_list();
         let folding = platform.get_unquoted_identifier_folding();
         let mut parts = Vec::new();
         let mut normalized_parts = Vec::new();
 
-        for identifier in self.get_name().split('.') {
+        for identifier in self.full_name().split('.') {
             let is_quoted = self.quoted || keywords.is_keyword(identifier);
             if is_quoted {
                 parts.push(platform.quote_single_identifier(identifier));

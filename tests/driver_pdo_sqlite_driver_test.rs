@@ -1,7 +1,7 @@
 //! Port of tests/Driver/PDO/SQLite/DriverTest.php with the tests it
 //! inherits from tests/Driver/AbstractSQLiteDriverTestCase.php and
 //! tests/Driver/AbstractDriverTestCase.php, at doctrine/dbal
-//! c435cd7ea33e17d2a89288caf994cf3d4549b879. Names and assertions are
+//! 1b56fbfb22704712786fea81ff4bb156fcc6427e. Names and assertions are
 //! PHPUnit's. `testThrowsExceptionOnCreatingDatabasePlatformsForInvalidVersion`
 //! is skipped upstream for the `SQLite` drivers (parity marks it n/a).
 //!

@@ -1,5 +1,5 @@
 //! Port of tests/Portability/ConnectionTest.php at doctrine/dbal
-//! c435cd7ea33e17d2a89288caf994cf3d4549b879. Names and assertions are
+//! 1b56fbfb22704712786fea81ff4bb156fcc6427e. Names and assertions are
 //! PHPUnit's. The mock is a driver connection that counts its
 //! `getServerVersion()` calls and gives the native connection it holds;
 //! `assertSame()` of two objects is `Arc::ptr_eq()`.

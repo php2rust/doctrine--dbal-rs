@@ -364,6 +364,10 @@ impl<'c> AbstractSchemaManager<'c> for SQLiteSchemaManager<'c> {
             &options,
         )?;
 
+        column.set_type_provider(Some(
+            self.connection().get_configuration().get_type_provider(),
+        ));
+
         if type_name == Types::STRING || type_name == Types::TEXT {
             let collation = if isset(table_column, "collation") {
                 value(table_column, "collation")

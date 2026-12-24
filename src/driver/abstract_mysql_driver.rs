@@ -45,7 +45,7 @@ pub trait AbstractMySQLDriver {
     }
 }
 
-const DEPRECATION_LINK: &str = "https://github.com/doctrine/dbal/pull/6343";
+const DEPRECATION_LINK: &str = "https://github.com/doctrine/dbal/pull/7581";
 
 /// The platform `getDatabasePlatform()` returns for a server version.
 pub fn mysql_platform_for_version(version: &str) -> Result<PlatformBox, Exception> {
@@ -59,15 +59,18 @@ pub fn mysql_platform_for_version(version: &str) -> Result<PlatformBox, Exceptio
         if at_least(&mariadb_version, "11.7.0") {
             return Ok(Box::new(MariaDB110700Platform::new()));
         }
+        if at_least(&mariadb_version, "10.11.0") {
+            return Ok(Box::new(MariaDB1010Platform::new()));
+        }
+        deprecations::trigger(DEPRECATION_LINK, || {
+            "Support for MariaDB < 10.11.0 is deprecated and will be removed in DBAL 5".to_owned()
+        });
         if at_least(&mariadb_version, "10.10.0") {
             return Ok(Box::new(MariaDB1010Platform::new()));
         }
         if at_least(&mariadb_version, "10.6.0") {
             return Ok(Box::new(MariaDB1060Platform::new()));
         }
-        deprecations::trigger(DEPRECATION_LINK, || {
-            "Support for MariaDB < 10.6.0 is deprecated and will be removed in DBAL 5".to_owned()
-        });
         if at_least(&mariadb_version, "10.5.2") {
             return Ok(Box::new(MariaDB1052Platform::new()));
         }
@@ -77,12 +80,12 @@ pub fn mysql_platform_for_version(version: &str) -> Result<PlatformBox, Exceptio
     if at_least(version, "8.4.0") {
         return Ok(Box::new(MySQL84Platform::new()));
     }
+    deprecations::trigger(DEPRECATION_LINK, || {
+        "Support for MySQL < 8.4 is deprecated and will be removed in DBAL 5".to_owned()
+    });
     if at_least(version, "8.0.0") {
         return Ok(Box::new(MySQL80Platform::new()));
     }
-    deprecations::trigger(DEPRECATION_LINK, || {
-        "Support for MySQL < 8 is deprecated and will be removed in DBAL 5".to_owned()
-    });
     Ok(Box::new(MySQLPlatform::new()))
 }
 

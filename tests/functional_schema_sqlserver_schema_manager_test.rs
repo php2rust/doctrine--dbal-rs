@@ -27,14 +27,15 @@ use php_value::{PhpArray, Value};
 use php2rust_doctrine_dbal::schema::name::{OptionallyQualifiedName, UnqualifiedName};
 use php2rust_doctrine_dbal::schema::{
     AbstractSchemaManager, ForeignKeyConstraint, Index, SchemaDiff, SchemaDiffParts, Sequence,
-    Table,
+    Table, UniqueConstraint,
 };
 use php2rust_doctrine_dbal::types::Types;
 use php2rust_doctrine_dbal::{Configuration, Connection, Exception, ParameterTypes};
 use schema_manager_functional_support::SchemaManagerFunctionalTestCase;
 use schema_manager_support::{
-    assert_foreign_key_constraint_list_equals, assert_index_list_equals, column, create_test_table,
-    drop_and_create_table, exec, foreign_key, platform, primary_key, schema_manager,
+    assert_foreign_key_constraint_list_equals, assert_index_list_equals,
+    assert_unique_constraint_list_equals, column, create_test_table, drop_and_create_table, exec,
+    foreign_key, platform, primary_key, schema_manager,
 };
 use test_util::TestConnection;
 
@@ -963,4 +964,33 @@ async fn testNvarcharMaxIsLengthMinus1() {
         Some(128),
         table.get_column("col_nvarchar").unwrap().get_length()
     );
+}
+
+#[tokio::test]
+async fn testClusteredUniqueConstraint() {
+    let Some(connection) = connection("testClusteredUniqueConstraint").await else {
+        return;
+    };
+    let sm = schema_manager(&connection).await;
+
+    let unique_constraint = UniqueConstraint::editor()
+        .set_unquoted_name("test_clustered_unique_uq")
+        .set_unquoted_column_names(&["id"])
+        .set_is_clustered(true)
+        .create()
+        .unwrap();
+
+    let table = Table::editor()
+        .set_unquoted_name("test_clustered_unique", None)
+        .set_columns(vec![column("id", Types::INTEGER).create().unwrap()])
+        .set_unique_constraints(vec![unique_constraint.clone()])
+        .create()
+        .unwrap();
+    drop_and_create_table(&connection, &table).await;
+
+    let actual = sm
+        .introspect_table_unique_constraints_by_unquoted_name("test_clustered_unique", None)
+        .await
+        .unwrap();
+    assert_unique_constraint_list_equals(&[&unique_constraint], &actual.iter().collect::<Vec<_>>());
 }

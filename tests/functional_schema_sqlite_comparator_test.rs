@@ -1,5 +1,5 @@
 //! Port of tests/Functional/Schema/SQLite/ComparatorTest.php at
-//! doctrine/dbal c435cd7ea33e17d2a89288caf994cf3d4549b879, on
+//! doctrine/dbal 1b56fbfb22704712786fea81ff4bb156fcc6427e, on
 //! `pdo_sqlite` in memory. Names and assertions are PHPUnit's.
 //!
 //! Upstream: doctrine/dbal tests/Functional/Schema/SQLite/ComparatorTest.php

@@ -1,6 +1,6 @@
 //! Port of `testPgSQLSubclass` of
 //! tests/Functional/Driver/PDO/PDOSubclassTest.php at doctrine/dbal
-//! c435cd7ea33e17d2a89288caf994cf3d4549b879, on a live `PostgreSQL`
+//! 1b56fbfb22704712786fea81ff4bb156fcc6427e, on a live `PostgreSQL`
 //! server: the `pdo_pgsql` cargo feature and `DBAL_TEST_PGSQL_URL`
 //! (without the variable the test passes with a note). The class's other
 //! tests need other drivers. `assertInstanceOf(Pgsql::class, ...)` is

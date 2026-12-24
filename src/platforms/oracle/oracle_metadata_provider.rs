@@ -365,6 +365,7 @@ ORDER BY C.TABLE_NAME,
                     None,
                     Some(&cell_text(row, 1)?),
                     &cell_text(row, 2)?,
+                    Some(false),
                 )
             })
             .collect()

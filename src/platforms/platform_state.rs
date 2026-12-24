@@ -1,17 +1,18 @@
 //! The state an `AbstractPlatform` keeps between calls (its
-//! `$doctrineTypeMapping` and `$_keywords` properties), and the argument
+//! `$doctrineTypeMapping`, `$_keywords` and `$typeProvider` properties), and the argument
 //! types the trait's schema methods take.
 //!
 //! Upstream: none
 
 use std::collections::BTreeMap;
-use std::sync::{Arc, Mutex, OnceLock, PoisonError};
+use std::sync::{Arc, Mutex, OnceLock, PoisonError, RwLock};
 
 use php_value::{PhpArray, PhpString, Value};
 
 use super::keywords::KeywordList;
 use crate::exception::Exception;
 use crate::schema::{ForeignKeyConstraint, Index, UniqueConstraint};
+use crate::types::TypeProvider;
 
 /// The mutable part of a platform (PHP's instance properties), shared
 /// through `&self` as PHP objects are.
@@ -19,6 +20,7 @@ use crate::schema::{ForeignKeyConstraint, Index, UniqueConstraint};
 pub struct PlatformState {
     type_mapping: Mutex<Option<BTreeMap<String, String>>>,
     keywords: OnceLock<Arc<KeywordList>>,
+    type_provider: RwLock<Option<Arc<dyn TypeProvider>>>,
 }
 
 impl PlatformState {
@@ -47,6 +49,30 @@ impl PlatformState {
             Some(mapping) => Ok(f(mapping)),
             None => Err(Exception::new(Exception::UNSUPPORTED, "type mapping")),
         }
+    }
+
+    /// `$this->typeProvider = $typeProvider`.
+    #[expect(
+        clippy::disallowed_methods,
+        reason = "a panic while the provider is swapped leaves a whole Arc: PHP has no locks to poison"
+    )]
+    pub(crate) fn set_type_provider(&self, type_provider: Arc<dyn TypeProvider>) {
+        *self
+            .type_provider
+            .write()
+            .unwrap_or_else(PoisonError::into_inner) = Some(type_provider);
+    }
+
+    /// `$this->typeProvider`.
+    #[expect(
+        clippy::disallowed_methods,
+        reason = "a panic while the provider is swapped leaves a whole Arc: PHP has no locks to poison"
+    )]
+    pub(crate) fn type_provider(&self) -> Option<Arc<dyn TypeProvider>> {
+        self.type_provider
+            .read()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone()
     }
 
     /// `$this->_keywords ??= $create()`.

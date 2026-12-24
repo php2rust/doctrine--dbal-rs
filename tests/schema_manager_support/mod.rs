@@ -14,7 +14,7 @@ use php2rust_doctrine_dbal::schema::name::{
 };
 use php2rust_doctrine_dbal::schema::{
     AbstractSchemaManager, Column, ColumnEditor, ForeignKeyConstraint, Index, IndexedColumn,
-    PrimaryKeyConstraint, Schema, SchemaManager, Table,
+    PrimaryKeyConstraint, Schema, SchemaManager, Table, UniqueConstraint,
 };
 use php2rust_doctrine_dbal::types::Types;
 use php2rust_doctrine_dbal::{Configuration, Connection, DriverManager, Exception, ParameterTypes};
@@ -408,4 +408,41 @@ pub fn assert_foreign_key_equals(expected: &ForeignKeyConstraint, actual: &Forei
 
 fn value_eq(a: &Value, b: &Value) -> bool {
     php_value::vectors::phpunit_equals(a, b)
+}
+
+/// `toQuotedUniqueConstraint($constraint)`.
+pub fn to_quoted_unique_constraint(constraint: &UniqueConstraint) -> UniqueConstraint {
+    constraint
+        .edit()
+        .unwrap()
+        .set_name(
+            constraint
+                .get_object_name()
+                .unwrap()
+                .as_ref()
+                .map(to_quoted_unqualified_name),
+        )
+        .set_column_names(
+            constraint
+                .get_column_names()
+                .unwrap()
+                .iter()
+                .map(to_quoted_unqualified_name)
+                .collect(),
+        )
+        .create()
+        .unwrap()
+}
+
+/// `assertUniqueConstraintListEquals($expected, $actual)`.
+pub fn assert_unique_constraint_list_equals(
+    expected: &[&UniqueConstraint],
+    actual: &[&UniqueConstraint],
+) {
+    let quoted = |list: &[&UniqueConstraint]| -> Vec<UniqueConstraint> {
+        list.iter()
+            .map(|c| to_quoted_unique_constraint(c))
+            .collect()
+    };
+    assert_eq!(quoted(expected), quoted(actual));
 }

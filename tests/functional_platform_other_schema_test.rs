@@ -1,5 +1,5 @@
 //! Port of tests/Functional/Platform/OtherSchemaTest.php at doctrine/dbal
-//! c435cd7ea33e17d2a89288caf994cf3d4549b879, on `pdo_sqlite` in memory.
+//! 1b56fbfb22704712786fea81ff4bb156fcc6427e, on `pdo_sqlite` in memory.
 //! Names and assertions are PHPUnit's. Upstream opens the attached file a
 //! second time with `DsnParser` and the `sqlite3` driver
 //! (`sqlite3:////tmp/test_other_schema.sqlite`); here the parameters are

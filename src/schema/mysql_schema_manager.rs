@@ -378,6 +378,9 @@ impl<'c> AbstractSchemaManager<'c> for MySQLSchemaManager<'c> {
             type_name.as_str(),
             &options,
         )?;
+        column.set_type_provider(Some(
+            self.connection().get_configuration().get_type_provider(),
+        ));
         column.set_platform_option("charset", value(&table_column, "characterset"));
         column.set_platform_option("collation", value(&table_column, "collation"));
 

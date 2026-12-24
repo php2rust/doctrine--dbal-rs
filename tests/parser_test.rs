@@ -1,4 +1,4 @@
-//! ParserTest.php at doctrine/dbal c435cd7ea33e17d2a89288caf994cf3d4549b879.
+//! ParserTest.php at doctrine/dbal 1b56fbfb22704712786fea81ff4bb156fcc6427e.
 //! Names and assertions are PHPUnit's; the provider rows are upstream's,
 //! recorded by running its providers (tests/data/php.json).
 //!
@@ -82,5 +82,118 @@ fn testAnsiEscaping() {
 fn testMySQLEscaping() {
     for (name, args) in rows("testMySQLEscaping", 2) {
         assert_parsed(true, &bytes(&args[0]), &bytes(&args[1]), &name);
+    }
+}
+
+/// `getLargeStatements()`: the rows, and their names.
+fn large_statements() -> Vec<(String, String, String)> {
+    let row = |name: &str, sql: String, expected: String| (name.to_owned(), sql, expected);
+    let mut rows = Vec::new();
+
+    let unterminated_comment = format!("/* {}", "a*b ".repeat(1000));
+    rows.push(row(
+        "Unterminated multi-line comment",
+        format!("{unterminated_comment}FROM foo WHERE bar = ? AND baz = :baz"),
+        format!("{unterminated_comment}FROM foo WHERE bar = {{?}} AND baz = {{:baz}}"),
+    ));
+
+    let comment = format!("/*{}\n */", "\n * ? :note".repeat(20000));
+    rows.push(row(
+        "Multi-line comment with many asterisks",
+        format!("{comment} SELECT ?"),
+        format!("{comment} SELECT {{?}}"),
+    ));
+
+    let comments = format!(
+        "/*{}\n */\nCREATE TABLE foo (bar INT);\n",
+        "\n * note".repeat(220)
+    )
+    .repeat(30);
+    rows.push(row(
+        "Adjacent multi-line comments",
+        format!("{comments}SELECT :bar"),
+        format!("{comments}SELECT {{:bar}}"),
+    ));
+
+    let identifier = format!("[{}]", "x".repeat(65536));
+    rows.push(row(
+        "Bracket identifier",
+        format!("SELECT {identifier} FROM foo WHERE bar = ?"),
+        format!("SELECT {identifier} FROM foo WHERE bar = {{?}}"),
+    ));
+
+    let identifiers = format!("[{}]", "x".repeat(1024)).repeat(64);
+    rows.push(row(
+        "Adjacent bracket identifiers",
+        format!("SELECT {identifiers} FROM foo WHERE bar = ?"),
+        format!("SELECT {identifiers} FROM foo WHERE bar = {{?}}"),
+    ));
+
+    for count in [62, 63, 64, 65, 66, 128, 129] {
+        let tokens = "`foo`".repeat(count);
+        rows.push(row(
+            &format!("Parameter after {count} tokens"),
+            format!("{tokens}? {tokens}:bar"),
+            format!("{tokens}{{?}} {tokens}{{:bar}}"),
+        ));
+    }
+
+    let columns = "`foo`, ".repeat(1_048_576);
+    rows.push(row(
+        "Multi-megabyte statement",
+        format!("SELECT {columns}? FROM foo"),
+        format!("SELECT {columns}{{?}} FROM foo"),
+    ));
+    rows
+}
+
+/// `getLargeMySQLStatements()`.
+fn large_my_sql_statements() -> [(&'static str, String, String); 2] {
+    let literal = |quote: char| {
+        format!(
+            "{quote}{}{quote}",
+            format!("{}\\{quote}", "x".repeat(62)).repeat(2048)
+        )
+    };
+    let single_quoted = literal('\'');
+    let double_quoted = literal('"');
+    let literals = vec![format!("'{}'", "lorem \\' ipsum \\\\ dolor ".repeat(48)); 64].join(", ");
+    [
+        (
+            "String literals",
+            format!(
+                "SELECT {single_quoted}, {double_quoted} FROM foo WHERE bar = ? AND baz = :baz"
+            ),
+            format!(
+                "SELECT {single_quoted}, {double_quoted} FROM foo WHERE bar = {{?}} AND baz = {{:baz}}"
+            ),
+        ),
+        (
+            "Adjacent string literals",
+            format!("SELECT {literals} FROM foo WHERE bar = ?"),
+            format!("SELECT {literals} FROM foo WHERE bar = {{?}}"),
+        ),
+    ]
+}
+
+#[test]
+fn testLargeStatements() {
+    for (name, sql, expected) in large_statements() {
+        for (mode, my_sql_string_escaping) in [("ANSI", false), ("MySQL", true)] {
+            assert_parsed(
+                my_sql_string_escaping,
+                sql.as_bytes(),
+                expected.as_bytes(),
+                &format!("{mode}: {name}"),
+            );
+        }
+    }
+    for (name, sql, expected) in large_my_sql_statements() {
+        assert_parsed(
+            true,
+            sql.as_bytes(),
+            expected.as_bytes(),
+            &format!("MySQL: {name}"),
+        );
     }
 }

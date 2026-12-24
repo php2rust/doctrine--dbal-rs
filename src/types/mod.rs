@@ -16,9 +16,9 @@ use std::sync::{Arc, OnceLock};
 
 use php_value::{PhpArray, PhpString, Thrown, Value};
 
-use crate::ParameterType;
 use crate::exception::Exception;
 use crate::platforms::AbstractPlatform;
+use crate::{ParameterType, deprecations};
 
 mod binary_type;
 mod boolean_type;
@@ -35,6 +35,7 @@ mod names;
 mod php_mapping_type;
 mod simple_array_type;
 mod string_type;
+mod type_provider;
 mod type_registry;
 
 pub use binary_type::{BinaryType, BlobType};
@@ -55,7 +56,9 @@ pub use names::Types;
 pub use php_mapping_type::PhpMappingType;
 pub use simple_array_type::SimpleArrayType;
 pub use string_type::{AsciiStringType, GuidType, StringType, TextType};
-pub use type_registry::TypeRegistry;
+pub(crate) use type_provider::TypeProviderProperty;
+pub use type_provider::{TypeIterator, TypeProvider};
+pub use type_registry::{TypeRegistry, TypeServices};
 
 /// What a conversion throws.
 #[derive(Debug, Clone)]
@@ -204,19 +207,25 @@ pub trait Type: Send + Sync + fmt::Debug {
     }
 }
 
-/// A class name given to `Type::addType()` / `Type::overrideType()`
-/// (`class-string<Type>`): how `new $class()` builds it, or the
-/// `ArgumentCountError` its constructor throws without arguments.
-#[derive(Clone, Copy)]
-pub struct TypeClass {
-    pub name: &'static str,
-    pub construct: fn() -> Result<Arc<dyn Type>, Thrown>,
+/// How `new $class()` goes for a class string, which PHP reads from its
+/// reflection.
+#[derive(Debug, Clone, Copy)]
+pub enum TypeConstructor {
+    /// A constructor without required parameters.
+    New(fn() -> Result<Arc<dyn Type>, Thrown>),
+    /// A constructor with required parameters.
+    RequiredParameters,
+    /// An abstract class, or one whose constructor is not public.
+    NotInstantiable,
+    /// A class that does not extend `Type`.
+    NotAType,
 }
 
-impl fmt::Debug for TypeClass {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.debug_tuple("TypeClass").field(&self.name).finish()
-    }
+/// A class name given to a [`TypeRegistry`] (`class-string<Type>`).
+#[derive(Debug, Clone, Copy)]
+pub struct TypeClass {
+    pub name: &'static str,
+    pub constructor: TypeConstructor,
 }
 
 /// `class-string<Type>|Type`.
@@ -226,112 +235,177 @@ pub enum TypeArgument {
     Instance(Arc<dyn Type>),
 }
 
-impl TypeArgument {
-    fn instantiate(self, name: &str) -> Result<Arc<dyn Type>, TypesException> {
-        match self {
-            Self::Instance(type_) => Ok(type_),
-            Self::Class(class) => (class.construct)()
-                .map_err(|previous| TypesException::type_argument_count_error(name, previous)),
-        }
-    }
-}
-
 impl From<Arc<dyn Type>> for TypeArgument {
     fn from(type_: Arc<dyn Type>) -> Self {
         Self::Instance(type_)
     }
 }
 
-/// The map of supported doctrine mapping types.
-fn builtin_types() -> Vec<(&'static str, Arc<dyn Type>)> {
-    vec![
-        (Types::ASCII_STRING, Arc::new(AsciiStringType)),
-        (Types::BIGINT, Arc::new(BigIntType)),
-        (Types::BINARY, Arc::new(BinaryType)),
-        (Types::BLOB, Arc::new(BlobType)),
-        (Types::BOOLEAN, Arc::new(BooleanType)),
-        (Types::DATE_MUTABLE, Arc::new(DateType)),
-        (Types::DATE_IMMUTABLE, Arc::new(DateImmutableType)),
-        (Types::DATEINTERVAL, Arc::new(DateIntervalType)),
-        (Types::DATETIME_MUTABLE, Arc::new(DateTimeType)),
-        (Types::DATETIME_IMMUTABLE, Arc::new(DateTimeImmutableType)),
-        (Types::DATETIME_UTC_MUTABLE, Arc::new(DateTimeUtcType)),
-        (
-            Types::DATETIME_UTC_IMMUTABLE,
-            Arc::new(DateTimeUtcImmutableType),
-        ),
-        (Types::DATETIMETZ_MUTABLE, Arc::new(DateTimeTzType)),
-        (
-            Types::DATETIMETZ_IMMUTABLE,
-            Arc::new(DateTimeTzImmutableType),
-        ),
-        (Types::DECIMAL, Arc::new(DecimalType)),
-        (Types::NUMBER, Arc::new(NumberType)),
-        (Types::ENUM, Arc::new(EnumType)),
-        (Types::FLOAT, Arc::new(FloatType)),
-        (Types::GUID, Arc::new(GuidType)),
-        (Types::INTEGER, Arc::new(IntegerType)),
-        (Types::JSON, Arc::new(JsonType)),
-        (Types::JSON_OBJECT, Arc::new(JsonObjectType)),
-        (Types::JSONB, Arc::new(JsonbType)),
-        (Types::JSONB_OBJECT, Arc::new(JsonbObjectType)),
-        (Types::SIMPLE_ARRAY, Arc::new(SimpleArrayType)),
-        (Types::SMALLFLOAT, Arc::new(SmallFloatType)),
-        (Types::SMALLINT, Arc::new(SmallIntType)),
-        (Types::STRING, Arc::new(StringType)),
-        (Types::TEXT, Arc::new(TextType)),
-        (Types::TIME_MUTABLE, Arc::new(TimeType)),
-        (Types::TIME_IMMUTABLE, Arc::new(TimeImmutableType)),
-    ]
+impl From<TypeClass> for TypeArgument {
+    fn from(class: TypeClass) -> Self {
+        Self::Class(class)
+    }
 }
 
-/// `Type::getTypeRegistry()`: the process-wide registry, created with the
-/// built-in types on first use.
-pub fn get_type_registry() -> &'static TypeRegistry {
-    static REGISTRY: OnceLock<TypeRegistry> = OnceLock::new();
-    REGISTRY.get_or_init(|| {
-        let registry = TypeRegistry::new();
-        for (name, type_) in builtin_types() {
-            // The built-in names and instances are distinct.
-            let _ = registry.register(name, type_);
-        }
-        registry
-    })
+/// `new $class()` of a built-in type.
+type BuiltinType = fn() -> Arc<dyn Type>;
+
+/// Type names and their corresponding classes.
+const BUILTIN_TYPES_MAP: [(&str, BuiltinType); 31] = [
+    (Types::ASCII_STRING, || Arc::new(AsciiStringType)),
+    (Types::BIGINT, || Arc::new(BigIntType)),
+    (Types::BINARY, || Arc::new(BinaryType)),
+    (Types::BLOB, || Arc::new(BlobType)),
+    (Types::BOOLEAN, || Arc::new(BooleanType)),
+    (Types::DATE_MUTABLE, || Arc::new(DateType)),
+    (Types::DATE_IMMUTABLE, || Arc::new(DateImmutableType)),
+    (Types::DATEINTERVAL, || Arc::new(DateIntervalType)),
+    (Types::DATETIME_MUTABLE, || Arc::new(DateTimeType)),
+    (Types::DATETIME_IMMUTABLE, || {
+        Arc::new(DateTimeImmutableType)
+    }),
+    (Types::DATETIME_UTC_MUTABLE, || Arc::new(DateTimeUtcType)),
+    (Types::DATETIME_UTC_IMMUTABLE, || {
+        Arc::new(DateTimeUtcImmutableType)
+    }),
+    (Types::DATETIMETZ_MUTABLE, || Arc::new(DateTimeTzType)),
+    (Types::DATETIMETZ_IMMUTABLE, || {
+        Arc::new(DateTimeTzImmutableType)
+    }),
+    (Types::DECIMAL, || Arc::new(DecimalType)),
+    (Types::NUMBER, || Arc::new(NumberType)),
+    (Types::ENUM, || Arc::new(EnumType)),
+    (Types::FLOAT, || Arc::new(FloatType)),
+    (Types::GUID, || Arc::new(GuidType)),
+    (Types::INTEGER, || Arc::new(IntegerType)),
+    (Types::JSON, || Arc::new(JsonType)),
+    (Types::JSON_OBJECT, || Arc::new(JsonObjectType)),
+    (Types::JSONB, || Arc::new(JsonbType)),
+    (Types::JSONB_OBJECT, || Arc::new(JsonbObjectType)),
+    (Types::SIMPLE_ARRAY, || Arc::new(SimpleArrayType)),
+    (Types::SMALLFLOAT, || Arc::new(SmallFloatType)),
+    (Types::SMALLINT, || Arc::new(SmallIntType)),
+    (Types::STRING, || Arc::new(StringType)),
+    (Types::TEXT, || Arc::new(TextType)),
+    (Types::TIME_MUTABLE, || Arc::new(TimeType)),
+    (Types::TIME_IMMUTABLE, || Arc::new(TimeImmutableType)),
+];
+
+/// The class of a built-in type.
+fn builtin_type(name: &str) -> Option<BuiltinType> {
+    BUILTIN_TYPES_MAP
+        .iter()
+        .find(|(n, _)| *n == name)
+        .map(|(_, new)| *new)
+}
+
+/// The registry of [`get_type_registry`], as the package's own code gets
+/// it (`triggerIfCalledFromOutside()`).
+pub(crate) fn global_type_registry() -> &'static Arc<TypeRegistry> {
+    static REGISTRY: OnceLock<Arc<TypeRegistry>> = OnceLock::new();
+    REGISTRY.get_or_init(|| Arc::new(TypeRegistry::new()))
+}
+
+const LINK_TYPE_PROVIDER: &str = "https://github.com/doctrine/dbal/pull/7342";
+
+/// `Type::$method is deprecated. $replacement`
+fn trigger_static_deprecation(method: &str, replacement: &str) {
+    deprecations::trigger(LINK_TYPE_PROVIDER, || {
+        format!("Doctrine\\DBAL\\Types\\Type::{method} is deprecated. {replacement}")
+    });
+}
+
+/// `Type::getTypeRegistry()`: the process-wide registry.
+///
+/// Deprecated upstream since doctrine/dbal 4.6: use
+/// `Configuration::get_type_provider()`, or inject your own type provider.
+/// There will be no static type provider in DBAL 5.
+pub fn get_type_registry() -> &'static Arc<TypeRegistry> {
+    deprecations::trigger_if_called_from_outside(LINK_TYPE_PROVIDER, || {
+        "Doctrine\\DBAL\\Types\\Type::getTypeRegistry is deprecated. Use Configuration::getTypeProvider(), or inject your own type provider.".to_owned()
+    });
+    global_type_registry()
 }
 
 /// `Type::getType($name)`: factory method to create type instances.
+///
+/// Deprecated upstream since doctrine/dbal 4.6: resolve the type through
+/// the type provider of the connection instead.
 pub fn get_type(name: &str) -> Result<Arc<dyn Type>, TypesException> {
-    get_type_registry().get(name)
+    deprecations::trigger_if_called_from_outside(LINK_TYPE_PROVIDER, || {
+        "Doctrine\\DBAL\\Types\\Type::getType is deprecated. Resolve the type through the type provider of the connection instead.".to_owned()
+    });
+    global_type_registry().get(name)
 }
 
 /// `Type::lookupName($type)`: finds a name for the given type.
+///
+/// Deprecated upstream since doctrine/dbal 4.6: track the type name
+/// instead of the instance.
 pub fn lookup_name(type_: &Arc<dyn Type>) -> Result<String, TypesException> {
-    get_type_registry().lookup_name(type_)
+    trigger_static_deprecation("lookupName", "Track the type name instead of the instance.");
+    global_type_registry().lookup_name(type_)
 }
 
 /// `Type::addType($name, $type)`: adds a custom type to the type map.
+///
+/// Deprecated upstream since doctrine/dbal 4.6: register the type in the
+/// type provider of the connection instead.
 pub fn add_type(name: &str, type_: TypeArgument) -> Result<(), TypesException> {
-    let type_ = type_.instantiate(name)?;
-    get_type_registry().register(name, type_)
+    trigger_static_deprecation(
+        "addType",
+        "Register the type in the type provider of the connection instead.",
+    );
+    global_type_registry().register(name, type_)
 }
 
 /// `Type::hasType($name)`: checks if exists support for a type.
+///
+/// Deprecated upstream since doctrine/dbal 4.6: ask the type provider of
+/// the connection instead.
 pub fn has_type(name: &str) -> bool {
-    get_type_registry().has(name)
+    trigger_static_deprecation(
+        "hasType",
+        "Ask the type provider of the connection instead.",
+    );
+    global_type_registry().has(name)
 }
 
 /// `Type::overrideType($name, $type)`: overrides an already defined type
 /// to use a different implementation.
+///
+/// Deprecated upstream since doctrine/dbal 4.6: build a type provider with
+/// the type already overridden instead.
 pub fn override_type(name: &str, type_: TypeArgument) -> Result<(), TypesException> {
-    let type_ = type_.instantiate(name)?;
-    get_type_registry().override_type(name, type_)
+    trigger_static_deprecation(
+        "overrideType",
+        "Build a type provider with the type already overridden instead.",
+    );
+    global_type_registry().override_type(name, type_)
 }
 
 /// `Type::getTypesMap()`: the registered type names and their classes.
-pub fn get_types_map() -> Vec<(String, String)> {
-    get_type_registry()
-        .get_map()
-        .into_iter()
-        .map(|(name, type_)| (name, type_.class().to_owned()))
+///
+/// Deprecated upstream since doctrine/dbal 4.6: iterate the type provider
+/// of the connection instead.
+pub fn get_types_map() -> Result<Vec<(String, String)>, TypesException> {
+    trigger_static_deprecation(
+        "getTypesMap",
+        "Iterate the type provider of the connection instead.",
+    );
+    global_type_registry()
+        .types()
+        .map(|entry| entry.map(|(name, type_)| (name, type_.class().to_owned())))
         .collect()
+}
+
+/// `triggerDeprecation()` of a mutable date type: `FooType` names
+/// `FooImmutableType`.
+fn trigger_mutable_deprecation(class: &str) {
+    deprecations::trigger("https://github.com/doctrine/dbal/pull/7575", || {
+        let replacement = class.strip_suffix("Type").unwrap_or(class);
+        format!(
+            "The \"{class}\" type is deprecated. Use the \"{replacement}ImmutableType\" type instead."
+        )
+    });
 }

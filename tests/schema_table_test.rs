@@ -1,5 +1,5 @@
 //! Port of tests/Schema/TableTest.php at doctrine/dbal
-//! c435cd7ea33e17d2a89288caf994cf3d4549b879. Names and assertions are
+//! 1b56fbfb22704712786fea81ff4bb156fcc6427e. Names and assertions are
 //! PHPUnit's; the data provider's rows are written in place.
 //! `assertSame()` on objects compares them by value (and a registered
 //! type by its instance).
@@ -17,7 +17,7 @@ use php2rust_doctrine_dbal::schema::{
     Column, ForeignKeyConstraint, Index, IndexType, PrimaryKeyConstraint, Table, TableEditor,
     UniqueConstraint,
 };
-use php2rust_doctrine_dbal::types::{self, Type, Types};
+use php2rust_doctrine_dbal::types::{self, IntegerType, Type, TypeProvider, TypeRegistry, Types};
 use schema_support::{expect_deprecation, expect_exception, expect_no_deprecation};
 
 use crate::schema_support;
@@ -1640,4 +1640,45 @@ fn testOverwritingForeignKeyConstraint() {
             .add_foreign_key_constraint("baz", &["id"], &["id"], PhpArray::new(), None)
             .unwrap();
     });
+}
+
+fn integer_registry(custom_type: &Arc<dyn Type>) -> Arc<dyn TypeProvider> {
+    Arc::new(
+        TypeRegistry::with_types([(Types::INTEGER.to_owned(), Arc::clone(custom_type))]).unwrap(),
+    )
+}
+
+#[test]
+fn testAddColumnUsesConfigurationTypeProvider() {
+    let custom_type: Arc<dyn Type> = Arc::new(IntegerType);
+
+    let mut table = Table::new("foo").unwrap();
+    table.set_type_provider(Some(integer_registry(&custom_type)));
+    let column = table
+        .add_column("id", Types::INTEGER, &PhpArray::new())
+        .unwrap();
+
+    assert!(Arc::ptr_eq(&custom_type, &column.get_type().unwrap()));
+    assert!(!Arc::ptr_eq(
+        &types::get_type(Types::INTEGER).unwrap(),
+        &column.get_type().unwrap()
+    ));
+}
+
+#[test]
+fn testEditPreservesTypeProvider() {
+    let custom_type: Arc<dyn Type> = Arc::new(IntegerType);
+
+    let mut table = Table::new("foo").unwrap();
+    table.set_type_provider(Some(integer_registry(&custom_type)));
+    table
+        .add_column("id", Types::INTEGER, &PhpArray::new())
+        .unwrap();
+
+    let mut edited_table = table.edit().unwrap().create().unwrap();
+    let column = edited_table
+        .add_column("name", Types::INTEGER, &PhpArray::new())
+        .unwrap();
+
+    assert!(Arc::ptr_eq(&custom_type, &column.get_type().unwrap()));
 }

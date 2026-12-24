@@ -1,5 +1,5 @@
 //! Port of tests/Types/TimeTest.php at doctrine/dbal
-//! c435cd7ea33e17d2a89288caf994cf3d4549b879. Names and assertions are
+//! 1b56fbfb22704712786fea81ff4bb156fcc6427e. Names and assertions are
 //! PHPUnit's; `createStub()`/`createMock()` platforms are
 //! `types_support::StubPlatform`.
 //!
@@ -11,9 +11,10 @@
 use common::provider;
 use php_value::Value;
 use php2rust_doctrine_dbal::types::{ConversionError, TimeType, Type};
+use schema_support::expect_deprecation;
 use types_support::{StubPlatform, provider_value};
 
-use crate::{common, types_support};
+use crate::{common, schema_support, types_support};
 
 fn set_up() -> (StubPlatform, TimeType) {
     let platform = StubPlatform::new();
@@ -94,4 +95,14 @@ fn testInvalidTimeFormatConversion() {
     assert!(is_conversion_exception(
         &type_.convert_to_php_value(&Value::from("abcdefg"), &platform)
     ));
+}
+
+#[test]
+fn testIsDeprecated() {
+    let (platform, type_) = set_up();
+    expect_deprecation("https://github.com/doctrine/dbal/pull/7575", || {
+        type_
+            .convert_to_php_value(&Value::from("5:30:55"), &platform)
+            .unwrap();
+    });
 }

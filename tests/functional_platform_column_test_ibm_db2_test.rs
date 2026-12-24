@@ -1,6 +1,6 @@
 //! Port of tests/Functional/Platform/ColumnTest/IBMDB2.php and the tests
 //! it inherits from tests/Functional/Platform/AbstractColumnTestCase.php,
-//! at doctrine/dbal c435cd7ea33e17d2a89288caf994cf3d4549b879, on a live
+//! at doctrine/dbal 1b56fbfb22704712786fea81ff4bb156fcc6427e, on a live
 //! Db2: the `ibm_db2` cargo feature and
 //! `DBAL_TEST_DB2_URL` (without the variable each test passes with a
 //! note). Names and assertions are PHPUnit's; a data provider's cases run
