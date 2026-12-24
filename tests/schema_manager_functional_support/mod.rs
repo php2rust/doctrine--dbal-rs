@@ -467,8 +467,6 @@ pub async fn testSchemaIntrospection<C: SchemaManagerFunctionalTestCase>() {
     assert!(schema.has_table("test_table"));
 }
 
-/// `SchemaEditor::modifyTableByUnquotedName()` is not ported: the table is
-/// edited and put back in place of the old one.
 pub async fn testMigrateSchema<C: SchemaManagerFunctionalTestCase>() {
     let Some(connection) = set_up::<C>("testMigrateSchema").await else {
         return;
@@ -494,20 +492,17 @@ pub async fn testMigrateSchema<C: SchemaManagerFunctionalTestCase>() {
         .create()
         .unwrap();
 
-    let table_to_alter = schema
-        .get_table("table_to_alter")
-        .unwrap()
-        .edit()
-        .unwrap()
-        .drop_column_by_unquoted_name("foreign_key_test")
-        .add_column(column("number", Types::INTEGER).create().unwrap())
-        .create()
-        .unwrap();
-
     let schema = schema
         .edit()
-        .drop_table_by_unquoted_name("table_to_alter", None)
-        .add_table(table_to_alter)
+        .modify_table_by_unquoted_name(
+            "table_to_alter",
+            |editor| {
+                editor
+                    .drop_column_by_unquoted_name("foreign_key_test")
+                    .add_column(column("number", Types::INTEGER).create().unwrap())
+            },
+            None,
+        )
         .drop_table_by_unquoted_name("table_to_drop", None)
         .add_table(table_to_create)
         .create()

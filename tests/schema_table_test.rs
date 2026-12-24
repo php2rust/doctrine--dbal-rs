@@ -964,10 +964,45 @@ fn testAddingFulfillingPrimaryKeyOverridesImplicitForeignKeyConstraintIndex() {
     assert!(local_table.has_index("explicit_idx"));
 }
 
-// testAddingFulfillingExplicitIndexOverridingImplicitForeignKeyConstraintIndexWithSameName:
-// pending. Its last assertion, `assertNotSame($implicitIndex, ...)`, tells
-// the explicit index from the implicit one by object identity; here the
-// two are equal values.
+/// `assertNotSame($implicitIndex, ...)` compares the two objects' identity:
+/// here the addresses of two indexes that are both alive. The two are equal
+/// values, so the port also checks that the table took the explicit one:
+/// `edit()` keeps explicit indexes only, and an implicit one would go with
+/// its foreign key.
+#[test]
+fn testAddingFulfillingExplicitIndexOverridingImplicitForeignKeyConstraintIndexWithSameName() {
+    let implicit_table = local_table_with_foreign_key();
+
+    assert_eq!(1, implicit_table.get_indexes().len());
+    assert!(implicit_table.has_index("IDX_8BD688E8BF396750"));
+
+    let implicit_index = implicit_table.get_index("IDX_8BD688E8BF396750").unwrap();
+
+    let local_table = implicit_table
+        .edit()
+        .unwrap()
+        .add_index(idx("IDX_8BD688E8BF396750", &["id"]))
+        .create()
+        .unwrap();
+
+    assert_eq!(1, local_table.get_indexes().len());
+    assert!(local_table.has_index("IDX_8BD688E8BF396750"));
+    assert!(!std::ptr::eq(
+        implicit_index,
+        local_table.get_index("IDX_8BD688E8BF396750").unwrap()
+    ));
+
+    let without_foreign_key = |table: &Table| {
+        table
+            .edit()
+            .unwrap()
+            .set_foreign_key_constraints(vec![])
+            .create()
+            .unwrap()
+    };
+    assert!(!without_foreign_key(&implicit_table).has_index("IDX_8BD688E8BF396750"));
+    assert!(without_foreign_key(&local_table).has_index("IDX_8BD688E8BF396750"));
+}
 
 #[test]
 fn testQuotedTableName() {
