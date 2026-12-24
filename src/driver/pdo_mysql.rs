@@ -492,6 +492,14 @@ impl Inner {
         Ok(true)
     }
 
+    /// `PDO::inTransaction()`: whether `beginTransaction()` ran without a
+    /// `commit()` or `rollBack()` after it. PDO asks the server, so it
+    /// also sees a statement that commits implicitly; the `mysql` crate
+    /// does not give the status of the server.
+    pub const fn in_transaction(&self) -> bool {
+        self.in_transaction
+    }
+
     /// The `mysql` crate's connection, or `None` while an unbuffered result
     /// reads its rows from it.
     pub fn connection(&mut self) -> Option<&mut Conn> {

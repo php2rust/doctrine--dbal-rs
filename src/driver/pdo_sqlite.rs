@@ -277,10 +277,7 @@ impl DriverInterface for Driver {
         Box::pin(async move {
             let connection = open(params)?;
             Ok(Arc::new(PdoConnection {
-                inner: Arc::new(Mutex::new(Inner {
-                    connection,
-                    in_transaction: false,
-                })),
+                inner: Arc::new(Mutex::new(Inner { connection })),
             }) as Arc<dyn DriverConnection>)
         })
     }
@@ -297,17 +294,21 @@ impl DriverInterface for Driver {
     }
 }
 
-/// The `SQLite` connection (PHP's `PDO` object) and PDO's transaction flag.
+/// The `SQLite` connection (PHP's `PDO` object).
 pub struct Inner {
     connection: rusqlite::Connection,
-    /// PDO's own transaction flag.
-    in_transaction: bool,
 }
 
 impl Inner {
     /// The rusqlite connection.
     pub fn connection(&self) -> &rusqlite::Connection {
         &self.connection
+    }
+
+    /// `PDO::inTransaction()`: whether `SQLite` has an open transaction. A
+    /// `BEGIN` or `COMMIT` that ran as a statement counts too.
+    pub fn in_transaction(&self) -> bool {
+        !self.connection.is_autocommit()
     }
 }
 
@@ -555,35 +556,30 @@ impl DriverConnection for PdoConnection {
 
     fn begin_transaction(&self) -> BoxFuture<'_, Result<(), Exception>> {
         Box::pin(async move {
-            let mut inner = lock(&self.inner);
-            if inner.in_transaction {
+            let inner = lock(&self.inner);
+            if inner.in_transaction() {
                 return Err(pdo_message("There is already an active transaction"));
             }
-            transaction_statement(&inner, "BEGIN")?;
-            inner.in_transaction = true;
-            Ok(())
+            transaction_statement(&inner, "BEGIN")
         })
     }
 
     fn commit(&self) -> BoxFuture<'_, Result<(), Exception>> {
         Box::pin(async move {
-            let mut inner = lock(&self.inner);
-            if !inner.in_transaction {
+            let inner = lock(&self.inner);
+            if !inner.in_transaction() {
                 return Err(pdo_message("There is no active transaction"));
             }
-            transaction_statement(&inner, "COMMIT")?;
-            inner.in_transaction = false;
-            Ok(())
+            transaction_statement(&inner, "COMMIT")
         })
     }
 
     fn roll_back(&self) -> BoxFuture<'_, Result<(), Exception>> {
         Box::pin(async move {
-            let mut inner = lock(&self.inner);
-            if !inner.in_transaction {
+            let inner = lock(&self.inner);
+            if !inner.in_transaction() {
                 return Err(pdo_message("There is no active transaction"));
             }
-            inner.in_transaction = false;
             transaction_statement(&inner, "ROLLBACK")
         })
     }
@@ -593,7 +589,7 @@ impl DriverConnection for PdoConnection {
     }
 
     /// The `SQLite` connection (PHP's `PDO` object): the mutex that holds
-    /// the rusqlite connection and PDO's transaction flag.
+    /// the rusqlite connection.
     fn get_native_connection(&self) -> NativeConnection {
         Arc::clone(&self.inner) as NativeConnection
     }

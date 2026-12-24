@@ -7,10 +7,13 @@
 //!
 //! Upstream: none
 
+use std::sync::Mutex;
+
 use connection_support::{assert_outcome, data, no_types, none, sqlite, text};
 use php2rs_compatibility_tools::value::vectors::decode;
 use php2rs_compatibility_tools::value::{Key, PhpArray, Value};
-use php2rs_doctrine_dbal::{Exception, ParameterType};
+use php2rs_doctrine_dbal::driver::pdo_sqlite::Inner;
+use php2rs_doctrine_dbal::{Connection, Exception, ParameterType};
 
 use crate::connection_support;
 
@@ -203,4 +206,45 @@ async fn connectErrors() {
             .map(|_| Value::Null);
         assert_outcome("connect", expected, outcome);
     }
+}
+
+/// `$connection->getNativeConnection()->inTransaction()`.
+async fn in_transaction(connection: &Connection) -> bool {
+    let native = connection.get_native_connection().await.unwrap();
+    let pdo = native.downcast_ref::<Mutex<Inner>>().unwrap();
+    pdo.lock().unwrap().in_transaction()
+}
+
+async fn execute(connection: &Connection, sql: &str) {
+    connection
+        .execute_statement(sql, &none(), &no_types())
+        .await
+        .unwrap();
+}
+
+/// `PDO::inTransaction()` as `SQLite` sees it: a `BEGIN` or a `COMMIT` that
+/// runs as a statement counts (PHP 8.4).
+#[tokio::test]
+async fn transactionStatements() {
+    let connection = sqlite();
+    assert!(!in_transaction(&connection).await);
+
+    connection.begin_transaction().await.unwrap();
+    assert!(in_transaction(&connection).await);
+    execute(&connection, "COMMIT").await;
+    assert!(!in_transaction(&connection).await);
+    let error = connection.commit().await.unwrap_err();
+    assert_eq!(
+        error.message().to_string_lossy(),
+        "An exception occurred in the driver: There is no active transaction"
+    );
+
+    let connection = sqlite();
+    execute(&connection, "BEGIN").await;
+    assert!(in_transaction(&connection).await);
+    let error = connection.begin_transaction().await.unwrap_err();
+    assert_eq!(
+        error.message().to_string_lossy(),
+        "An exception occurred in the driver: There is already an active transaction"
+    );
 }
