@@ -16,9 +16,15 @@ use test_util::TestConnection;
 
 use crate::{schema_manager_support, test_util};
 
-async fn set_up() -> TestConnection {
+async fn set_up() -> Option<TestConnection> {
+    if test_util::is_driver_one_of(&["pdo_oci"]) {
+        test_util::mark_test_skipped(
+            module_path!(),
+            "DBAL doesn't support storing LOBs represented as streams using PDO_OCI",
+        );
+        return None;
+    }
     let connection = test_util::connection().await;
-    // pdo_sqlite, not pdo_oci.
     let table = Table::editor()
         .set_unquoted_name("blob_table", None)
         .set_columns(vec![
@@ -37,7 +43,7 @@ async fn set_up() -> TestConnection {
         .unwrap();
 
     drop_and_create_table(&connection, &table).await;
-    connection
+    Some(connection)
 }
 
 /// `[ParameterType::INTEGER, ParameterType::STRING, ParameterType::LARGE_OBJECT]`.
@@ -79,7 +85,9 @@ async fn fetch_row(connection: &Connection) -> PhpArray {
 
 #[tokio::test]
 async fn testInsert() {
-    let connection = set_up().await;
+    let Some(connection) = set_up().await else {
+        return;
+    };
     let ret = connection
         .insert(
             "blob_table",
@@ -94,7 +102,9 @@ async fn testInsert() {
 
 #[tokio::test]
 async fn testInsertNull() {
-    let connection = set_up().await;
+    let Some(connection) = set_up().await else {
+        return;
+    };
     let ret = connection
         .insert(
             "blob_table",
@@ -149,7 +159,9 @@ async fn testInsertProcessesStream() {
         // markTestIncomplete('The oci8 driver does not support stream resources as parameters')
         return;
     }
-    let connection = set_up().await;
+    let Some(connection) = set_up().await else {
+        return;
+    };
 
     let long_blob = "x".repeat(4 * 8192); // send 4 chunks
     connection
@@ -170,7 +182,9 @@ async fn testInsertProcessesStream() {
 
 #[tokio::test]
 async fn testSelect() {
-    let connection = set_up().await;
+    let Some(connection) = set_up().await else {
+        return;
+    };
     connection
         .insert(
             "blob_table",
@@ -201,7 +215,9 @@ fn criteria_id(id: i64) -> PhpArray {
 
 #[tokio::test]
 async fn testUpdate() {
-    let connection = set_up().await;
+    let Some(connection) = set_up().await else {
+        return;
+    };
     connection
         .insert(
             "blob_table",
@@ -233,7 +249,9 @@ async fn testUpdateProcessesStream() {
         // markTestIncomplete('The oci8 driver does not support stream resources as parameters')
         return;
     }
-    let connection = set_up().await;
+    let Some(connection) = set_up().await else {
+        return;
+    };
     connection
         .insert(
             "blob_table",
@@ -265,7 +283,9 @@ async fn testBindParamProcessesStream() {
         // markTestIncomplete('The oci8 driver does not support stream resources as parameters')
         return;
     }
-    let connection = set_up().await;
+    let Some(connection) = set_up().await else {
+        return;
+    };
 
     let mut stmt = connection
         .prepare("INSERT INTO blob_table(id, clobcolumn, blobcolumn) VALUES (1, 'ignored', ?)")
@@ -284,7 +304,9 @@ async fn testBindParamProcessesStream() {
 
 #[tokio::test]
 async fn testBlobBindingDoesNotOverwritePrevious() {
-    let connection = set_up().await;
+    let Some(connection) = set_up().await else {
+        return;
+    };
     let table = Table::editor()
         .set_unquoted_name("blob_table", None)
         .set_columns(vec![

@@ -2,12 +2,12 @@
 //! 1b56fbfb22704712786fea81ff4bb156fcc6427e, on the functional
 //! tests' connection (`tests/test_util`: `pdo_sqlite` in memory, or a
 //! server).
-//! `pdo_sqlite` fetches text, so the `is_resource()` branch has nothing
-//! to read.
+//! Only `pdo_oci` fetches a stream (`is_resource()`).
 //!
 //! Upstream: doctrine/dbal tests/Functional/Types/JsonbObjectTest.php
 
 use php_value::object::StdClass;
+use php_value::stream::stream_get_contents;
 use php_value::vectors::phpunit_equals;
 use php_value::{PhpArray, Value};
 use php2rust_doctrine_dbal::schema::Table;
@@ -75,6 +75,12 @@ async fn select(connection: &Connection, id: i64) -> Value {
         .unwrap()
         .unwrap_or(Value::Bool(false));
 
+    let value = match value {
+        Value::Resource(stream) => {
+            Value::String(stream_get_contents(&stream, None, -1).unwrap().unwrap())
+        }
+        value => value,
+    };
     assert!(matches!(value, Value::String(_)), "{value:?}");
 
     let value = connection

@@ -10,7 +10,7 @@ use php_value::{Key, Value};
 use php2rust_doctrine_dbal::driver::Driver as _;
 use php2rust_doctrine_dbal::driver::pgsql::Driver;
 
-use crate::pgsql_support;
+use crate::{pgsql_support, test_util};
 
 /// Ensure we can handle URI notation for IPv6 addresses
 #[tokio::test]
@@ -34,6 +34,8 @@ async fn testConnectionIPv6() {
         return;
     }
 
+    // The first connection of the run creates the database
+    drop(test_util::connection().await);
     params.insert("host", Value::string("[::1]"));
 
     Driver::new().connect(&params).await.unwrap();

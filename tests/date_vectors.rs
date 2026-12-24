@@ -170,3 +170,54 @@ fn texts_the_types_read_are_supported() {
         assert!(DateInterval::new(text.as_bytes()).is_ok(), "{text:?}");
     }
 }
+
+/// PHP 8.4.27 skips spaces and tabs before the offset, not a line break
+/// (Oracle's `TIMESTAMP WITH TIME ZONE` has a space).
+#[test]
+fn space_before_the_offset_is_skipped() {
+    let platform = php2rust_doctrine_dbal::platforms::OraclePlatform::default();
+    let r#type = php2rust_doctrine_dbal::types::get_type("datetimetz").unwrap();
+    let read = |text: &str| r#type.convert_to_php_value(&php_value::Value::string(text), &platform);
+    let expected = read("2010-04-05 10:10:10+02:30").unwrap();
+    for text in [
+        "2010-04-05 10:10:10 +02:30",
+        "2010-04-05 10:10:10  +02:30",
+        "2010-04-05 10:10:10\t+02:30",
+    ] {
+        assert!(
+            php_value::vectors::phpunit_equals(&expected, &read(text).unwrap()),
+            "{text:?}"
+        );
+    }
+}
+
+/// Oracle's date format is `Y-m-d 00:00:00`: the zeros are fixed text
+/// (PHP 8.4.27's answers for `!Y-m-d 00:00:00`).
+#[test]
+fn digits_of_a_format_are_fixed_text() {
+    let platform = php2rust_doctrine_dbal::platforms::OraclePlatform::default();
+    let r#type = php2rust_doctrine_dbal::types::get_type("date").unwrap();
+    let read = |text: &str| r#type.convert_to_php_value(&php_value::Value::string(text), &platform);
+    let date = read("2010-04-05 00:00:00").unwrap();
+    let written = r#type.convert_to_database_value(&date, &platform).unwrap();
+    assert!(
+        php_value::vectors::phpunit_equals(
+            &php_value::Value::string("2010-04-05 00:00:00"),
+            &written
+        ),
+        "{written:?}"
+    );
+    for text in [
+        "2010-04-05 10:10:10",
+        "2010-04-05",
+        "2010-04-05 00:00",
+        "2010-04-05 00:00:01",
+        "2010-04-05 00:00:00x",
+    ] {
+        let error = read(text).unwrap_err().to_string();
+        assert!(
+            error.contains("Expected format \"Y-m-d 00:00:00\""),
+            "{error}"
+        );
+    }
+}

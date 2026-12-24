@@ -105,11 +105,12 @@ DriverManagerTest, NamedParametersTest and DataAccessTest; the tables of
 the functional tests as `SQLitePlatform` creates them; the SQL that
 `SQLitePlatform` builds for those tests; and `pdo_sqlite`'s answers for
 bindings, errors, `lastInsertId()` and connect parameters
-(`tests/pdo_sqlite_vectors.rs`). `src/platforms/sqlite_platform_stand_in.rs`
-holds the place of `SQLitePlatform.php` until the platform slice is
-merged.
+(`tests/pdo_sqlite_vectors.rs`).
 
 ## Differences
+
+[differences.md](differences.md) is the complete list, with the reason and
+the test of each. This section explains them in more detail.
 
 PHP's parser is one PCRE pattern, and `SQL\Parser\Exception\RegularExpressionError`
 tells that PCRE stopped at one of its limits. These matchers do not
@@ -205,7 +206,8 @@ same calls (`tests/parser_vectors.rs`); 4.5.0 refused some long ones.
   `Result`'s `fetch*()` and `iterate*()` are synchronous. One connection
   serves one task at a time, as one PDO handle does.
 - `driverOptions` (PDO attributes) are ignored; `persistent` is not
-  supported (upstream skips its test on `SQLite`).
+  supported (upstream skips its test on `SQLite`). On `pdo_mysql` and
+  `pdo_pgsql` it shows only in `PDO::getAttribute()`.
 - A column name that is not UTF-8 (only a database file written by
   another program can have one: SQL here is a Rust string) panics in
   rusqlite, which gives column names as Rust strings.
@@ -336,9 +338,9 @@ same calls (`tests/parser_vectors.rs`); 4.5.0 refused some long ones.
   emulated prepares read the text. It ignores `driverOptions` and `persistent`;
   without `host` (or with `localhost`) PDO uses the Unix socket, where
   this driver connects over TCP unless `unix_socket` is given;
-  `inTransaction()` is PDO's flag, not the server's status (an implicit
-  commit is not seen); `quote()` does
-  not read `NO_BACKSLASH_ESCAPES`; the messages of network errors are the
+  the state of the transaction is a flag of the driver, where PDO reads the
+  server's status: after an implicit commit (`CREATE TABLE`) a `commit()`
+  succeeds here and fails in PHP; the messages of network errors are the
   operating system's. The driver's functional tests need a server
   (README.md, Live MySQL tests).
 - `mysqli` (the `mysql` crate, the `mysqli` feature) keeps no

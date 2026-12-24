@@ -79,9 +79,16 @@ async fn testExceptionHandling() {
             .await
             .unwrap();
         result.free();
-        // The drivers that enforce the command sequencing internally throw
-        // an exception; pdo_sqlite silently returns an empty result.
-        let value = method(&mut result).unwrap();
+        let Ok(value) = method(&mut result) else {
+            // The drivers that enforce the command sequencing internally
+            // throw an exception
+            continue;
+        };
+        assert!(
+            !test_util::is_driver_one_of(&["ibm_db2"]),
+            "We expect ibm_db2 driver to throw an exception."
+        );
+        // Other drivers silently return an empty result
         assert!(value.identical(&expected), "{name}: {value:?}");
     }
 }

@@ -140,12 +140,19 @@ async fn testIntrospectTableWithDotInName() {
         let connection = test_util::connection().await;
         let sm = schema_manager(&connection).await;
         let platform = platform(&connection).await;
-        assert!(!platform.supports_schemas());
+        if platform.supports_schemas() {
+            test_util::mark_test_skipped(
+                "testIntrospectTableWithDotInName",
+                "DBAL 4.x will fail to introspect this table on a platform that supports schemas",
+            );
+            return;
+        }
 
         let name = "example.com";
-        // The platforms here do not fold unquoted identifiers.
-        let normalized_name = name;
-        let quoted_name = platform.quote_single_identifier(normalized_name);
+        let normalized_name = platform
+            .get_unquoted_identifier_folding()
+            .fold_unquoted_identifier(name);
+        let quoted_name = platform.quote_single_identifier(&normalized_name);
 
         // create the table manually since identifiers with dots are not
         // supported in DBAL 4.x
@@ -551,7 +558,13 @@ async fn find_table<'t>(
 async fn testIntrospectAllTablesUniqueConstraintsOnSchemalessPlatform() {
     let connection = test_util::connection().await;
     let sm = schema_manager(&connection).await;
-    assert!(!platform(&connection).await.supports_schemas());
+    if platform(&connection).await.supports_schemas() {
+        test_util::mark_test_skipped(
+            "testIntrospectAllTablesUniqueConstraintsOnSchemalessPlatform",
+            "Platform supports schemas.",
+        );
+        return;
+    }
     if test_util::instance_of(&connection, "AbstractMySQLPlatform").await {
         test_util::mark_test_skipped(
             "testIntrospectAllTablesUniqueConstraintsOnSchemalessPlatform",
@@ -688,6 +701,13 @@ async fn testIntrospectTableForeignKeyConstraints() {
 async fn testIntrospectSchemaNamesOnSchemalessPlatform() {
     let connection = test_util::connection().await;
     let sm = schema_manager(&connection).await;
+    if platform(&connection).await.supports_schemas() {
+        test_util::mark_test_skipped(
+            "testIntrospectSchemaNamesOnSchemalessPlatform",
+            "The platform supports schemas.",
+        );
+        return;
+    }
 
     let e = sm.introspect_schema_names().await.unwrap_err();
     assert!(e.is_instance_of(NOT_SUPPORTED), "{e}");
@@ -697,6 +717,13 @@ async fn testIntrospectSchemaNamesOnSchemalessPlatform() {
 async fn testIntrospectSequencesWithoutSequenceSupport() {
     let connection = test_util::connection().await;
     let sm = schema_manager(&connection).await;
+    if platform(&connection).await.supports_sequences() {
+        test_util::mark_test_skipped(
+            "testIntrospectSequencesWithoutSequenceSupport",
+            "The platform supports sequences.",
+        );
+        return;
+    }
 
     let e = sm.introspect_sequences().await.unwrap_err();
     assert!(e.is_instance_of(NOT_SUPPORTED), "{e}");
@@ -706,6 +733,13 @@ async fn testIntrospectSequencesWithoutSequenceSupport() {
 async fn testCreateSequenceWithoutSequenceSupport() {
     let connection = test_util::connection().await;
     let sm = schema_manager(&connection).await;
+    if platform(&connection).await.supports_sequences() {
+        test_util::mark_test_skipped(
+            "testCreateSequenceWithoutSequenceSupport",
+            "The platform supports sequences.",
+        );
+        return;
+    }
 
     let e = sm
         .create_sequence(

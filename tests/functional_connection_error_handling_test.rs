@@ -1,24 +1,33 @@
 //! Port of tests/Functional/Connection/ErrorHandlingTest.php at
 //! doctrine/dbal 1b56fbfb22704712786fea81ff4bb156fcc6427e. The tests run
-//! on the functional tests' connection (`tests/test_util`): on
-//! `pdo_mysql` (`DBAL_TEST_MYSQL_URL`) a second connection kills the
-//! first, on `pdo_sqlite` they are skipped, as upstream. With the
-//! `pdo_pgsql` feature and `DBAL_TEST_PGSQL_URL` each test also runs on
-//! `PostgreSQL` (`pg_terminate_backend()`), upstream's `pdo_pgsql` branch.
+//! on the functional tests' connection (`tests/test_util`) and on each
+//! other server that is named: on `MySQL` and `pdo_pgsql` a second
+//! connection ends the first, on `pgsql` a command stays in progress, on
+//! `oci8` a second connection disconnects the session. The other drivers
+//! are skipped, as upstream.
 //! Each test opens a connection of its own, so `markConnectionNotReusable()`
 //! has nothing to do.
 //!
 //! Upstream: doctrine/dbal tests/Functional/Connection/ErrorHandlingTest.php
 
-use php_value::PhpArray;
+use php_value::{Key, PhpArray, Value};
 use php2rust_doctrine_dbal::{Connection, DriverManager, Exception, ParameterTypes};
 
-use crate::test_util;
+use crate::servers_support::{self, On};
+use crate::test_util::{self, TestConnection};
 
 /// `breakConnection()`: `false` when the test is skipped.
-async fn break_connection(connection: &Connection, driver: &str, test: &str) -> bool {
-    match driver {
-        "pdo_mysql" => terminate_connection(connection, "SELECT CONNECTION_ID()", "KILL ").await,
+async fn break_connection(connection: &Connection, test: &str) -> bool {
+    let driver = match connection.get_params().get(&Key::from("driver")) {
+        Some(Value::String(driver)) => driver.to_string_lossy().into_owned(),
+        _ => String::new(),
+    };
+    match driver.as_str() {
+        #[cfg(feature = "pgsql")]
+        "pgsql" => leave_pgsql_command_in_progress(connection).await,
+        "mysqli" | "pdo_mysql" => {
+            terminate_connection(connection, "SELECT CONNECTION_ID()", "KILL ").await;
+        }
         "pdo_pgsql" => {
             terminate_connection(
                 connection,
@@ -27,6 +36,7 @@ async fn break_connection(connection: &Connection, driver: &str, test: &str) -> 
             )
             .await;
         }
+        "oci8" => terminate_oracle_session(connection).await,
         _ => {
             test_util::mark_test_skipped(
                 test,
@@ -36,6 +46,74 @@ async fn break_connection(connection: &Connection, driver: &str, test: &str) -> 
         }
     }
     true
+}
+
+/// `leavePgSqlCommandInProgress()`: the pgsql connection cannot send the
+/// next command.
+#[cfg(feature = "pgsql")]
+async fn leave_pgsql_command_in_progress(connection: &Connection) {
+    use std::sync::Mutex;
+
+    use php2rust_doctrine_dbal::driver::pgsql::PgSql;
+
+    let native_connection = connection
+        .get_native_connection()
+        .await
+        .unwrap()
+        .downcast::<Mutex<PgSql>>()
+        .unwrap();
+    assert!(
+        native_connection
+            .lock()
+            .unwrap()
+            .send_query("SELECT 1")
+            .unwrap()
+    );
+}
+
+/// `terminateOracleSession()`.
+async fn terminate_oracle_session(connection: &Connection) {
+    let none = PhpArray::new();
+    let no_types = ParameterTypes::new();
+    let row = connection
+        .fetch_numeric(
+            "SELECT SID, SERIAL#\nFROM V$SESSION\nWHERE AUDSID = USERENV('SESSIONID')",
+            &none,
+            &no_types,
+        )
+        .await
+        .unwrap()
+        .unwrap();
+    let id = |index: i64| php_value::ops::to_int(row.get(&Key::Int(index)).unwrap());
+
+    // Oracle does not allow a session to disconnect itself, so use a
+    // second connection.
+    let mut params = connection.get_params().clone();
+    let mut options = PhpArray::new();
+    options.insert("exclusive", Value::Bool(true));
+    params.insert("driverOptions", Value::Array(options));
+    let other = DriverManager::get_connection(params, None).unwrap();
+
+    let session = connection
+        .quote(format!("{}, {}", id(0), id(1)).as_bytes())
+        .await
+        .unwrap();
+    other
+        .execute_statement(
+            &format!(
+                "ALTER SYSTEM DISCONNECT SESSION {} IMMEDIATE",
+                String::from_utf8_lossy(session.as_ref())
+            ),
+            &none,
+            &no_types,
+        )
+        .await
+        .unwrap();
+
+    // Ensure the driver notices the session is gone.
+    let _ = connection
+        .execute_statement("SELECT 1 FROM DUAL", &none, &no_types)
+        .await;
 }
 
 /// `terminateConnection($idQuery, $terminationStatement)`: the statement
@@ -60,34 +138,22 @@ async fn terminate_connection(connection: &Connection, id_query: &str, prefix: &
         .unwrap();
 }
 
-/// The drivers a test runs on, one after the other (each connection
-/// holds the servers' lock): the functional tests' one, and `pdo_pgsql`
-/// when the feature is on.
-fn drivers() -> Vec<&'static str> {
-    let mut drivers = vec![if test_util::is_driver_one_of(&["pdo_mysql"]) {
-        "pdo_mysql"
+/// Runs the test on the functional tests' connection and on each server
+/// that is named, one after the other, each connection broken first.
+async fn on_broken_connections<F: AsyncFn(TestConnection)>(test: &str, body: F) {
+    let connection = test_util::connection().await;
+    if break_connection(&connection, test).await {
+        body(connection).await;
     } else {
-        "pdo_sqlite"
-    }];
-    if cfg!(feature = "pdo_pgsql") {
-        drivers.push("pdo_pgsql");
+        // The next connection takes the servers' lock.
+        drop(connection);
     }
-    drivers
-}
-
-/// The connection of a driver of `drivers()`, or `None` when
-/// `PostgreSQL` is not named.
-async fn connection(driver: &str, test: &str) -> Option<test_util::TestConnection> {
-    if driver != "pdo_pgsql" {
-        return Some(test_util::connection().await);
-    }
-    #[cfg(feature = "pdo_pgsql")]
-    return crate::pgsql_support::pgsql(test).await;
-    #[cfg(not(feature = "pdo_pgsql"))]
-    {
-        let _ = test;
-        None
-    }
+    servers_support::for_each(test, &[On::PgSql, On::Oracle], async |connection| {
+        if break_connection(&connection, test).await {
+            body(connection).await;
+        }
+    })
+    .await;
 }
 
 fn assert_driver_exception(result: Result<impl std::fmt::Debug, Exception>) {
@@ -99,14 +165,7 @@ fn assert_driver_exception(result: Result<impl std::fmt::Debug, Exception>) {
 
 #[tokio::test]
 async fn testQueryFailsOnBrokenConnection() {
-    for driver in drivers() {
-        let Some(connection) = connection(driver, "testQueryFailsOnBrokenConnection").await else {
-            continue;
-        };
-        if !break_connection(&connection, driver, "testQueryFailsOnBrokenConnection").await {
-            continue;
-        }
-
+    on_broken_connections("testQueryFailsOnBrokenConnection", async |connection| {
         let sql = connection
             .get_database_platform()
             .await
@@ -119,38 +178,28 @@ async fn testQueryFailsOnBrokenConnection() {
                 .await
                 .map(|_| ()),
         );
-    }
+    })
+    .await;
 }
 
 #[tokio::test]
 async fn testPreparedStatementFailsOnBrokenConnection() {
-    for driver in drivers() {
-        let Some(connection) =
-            connection(driver, "testPreparedStatementFailsOnBrokenConnection").await
-        else {
-            continue;
-        };
-        if !break_connection(
-            &connection,
-            driver,
-            "testPreparedStatementFailsOnBrokenConnection",
-        )
-        .await
-        {
-            continue;
-        }
+    on_broken_connections(
+        "testPreparedStatementFailsOnBrokenConnection",
+        async |connection| {
+            let sql = connection
+                .get_database_platform()
+                .await
+                .unwrap()
+                .get_dummy_select_sql("1");
 
-        let sql = connection
-            .get_database_platform()
-            .await
-            .unwrap()
-            .get_dummy_select_sql("1");
-
-        // pdo_pgsql issues the server-side prepare only on execution.
-        let result = match connection.prepare(&sql).await {
-            Ok(mut statement) => statement.execute_query().await.map(|_| ()),
-            Err(e) => Err(e),
-        };
-        assert_driver_exception(result);
-    }
+            // pdo_pgsql issues the server-side prepare only on execution.
+            let result = match connection.prepare(&sql).await {
+                Ok(mut statement) => statement.execute_query().await.map(|_| ()),
+                Err(e) => Err(e),
+            };
+            assert_driver_exception(result);
+        },
+    )
+    .await;
 }

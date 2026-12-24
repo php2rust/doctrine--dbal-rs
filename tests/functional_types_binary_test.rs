@@ -15,9 +15,15 @@ use test_util::TestConnection;
 
 use crate::{schema_manager_support, test_util};
 
-async fn set_up() -> TestConnection {
+async fn set_up() -> Option<TestConnection> {
+    if test_util::is_driver_one_of(&["pdo_oci"]) {
+        test_util::mark_test_skipped(
+            module_path!(),
+            "PDO_OCI doesn't support binding binary values",
+        );
+        return None;
+    }
     let connection = test_util::connection().await;
-    // pdo_sqlite, not pdo_oci.
     let table = Table::editor()
         .set_unquoted_name("binary_table", None)
         .set_columns(vec![
@@ -36,7 +42,7 @@ async fn set_up() -> TestConnection {
         .unwrap();
 
     drop_and_create_table(&connection, &table).await;
-    connection
+    Some(connection)
 }
 
 /// `random_bytes($length)`, from a xorshift generator.
@@ -89,7 +95,9 @@ async fn select(connection: &Connection, id: &Value) -> Value {
 
 #[tokio::test]
 async fn testInsertAndSelect() {
-    let connection = set_up().await;
+    let Some(connection) = set_up().await else {
+        return;
+    };
     let mut state = 0x2545_f491_4f6c_dd1d;
     let id1 = random_bytes(&mut state, 16);
     let id2 = random_bytes(&mut state, 16);

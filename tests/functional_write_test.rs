@@ -29,6 +29,19 @@ fn int(value: &Value) -> i64 {
     }
 }
 
+/// `supportsIdentityColumns()`; `markTestSkipped($reason)` when not.
+async fn supports_identity_columns(connection: &Connection, test: &str, reason: &str) -> bool {
+    let supported = connection
+        .get_database_platform()
+        .await
+        .unwrap()
+        .supports_identity_columns();
+    if !supported {
+        test_util::mark_test_skipped(test, reason);
+    }
+    supported
+}
+
 async fn set_up() -> TestConnection {
     let connection = test_util::connection().await;
     drop_and_create_table(&connection, "write_table").await;
@@ -232,13 +245,15 @@ async fn testUpdateAll() {
 #[tokio::test]
 async fn testLastInsertId() {
     let connection = set_up().await;
-    assert!(
-        connection
-            .get_database_platform()
-            .await
-            .unwrap()
-            .supports_identity_columns()
-    );
+    if !supports_identity_columns(
+        &connection,
+        "testLastInsertId",
+        "This test targets platforms that support identity columns.",
+    )
+    .await
+    {
+        return;
+    }
     assert_eq!(
         connection
             .insert(
@@ -278,7 +293,17 @@ async fn testLastInsertIdNotSupported() {
 
 #[tokio::test]
 async fn testLastInsertIdNewConnection() {
-    let _ = set_up().await;
+    let first = set_up().await;
+    if !supports_identity_columns(
+        &first,
+        "testLastInsertIdNewConnection",
+        "This test targets platforms that support identity columns.",
+    )
+    .await
+    {
+        return;
+    }
+    drop(first);
     let connection = test_util::connection().await;
     let e = connection.last_insert_id().await.unwrap_err();
     assert!(e.is_instance_of(Exception::DRIVER_EXCEPTION));
@@ -397,13 +422,15 @@ async fn testDeleteWithKeyValueTypes() {
 #[tokio::test]
 async fn testEmptyIdentityInsert() {
     let connection = set_up().await;
-    assert!(
-        connection
-            .get_database_platform()
-            .await
-            .unwrap()
-            .supports_identity_columns()
-    );
+    if !supports_identity_columns(
+        &connection,
+        "testEmptyIdentityInsert",
+        "Test only works on platforms with native support for identity columns.",
+    )
+    .await
+    {
+        return;
+    }
     let _ = connection
         .execute_statement("DROP TABLE test_empty_identity", &none(), &no_types())
         .await;

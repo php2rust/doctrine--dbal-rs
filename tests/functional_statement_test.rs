@@ -45,15 +45,22 @@ async fn testStatementIsReusableAfterFreeingResult() {
         .unwrap();
     let mut result = stmt.execute_query().await.unwrap();
     let id = result.fetch_one().unwrap();
-    assert_eq!(id, Some(i(1)));
+    assert!(phpunit_equals(&i(1), &id.unwrap()));
     result.free();
     let mut result = stmt.execute_query().await.unwrap();
-    assert_eq!(result.fetch_one().unwrap(), Some(i(1)));
-    assert_eq!(result.fetch_one().unwrap(), Some(i(2)));
+    assert!(phpunit_equals(&i(1), &result.fetch_one().unwrap().unwrap()));
+    assert!(phpunit_equals(&i(2), &result.fetch_one().unwrap().unwrap()));
 }
 
 #[tokio::test]
 async fn testReuseStatementWithLongerResults() {
+    if test_util::is_driver_one_of(&["pdo_oci"]) {
+        test_util::mark_test_skipped(
+            "testReuseStatementWithLongerResults",
+            "PDO_OCI doesn't support fetching blobs via PDOStatement::fetchAll()",
+        );
+        return;
+    }
     let connection = set_up().await;
     drop_and_create_table(&connection, "stmt_longer_results").await;
     connection
@@ -203,17 +210,18 @@ async fn testIncompletelyFetchedStatementDoesNotBlockConnection() {
     let mut result = stmt1.execute_query().await.unwrap();
     // fetching only one record out of two
     result.fetch_associative().unwrap();
-    assert_eq!(
-        connection
+    assert!(phpunit_equals(
+        &i(1),
+        &connection
             .fetch_one(
                 "SELECT id FROM stmt_test WHERE id = ?",
                 &list([i(1)]),
                 &no_types()
             )
             .await
-            .unwrap(),
-        Some(i(1))
-    );
+            .unwrap()
+            .unwrap()
+    ));
 }
 
 #[tokio::test]
@@ -323,6 +331,20 @@ async fn testExecWithRedundantParameters() {
         test_util::mark_test_skipped(
             "testExecWithRedundantParameters",
             "The underlying implementation of the driver does not report redundant parameters",
+        );
+        return;
+    }
+    if test_util::is_driver_one_of(&["ibm_db2"]) {
+        test_util::mark_test_skipped(
+            "testExecWithRedundantParameters",
+            "db2_execute() does not report redundant parameters",
+        );
+        return;
+    }
+    if test_util::is_driver_one_of(&["sqlsrv"]) {
+        test_util::mark_test_skipped(
+            "testExecWithRedundantParameters",
+            "sqlsrv_prepare() does not report redundant parameters",
         );
         return;
     }

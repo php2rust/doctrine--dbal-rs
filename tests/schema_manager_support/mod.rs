@@ -282,18 +282,35 @@ pub fn lower(names: Vec<String>) -> Vec<String> {
     names.into_iter().map(|n| n.to_lowercase()).collect()
 }
 
-/// `toQuotedUnqualifiedName($name)`: `SQLite` does not fold.
-pub fn to_quoted_unqualified_name(name: &UnqualifiedName) -> UnqualifiedName {
-    // `toQuotedIdentifier()`: an unquoted name folded as the platform
-    // folds it.
-    let identifier = name.get_identifier();
+/// `toQuotedIdentifier()`: an unquoted name folded as the platform folds
+/// it.
+fn folded(identifier: &php2rust_doctrine_dbal::schema::name::Identifier) -> String {
     match folding() {
         Some(folding) if !identifier.is_quoted() => {
-            UnqualifiedName::quoted(&folding.fold_unquoted_identifier(identifier.get_value()))
-                .unwrap()
+            folding.fold_unquoted_identifier(identifier.get_value())
         }
-        _ => UnqualifiedName::quoted(identifier.get_value()).unwrap(),
+        _ => identifier.get_value().to_owned(),
     }
+}
+
+/// `toQuotedUnqualifiedName($name)`.
+pub fn to_quoted_unqualified_name(name: &UnqualifiedName) -> UnqualifiedName {
+    UnqualifiedName::quoted(&folded(name.get_identifier())).unwrap()
+}
+
+/// `assertUnqualifiedNameListEquals()` of unquoted names and the names of
+/// the table's columns.
+pub fn assert_column_names_equal(expected: &[&str], table: &Table) {
+    let expected: Vec<UnqualifiedName> = expected
+        .iter()
+        .map(|name| to_quoted_unqualified_name(&UnqualifiedName::unquoted(name).unwrap()))
+        .collect();
+    let actual: Vec<UnqualifiedName> = table
+        .get_columns()
+        .iter()
+        .map(|column| to_quoted_unqualified_name(&column.get_object_name().unwrap()))
+        .collect();
+    assert_eq!(expected, actual);
 }
 
 /// `toQuotedIndex($index)`.
@@ -360,10 +377,8 @@ pub fn to_quoted_foreign_key(constraint: &ForeignKeyConstraint) -> ForeignKeyCon
         .set_referencing_column_names(names(constraint.get_referencing_column_names().unwrap()))
         .set_referenced_table_name(
             OptionallyQualifiedName::quoted(
-                table.get_unqualified_name().get_value(),
-                table
-                    .get_qualifier()
-                    .map(php2rust_doctrine_dbal::schema::name::Identifier::get_value),
+                &folded(table.get_unqualified_name()),
+                table.get_qualifier().map(folded).as_deref(),
             )
             .unwrap(),
         )

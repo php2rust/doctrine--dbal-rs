@@ -30,10 +30,21 @@ async fn constraint_name(connection: &Connection) -> &'static str {
     }
 }
 
-async fn set_up() -> TestConnection {
+/// Runs the test on the functional tests' connection and on each server
+/// that is named: upstream's CI runs it on every platform.
+async fn on_every_platform<F: AsyncFn(TestConnection)>(test: &str, body: F) {
     let connection = test_util::connection().await;
     set_up_on(&connection).await;
-    connection
+    body(connection).await;
+    for_each(
+        test,
+        &[On::PgSql, On::SqlSrv, On::Oracle, On::Db2],
+        async |connection| {
+            set_up_on(&connection).await;
+            body(connection).await;
+        },
+    )
+    .await;
 }
 
 /// `setUp()` on the connection.
@@ -105,8 +116,25 @@ async fn insert(connection: &Connection) -> Result<i64, Exception> {
 }
 
 /// `expectConstraintViolation(false)`: a non-deferred violation.
-fn expect_constraint_violation<T: std::fmt::Debug>(result: Result<T, Exception>) {
+async fn expect_constraint_violation<T: std::fmt::Debug>(
+    connection: &Connection,
+    result: Result<T, Exception>,
+) {
     let e = result.unwrap_err();
+    if test_util::instance_of(connection, "SQLServerPlatform").await {
+        assert!(
+            e.message()
+                .to_string_lossy()
+                .contains("conflicted with the FOREIGN KEY constraint \"fk1\""),
+            "{e}"
+        );
+        return;
+    }
+    if test_util::instance_of(connection, "DB2Platform").await {
+        // No concrete message is provided
+        assert!(e.is_instance_of(Exception::DRIVER_EXCEPTION), "{e}");
+        return;
+    }
     assert!(
         e.is_instance_of(Exception::FOREIGN_KEY_CONSTRAINT_VIOLATION_EXCEPTION),
         "{e}"
@@ -115,40 +143,57 @@ fn expect_constraint_violation<T: std::fmt::Debug>(result: Result<T, Exception>)
 
 #[tokio::test]
 async fn testTransactionalViolatesConstraint() {
-    let connection = set_up().await;
-
-    expect_constraint_violation(
-        connection
-            .transactional(async |connection: &Connection| insert(connection).await)
-            .await,
-    );
+    on_every_platform("testTransactionalViolatesConstraint", async |connection| {
+        expect_constraint_violation(
+            &connection,
+            connection
+                .transactional(async |connection: &Connection| insert(connection).await)
+                .await,
+        )
+        .await;
+    })
+    .await;
 }
 
 #[tokio::test]
 async fn testTransactionalViolatesConstraintWhileUsingTransactionNesting() {
-    let connection = set_up().await;
-    assert!(platform_supports_savepoints(&connection).await);
+    on_every_platform(
+        "testTransactionalViolatesConstraintWhileUsingTransactionNesting",
+        async |connection| {
+            assert!(platform_supports_savepoints(&connection).await);
 
-    expect_constraint_violation(
-        connection
-            .transactional(async |connection: &Connection| {
-                connection.begin_transaction().await?;
+            expect_constraint_violation(
+                &connection,
+                connection
+                    .transactional(async |connection: &Connection| {
+                        connection.begin_transaction().await?;
 
-                match insert(connection).await {
-                    Ok(n) => Ok(n),
-                    Err(t) => {
-                        connection.roll_back().await?;
-                        Err(t)
-                    }
-                }
-            })
-            .await,
-    );
+                        match insert(connection).await {
+                            Ok(n) => Ok(n),
+                            Err(t) => {
+                                connection.roll_back().await?;
+                                Err(t)
+                            }
+                        }
+                    })
+                    .await,
+            )
+            .await;
+        },
+    )
+    .await;
 }
 
 #[tokio::test]
 async fn testAutoCommitIsRestoredAfterCommitViolatesDeferredConstraint() {
     let test = "testAutoCommitIsRestoredAfterCommitViolatesDeferredConstraint";
+    if std::env::var("DBAL_TEST_OCI_URL").is_ok_and(|url| url.starts_with("pdo")) {
+        test_util::mark_test_skipped(
+            test,
+            "PDO_OCI does not restore auto-commit mode after a failed commit",
+        );
+        return;
+    }
     for_each(test, DEFERRABLE, async |connection| {
         set_up_on(&connection).await;
 
@@ -188,18 +233,19 @@ async fn testAutoCommitIsRestoredAfterCommitViolatesDeferredConstraint() {
 
 #[tokio::test]
 async fn testInsertViolatesConstraint() {
-    let connection = set_up().await;
+    on_every_platform("testInsertViolatesConstraint", async |connection| {
+        connection.begin_transaction().await.unwrap();
 
-    connection.begin_transaction().await.unwrap();
-
-    let result = match insert(&connection).await {
-        Ok(n) => Ok(n),
-        Err(t) => {
-            connection.roll_back().await.unwrap();
-            Err(t)
-        }
-    };
-    expect_constraint_violation(result);
+        let result = match insert(&connection).await {
+            Ok(n) => Ok(n),
+            Err(t) => {
+                connection.roll_back().await.unwrap();
+                Err(t)
+            }
+        };
+        expect_constraint_violation(&connection, result).await;
+    })
+    .await;
 }
 
 async fn platform_supports_savepoints(connection: &Connection) -> bool {
@@ -334,7 +380,7 @@ async fn testCommitViolatesConstraintWhileUsingTransactionNesting() {
 
         let result = insert(&connection).await;
         connection.roll_back().await.unwrap();
-        expect_constraint_violation(result);
+        expect_constraint_violation(&connection, result).await;
     })
     .await;
 }

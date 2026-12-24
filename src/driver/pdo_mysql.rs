@@ -54,9 +54,9 @@
 //! what `getAttribute()` gives ([`Inner::get_attribute`]); without a
 //! `host` (or with `localhost`) PDO uses the Unix socket, this driver
 //! connects over TCP to `localhost` unless `unix_socket` is given;
-//! `inTransaction()` is PDO's own flag, not the server's status (an
-//! implicit commit is not seen); `quote()` does not read
-//! `NO_BACKSLASH_ESCAPES`; the messages of network errors are the
+//! the state of the transaction is a flag of this driver, where PDO reads
+//! the server's status: after an implicit commit (`CREATE TABLE`) a
+//! `commit()` succeeds here and fails in PHP; the messages of network errors are the
 //! operating system's.
 //!
 //! Doctrine source copyright (c) Doctrine Project; distributed under MIT.
@@ -486,10 +486,21 @@ pub(crate) fn escape(value: &[u8]) -> Vec<u8> {
     escaped
 }
 
-/// `PDO::quote()`: the escaped value in single quotes.
-fn quote(value: &[u8]) -> Vec<u8> {
+/// `PDO::quote()`: the escaped value in single quotes. With the SQL mode
+/// `NO_BACKSLASH_ESCAPES` of the server (`no_backslash_escapes`) only the
+/// quotes are doubled.
+pub(crate) fn quote(value: &[u8], no_backslash_escapes: bool) -> Vec<u8> {
     let mut quoted = vec![b'\''];
-    quoted.extend(escape(value));
+    if no_backslash_escapes {
+        for &byte in value {
+            if byte == b'\'' {
+                quoted.push(b'\'');
+            }
+            quoted.push(byte);
+        }
+    } else {
+        quoted.extend(escape(value));
+    }
     quoted.push(b'\'');
     quoted
 }
@@ -857,7 +868,10 @@ impl DriverConnection for PdoConnection {
     }
 
     fn quote(&self, value: &[u8]) -> PhpString {
-        PhpString::from(quote(value))
+        PhpString::from(quote(
+            value,
+            lock(&self.inner).connection.no_backslash_escape(),
+        ))
     }
 
     fn exec<'a>(&'a self, sql: &'a str) -> BoxFuture<'a, Result<i64, Exception>> {
@@ -1186,6 +1200,7 @@ mod tests {
 
     #[test]
     fn quotes_as_mysql_real_escape_string() {
-        assert_eq!(b"'a\\'b\\\\c\\0\\n'".to_vec(), quote(b"a'b\\c\0\n"));
+        assert_eq!(b"'a\\'b\\\\c\\0\\n'".to_vec(), quote(b"a'b\\c\0\n", false));
+        assert_eq!(b"'a''b\\c'".to_vec(), quote(b"a'b\\c", true));
     }
 }

@@ -79,7 +79,16 @@ async fn assert_nontemporary_is_empty(connection: &Connection) {
 #[tokio::test]
 async fn testDropTemporaryTableNotAutoCommitTransaction() {
     let connection = test_util::connection().await;
-    // SQLitePlatform, not Oracle.
+    if test_util::skip_on(
+        &connection,
+        "testDropTemporaryTableNotAutoCommitTransaction",
+        &["OraclePlatform"],
+        "Test does not work on Oracle.",
+    )
+    .await
+    {
+        return;
+    }
     let create_temp_table_sql = create_temp_table_sql(&connection).await;
     exec(&connection, &create_temp_table_sql).await;
 
@@ -97,8 +106,23 @@ async fn testDropTemporaryTableNotAutoCommitTransaction() {
 #[tokio::test]
 async fn testCreateTemporaryTableNotAutoCommitTransaction() {
     let connection = test_util::connection().await;
-    // SQLitePlatform, not Oracle.
+    if test_util::skip_on(
+        &connection,
+        "testCreateTemporaryTableNotAutoCommitTransaction",
+        &["OraclePlatform"],
+        "Test does not work on Oracle.",
+    )
+    .await
+    {
+        return;
+    }
     let create_temp_table_sql = create_temp_table_sql(&connection).await;
+    // PHPUnit keeps one connection: the test before this one leaves its
+    // temporary table when the server undoes the DROP. PostgreSQL needs
+    // it, or the DROP below fails and ends the transaction.
+    if test_util::instance_of(&connection, "PostgreSQLPlatform").await {
+        exec(&connection, &create_temp_table_sql).await;
+    }
 
     create_nontemporary(&connection).await;
 

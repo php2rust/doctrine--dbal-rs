@@ -25,6 +25,8 @@ use php2rust_doctrine_dbal::tools::DsnParser;
 use php2rust_doctrine_dbal::{Configuration, Connection, DriverManager, Exception};
 use tokio::sync::{Mutex, MutexGuard};
 
+use crate::{db2_support, oci_support, pgsql_support, sqlsrv_support};
+
 /// A server the functional tests can run on.
 pub struct Server {
     /// The variable that holds the server's URL.
@@ -97,11 +99,29 @@ pub fn server_params(server: &Server) -> Option<PhpArray> {
     Some(params)
 }
 
+/// The parameters of the first server that is named: `MySQL` (or
+/// `MariaDB`), `PostgreSQL`, SQL Server, Oracle or Db2.
+fn first_server_params() -> Option<PhpArray> {
+    type Params = fn(&str) -> Option<PhpArray>;
+    let others: [(&Server, Params); 4] = [
+        (&pgsql_support::SERVER, pgsql_support::params),
+        (&sqlsrv_support::SERVER, sqlsrv_support::params),
+        (&oci_support::SERVER, oci_support::params),
+        (&db2_support::SERVER, db2_support::params),
+    ];
+    SERVERS.iter().find_map(server_params).or_else(|| {
+        others
+            .into_iter()
+            .find(|(server, _)| std::env::var_os(server.env).is_some())
+            .and_then(|(server, params)| params(server.env))
+    })
+}
+
 /// `TestUtil::getConnectionParams()`: the first server's, or `SQLite` in
 /// memory on `pdo_sqlite`, or on the driver `DBAL_TEST_SQLITE_DRIVER`
 /// names (`sqlite3`; upstream's `db_driver` without `db_host`).
 pub fn get_connection_params() -> PhpArray {
-    SERVERS.iter().find_map(server_params).unwrap_or_else(|| {
+    first_server_params().unwrap_or_else(|| {
         let driver =
             std::env::var("DBAL_TEST_SQLITE_DRIVER").unwrap_or_else(|_| "pdo_sqlite".to_owned());
         assert!(
@@ -117,9 +137,7 @@ pub fn get_connection_params() -> PhpArray {
 
 /// Whether the tests run on a server (not on `SQLite` in memory).
 pub fn on_server() -> bool {
-    SERVERS
-        .iter()
-        .any(|server| std::env::var_os(server.env).is_some())
+    first_server_params().is_some()
 }
 
 /// `TestUtil::getConnection()` with a configuration.
@@ -130,7 +148,7 @@ pub async fn connection_with(configuration: Option<Configuration>) -> TestConnec
 }
 
 /// `createConfiguration($driver)`: the `EnableForeignKeys` middleware on
-/// `SQLite` (`None`: the default configuration).
+/// `SQLite`, `InitializeSession` on Oracle (`None`: the default configuration).
 fn create_configuration(params: &PhpArray) -> Option<Configuration> {
     let Some(Value::String(driver)) = params.get(&Key::from("driver")) else {
         return None;
@@ -141,6 +159,7 @@ fn create_configuration(params: &PhpArray) -> Option<Configuration> {
             configuration.set_middlewares(vec![std::sync::Arc::new(EnableForeignKeys)]);
             Some(configuration)
         }
+        b"oci8" | b"pdo_oci" => Some(oci_support::configuration()),
         _ => None,
     }
 }
@@ -377,6 +396,23 @@ pub async fn is_sqlite(connection: &Connection) -> bool {
 /// `$platform instanceof AbstractMySQLPlatform` (`MySQL` and `MariaDB`).
 pub async fn is_mysql(connection: &Connection) -> bool {
     instance_of(connection, "AbstractMySQLPlatform").await
+}
+
+/// `if ($platform instanceof ...) { self::markTestSkipped($reason); }`:
+/// `true` when the test returns early.
+pub async fn skip_on(
+    connection: &Connection,
+    test: &str,
+    platforms: &[&str],
+    reason: &str,
+) -> bool {
+    for platform in platforms {
+        if instance_of(connection, platform).await {
+            mark_test_skipped(test, reason);
+            return true;
+        }
+    }
+    false
 }
 
 /// `TestUtil::isDriverOneOf(...$names)`.

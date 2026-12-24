@@ -98,6 +98,15 @@ async fn testColumnNameWithInvalidIndex() {
 /// `pdo_sqlite` on PHP 8.4.27 (8.4.5 on reports the failure).
 #[tokio::test]
 async fn testColumnNameAfterFree() {
+    // Whether a freed result reports an invalid column index is
+    // driver-specific.
+    if !test_util::is_driver_one_of(&["sqlite3", "pdo_sqlite", "pgsql", "pdo_mysql"]) {
+        test_util::mark_test_skipped(
+            "testColumnNameAfterFree",
+            "This driver does not report an invalid column index for a freed result.",
+        );
+        return;
+    }
     let connection = set_up().await;
     let mut result = execute_query(
         &connection,

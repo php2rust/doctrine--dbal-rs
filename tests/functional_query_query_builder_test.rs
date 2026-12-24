@@ -10,7 +10,7 @@
 //! Upstream: doctrine/dbal tests/Functional/Query/QueryBuilderTest.php
 
 use php_value::vectors::phpunit_equals;
-use php_value::{PhpArray, Value};
+use php_value::{Key, PhpArray, Value};
 use php2rust_doctrine_dbal::query::{ConflictResolutionMode, QueryBuilder, UnionType};
 use php2rust_doctrine_dbal::schema::Table;
 use php2rust_doctrine_dbal::types::Types;
@@ -56,10 +56,31 @@ fn row(columns: &[(&str, i64)]) -> PhpArray {
     row
 }
 
-/// `prepareExpectedRows()` on the ported drivers (`pdo_sqlite`,
-/// `pdo_mysql`): the rows as they are.
+/// `prepareExpectedRows()`: the values and column names as the driver
+/// gives them.
 fn prepare_expected_rows(rows: Vec<PhpArray>) -> Vec<PhpArray> {
-    rows
+    let texts = test_util::is_driver_one_of(&["pdo_oci", "pdo_sqlsrv", "oci8"]);
+    let upper = test_util::is_driver_one_of(&["ibm_db2", "pdo_oci", "oci8"]);
+    rows.into_iter()
+        .map(|row| {
+            let mut expected = PhpArray::new();
+            for (key, value) in row.iter() {
+                let value = match value {
+                    Value::Int(number) if texts => Value::string(number.to_string()),
+                    other => other.clone(),
+                };
+                match key {
+                    Key::Str(name) if upper => {
+                        expected.insert(name.to_string_lossy().to_uppercase(), value);
+                    }
+                    key => {
+                        expected.insert(key.clone(), value);
+                    }
+                }
+            }
+            expected
+        })
+        .collect()
 }
 
 /// `$qb->executeQuery()->fetchAllAssociative()`.
@@ -133,7 +154,13 @@ async fn testForUpdateSkipLockedWhenSupported() {
         &Value::Array(PhpArray::list(qb1.fetch_first_column().await.unwrap())),
     ));
 
-    let params = test_util::get_connection_params();
+    let mut params = test_util::get_connection_params();
+
+    if test_util::is_driver_one_of(&["oci8"]) {
+        let mut options = PhpArray::new();
+        options.insert("exclusive", Value::Bool(true));
+        params.insert("driverOptions", Value::Array(options));
+    }
 
     let connection2 = DriverManager::get_connection(params, None).unwrap();
 

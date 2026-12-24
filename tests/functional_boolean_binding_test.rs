@@ -28,6 +28,13 @@ fn value(input: Option<bool>) -> Value {
 }
 
 async fn insert_and_read(input: Option<bool>, r#type: WrapperParameterType) {
+    if test_util::is_driver_one_of(&["pdo_oci", "oci8"]) {
+        test_util::mark_test_skipped(
+            "BooleanBindingTest",
+            "Boolean inserts do not work for PDO_OCI and OCI8 as of now",
+        );
+        return;
+    }
     let connection = set_up().await;
     let mut query_builder = connection.create_query_builder();
     let placeholder = query_builder.create_named_parameter(value(input), r#type, None);

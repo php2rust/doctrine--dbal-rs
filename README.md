@@ -34,7 +34,8 @@ the logging middleware logs to the psr/log port,
 [php2rust/php-fig--log-rs](https://github.com/php2rust/php-fig--log-rs).
 
 **Status.** Work in progress: see the crate's contract table in
-[docs/port.md](docs/port.md)
+[docs/port.md](docs/port.md),
+the list of the differences from PHP in [docs/differences.md](docs/differences.md)
 and the test manifest `parity/doctrine/dbal.tsv` (`ported`, `n/a` or
 `pending` for every upstream test). The drivers are synchronous, as
 PHP's are (each call is done when its future is first polled): SQLite on
@@ -134,9 +135,10 @@ A `mysqli://` URL (`mysqli://root:root@127.0.0.1:3306/doctrine_tests`)
 runs the same tests on the mysqli driver; build them with
 `--features mysqli` (or `--all-features`).
 
-With the variable set, the whole functional suite (the tests/Functional
-ports, which run on `pdo_sqlite` in memory without it) runs on that
-server too, as upstream picks the connection from `phpunit.xml`
+With the variable set (or, without it, the variable of PostgreSQL, SQL
+Server, Oracle or Db2 below), the whole functional suite (the
+tests/Functional ports, which run on `pdo_sqlite` in memory without one)
+runs on that server too, as upstream picks the connection from `phpunit.xml`
 (`tests/test_util`). The first test that connects drops and creates the
 URL's database, once per run, and the server tests of every file run one
 after the other on it: all integration tests build as one binary

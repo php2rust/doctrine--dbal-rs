@@ -15,7 +15,9 @@ use php_value::{PhpArray, Value};
 use php2rust_doctrine_dbal::ParameterTypes;
 use php2rust_doctrine_dbal::schema::{AbstractSchemaManager, Column, Table, TableDiff};
 use php2rust_doctrine_dbal::types::{self, Types};
-use schema_manager_support::{column, drop_and_create_table, platform, schema_manager};
+use schema_manager_support::{
+    assert_column_names_equal, column, drop_and_create_table, platform, schema_manager,
+};
 
 use crate::{schema_manager_support, test_util};
 
@@ -27,21 +29,6 @@ const COLUMN_NAME_PROVIDER: [(&str, &str); 3] = [
 ];
 
 /// The names of a table's columns, in order.
-fn column_names(table: &Table) -> Vec<String> {
-    table
-        .get_columns()
-        .iter()
-        .map(|column| {
-            column
-                .get_object_name()
-                .unwrap()
-                .get_identifier()
-                .get_value()
-                .to_owned()
-        })
-        .collect()
-}
-
 /// `getRenamedColumns($tableDiff)`: old column name => new column.
 fn get_renamed_columns(table_diff: &TableDiff) -> Vec<(String, &Column)> {
     let mut renamed: Vec<(String, &Column)> = Vec::new();
@@ -115,7 +102,7 @@ async fn testColumnPositionRetainedAfterImplicitRenaming() {
             .await
             .unwrap();
 
-        assert_eq!(vec![new_column_name, "c2"], column_names(&table));
+        assert_column_names_equal(&[new_column_name, "c2"], &table);
 
         assert_eq!(1, get_renamed_columns(&diff).len());
         assert_eq!(1, diff.get_renamed_columns().len());
@@ -172,7 +159,7 @@ async fn testColumnPositionRetainedAfterExplicitRenaming() {
         assert_eq!(1, diff.get_renamed_columns().len());
         assert_eq!(1, diff.get_modified_columns().len());
 
-        assert_eq!(vec![new_column_name, "c2"], column_names(&table));
+        assert_column_names_equal(&[new_column_name, "c2"], &table);
     }
 }
 

@@ -1,0 +1,80 @@
+# Differences from PHP
+
+This is the complete list of the known differences between `php2rs-doctrine-dbal` and
+`doctrine/dbal` 4.6.0. Each one has its reason, and the test that fixes the behaviour
+of the port. "Types" in the last column means that the compiler enforces it.
+
+Review: tests and source compared with the PHP source on 2026-12-24
+(`parity/ported-test-audit.tsv`). A program compared the number of
+assertions and the texts of every ported test with the PHP test, and Claude
+read those that it reported. Approved by the owner: not yet.
+
+| No. | In PHP | In this port | Reason | Test |
+|---|---|---|---|---|
+| 1 | Every method that reaches the database returns when the work is done | Those methods are `async`. The drivers of this port finish at the first poll, as PHP blocks; a driver of your own may wait | A program can also use a driver that waits | `functional_connection_test.rs` |
+| 2 | A result reads its rows while you fetch | The driver has read the result when `execute` ends, so `fetch*()` and `iterate*()` are ordinary functions. sqlite3 reads the rows of a run at its first fetch, so an error in a later row comes at that fetch | A Rust result cannot borrow the connection for as long as PHP does | `functional_result_test.rs`, `sqlite3_vectors.rs` |
+| 3 | Every driver is there when its PHP extension is installed | Each driver is a Cargo feature; only SQLite is on by default. Without its feature a connection can be built, and connecting gives an "unsupported" exception | A program compiles only what it uses | `driver_manager_test.rs` |
+| 4 | `Tools\Console` works when symfony/console is installed | It is the Cargo feature `console`; the command runs the asynchronous calls itself | Same reason | `tools_console_run_sql_command_test.rs` |
+| 5 | A value of a wrong type for a typed parameter is a `TypeError` | It does not compile. Where the port gives a `TypeError`, the text has no ", called in ... on line N" | Rust checks types when it compiles | Types |
+| 6 | Default and variable arguments | They are explicit: a list for variable arguments, `None` or a named constant for a default. `executeQuery()` with a cache profile is `execute_query_with_profile()` | Rust has neither | Types |
+| 7 | SQL, identifiers and names may hold any bytes | They are UTF-8 strings; an option that is not UTF-8 is refused. Values of parameters and rows may hold any bytes | SQL is text, and Rust text is UTF-8 | `query_builder_vectors.rs` |
+| 8 | Parameter types keep the order in which they were given | They are sorted by key, integers first. Only a mix of positional and named types can show it | DBAL itself never mixes them | `expand_array_parameters_test.rs` |
+| 9 | `(string) $queryBuilder` gives the SQL | `get_sql()` gives it, or the exception | A conversion to text cannot fail in Rust | `query_builder_test.rs` |
+| 10 | A sub-query builder can be changed after it was given to `with()`, `union()` or `addUnion()` | It cannot: the outer query owns it | Rust has one owner for each value | `query_builder_test.rs` |
+| 11 | Cloning a query builder clones the objects among its parameters | Plain PHP objects are cloned; closures, enum cases and objects of your own types are shared | They have no general copy in Rust | `query_builder_test.rs` |
+| 12 | An unknown join alias that looks like a number is a `TypeError` | It is the `UnknownAlias` exception that PHP means to throw | The `TypeError` is an accident in PHP | `query_builder_vectors.rs` |
+| 13 | The SQL parser can stop at a limit of PCRE (`RegularExpressionError`) | It has no such limit | It does not use PCRE; no recorded statement reaches the limit in PHP | `parser_vectors.rs` |
+| 14 | `TypeAlreadyRegistered` and `TypeNotRegistered` name the object by its `spl_object_hash()` | By a hash of its address | There are no PHP object numbers | `types_exception_type_already_registered_test.rs` |
+| 15 | Date types read every text that PHP's date parser reads | Relative words ("tomorrow"), recurrences and `/` periods are refused with an exception | The date parser of the ports does not read them | `date_vectors.rs` |
+| 16 | `BigIntType` with a float out of range returns it when assertions are off | It always gives the `AssertionError` of a PHP with assertions on | A wrong number would go on unseen | `functional_types_big_int_type_test.rs` |
+| 17 | The length, precision or scale of a column may be any value that PHP can cast | A length that is not an integer, and an array or object as precision or scale, are refused | A mistake in the mapping is found early | `platforms_mysql_platform_test.rs` |
+| 18 | A `wrapperClass` or `driverClass` is any class that inherits the right one | The class is registered (`register_wrapper_class()`, `DriverManager::get_connection_with()`) | Rust has no class inheritance and cannot make an object from a class name | `driver_manager_test.rs` |
+| 19 | A platform or schema manager can be inherited and its methods changed | `AbstractPlatform` and `AbstractSchemaManager` are traits. A connection gives the enum `SchemaManager` of the managers that exist; a factory of your own chooses among them | Same reason | `functional_schema_custom_introspection_test.rs` |
+| 20 | PHP refuses a platform class that does not write every abstract method | A missing method gives `NotSupported` when it is called | The trait has a default for each | `platforms_support` |
+| 21 | `modifyLimitQuery()` is final | It could be overridden; override `do_modify_limit_query()` only | A method of a Rust trait cannot be final | Types |
+| 22 | An editor (`Table::editor()` and the others) throws at the wrong call | It keeps the first error, and `create()` returns it | The calls can be chained without `?` after each | `schema_table_editor_test.rs`, `schema_editor_test.rs` |
+| 23 | A `Schema` shares its tables with the caller | It owns them; `create_table()` gives access to the one inside | Rust has one owner for each value | `schema_test.rs` |
+| 24 | Objects are compared by identity in `TableDiff` and for changed foreign keys | They are compared by value, so equal indexes are removed together | Same reason | `schema_table_diff_test.rs` |
+| 25 | MySQL's `getAlterTableSQL()` changes the `TableDiff` of the caller | It works on a copy | The caller's value is only borrowed | `platforms_mysql_platform_test.rs` |
+| 26 | Deprecations of `getReservedKeywordsList()`, `supportsColumnLengthIndexes()` and one case of `getDropIndexSQL()` are always reported | Only when the method is called on the concrete platform type | Rust does not tell the caller of a method called through a trait object | `deprecations_test.rs` |
+| 27 | A `PDOException` is the previous exception of the driver exception | The driver exception is itself the last one | The port has no PDO layer below the driver | `driver_pdo_exception_test.rs` |
+| 28 | A failed pgsql connection has an `ErrorException` with severity, file and line | It has only the message | The error does not come from a PHP file | `functional_driver_pgsql_driver_test.rs` |
+| 29 | `driverOptions` are PDO attributes that change the connection | `pdo_sqlite`, `pdo_mysql`, `pdo_pgsql` and `ibm_db2` ignore them. `mysqli` reads the connect, read and write timeouts, the init command and `MYSQLI_OPT_INT_AND_FLOAT_NATIVE`, and refuses the others. `sqlsrv` reads `APP`, `Encrypt` and `TrustServerCertificate` | The Rust clients have no such attributes | `mysqli_vectors.rs`, `sqlsrv_vectors.rs` |
+| 30 | `persistent` keeps a connection for the next request | Only `oci8` and `ibm_db2` keep it, for the life of the process. The PDO drivers and `mysqli` open a new one | A Rust program lives longer than a request; a pool is the usual answer | `oci_vectors.rs`, `ibm_db2_vectors.rs` |
+| 31 | **PostgreSQL connections can use TLS** | **There is no TLS.** `sslmode` `require` and stricter fail; `disable`, `allow` and `prefer` connect in plain text. Kerberos, GSSAPI and SSPI logins are missing too | Not written yet | `pgsql_vectors.rs`, `functional_driver_pdo_pgsql_driver_test.rs` |
+| 32 | **MySQL connections can use TLS** | **There is no TLS.** `mysqli` refuses the `ssl_*` parameters, `pdo_mysql` ignores its `driverOptions`. A password is still sent encrypted (RSA) | The `mysql` crate is built without TLS; not written yet | `mysqli_vectors.rs` |
+| 33 | PostgreSQL also reads `.pgpass`, service files and all `PG*` variables | Only `PGUSER`, `PGHOST` and `PGPORT`. `connect_timeout` limits each step of the start, not the whole | The port speaks the protocol itself, without libpq | `functional_driver_pdo_pgsql_driver_test.rs` |
+| 34 | MySQL on `localhost` uses the Unix socket | It uses TCP unless `unix_socket` is given | Windows has no such socket; the result is the same | `pdo_mysql_vectors.rs` |
+| 35 | `pdo_pgsql` gives a stream for a `bytea` value | It gives the bytes. The `binary` and `blob` types give the same value as in PHP | The value is in memory in both cases | `pdo_pgsql_live_test.rs`, `functional_blob_test.rs` |
+| 36 | `pdo_mysql` writes the values into the SQL (emulated prepares) | It always prepares on the server. A syntax error comes from `prepare()`, several statements in one `prepare()` are refused, and a `FLOAT` has 6 digits | The rule of these ports is to bind every value | `pdo_mysql_vectors.rs` |
+| 37 | On PostgreSQL `quote()` refuses an incomplete UTF-8 character | It quotes the bytes; the server refuses them | Rare; use parameters for values | No test |
+| 38 | Messages of network errors come from mysqlnd or libpq | For MySQL they are the messages of the operating system | The Rust client opens the socket | No test |
+| 39 | On `pdo_mysql` a `commit()` after an implicit commit (for example after `CREATE TABLE`) fails with "There is no active transaction" | It succeeds | The `mysql` crate does not give the transaction state of the server | No test |
+| 40 | SQL Server is reached through Microsoft's ODBC driver | Through the crate `tiberius`. There is no MARS: a statement reads its whole first result | The port needs no ODBC driver | `sqlsrv_vectors.rs` |
+| 41 | ODBC converts a text for a `varchar` column on the client | The server converts it: a letter outside the code page is `?`, not a similar letter. With a UTF-8 collation both keep it | Same reason | `functional_types_ascii_string_test.rs` |
+| 42 | A `PRINT` before a result set gives an empty first result | The result set is the first | Same reason | `sqlsrv_vectors.rs` |
+| 43 | A text that is too long gives error 2628 with the column | It can be error 8152 without the column | The server chooses it when it reuses the plan of a temporary table | `sqlsrv_vectors.rs` |
+| 44 | A failed TLS connection has the message of OpenSSL | It has a fixed message | OpenSSL is not used | No test |
+| 45 | Oracle is reached through the Instant Client | Through Oracle's thin client (`oracledb`). The program name in the session is that of the Rust program | The port needs no Instant Client | `oci_vectors.rs` |
+| 46 | `charset` may be any character set of Oracle | Any `charset` is spoken as UTF-8; without one it is `US7ASCII`, as in PHP | The thin client speaks only UTF-8 | `oci_vectors.rs` |
+| 47 | `ibm_db2` copies a stream to a temporary file | It reads the stream into memory, so `CannotCreateTemporaryFile` never comes | `odbc-api` does not offer the file binding | `ibm_db2_vectors.rs` |
+| 48 | The Db2 server version comes from the client | It is read with a query; the value is the same | `odbc-api` does not offer it | `functional_driver_ibm_db2_driver_test.rs` |
+| 49 | SQLite may give a column name that is not UTF-8 | The program stops with a panic | `rusqlite` gives column names as Rust strings; only a database file of another program can have such a name | No test |
+| 50 | `getNativeConnection()` gives the `PDO`, `SQLite3`, `mysqli`, ... object | It gives the connection object of the port. Only pgsql has the functions of its PHP extension that applications need (LISTEN/NOTIFY, asynchronous queries) | There are no PHP extensions | `functional_driver_pgsql_driver_test.rs`, `pgsql_notify_vectors.rs` |
+| 51 | Using the native pgsql result after its `Result` is freed fails | It does not compile | The `Result` owns it | `n/a` in the ledger |
+
+## After the change to the published client crates
+
+This port still has changed copies of the crates `mysql`, `tiberius` and
+`oracledb` in `vendor/`. The owner decided to use the published crates and
+accepted these differences, which then apply:
+
+| Issue | What changes |
+|---|---|
+| [68](https://github.com/php2rust/doctrine--dbal-rs/issues/68) | MySQL: accounts with `sha256_password` cannot connect |
+| [69](https://github.com/php2rust/doctrine--dbal-rs/issues/69) | MySQL: error 4031 of a connection that was idle too long is not read |
+| [70](https://github.com/php2rust/doctrine--dbal-rs/issues/70) | SQL Server: row counts and messages of several statements in one call are incomplete |
+| [71](https://github.com/php2rust/doctrine--dbal-rs/issues/71) | SQL Server: `MONEY` values above about 900 billion lose their last decimals |
+| [72](https://github.com/php2rust/doctrine--dbal-rs/issues/72) | Oracle: `TIMESTAMP WITH TIME ZONE` values come back in UTC |
+| [73](https://github.com/php2rust/doctrine--dbal-rs/issues/73) | Oracle: a LOB locator cannot be bound |
+| [74](https://github.com/php2rust/doctrine--dbal-rs/issues/74) | Oracle: error messages lose trailing spaces |
