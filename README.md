@@ -45,9 +45,8 @@ cargo feature, so that the default build has no MySQL client) and
 PostgreSQL on `postgres-protocol` over blocking sockets (`pdo_pgsql`,
 behind the `pdo_pgsql` feature, and `pgsql`, behind the `pgsql`
 feature) and SQL Server on tiberius over a blocking socket (`sqlsrv` and
-`pdo_sqlsrv`, behind the features of the same names; tiberius is
-vendored in `vendor/tiberius` with the patches PHP's behaviour needs,
-listed in its `PHP2RUST.md`). Not
+`pdo_sqlsrv`, behind the features of the same names). The clients are the published crates; what
+that changes is in `docs/differences.md`. Not
 published to crates.io (`publish = false`); use a git dependency on
 the `main` branch, as all php2rust repositories do; your `Cargo.lock`
 records the commit:
