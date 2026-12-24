@@ -10,10 +10,11 @@
 //!
 //! Upstream: doctrine/dbal tests/Functional/ForeignKeyConstraintViolationsTest.php
 
-use php_value::PhpArray;
+use php_value::vectors::phpunit_equals;
+use php_value::{Key, PhpArray, Value};
 use php2rust_doctrine_dbal::schema::{AbstractSchemaManager, ForeignKeyConstraint, Table};
 use php2rust_doctrine_dbal::types::Types;
-use php2rust_doctrine_dbal::{Connection, Exception, ParameterTypes};
+use php2rust_doctrine_dbal::{Connection, DriverManager, Exception, ParameterTypes};
 use schema_manager_support::{column, drop_table_if_exists, exec, primary_key, schema_manager};
 use servers_support::{On, for_each};
 use test_util::TestConnection;
@@ -143,6 +144,46 @@ async fn testTransactionalViolatesConstraintWhileUsingTransactionNesting() {
             })
             .await,
     );
+}
+
+#[tokio::test]
+async fn testAutoCommitIsRestoredAfterCommitViolatesDeferredConstraint() {
+    let test = "testAutoCommitIsRestoredAfterCommitViolatesDeferredConstraint";
+    for_each(test, DEFERRABLE, async |connection| {
+        set_up_on(&connection).await;
+
+        connection.begin_transaction().await.unwrap();
+        defer_constraint(&connection).await.unwrap();
+        insert(&connection).await.unwrap();
+
+        // The violation itself is the other tests' subject.
+        let _ = connection.commit().await;
+
+        exec(&connection, "INSERT INTO test_t2 VALUES (1)").await;
+
+        let mut params = connection.get_params().clone();
+
+        if params.get(&Key::from("driver")) == Some(&Value::string("oci8")) {
+            let mut driver_options = match params.get(&Key::from("driverOptions")) {
+                Some(Value::Array(options)) => options.clone(),
+                _ => PhpArray::new(),
+            };
+            driver_options.insert("exclusive", Value::Bool(true));
+            params.insert("driverOptions", Value::Array(driver_options));
+        }
+
+        let connection = DriverManager::get_connection(params, None).unwrap();
+        let count = connection
+            .fetch_one(
+                "SELECT COUNT(*) FROM test_t2",
+                &PhpArray::new(),
+                &ParameterTypes::new(),
+            )
+            .await;
+        connection.close();
+        assert!(phpunit_equals(&Value::Int(1), &count.unwrap().unwrap()));
+    })
+    .await;
 }
 
 #[tokio::test]

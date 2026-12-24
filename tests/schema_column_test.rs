@@ -212,12 +212,7 @@ fn testColumnComment() {
 #[test]
 fn testEmptyName() {
     expect_deprecation("https://github.com/doctrine/dbal/pull/6646", || {
-        Column::new(
-            "",
-            Types::INTEGER,
-            &PhpArray::new(),
-        )
-        .unwrap();
+        Column::new("", Types::INTEGER, &PhpArray::new()).unwrap();
     });
 }
 
@@ -360,12 +355,7 @@ fn testSetTypeThrowsWhenTypeIsNotFoundInCustomTypeProvider() {
 
 #[test]
 fn testSetPlatformOptionJsonb() {
-    let mut column = Column::new(
-        "jsonb",
-        Types::JSON,
-        &PhpArray::new(),
-    )
-    .unwrap();
+    let mut column = Column::new("jsonb", Types::JSON, &PhpArray::new()).unwrap();
     expect_deprecation("https://github.com/doctrine/dbal/pull/6939", || {
         column.set_platform_option("jsonb", Value::Bool(true));
     });

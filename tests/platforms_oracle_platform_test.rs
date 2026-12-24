@@ -678,7 +678,7 @@ fn testInitializesDoctrineTypeMappings() {
     for (db_type, expected) in [
         ("long raw", Types::BLOB),
         ("raw", Types::BINARY),
-        ("date", Types::DATE_MUTABLE),
+        ("date", Types::DATE_IMMUTABLE),
         ("real", Types::SMALLFLOAT),
     ] {
         assert!(platform.has_doctrine_type_mapping_for(db_type).unwrap());

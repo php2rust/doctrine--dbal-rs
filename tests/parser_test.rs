@@ -149,8 +149,12 @@ fn large_statements() -> Vec<(String, String, String)> {
 
 /// `getLargeMySQLStatements()`.
 fn large_my_sql_statements() -> [(&'static str, String, String); 2] {
-    let literal =
-        |quote: char| format!("{quote}{}{quote}", format!("{}\\{quote}", "x".repeat(62)).repeat(2048));
+    let literal = |quote: char| {
+        format!(
+            "{quote}{}{quote}",
+            format!("{}\\{quote}", "x".repeat(62)).repeat(2048)
+        )
+    };
     let single_quoted = literal('\'');
     let double_quoted = literal('"');
     let literals = vec![format!("'{}'", "lorem \\' ipsum \\\\ dolor ".repeat(48)); 64].join(", ");

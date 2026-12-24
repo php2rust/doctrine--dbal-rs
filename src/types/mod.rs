@@ -377,7 +377,10 @@ pub fn has_type(name: &str) -> bool {
 /// Deprecated upstream since doctrine/dbal 4.6: build a type provider with
 /// the type already overridden instead.
 pub fn override_type(name: &str, type_: TypeArgument) -> Result<(), TypesException> {
-    trigger_static_deprecation("overrideType", "Build a type provider with the type already overridden instead.");
+    trigger_static_deprecation(
+        "overrideType",
+        "Build a type provider with the type already overridden instead.",
+    );
     global_type_registry().override_type(name, type_)
 }
 

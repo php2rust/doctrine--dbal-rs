@@ -15,7 +15,7 @@ use php2rust_doctrine_dbal::types::{
     BinaryType, BlobType, StringType, TextType, Type, TypeClass, TypeConstructor, TypeIterator,
     TypeRegistry, Types, TypesException, get_type_registry,
 };
-use psr_container::{ContainerError, ContainerInterface};
+use psr_container::{ContainerInterface, Throwable};
 use symfony_service_contracts::ServiceProviderInterface;
 
 use crate::types_type_test::TypeWithConstructor;
@@ -207,7 +207,9 @@ fn testOverrideWithAlreadyRegisteredInstance() {
     let new_type = text_type();
 
     f.registry.register("first", Arc::clone(&new_type)).unwrap();
-    f.registry.register("second", Arc::new(StringType)).unwrap();
+    f.registry
+        .register("second", Arc::new(StringType) as Arc<dyn Type>)
+        .unwrap();
 
     assert!(f.registry.override_type("second", new_type).is_err());
 }
@@ -241,9 +243,9 @@ impl CountingContainer {
 }
 
 impl ContainerInterface for CountingContainer {
-    fn get(&self, id: &[u8]) -> Result<Value, ContainerError> {
+    fn get(&self, id: &[u8]) -> Result<Value, Throwable> {
         let Some((name, type_)) = self.service(id) else {
-            return Err(Box::new(Thrown::new(
+            return Err(Arc::new(Thrown::new(
                 "InvalidArgumentException",
                 format!("Service \"{}\" not found.", String::from_utf8_lossy(id)),
                 0,
@@ -297,10 +299,7 @@ fn testOverrideBuiltinTypeThatWasNeverResolved() {
         &replacement,
         &f.registry.get(Types::STRING).unwrap()
     ));
-    assert_eq!(
-        f.registry.lookup_name(&replacement).unwrap(),
-        Types::STRING
-    );
+    assert_eq!(f.registry.lookup_name(&replacement).unwrap(), Types::STRING);
     assert!(Arc::ptr_eq(
         &replacement,
         &find(f.registry.types(), Types::STRING).unwrap()
@@ -350,7 +349,8 @@ fn testRegisterByInvalidClassNameThrows() {
 fn testRegisterByClassNameWithRequiredConstructorThrows() {
     let f = set_up();
     assert!(matches!(
-        f.registry.register("needs_args", TypeWithConstructor::CLASS),
+        f.registry
+            .register("needs_args", TypeWithConstructor::CLASS),
         Err(TypesException::TypeArgumentCountError { .. })
     ));
 }
@@ -500,11 +500,11 @@ fn testProviderUnknownTypeThrowsUnknownColumnType() {
 /// `testProviderReturningNonTypeThrows()`.
 struct MoneyProvider {
     class: &'static str,
-    get: fn() -> Result<Value, ContainerError>,
+    get: fn() -> Result<Value, Throwable>,
 }
 
 impl ContainerInterface for MoneyProvider {
-    fn get(&self, _id: &[u8]) -> Result<Value, ContainerError> {
+    fn get(&self, _id: &[u8]) -> Result<Value, Throwable> {
         (self.get)()
     }
 
@@ -524,7 +524,7 @@ fn testProviderFailureIsRethrown() {
     let failure = || Thrown::new("RuntimeException", "boom", 0);
     let registry = TypeRegistry::with_services(Arc::new(MoneyProvider {
         class: "mixed",
-        get: || Err(Box::new(Thrown::new("RuntimeException", "boom", 0))),
+        get: || Err(Arc::new(Thrown::new("RuntimeException", "boom", 0))),
     }));
 
     // The service exists but could not be instantiated: the original error must not be

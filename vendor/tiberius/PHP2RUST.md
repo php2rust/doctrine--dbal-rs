@@ -2,7 +2,7 @@
 
 A copy of the published `tiberius` crate 0.13.0 (MIT or Apache-2.0, see
 LICENSE-MIT.txt and LICENSE-APACHE.txt): its `src/`, manifest and README,
-used through `[patch.crates-io]` in the workspace's Cargo.toml. The
+used as a path dependency in the workspace's Cargo.toml. The
 manifest lost its example and test targets and its dev-dependencies (their
 files are not copied).
 
@@ -24,4 +24,5 @@ The changes, each marked `php2rust:`:
 - `src/tds/codec/column_data/money.rs`: `MONEY` and `SMALLMONEY` decode as
   an exact `Numeric` with scale 4 (ODBC gives their exact text), not `f64`.
 
-To drop the patch, remove the `[patch.crates-io]` entry and this directory.
+To drop the patch, remove `path` from the dependency and delete this
+directory.

@@ -248,9 +248,9 @@ pub async fn testListTableColumns<C: SchemaManagerFunctionalTestCase>() {
     };
 
     let date_types = [
-        Types::TIME_MUTABLE,
-        Types::DATE_MUTABLE,
-        Types::DATETIME_MUTABLE,
+        Types::TIME_IMMUTABLE,
+        Types::DATE_IMMUTABLE,
+        Types::DATETIME_IMMUTABLE,
     ];
 
     assert_unqualified_name_equals("id", &id.get_object_name().unwrap());
@@ -287,7 +287,7 @@ pub async fn testListTableColumns<C: SchemaManagerFunctionalTestCase>() {
     assert!(bar.get_default().is_null());
 
     assert_unqualified_name_equals("baz1", &baz1.get_object_name().unwrap());
-    assert_eq!(Types::DATETIME_MUTABLE, baz1.get_type_name());
+    assert_eq!(Types::DATETIME_IMMUTABLE, baz1.get_type_name());
     assert!(baz1.get_notnull());
     assert!(baz1.get_default().is_null());
 

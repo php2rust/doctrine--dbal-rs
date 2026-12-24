@@ -10,7 +10,8 @@ use crate::schema_support;
 
 #[test]
 fn testNeitherIdNorName() {
-    let result = UniqueConstraintColumnMetadataRow::new(None, "orders", None, None, "user_id", Some(false));
+    let result =
+        UniqueConstraintColumnMetadataRow::new(None, "orders", None, None, "user_id", Some(false));
 
     let Err(e) = result else {
         panic!("expected InvalidArgumentException");
