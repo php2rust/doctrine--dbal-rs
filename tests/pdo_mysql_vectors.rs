@@ -3,7 +3,7 @@
 //! (`tests/data/pdo_mysql.json`, `scripts/record.sh dbal-pdo-mysql`): the
 //! binding of each value with each parameter type, value types through
 //! the text and the binary protocol, errors and their conversion,
-//! `rowCount()`, `executeStatement()`, `lastInsertId()`, `quote()`,
+//! results that are not buffered, `rowCount()`, `executeStatement()`, `lastInsertId()`, `quote()`,
 //! column names, transactions and connection errors.
 //!
 //! The server is `DBAL_TEST_MYSQL_URL` (the `pdo_mysql` feature); the
@@ -14,10 +14,15 @@
 //! Upstream: none
 #![cfg(feature = "pdo_mysql")]
 
+use std::sync::Mutex;
+
 use connection_support::{no_types, none, text};
 use php2rs_compatibility_tools::value::vectors::decode;
 use php2rs_compatibility_tools::value::{Key, PhpArray, Value};
-use php2rs_doctrine_dbal::{Connection, DriverManager, Exception, ParameterType};
+use php2rs_doctrine_dbal::driver::pdo_mysql;
+use php2rs_doctrine_dbal::{
+    Connection, DriverManager, Exception, ParameterType, Result as DbalResult, Statement,
+};
 
 use crate::{connection_support, mysql_support, test_util};
 
@@ -324,6 +329,137 @@ async fn sequence() {
         assert_outcome(&format!("{step:?}"), &case[1], outcome);
     }
     report();
+}
+
+/// One connection with `PDO::MYSQL_ATTR_USE_BUFFERED_QUERY` off: results
+/// that stay open while other statements run.
+#[tokio::test]
+async fn unbuffered() {
+    let Some((live, data)) = server("unbuffered").await else {
+        return;
+    };
+    let connection = fresh(live.get_params());
+    let mut open: Option<DbalResult> = None;
+    let mut statement: Option<Statement> = None;
+    for case in data["unbuffered"].as_array().unwrap() {
+        let Value::Array(step) = decode(&case[0]).unwrap() else {
+            panic!("step");
+        };
+        let outcome = unbuffered_step(&connection, &step, &mut open, &mut statement).await;
+        assert_outcome(&format!("{step:?}"), &case[1], outcome);
+    }
+    report();
+}
+
+/// The row, or `false` after the last one.
+fn row(row: Option<PhpArray>) -> Value {
+    row.map_or(Value::Bool(false), Value::Array)
+}
+
+async fn native<T>(
+    connection: &Connection,
+    f: impl FnOnce(&mut pdo_mysql::Inner) -> Result<T, Exception>,
+) -> Result<T, Exception> {
+    let native = connection.get_native_connection().await?;
+    let mut inner = native
+        .downcast_ref::<Mutex<pdo_mysql::Inner>>()
+        .unwrap()
+        .lock()
+        .unwrap();
+    f(&mut inner)
+}
+
+async fn unbuffered_step<'a>(
+    connection: &'a Connection,
+    step: &PhpArray,
+    open: &mut Option<DbalResult<'a>>,
+    statement: &mut Option<Statement<'a>>,
+) -> Result<Value, Exception> {
+    const ATTRIBUTE: i64 = pdo_mysql::Inner::ATTR_USE_BUFFERED_QUERY;
+    Ok(match arg_text(step, 0).as_str() {
+        "get" => native(connection, |pdo| Ok(pdo.get_attribute(ATTRIBUTE).unwrap())).await?,
+        "set" => {
+            let value = arg(step, 1);
+            Value::Bool(native(connection, |pdo| pdo.set_attribute(ATTRIBUTE, &value)).await?)
+        }
+        "driverOptions" => {
+            let mut params = connection.get_params().clone();
+            let mut options = PhpArray::new();
+            options.insert(ATTRIBUTE, Value::Bool(false));
+            params.insert("driverOptions", Value::Array(options));
+            let other = fresh(&params);
+            native(&other, |pdo| Ok(pdo.get_attribute(ATTRIBUTE).unwrap())).await?
+        }
+        "open" => {
+            let sql = arg_text(step, 2);
+            *open = Some(connection.execute_query(&sql, &none(), &no_types()).await?);
+            Value::Null
+        }
+        "openParams" => {
+            let Value::Array(params) = arg(step, 3) else {
+                panic!("params");
+            };
+            let sql = arg_text(step, 2);
+            *open = Some(connection.execute_query(&sql, &params, &no_types()).await?);
+            Value::Null
+        }
+        "drop" => {
+            *open = None;
+            Value::Null
+        }
+        "free" => {
+            open.as_mut().unwrap().free();
+            Value::Null
+        }
+        "prepare" => {
+            let mut prepared = connection.prepare(&arg_text(step, 1)).await?;
+            prepared.bind_value(1, arg(step, 2), ParameterType::String)?;
+            *statement = Some(prepared);
+            Value::Null
+        }
+        "execute" => {
+            let mut result = statement.as_mut().unwrap().execute_query().await?;
+            result.fetch_one()?.unwrap_or(Value::Bool(false))
+        }
+        "forget" => {
+            *statement = None;
+            Value::Null
+        }
+        "rowCount" => Value::Int(open.as_ref().unwrap().row_count()?),
+        "columnCount" => Value::Int(i64::try_from(open.as_ref().unwrap().column_count()?).unwrap()),
+        "columnName" => {
+            let Value::Int(index) = arg(step, 2) else {
+                panic!("index");
+            };
+            Value::String(open.as_ref().unwrap().get_column_name(index)?)
+        }
+        "fetchAssociative" => row(open.as_mut().unwrap().fetch_associative()?),
+        "fetchNumeric" => row(open.as_mut().unwrap().fetch_numeric()?),
+        "fetchAll" => rows(open.as_mut().unwrap().fetch_all_numeric()?),
+        "fetchOne" => connection
+            .fetch_one(&arg_text(step, 1), &none(), &no_types())
+            .await?
+            .unwrap_or(Value::Bool(false)),
+        "statement" => Value::Int(
+            connection
+                .execute_statement(&arg_text(step, 1), &none(), &no_types())
+                .await?,
+        ),
+        "quote" => Value::String(
+            connection
+                .quote(arg(step, 1).as_string().unwrap().as_bytes())
+                .await?,
+        ),
+        "begin" => {
+            connection.begin_transaction().await?;
+            Value::Null
+        }
+        "commit" => {
+            connection.commit().await?;
+            Value::Null
+        }
+        other => panic!("unknown step {other}"),
+    })
 }
 
 #[tokio::test]

@@ -14,6 +14,8 @@
 //   sequence one connection through rowCount(), executeStatement(),
 //            lastInsertId(), quote(), column names, bound parameters and
 //            transactions.
+//   unbuffered  one connection with PDO::MYSQL_ATTR_USE_BUFFERED_QUERY
+//            off: results that stay open while other statements run.
 //   connect  connection errors.
 //
 // Each outcome is ["ok", typed] or ["throws", class, message, code,
@@ -295,6 +297,122 @@ namespace {
         })];
     }
 
+    // ---- unbuffered ---------------------------------------------------------
+    $unbuffered = [];
+    $conn = mysql();
+    $results = [];
+    $statement = null;
+    $rows = 'SELECT 1 AS a, \'x\' AS b UNION ALL SELECT 2, \'y\' UNION ALL SELECT 3, NULL';
+    $steps = [
+        ['get'],
+        ['set', false],
+        ['get'],
+        ['open', 'r', $rows],
+        ['rowCount', 'r'],
+        ['columnCount', 'r'],
+        ['columnName', 'r', 1],
+        ['fetchAssociative', 'r'],
+        ['quote', "a'b"],
+        ['fetchOne', 'SELECT 1'],
+        ['statement', 'SET @a = 1'],
+        ['begin'],
+        ['prepare', 'SELECT ?', 5],
+        ['execute'],
+        ['fetchNumeric', 'r'],
+        ['fetchNumeric', 'r'],
+        ['fetchNumeric', 'r'],
+        ['fetchNumeric', 'r'],
+        ['rowCount', 'r'],
+        ['execute'],
+        ['forget'],
+        ['fetchOne', 'SELECT 2'],
+        ['open', 'r', $rows],
+        ['fetchNumeric', 'r'],
+        ['free', 'r'],
+        ['fetchNumeric', 'r'],
+        ['fetchOne', 'SELECT 3'],
+        ['open', 'r', $rows],
+        ['fetchNumeric', 'r'],
+        ['drop', 'r'],
+        ['fetchOne', 'SELECT 4'],
+        ['openParams', 'r', 'SELECT * FROM (' . $rows . ') t WHERE a > ? ORDER BY a', [1]],
+        ['fetchNumeric', 'r'],
+        ['fetchOne', 'SELECT 5'],
+        ['fetchAll', 'r'],
+        ['fetchOne', 'SELECT 5'],
+        ['open', 'r', 'SELECT 1 FROM (SELECT 1) t WHERE 0'],
+        ['fetchOne', 'SELECT 6'],
+        ['fetchNumeric', 'r'],
+        ['fetchOne', 'SELECT 6'],
+        ['open', 'r', $rows],
+        ['set', true],
+        ['fetchOne', 'SELECT 7'],
+        ['fetchAll', 'r'],
+        ['open', 'r', $rows],
+        ['fetchOne', 'SELECT 7'],
+        ['rowCount', 'r'],
+        ['set', false],
+        ['begin'],
+        ['open', 'r', $rows],
+        ['drop', 'r'],
+        ['commit'],
+        ['statement', 'DROP TABLE nope'],
+        ['fetchOne', 'SELECT nope'],
+        ['fetchOne', 'SELECT 8'],
+        ['set', 1],
+        ['get'],
+        ['set', '0'],
+        ['set', null],
+        ['set', 0],
+        ['get'],
+    ];
+    $attribute = PDO::MYSQL_ATTR_USE_BUFFERED_QUERY;
+    foreach ($steps as $step) {
+        $unbuffered[] = [typed_value($step), outcome(static function () use ($conn, $step, $attribute, &$results, &$statement) {
+            $pdo = $conn->getNativeConnection();
+            switch ($step[0]) {
+                case 'open':
+                    $results[$step[1]] = $conn->executeQuery($step[2]);
+                    return null;
+                case 'openParams':
+                    $results[$step[1]] = $conn->executeQuery($step[2], $step[3]);
+                    return null;
+                case 'drop':
+                    unset($results[$step[1]]);
+                    return null;
+                case 'free':
+                    $results[$step[1]]->free();
+                    return null;
+                case 'prepare':
+                    $statement = $conn->prepare($step[1]);
+                    $statement->bindValue(1, $step[2]);
+                    return null;
+                case 'forget':
+                    $statement = null;
+                    return null;
+            }
+            return match ($step[0]) {
+                'get' => $pdo->getAttribute($attribute),
+                'set' => $pdo->setAttribute($attribute, $step[1]),
+                'rowCount' => $results[$step[1]]->rowCount(),
+                'columnCount' => $results[$step[1]]->columnCount(),
+                'columnName' => $results[$step[1]]->getColumnName($step[2]),
+                'fetchAssociative' => $results[$step[1]]->fetchAssociative(),
+                'fetchNumeric' => $results[$step[1]]->fetchNumeric(),
+                'fetchAll' => $results[$step[1]]->fetchAllNumeric(),
+                'fetchOne' => $conn->fetchOne($step[1]),
+                'statement' => $conn->executeStatement($step[1]),
+                'quote' => $conn->quote($step[1]),
+                'execute' => $statement->executeQuery()->fetchOne(),
+                'begin' => $conn->beginTransaction(),
+                'commit' => $conn->commit(),
+            };
+        })];
+    }
+    $unbuffered[] = [typed_value(['driverOptions']), outcome(
+        static fn () => mysql(['driverOptions' => [$attribute => false]])->getNativeConnection()->getAttribute($attribute),
+    )];
+
     // ---- connect ------------------------------------------------------------
     $connect = [
         outcome(static fn () => mysql(['dbname' => 'no_such_database'])->executeQuery('SELECT 1')->fetchOne()),
@@ -310,6 +428,7 @@ namespace {
         'fetched' => $fetched,
         'errors' => $errors,
         'sequence' => $sequence,
+        'unbuffered' => $unbuffered,
         'connect' => $connect,
     ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR), "\n";
 }
