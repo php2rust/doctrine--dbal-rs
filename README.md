@@ -171,8 +171,8 @@ DBAL_TEST_PGSQL_URL=postgres://postgres:postgres@127.0.0.1:5432/doctrine_tests \
 ```
 
 (PowerShell: `$env:DBAL_TEST_PGSQL_URL = "postgres://postgres:postgres@127.0.0.1:5432/doctrine_tests"`,
-then the same `cargo test` line.) The driver speaks the protocol without
-TLS, which the image accepts with password (SCRAM) authentication. As
+then the same `cargo test` line.) TLS has its own servers (Live TLS
+tests, below). As
 upstream's `TestUtil` does once per run, the first test that connects
 drops the database of the URL and creates it again (through
 `tests/test_util`, as for `MySQL`; with both URLs set each database is
@@ -195,6 +195,21 @@ each call throws PHP's `Error`). A notification that arrives while a query
 runs is kept, as libpq keeps it. `tests/pgsql_notify_vectors.rs` checks
 them against PHP on the same server. The `pdo_pgsql` driver has no
 `Pdo\Pgsql::getNotify()` yet.
+
+## Live TLS tests
+
+`tests/tls_vectors.rs` compares TLS with the `pdo_pgsql`, `pgsql`,
+`pdo_mysql` and `mysqli` drivers with what PHP gives
+(`tests/data/tls.json`). The servers have a good certificate, one for
+another host, an expired one, one signed by itself, one of X.509 version 1,
+or no TLS; a script makes the certificates when they start. The tests run
+in a container in the network of the servers, as PHP did for the recording:
+
+```sh
+docker compose -f scripts/servers/tls/compose.yaml up -d --wait
+scripts/tls-tests.sh
+docker compose -f scripts/servers/tls/compose.yaml down -v
+```
 
 ## Live SQL Server tests
 

@@ -28,10 +28,10 @@
 //!
 //! What the port does not do (README.md, Differences): `persistent`
 //! connections are not kept between connections (the `host` check is
-//! kept); the `ssl_*` parameters (TLS) are refused; of the
-//! `driverOptions` only `MYSQLI_OPT_CONNECT_TIMEOUT`,
+//! kept); of the `driverOptions` only `MYSQLI_OPT_CONNECT_TIMEOUT`,
 //! `MYSQLI_INIT_COMMAND`, `MYSQLI_OPT_READ_TIMEOUT`,
-//! `MYSQLI_OPT_WRITE_TIMEOUT` and `MYSQLI_OPT_INT_AND_FLOAT_NATIVE` are
+//! `MYSQLI_OPT_WRITE_TIMEOUT`, `MYSQLI_OPT_SSL_VERIFY_SERVER_CERT` and
+//! `MYSQLI_OPT_INT_AND_FLOAT_NATIVE` are
 //! read, the other options mysqlnd knows are refused; without a `host`
 //! (or with `localhost`) mysqlnd uses the Unix socket, this driver
 //! connects over TCP to `localhost` unless `unix_socket` is given.
@@ -63,6 +63,7 @@ use php2rs_compatibility_tools::value::{Key, PhpArray, Value};
 
 use self::exception::SqlException;
 use super::api::ExceptionConverter;
+use super::mysql_tls::{self, CANNOT_CONNECT, Files, Tls};
 use super::pdo_mysql::{MAX_ALLOWED_PACKET, isset};
 use super::{
     AbstractMySQLDriver, BoxFuture, Connection as DriverConnection, Driver as DriverInterface,
@@ -124,10 +125,15 @@ const MYSQLI_OPT_CONNECT_TIMEOUT: i64 = 0;
 const MYSQLI_INIT_COMMAND: i64 = 3;
 const MYSQLI_OPT_READ_TIMEOUT: i64 = 11;
 const MYSQLI_OPT_WRITE_TIMEOUT: i64 = 12;
+const MYSQLI_OPT_SSL_VERIFY_SERVER_CERT: i64 = 21;
 const MYSQLI_OPT_INT_AND_FLOAT_NATIVE: i64 = 201;
 
+/// The connection flags of TLS.
+const MYSQLI_CLIENT_SSL_DONT_VERIFY_SERVER_CERT: i64 = 64;
+const MYSQLI_CLIENT_SSL: i64 = 2048;
+
 /// The other options mysqlnd knows (`mysqli_options()` sets them).
-const KNOWN_OPTIONS: &[i64] = &[1, 2, 4, 5, 6, 7, 8, 9, 10, 21, 35, 202, 203, 204, 205, 206];
+const KNOWN_OPTIONS: &[i64] = &[1, 2, 4, 5, 6, 7, 8, 9, 10, 35, 202, 203, 204, 205, 206];
 
 /// The character sets mysqlnd knows (`set_charset()` refuses others with
 /// its error 2019).
@@ -183,6 +189,7 @@ struct PreInitialized {
     connect_timeout: Option<Duration>,
     read_timeout: Option<Duration>,
     write_timeout: Option<Duration>,
+    files: Files,
 }
 
 /// A timeout option's value, in seconds (`(int) $value`).
@@ -218,9 +225,10 @@ fn options(driver_options: &PhpArray, into: &mut PreInitialized) -> Result<(), E
             ),
             MYSQLI_OPT_READ_TIMEOUT => into.read_timeout = seconds(value),
             MYSQLI_OPT_WRITE_TIMEOUT => into.write_timeout = seconds(value),
-            // Reads of the text protocol only, which DBAL does not fetch
-            // from with this driver.
-            MYSQLI_OPT_INT_AND_FLOAT_NATIVE => {}
+            // The first changes nothing in PHP either: the flags do. The
+            // second is about reads of the text protocol only, which DBAL
+            // does not fetch from with this driver.
+            MYSQLI_OPT_SSL_VERIFY_SERVER_CERT | MYSQLI_OPT_INT_AND_FLOAT_NATIVE => {}
             known if KNOWN_OPTIONS.contains(&known) => {
                 return Err(Exception::new(
                     Exception::UNSUPPORTED,
@@ -249,6 +257,7 @@ fn pre_initializers(params: &PhpArray) -> Result<PreInitialized, Exception> {
         connect_timeout: None,
         read_timeout: None,
         write_timeout: None,
+        files: Files::default(),
     };
     if let Some(Value::Array(driver_options)) = isset(params, "driverOptions") {
         let mut driver_options = driver_options.clone();
@@ -257,16 +266,28 @@ fn pre_initializers(params: &PhpArray) -> Result<PreInitialized, Exception> {
             options(&driver_options, &mut pre)?;
         }
     }
-    // `Initializer\Secure`: `mysqli::ssl_set()`.
-    if ["ssl_key", "ssl_cert", "ssl_ca", "ssl_capath", "ssl_cipher"]
-        .iter()
-        .any(|key| isset(params, key).is_some())
-    {
-        return Err(Exception::new(
-            Exception::UNSUPPORTED,
-            "the mysqli driver does not support TLS (the ssl_* parameters)",
-        ));
-    }
+    // `Initializer\Secure`: `mysqli::ssl_set()`, which takes an empty
+    // string for one that is not given.
+    let file = |position, key: &str, name| match isset(params, key) {
+        None => Ok(None),
+        Some(Value::String(file)) => {
+            Ok(Some(file.to_string_lossy().into_owned()).filter(|file| !file.is_empty()))
+        }
+        Some(other) => Err(type_error(
+            "Doctrine\\DBAL\\Driver\\Mysqli\\Initializer\\Secure::__construct",
+            position,
+            name,
+            "string",
+            other,
+        )),
+    };
+    pre.files = Files {
+        key: file(1, "ssl_key", "key")?,
+        cert: file(2, "ssl_cert", "cert")?,
+        ca: file(3, "ssl_ca", "ca")?,
+        capath: file(4, "ssl_capath", "capath")?,
+        cipher: file(5, "ssl_cipher", "cipher")?,
+    };
     Ok(pre)
 }
 
@@ -300,10 +321,34 @@ fn set_charset(native: &mut Mysqli, charset: &Value) -> Result<(), Exception> {
 
 /// `mysqli::real_connect()` and its errors (`ConnectionFailed`), with
 /// mysqlnd's `SQLSTATE` `HY000`.
-fn connect_error(error: &mysql::Error) -> Exception {
+fn connect_error(error: &mysql::Error, tls: Option<&Tls>) -> Exception {
+    if let Some(problem) = tls.and_then(|_| mysql_tls::connect_problem(error)) {
+        return tls_error(problem);
+    }
     let mut exception = SqlException::from_mysql(error, 2002);
     "HY000".clone_into(&mut exception.sqlstate);
     exception::connection_failed(exception)
+}
+
+fn tls_error((code, message): mysql_tls::Problem) -> Exception {
+    exception::connection_failed(SqlException {
+        message: message.to_owned(),
+        sqlstate: "HY000".to_owned(),
+        code,
+    })
+}
+
+/// TLS, when a file or `MYSQLI_CLIENT_SSL` asks for it. That flag alone
+/// checks no certificate.
+fn tls(files: &Files, flags: i64, socket: &str) -> Result<Option<Tls>, Exception> {
+    if !files.any() && flags & MYSQLI_CLIENT_SSL == 0 {
+        return Ok(None);
+    }
+    let verify = files.any() && flags & MYSQLI_CLIENT_SSL_DONT_VERIFY_SERVER_CERT == 0;
+    if !socket.is_empty() {
+        return Err(tls_error(CANNOT_CONNECT));
+    }
+    Tls::new(files, verify).map(Some).map_err(tls_error)
 }
 
 impl DriverInterface for Driver {
@@ -366,6 +411,7 @@ impl DriverInterface for Driver {
             // commands run after it.
             let mut init = vec!["SET NAMES utf8mb4".to_owned()];
             init.extend(pre.init);
+            let tls = tls(&pre.files, flags, &socket)?;
             let options = OptsBuilder::new()
                 .ip_or_hostname(Some(host))
                 .tcp_port(port)
@@ -382,8 +428,9 @@ impl DriverInterface for Driver {
                 .additional_capabilities(CapabilityFlags::from_bits_truncate(
                     u32::try_from(flags).unwrap_or(0),
                 ))
+                .ssl_opts(tls.as_ref().map(|tls| tls.options.clone()))
                 .init(init);
-            let connection = Conn::new(options).map_err(|e| connect_error(&e))?;
+            let connection = Conn::new(options).map_err(|e| connect_error(&e, tls.as_ref()))?;
             let mut native = Mysqli {
                 connection,
                 insert_id: 0,
@@ -396,7 +443,7 @@ impl DriverInterface for Driver {
             let server_version = native
                 .connection
                 .query_first::<String, _>("SELECT VERSION()")
-                .map_err(|e| connect_error(&e))?
+                .map_err(|e| connect_error(&e, tls.as_ref()))?
                 .unwrap_or_default();
             Ok(Arc::new(connection::Connection::new(
                 Arc::new(Mutex::new(native)),

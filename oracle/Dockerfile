@@ -1,6 +1,6 @@
 # The PHP oracle: the PHP version the recorded vectors come from, with
 # pdo_sqlite for the Connection recorder, pdo_mysql and mysqli for the
-# MySQL drivers, pgsql for the PgSQL driver, sqlsrv and pdo_sqlsrv (on
+# MySQL drivers, pgsql and pdo_pgsql for the PgSQL drivers, sqlsrv and pdo_sqlsrv (on
 # Microsoft's ODBC Driver 18) for SQL Server, oci8 and pdo_oci (on Oracle
 # Instant Client) for Oracle and ibm_db2 (on IBM's CLI driver) for Db2.
 # Recording and comparison only; never deployed.
@@ -43,6 +43,9 @@ RUN cd /opt \
     && echo /opt/clidriver | IBM_DB_HOME=/opt/clidriver pecl install ibm_db2 \
     && docker-php-ext-enable ibm_db2 \
     && rm -rf /tmp/pear
+
+# pdo_pgsql, for the TLS recorder.
+RUN docker-php-ext-install pdo_pgsql
 
 # /work is this repository (read-only); recorders load doctrine/dbal from
 # /work/upstream/doctrine/dbal (scripts/fetch-upstream.sh).

@@ -55,7 +55,8 @@
 //! polls it, as it blocks PHP.
 //!
 //! What PDO does that this driver does not (README.md, Differences): the
-//! other `driverOptions` PDO attributes are ignored and `persistent` is only
+//! `driverOptions` PDO attributes other than `MYSQL_ATTR_SSL_*` and
+//! `MYSQL_ATTR_USE_BUFFERED_QUERY` are ignored and `persistent` is only
 //! what `getAttribute()` gives ([`Inner::get_attribute`]); without a
 //! `host` (or with `localhost`) PDO uses the Unix socket, this driver
 //! connects over TCP to `localhost` unless `unix_socket` is given;
@@ -82,6 +83,7 @@ use php2rs_compatibility_tools::value as php_value;
 use php2rs_compatibility_tools::value::{Key, PhpArray, PhpString, Value};
 
 use super::api::ExceptionConverter;
+use super::mysql_tls::{self, CANNOT_CONNECT, Files, Tls};
 use super::{
     AbstractMySQLDriver, BoxFuture, Connection as DriverConnection, Driver as DriverInterface,
     NativeConnection, PlatformBox, Result as DriverResult, Statement as DriverStatement,
@@ -267,10 +269,21 @@ fn pdo_exception(error: &mysql::Error) -> Exception {
 }
 
 /// `PDO\Exception::new($pdoException)` for an error of `new PDO()`.
-fn connect_error(error: &mysql::Error) -> Exception {
+fn connect_error(error: &mysql::Error, tls: Option<&Tls>) -> Exception {
+    if let Some(problem) = tls.and_then(|_| mysql_tls::connect_problem(error)) {
+        return tls_error(problem);
+    }
     // mysqlnd reports every connection error under `HY000`, whatever the
     // server's own `SQLSTATE`.
     let (_, code, message) = mysql_error(error, 2002);
+    new_pdo_error(code, &message)
+}
+
+fn tls_error((code, message): mysql_tls::Problem) -> Exception {
+    new_pdo_error(code, message)
+}
+
+fn new_pdo_error(code: i64, message: &str) -> Exception {
     Exception::driver(
         Exception::PDO_EXCEPTION,
         format!("SQLSTATE[HY000] [{code}] {message}"),
@@ -364,11 +377,14 @@ impl DriverInterface for Driver {
             // `SET NAMES` does.
             let charset = param_text(params, "charset").unwrap_or_else(|| "utf8mb4".to_owned());
             options = options.init(vec![format!("SET NAMES {charset}")]);
-            let pool = Pool::new(options).map_err(|e| connect_error(&e))?;
-            let mut connection = pool.get_conn().map_err(|e| connect_error(&e))?;
+            let tls = tls(params)?;
+            options = options.ssl_opts(tls.as_ref().map(|tls| tls.options.clone()));
+            let failed = |e: mysql::Error| connect_error(&e, tls.as_ref());
+            let pool = Pool::new(options).map_err(failed)?;
+            let mut connection = pool.get_conn().map_err(failed)?;
             let server_version = connection
                 .query_first::<String, _>("SELECT VERSION()")
-                .map_err(|e| connect_error(&e))?
+                .map_err(failed)?
                 .unwrap_or_default();
             Ok(Arc::new(PdoConnection {
                 inner: Arc::new(Mutex::new(Inner {
@@ -417,6 +433,33 @@ fn driver_option(params: &PhpArray, attribute: i64) -> Option<&Value> {
     }
 }
 
+/// TLS, when one of the `PDO::MYSQL_ATTR_SSL_*` driver options asks for it.
+fn tls(params: &PhpArray) -> Result<Option<Tls>, Exception> {
+    let text = |attribute| {
+        driver_option(params, attribute).map(|value| {
+            value
+                .to_php_string()
+                .map_or_default(|s| s.to_string_lossy().into_owned())
+        })
+    };
+    let files = Files {
+        key: text(Inner::ATTR_SSL_KEY),
+        cert: text(Inner::ATTR_SSL_CERT),
+        ca: text(Inner::ATTR_SSL_CA),
+        capath: text(Inner::ATTR_SSL_CAPATH),
+        cipher: text(Inner::ATTR_SSL_CIPHER),
+    };
+    if !files.any() {
+        return Ok(None);
+    }
+    let verify =
+        driver_option(params, Inner::ATTR_SSL_VERIFY_SERVER_CERT).is_none_or(Value::is_truthy);
+    if param_text(params, "unix_socket").is_some_and(|socket| !socket.is_empty()) {
+        return Err(tls_error(CANNOT_CONNECT));
+    }
+    Tls::new(&files, verify).map(Some).map_err(tls_error)
+}
+
 /// The `MySQL` connection (PHP's `PDO` object).
 #[expect(
     clippy::struct_excessive_bools,
@@ -456,6 +499,22 @@ impl Inner {
 
     /// `PDO::ATTR_PERSISTENT`.
     pub const ATTR_PERSISTENT: i64 = 12;
+
+    /// `PDO::MYSQL_ATTR_SSL_KEY` (`Pdo\Mysql::ATTR_SSL_KEY`): the file of the
+    /// client's private key.
+    pub const ATTR_SSL_KEY: i64 = 1007;
+    /// `PDO::MYSQL_ATTR_SSL_CERT`: the file of the client's certificate.
+    pub const ATTR_SSL_CERT: i64 = 1008;
+    /// `PDO::MYSQL_ATTR_SSL_CA`: the file of the authorities to trust.
+    pub const ATTR_SSL_CA: i64 = 1009;
+    /// `PDO::MYSQL_ATTR_SSL_CAPATH`: the directory of the authorities to
+    /// trust.
+    pub const ATTR_SSL_CAPATH: i64 = 1010;
+    /// `PDO::MYSQL_ATTR_SSL_CIPHER`: OpenSSL's list of ciphers.
+    pub const ATTR_SSL_CIPHER: i64 = 1011;
+    /// `PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT`: whether the certificate of
+    /// the server is checked, `true` by default.
+    pub const ATTR_SSL_VERIFY_SERVER_CERT: i64 = 1014;
 
     /// `PDO::getAttribute($attribute)` of `ATTR_PERSISTENT` and
     /// `MYSQL_ATTR_USE_BUFFERED_QUERY`, or `None` for an attribute this

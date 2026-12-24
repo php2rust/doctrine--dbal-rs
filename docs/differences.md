@@ -7,7 +7,8 @@ of the port. "Types" in the last column means that the compiler enforces it.
 Review: tests and source compared with the PHP source on 2026-12-24
 (`parity/ported-test-audit.tsv`). A program compared the number of
 assertions and the texts of every ported test with the PHP test, and Claude
-read those that it reported. Approved by the owner on 2026-12-25.
+read those that it reported. Approved by the owner on 2026-12-25,
+except Nos. 32 and 52 to 55, which came later with TLS and wait for a decision.
 
 | No. | In PHP | In this port | Reason | Test |
 |---|---|---|---|---|
@@ -39,11 +40,11 @@ read those that it reported. Approved by the owner on 2026-12-25.
 | 26 | Deprecations of `getReservedKeywordsList()`, `supportsColumnLengthIndexes()` and one case of `getDropIndexSQL()` are always reported | Only when the method is called on the concrete platform type | Rust does not tell the caller of a method called through a trait object | `deprecations_test.rs` |
 | 27 | A `PDOException` is the previous exception of the driver exception | The driver exception is itself the last one | The port has no PDO layer below the driver | `driver_pdo_exception_test.rs` |
 | 28 | A failed pgsql connection has an `ErrorException` with severity, file and line | It has only the message | The error does not come from a PHP file | `functional_driver_pgsql_driver_test.rs` |
-| 29 | `driverOptions` are PDO attributes that change the connection | `pdo_sqlite`, `pdo_pgsql` and `ibm_db2` ignore them. `pdo_mysql` reads only `PDO::MYSQL_ATTR_USE_BUFFERED_QUERY`. `mysqli` reads the connect, read and write timeouts, the init command and `MYSQLI_OPT_INT_AND_FLOAT_NATIVE`, and refuses the others. `sqlsrv` reads `APP`, `Encrypt` and `TrustServerCertificate` | The Rust clients have no such attributes | `mysqli_vectors.rs`, `sqlsrv_vectors.rs` |
+| 29 | `driverOptions` are PDO attributes that change the connection | `pdo_sqlite`, `pdo_pgsql` and `ibm_db2` ignore them. `pdo_mysql` reads only `PDO::MYSQL_ATTR_USE_BUFFERED_QUERY` and the `PDO::MYSQL_ATTR_SSL_*` attributes. `mysqli` reads the connect, read and write timeouts, the init command, `MYSQLI_OPT_SSL_VERIFY_SERVER_CERT` and `MYSQLI_OPT_INT_AND_FLOAT_NATIVE`, and refuses the others. `sqlsrv` reads `APP`, `Encrypt` and `TrustServerCertificate` | The Rust clients have no such attributes | `mysqli_vectors.rs`, `sqlsrv_vectors.rs` |
 | 30 | `persistent` keeps a connection for the next request | Only `oci8` and `ibm_db2` keep it, for the life of the process. The PDO drivers and `mysqli` open a new one | A Rust program lives longer than a request; a pool is the usual answer | `oci_vectors.rs`, `ibm_db2_vectors.rs` |
-| 31 | **PostgreSQL connections can use TLS** | **There is no TLS.** `sslmode` `require` and stricter fail; `disable`, `allow` and `prefer` connect in plain text. Kerberos, GSSAPI and SSPI logins are missing too | Not written yet | `pgsql_vectors.rs`, `functional_driver_pdo_pgsql_driver_test.rs` |
-| 32 | **MySQL connections can use TLS** | **There is no TLS.** `mysqli` refuses the `ssl_*` parameters, `pdo_mysql` ignores its `driverOptions`. A password is still sent encrypted (RSA) | The `mysql` crate is built without TLS; not written yet | `mysqli_vectors.rs` |
-| 33 | PostgreSQL also reads `.pgpass`, service files and all `PG*` variables | Only `PGUSER`, `PGHOST` and `PGPORT`. `connect_timeout` limits each step of the start, not the whole | The port speaks the protocol itself, without libpq | `functional_driver_pdo_pgsql_driver_test.rs` |
+| 31 | PostgreSQL logins can use Kerberos, GSSAPI or SSPI | They are missing, and `gssencmode` is ignored | The port speaks the protocol itself, without libpq | No test |
+| 32 | With TLS, MySQL trusts the authorities of `ssl_ca` and `ssl_capath` alone, or those of the system when neither is given | It also trusts the public authorities of Mozilla's list, which the client has inside, and does not read the system's | The `mysql` crate always adds that list | No test |
+| 33 | PostgreSQL also reads `.pgpass`, service files and all `PG*` variables | Only `PGUSER`, `PGPASSWORD`, `PGHOST`, `PGPORT` and those of TLS (`PGSSLMODE`, `PGSSLROOTCERT`, `PGSSLCRL`, `PGSSLCERT`, `PGSSLKEY`). `connect_timeout` limits each step of the start, not the whole | The port speaks the protocol itself, without libpq | `functional_driver_pdo_pgsql_driver_test.rs` |
 | 34 | MySQL on `localhost` uses the Unix socket | It uses TCP unless `unix_socket` is given | Windows has no such socket; the result is the same | `pdo_mysql_vectors.rs` |
 | 35 | `pdo_pgsql` gives a stream for a `bytea` value | It gives the bytes. The `binary` and `blob` types give the same value as in PHP | The value is in memory in both cases | `pdo_pgsql_live_test.rs`, `functional_blob_test.rs` |
 | 36 | `pdo_mysql` writes the values into the SQL (emulated prepares) | It always prepares on the server. A syntax error comes from `prepare()`, several statements in one `prepare()` are refused, and a `FLOAT` has 6 digits | The rule of these ports is to bind every value | `pdo_mysql_vectors.rs` |
@@ -54,7 +55,7 @@ read those that it reported. Approved by the owner on 2026-12-25.
 | 41 | ODBC converts a text for a `varchar` column on the client | The server converts it: a letter outside the code page is `?`, not a similar letter. With a UTF-8 collation both keep it | Same reason | `functional_types_ascii_string_test.rs` |
 | 42 | A `PRINT` before a result set gives an empty first result | The result set is the first | Same reason | `sqlsrv_vectors.rs` |
 | 43 | A text that is too long gives error 2628 with the column | It can be error 8152 without the column | The server chooses it when it reuses the plan of a temporary table | `sqlsrv_vectors.rs` |
-| 44 | A failed TLS connection has the message of OpenSSL | It has a fixed message | OpenSSL is not used | No test |
+| 44 | A failed TLS connection to SQL Server has the message of OpenSSL | It has a fixed message | OpenSSL is not used | No test |
 | 45 | Oracle is reached through the Instant Client | Through Oracle's thin client (`oracledb`). The program name in the session is that of the Rust program | The port needs no Instant Client | `oci_vectors.rs` |
 | 46 | `charset` may be any character set of Oracle | Any `charset` is spoken as UTF-8; without one it is `US7ASCII`, as in PHP | The thin client speaks only UTF-8 | `oci_vectors.rs` |
 | 47 | `ibm_db2` copies a stream to a temporary file | It reads the stream into memory, so `CannotCreateTemporaryFile` never comes | `odbc-api` does not offer the file binding | `ibm_db2_vectors.rs` |
@@ -62,6 +63,10 @@ read those that it reported. Approved by the owner on 2026-12-25.
 | 49 | SQLite may give a column name that is not UTF-8 | The program stops with a panic | `rusqlite` gives column names as Rust strings; only a database file of another program can have such a name | No test |
 | 50 | `getNativeConnection()` gives the `PDO`, `SQLite3`, `mysqli`, ... object | It gives the connection object of the port. Only pgsql has the functions of its PHP extension that applications need (LISTEN/NOTIFY, asynchronous queries) | There are no PHP extensions | `functional_driver_pgsql_driver_test.rs`, `pgsql_notify_vectors.rs` |
 | 51 | Using the native pgsql result after its `Result` is freed fails | It does not compile | The `Result` owns it | `n/a` in the ledger |
+| 52 | A check of the server's certificate takes one of X.509 version 1 (OpenSSL makes them without extensions) | It refuses the certificate. PostgreSQL with `sslmode=prefer` then connects without TLS, as after every failed check | rustls takes version 3 alone | `tls_vectors.rs` |
+| 53 | The certificate of a MySQL server may be signed by itself, with itself as `ssl_ca`, and may name the host in its common name | It needs an authority and an alternative name (SAN), or the check turned off. PostgreSQL takes both, as PHP does | The check is inside the `mysql` crate | `tls_vectors.rs` |
+| 54 | PostgreSQL and MySQL can use TLS 1.0 and 1.1, and ciphers without forward secrecy, when OpenSSL allows them | TLS 1.2 and 1.3 with ECDHE ciphers only | rustls leaves out what is not safe | `mysql_tls.rs` (the ciphers) |
+| 55 | MySQL on `localhost` with TLS fails: PHP uses the Unix socket, which has none | It connects over TCP (No. 34), with TLS. With `unix_socket` it fails as PHP does | The same reason as No. 34 | `tls_vectors.rs` (`unix_socket`) |
 
 ## Limits of the published client crates
 

@@ -28,7 +28,7 @@ symfony-service-contracts = { workspace = true }
 # The pdo_mysql driver's MySQL client: synchronous and pure Rust
 # (rust-mysql-simple), so that a lazy load can run where PHP code reads a
 # property (doctrine--orm-rs PLAN.md, D1 and D4).
-mysql = { version = "28.0.4", default-features = false, features = ["minimal-rust"], optional = true }
+mysql = { version = "28.0.4", default-features = false, features = ["minimal-rust", "rustls-tls"], optional = true }
 # The pdo_sqlite driver: a synchronous SQLite connection, so that a lazy
 # load can run where PHP code reads a property (doctrine--orm-rs PLAN.md,
 # D1). SQLite is bundled, as in sqlx.
@@ -43,6 +43,14 @@ symfony-console = { workspace = true, optional = true }
 postgres-protocol = { version = "0.6.12", optional = true }
 bytes = { version = "1.11", optional = true }
 fallible-iterator = { version = "0.2", optional = true }
+# TLS of the pdo_pgsql, pgsql, pdo_mysql and mysqli drivers, with the
+# cryptography of oracledb and of the mysql crate's `rustls-tls`.
+rustls = { version = "0.23.49", default-features = false, features = ["std", "tls12", "aws_lc_rs"], optional = true }
+# What libpq reads of a server's certificate: its names and its signature
+# algorithm.
+x509-cert = { version = "0.3.2", default-features = false, features = ["std"], optional = true }
+# The certificates of `ssl_capath` as one file, as the mysql crate reads them.
+tempfile = { version = "3.27", optional = true }
 # The sqlsrv and pdo_sqlsrv drivers' SQL Server client: TDS in pure Rust,
 # driven on a blocking std socket (each call finishes when it is first
 # polled), TLS by the system (SChannel on Windows).
@@ -76,15 +84,17 @@ sqlite3 = ["pdo_sqlite"]
 console = ["dep:symfony-console", "dep:tokio"]
 # The pdo_mysql driver (the `mysql` crate; it does the RSA exchange of
 # caching_sha2_password without TLS, the default of MySQL 8.4).
-pdo_mysql = ["dep:mysql"]
+pdo_mysql = ["dep:mysql", "dep:rustls", "dep:tempfile"]
 # The mysqli driver (Driver\Mysqli\Driver), on the same `mysql` crate.
-mysqli = ["dep:mysql"]
+mysqli = ["dep:mysql", "dep:rustls", "dep:tempfile"]
 # The pdo_pgsql driver (Driver\PDO\PgSQL\Driver) over TCP or a Unix socket,
 # on blocking std sockets (each call finishes when it is first polled).
 pdo_pgsql = [
     "dep:postgres-protocol",
     "dep:bytes",
     "dep:fallible-iterator",
+    "dep:rustls",
+    "dep:x509-cert",
 ]
 # The pgsql driver (Driver\PgSQL\Driver), on the same libpq calls.
 pgsql = ["pdo_pgsql"]
@@ -101,6 +111,9 @@ pdo_oci = ["oci8"]
 ibm_db2 = ["dep:odbc-api", "dep:ouroboros"]
 
 [dev-dependencies]
+# Certificates for the TLS server in the tests of the PostgreSQL protocol.
+rcgen = { version = "0.14", default-features = false, features = ["aws_lc_rs", "pem"] }
+tempfile = "3.27"
 psr-container = { workspace = true }
 php2rs-compatibility-tools = { workspace = true, features = ["value", "vectors"] }
 serde_json = "1.0.154"

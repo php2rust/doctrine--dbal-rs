@@ -313,16 +313,17 @@ same calls (`tests/parser_vectors.rs`); 4.5.0 refused some long ones.
   read and bind values in the binary format, where pdo_pgsql sends text
   parameters and reads text results. It always runs with prepares
   disabled (DBAL's default): `driverOptions`, `persistent` and
-  `ATTR_DISABLE_PREPARES => false` are ignored. There is no TLS: `sslmode`
-  `disable`, `allow` and `prefer` connect in plain text and the others
-  fail (after libpq's `SSLRequest`: the server's refusal gives libpq's
-  message) (`sslrootcert`, `sslcert`, `sslkey`, `sslcrl` and
-  `gssencmode` are ignored); Kerberos, GSSAPI and SSPI authentication and
-  SCRAM channel binding are not supported. A `bytea` value is the bytes
+  `ATTR_DISABLE_PREPARES => false` are ignored. TLS is rustls's, with
+  libpq's rules and messages (`src/driver/pdo_pgsql/tls.rs`): each
+  `sslmode`, `sslrootcert`, `sslcert`, `sslkey` and `sslcrl`, their
+  variables (`PGSSLMODE`, ...) and the files in `~/.postgresql`, and SCRAM
+  with channel binding. The limits are those of rustls: TLS 1.2 and 1.3,
+  and no check of a certificate of X.509 version 1. `gssencmode` is
+  ignored; Kerberos, GSSAPI and SSPI authentication are not supported. A `bytea` value is the bytes
   as a string, where pdo_pgsql gives a stream. `connect_timeout` bounds
   each read and write of the startup, where libpq bounds the whole of it.
-  Without `user`, `host` or `port` it reads `PGUSER`
-  (then `USER` or `USERNAME`), `PGHOST` (then the socket
+  Without `user`, `password`, `host` or `port` it reads `PGUSER`
+  (then `USER` or `USERNAME`), `PGPASSWORD`, `PGHOST` (then the socket
   `/var/run/postgresql`) and `PGPORT` (then 5432), as libpq does; the
   other libpq variables, `.pgpass` and service files are not read. The
   driver's functional tests need a server (README.md, Live PostgreSQL
@@ -335,7 +336,14 @@ same calls (`tests/parser_vectors.rs`); 4.5.0 refused some long ones.
   statements (PDO runs them as `query()` does), and a named placeholder
   used twice binds its value twice. A `FLOAT` read from a prepared
   statement is rounded to 6 significant digits (`FLT_DIG`), where PDO's
-  emulated prepares read the text. It ignores `driverOptions` and `persistent`;
+  emulated prepares read the text. TLS is the `mysql` crate's, on rustls,
+  with mysqlnd's rules and messages (`src/driver/mysql_tls.rs`): one of the
+  `PDO::MYSQL_ATTR_SSL_*` options asks for it, and
+  `MYSQL_ATTR_SSL_VERIFY_SERVER_CERT => false` turns off the check of the
+  certificate. The crate also trusts Mozilla's list of authorities, wants
+  an authority and an alternative name (SAN) in a certificate that it
+  checks. TLS with `unix_socket` fails, as in PHP. The driver ignores the other
+  `driverOptions` and `persistent`;
   without `host` (or with `localhost`) PDO uses the Unix socket, where
   this driver connects over TCP unless `unix_socket` is given;
   the state of the transaction is a flag of the driver, where PDO reads the
@@ -345,10 +353,12 @@ same calls (`tests/parser_vectors.rs`); 4.5.0 refused some long ones.
   (README.md, Live MySQL tests).
 - `mysqli` (the `mysql` crate, the `mysqli` feature) keeps no
   `persistent` connection between connections (the `host` check is
-  kept); the `ssl_*` parameters (TLS) are refused; of the
+  kept); TLS (the `ssl_*` parameters and the flags `MYSQLI_CLIENT_SSL` and
+  `MYSQLI_CLIENT_SSL_DONT_VERIFY_SERVER_CERT`) is as in `pdo_mysql` above; of the
   `driverOptions` it reads `MYSQLI_OPT_CONNECT_TIMEOUT`,
   `MYSQLI_INIT_COMMAND`, `MYSQLI_OPT_READ_TIMEOUT`,
-  `MYSQLI_OPT_WRITE_TIMEOUT` and `MYSQLI_OPT_INT_AND_FLOAT_NATIVE`, and
+  `MYSQLI_OPT_WRITE_TIMEOUT`, `MYSQLI_OPT_SSL_VERIFY_SERVER_CERT` (which
+  changes nothing in PHP either) and `MYSQLI_OPT_INT_AND_FLOAT_NATIVE`, and
   refuses the other options mysqlnd knows with `Unsupported`. A
   `LARGE_OBJECT` stream is read in chunks of 8192 bytes and sent with the
   other parameters (mysqli sends it with `send_long_data()`); a closed
@@ -362,9 +372,9 @@ same calls (`tests/parser_vectors.rs`); 4.5.0 refused some long ones.
   statement leaves nothing to read, so the test checks that the server
   closed it (`Com_stmt_close`).
 - `pgsql` (the `pgsql` feature) runs on the protocol code of `pdo_pgsql`
-  above, with its limits (no TLS: `sslmode` `require` and stricter fail,
-  with libpq's message when the server has no TLS either; `gssencmode`
-  is ignored).
+  above, with its TLS (Doctrine gives `pg_connect()` `sslmode` alone; the
+  files come from the environment or the home directory) and its limits
+  (`gssencmode` is ignored).
   `pg_connect()` sets no `connect_timeout`, so the connection waits as
   long as the network does. libpq reads all the results of a query at
   once; the results that `pg_get_result()` has not taken are counted, so

@@ -1,0 +1,114 @@
+# The servers of the TLS tests (README.md, Live TLS tests): PostgreSQL 17
+# and MySQL 8.4, each with a good certificate, one for another host name,
+# an expired one, without TLS, and with a certificate signed by
+# itself or of X.509 version 1. All share one network, so that PHP (the
+# `php` service, scripts/record.sh dbal-tls) and the Rust tests reach them on
+# the same addresses, and get the same messages.
+#
+#   docker compose -f scripts/servers/tls/compose.yaml up -d --wait
+name: dbal-tls
+x-postgres: &postgres
+  image: postgres:17
+  network_mode: service:net
+  environment: { POSTGRES_PASSWORD: postgres, POSTGRES_DB: doctrine_tests }
+  depends_on: { certs: { condition: service_completed_successfully } }
+  healthcheck: &postgres-health
+    interval: 2s
+    timeout: 5s
+    retries: 60
+x-mysql: &mysql
+  image: mysql:8.4
+  network_mode: service:net
+  environment: { MYSQL_ROOT_PASSWORD: root, MYSQL_ROOT_HOST: "%", MYSQL_DATABASE: doctrine_tests }
+  depends_on: { certs: { condition: service_completed_successfully } }
+  healthcheck: &mysql-health
+    interval: 2s
+    timeout: 5s
+    retries: 90
+services:
+  net:
+    image: alpine:latest
+    command: sleep infinity
+    init: true
+    extra_hosts: ["db.test:127.0.0.1"]
+  certs:
+    image: php2rust-doctrine-dbal-oracle:8.4.27
+    entrypoint: ["bash", "/certs.sh"]
+    volumes: ["./certs.sh:/certs.sh:ro", "certs:/certs", "./certs:/out"]
+
+  pgsql:
+    <<: *postgres
+    command: -p 5441 -c ssl=on -c ssl_cert_file=/certs/server.crt -c ssl_key_file=/certs/server.key -c ssl_ca_file=/certs/ca.crt -c hba_file=/etc/pg_hba.conf
+    volumes: &postgres-volumes
+      - certs:/certs:ro
+      - ./pg_hba.conf:/etc/pg_hba.conf:ro
+      - ./postgres.sql:/docker-entrypoint-initdb.d/users.sql:ro
+    healthcheck: { <<: *postgres-health, test: pg_isready -h 127.0.0.1 -p 5441 }
+  pgsql-other-name:
+    <<: *postgres
+    command: -p 5442 -c ssl=on -c ssl_cert_file=/certs/other-name.crt -c ssl_key_file=/certs/other-name.key -c hba_file=/etc/pg_hba.conf
+    volumes: *postgres-volumes
+    healthcheck: { <<: *postgres-health, test: pg_isready -h 127.0.0.1 -p 5442 }
+  pgsql-expired:
+    <<: *postgres
+    command: -p 5443 -c ssl=on -c ssl_cert_file=/certs/expired.crt -c ssl_key_file=/certs/expired.key -c hba_file=/etc/pg_hba.conf
+    volumes: *postgres-volumes
+    healthcheck: { <<: *postgres-health, test: pg_isready -h 127.0.0.1 -p 5443 }
+  pgsql-plain:
+    <<: *postgres
+    command: -p 5444 -c hba_file=/etc/pg_hba.conf
+    volumes: *postgres-volumes
+    healthcheck: { <<: *postgres-health, test: pg_isready -h 127.0.0.1 -p 5444 }
+  pgsql-self-signed:
+    <<: *postgres
+    command: -p 5445 -c ssl=on -c ssl_cert_file=/certs/self-signed.crt -c ssl_key_file=/certs/self-signed.key -c hba_file=/etc/pg_hba.conf
+    volumes: *postgres-volumes
+    healthcheck: { <<: *postgres-health, test: pg_isready -h 127.0.0.1 -p 5445 }
+  pgsql-version1:
+    <<: *postgres
+    command: -p 5446 -c ssl=on -c ssl_cert_file=/certs/version1.crt -c ssl_key_file=/certs/version1.key -c hba_file=/etc/pg_hba.conf
+    volumes: *postgres-volumes
+    healthcheck: { <<: *postgres-health, test: pg_isready -h 127.0.0.1 -p 5446 }
+
+  mysql:
+    <<: *mysql
+    command: --port=3341 --mysqlx=OFF --ssl-ca=/certs/ca.crt --ssl-cert=/certs/server.crt --ssl-key=/certs/server.key
+    volumes: &mysql-volumes
+      - certs:/certs:ro
+      - ./mysql.sql:/docker-entrypoint-initdb.d/users.sql:ro
+    healthcheck: { <<: *mysql-health, test: mysqladmin ping -h 127.0.0.1 -P 3341 -uroot -proot }
+  mysql-other-name:
+    <<: *mysql
+    command: --port=3342 --mysqlx=OFF --ssl-ca=/certs/ca.crt --ssl-cert=/certs/other-name.crt --ssl-key=/certs/other-name.key
+    volumes: *mysql-volumes
+    healthcheck: { <<: *mysql-health, test: mysqladmin ping -h 127.0.0.1 -P 3342 -uroot -proot }
+  mysql-expired:
+    <<: *mysql
+    command: --port=3343 --mysqlx=OFF --ssl-ca=/certs/ca.crt --ssl-cert=/certs/expired.crt --ssl-key=/certs/expired.key
+    volumes: *mysql-volumes
+    healthcheck: { <<: *mysql-health, test: mysqladmin ping -h 127.0.0.1 -P 3343 -uroot -proot }
+  mysql-plain:
+    <<: *mysql
+    command: --port=3344 --mysqlx=OFF --tls-version=
+    volumes: *mysql-volumes
+    healthcheck: { <<: *mysql-health, test: mysqladmin ping --get-server-public-key -h 127.0.0.1 -P 3344 -uroot -proot }
+  mysql-self-signed:
+    <<: *mysql
+    command: --port=3345 --mysqlx=OFF --ssl-cert=/certs/self-signed.crt --ssl-key=/certs/self-signed.key
+    volumes: *mysql-volumes
+    healthcheck: { <<: *mysql-health, test: mysqladmin ping -h 127.0.0.1 -P 3345 -uroot -proot }
+  mysql-version1:
+    <<: *mysql
+    command: --port=3346 --mysqlx=OFF --ssl-ca=/certs/ca.crt --ssl-cert=/certs/version1.crt --ssl-key=/certs/version1.key
+    volumes: *mysql-volumes
+    healthcheck: { <<: *mysql-health, test: mysqladmin ping -h 127.0.0.1 -P 3346 -uroot -proot }
+
+  # The PHP oracle, with the certificates in the place of the recorder.
+  php:
+    image: php2rust-doctrine-dbal-oracle:8.4.27
+    network_mode: service:net
+    profiles: [record]
+    volumes: ["../../..:/work:ro", "certs:/certs:ro"]
+
+volumes:
+  certs:

@@ -41,7 +41,7 @@
 //! `persistent` and `ATTR_DISABLE_PREPARES` are what `getAttribute()`
 //! gives ([`Pdo::get_attribute`]), but each connection is its own and
 //! prepares stay disabled; the other `driverOptions` (PDO attributes) are
-//! ignored; TLS is not supported.
+//! ignored.
 //!
 //! Doctrine source copyright (c) Doctrine Project; distributed under MIT.
 //!
@@ -49,6 +49,7 @@
 
 pub(crate) mod libpq;
 mod sqlstate;
+mod tls;
 
 use std::collections::{BTreeMap, VecDeque};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
@@ -166,6 +167,27 @@ fn dsn_value(params: &PhpArray, key: &str) -> Option<String> {
         .map(|s| s.to_string_lossy().into_owned())
 }
 
+/// `sslmode`. PDO puts spaces between the parts of the DSN, so that libpq
+/// reads the part after an empty `sslmode=` as its value.
+fn dsn_sslmode(params: &PhpArray) -> Option<String> {
+    dsn_value(params, "sslmode").map(|mode| {
+        if !mode.is_empty() {
+            return mode;
+        }
+        [
+            "sslrootcert",
+            "sslcert",
+            "sslkey",
+            "sslcrl",
+            "application_name",
+            "gssencmode",
+        ]
+        .iter()
+        .find_map(|key| dsn_value(params, key).map(|value| format!("{key}={value}")))
+        .unwrap_or_else(|| "connect_timeout=30".to_owned())
+    })
+}
+
 /// `_pdo_pgsql_trim_message()`: libpq's message without its trailing
 /// newlines.
 pub(crate) fn trim_message(message: &str) -> &str {
@@ -254,7 +276,12 @@ impl DriverInterface for Driver {
                 dbname: dsn_value(params, "dbname"),
                 user: dsn_value(params, "user").unwrap_or_default(),
                 password: dsn_value(params, "password").unwrap_or_default(),
-                sslmode: dsn_value(params, "sslmode"),
+                hostaddr: None,
+                sslmode: dsn_sslmode(params),
+                sslrootcert: dsn_value(params, "sslrootcert"),
+                sslcert: dsn_value(params, "sslcert"),
+                sslkey: dsn_value(params, "sslkey"),
+                sslcrl: dsn_value(params, "sslcrl"),
                 application_name: dsn_value(params, "application_name"),
                 connect_timeout: 30,
             };
