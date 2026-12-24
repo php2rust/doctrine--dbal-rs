@@ -253,6 +253,7 @@ mod schema_view_editor_test;
 mod schema_view_test;
 mod sqlite3_vectors;
 mod sqlsrv_vectors;
+mod tls_vectors;
 mod tools_console_run_sql_command_test;
 mod tools_dsn_parser_test;
 mod types_ascii_string_test;

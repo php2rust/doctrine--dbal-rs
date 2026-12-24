@@ -31,8 +31,8 @@
 //!   `pg_connection_status()`, `pg_get_pid()`, a wait on `pg_socket()`,
 //!   `pg_send_query()`, `pg_get_result()` and `pg_close()`.
 //!
-//! What the port does not do (README.md, Differences): TLS, so `sslmode`
-//! `require` and stricter fail; `gssencmode` is ignored; `quote()` does not
+//! What the port does not do (README.md, Differences): `gssencmode` is
+//! ignored; `quote()` does not
 //! check the encoding of the value.
 //!
 //! Doctrine source copyright (c) Doctrine Project; distributed under MIT.
@@ -356,16 +356,14 @@ fn conn_info(params: &PhpArray) -> Result<ConnInfo, Exception> {
     }
     let _gssencmode = component(params, "gssencmode")?;
     Ok(ConnInfo {
-        // libpq connects to `hostaddr` and names the server by `host`;
-        // the port connects to the address when it is given.
-        host: hostaddr.or(host),
+        host,
+        hostaddr,
         port: component(params, "port")?,
         dbname: Some(component(params, "dbname")?.unwrap_or_else(|| "postgres".to_owned())),
         user: component(params, "user")?.unwrap_or_default(),
         password: component(params, "password")?.unwrap_or_default(),
         sslmode: component(params, "sslmode")?,
-        application_name: None,
-        connect_timeout: 0,
+        ..ConnInfo::default()
     })
 }
 
