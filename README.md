@@ -47,15 +47,16 @@ feature) and SQL Server on tiberius over a blocking socket (`sqlsrv` and
 `pdo_sqlsrv`, behind the features of the same names; tiberius is
 vendored in `vendor/tiberius` with the patches PHP's behaviour needs,
 listed in its `PHP2RUST.md`). Not
-published to crates.io (`publish = false`); use a git dependency pinned to
-a commit:
+published to crates.io (`publish = false`); use a git dependency on
+the `main` branch, as all php2rust repositories do; your `Cargo.lock`
+records the commit:
 
 ```toml
 [dependencies]
-php2rust-doctrine-dbal = { git = "https://github.com/php2rust/doctrine--dbal-rs", rev = "<commit>" }
+php2rust-doctrine-dbal = { git = "https://github.com/php2rust/doctrine--dbal-rs", branch = "main" }
 ```
 
-To change php2rust-compatibility-tools and see the result here at once,
+To change php2rust/compatibility-tools and see the result here at once,
 add an uncommitted `.cargo/config.toml`:
 
 ```toml
@@ -63,7 +64,7 @@ add an uncommitted `.cargo/config.toml`:
 php2rust-value = { path = "../compatibility-tools/crates/php2rust-value" }
 ```
 
-When the change is merged there, update `rev` in the root `Cargo.toml`.
+When the change is merged there, run `cargo update php2rust-value` here.
 
 ## Checks
 
