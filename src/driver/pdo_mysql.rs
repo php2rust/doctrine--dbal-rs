@@ -33,8 +33,13 @@
 //! - Errors read `SQLSTATE[<state>]: <description>: <code> <message>`, and
 //!   for a failed connection `SQLSTATE[HY000] [<code>] <message>`; the
 //!   code is `MySQL`'s error number, which the exception converter reads.
-//! - `rowCount()` is the number of rows of a result set (results are
-//!   buffered), and otherwise the affected rows. `lastInsertId()` is the
+//! - With `PDO::MYSQL_ATTR_USE_BUFFERED_QUERY` off (a `driverOptions` key,
+//!   or [`Inner::set_attribute`]), a result reads its rows from the server
+//!   one by one. The connection runs no other statement (error 2014) until
+//!   the last row is read or the result is freed or dropped. An error in
+//!   the middle of the rows is thrown; PDO ends the rows without a word.
+//! - `rowCount()` is the number of rows of a buffered result set (0 of an
+//!   unbuffered one), and otherwise the affected rows. `lastInsertId()` is the
 //!   `AUTO_INCREMENT` value of the last statement, and throws
 //!   `NoIdentityValue` when it is `0`.
 //! - `quote()` is `mysql_real_escape_string()` in single quotes.
@@ -50,7 +55,7 @@
 //! polls it, as it blocks PHP.
 //!
 //! What PDO does that this driver does not (README.md, Differences): the
-//! `driverOptions` PDO attributes are ignored and `persistent` is only
+//! other `driverOptions` PDO attributes are ignored and `persistent` is only
 //! what `getAttribute()` gives ([`Inner::get_attribute`]); without a
 //! `host` (or with `localhost`) PDO uses the Unix socket, this driver
 //! connects over TCP to `localhost` unless `unix_socket` is given;
@@ -68,8 +73,11 @@ use std::fmt::Write as _;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use mysql::consts::ColumnType;
-use mysql::prelude::Queryable as _;
-use mysql::{Column, Conn, OptsBuilder, Params, Row};
+use mysql::prelude::{BinQuery as _, Queryable as _, TextQuery as _};
+use mysql::{
+    Binary, Column, Conn, OptsBuilder, Params, Pool, PoolConstraints, PoolOpts, PooledConn,
+    QueryResult, QueryWithParams, Row, Text,
+};
 use php2rs_compatibility_tools::value as php_value;
 use php2rs_compatibility_tools::value::{Key, PhpArray, PhpString, Value};
 
@@ -272,7 +280,8 @@ fn connect_error(error: &mysql::Error) -> Exception {
 }
 
 /// mysqlnd's `CR_COMMANDS_OUT_OF_SYNC`, as PDO words it: what every
-/// statement gives after `exec()` left a result set unread.
+/// statement gives after `exec()` left a result set unread, and while an
+/// unbuffered result has rows to read.
 fn commands_out_of_sync() -> Exception {
     statement_error(
         "HY000",
@@ -342,25 +351,37 @@ impl DriverInterface for Driver {
                 .socket(param_text(params, "unix_socket"))
                 .prefer_socket(false)
                 .stmt_cache_size(0)
-                .max_allowed_packet(Some(MAX_ALLOWED_PACKET));
+                .max_allowed_packet(Some(MAX_ALLOWED_PACKET))
+                .pool_opts(
+                    PoolOpts::default()
+                        .with_constraints(PoolConstraints::new_const::<1, 1>())
+                        .with_reset_connection(false)
+                        .with_check_health(false),
+                );
             // The `mysql` crate asks for `utf8mb4_general_ci` in the
             // handshake; mysqlnd's `utf8mb4` gets the server's default
             // collation for it (`utf8mb4_0900_ai_ci` on `MySQL` 8), as
             // `SET NAMES` does.
             let charset = param_text(params, "charset").unwrap_or_else(|| "utf8mb4".to_owned());
             options = options.init(vec![format!("SET NAMES {charset}")]);
-            let mut connection = Conn::new(options).map_err(|e| connect_error(&e))?;
+            let pool = Pool::new(options).map_err(|e| connect_error(&e))?;
+            let mut connection = pool.get_conn().map_err(|e| connect_error(&e))?;
             let server_version = connection
                 .query_first::<String, _>("SELECT VERSION()")
                 .map_err(|e| connect_error(&e))?
                 .unwrap_or_default();
             Ok(Arc::new(PdoConnection {
                 inner: Arc::new(Mutex::new(Inner {
-                    connection,
+                    no_backslash_escapes: connection.no_backslash_escape(),
+                    pool,
+                    connection: Some(connection),
+                    unclosed: Vec::new(),
                     in_transaction: false,
                     last_insert_id: 0,
                     out_of_sync: false,
                     persistent: is_persistent(params),
+                    buffered: driver_option(params, Inner::ATTR_USE_BUFFERED_QUERY)
+                        .is_none_or(Value::is_truthy),
                 })),
                 server_version,
             }) as Arc<dyn DriverConnection>)
@@ -385,10 +406,15 @@ fn is_persistent(params: &PhpArray) -> bool {
     params
         .get(&Key::from("persistent"))
         .is_some_and(Value::is_truthy)
-        || matches!(params.get(&Key::from("driverOptions")), Some(Value::Array(options))
-            if options
-                .get(&Key::Int(Inner::ATTR_PERSISTENT))
-                .is_some_and(Value::is_truthy))
+        || driver_option(params, Inner::ATTR_PERSISTENT).is_some_and(Value::is_truthy)
+}
+
+/// `$params['driverOptions'][$attribute]`.
+fn driver_option(params: &PhpArray, attribute: i64) -> Option<&Value> {
+    match params.get(&Key::from("driverOptions")) {
+        Some(Value::Array(options)) => options.get(&Key::Int(attribute)),
+        _ => None,
+    }
 }
 
 /// The `MySQL` connection (PHP's `PDO` object).
@@ -397,7 +423,18 @@ fn is_persistent(params: &PhpArray) -> bool {
     reason = "independent flags of PHP's PDO connection state"
 )]
 pub struct Inner {
-    connection: Conn,
+    /// The home of the one connection. A `QueryResult` that reads its rows
+    /// later must own the connection, and gives it back here when it is
+    /// dropped.
+    pool: Pool,
+    /// `None` while an unbuffered result reads its rows.
+    connection: Option<PooledConn>,
+    /// Statements dropped while the connection was away, to close on the
+    /// server.
+    unclosed: Vec<mysql::Statement>,
+    /// The SQL mode `NO_BACKSLASH_ESCAPES`, as last seen: `quote()` works
+    /// while the connection is away.
+    no_backslash_escapes: bool,
     /// PDO's own transaction flag.
     in_transaction: bool,
     /// `mysql_insert_id()`: the `AUTO_INCREMENT` value of the last
@@ -409,21 +446,91 @@ pub struct Inner {
     out_of_sync: bool,
     /// `PDO::ATTR_PERSISTENT`.
     persistent: bool,
+    /// `PDO::MYSQL_ATTR_USE_BUFFERED_QUERY`.
+    buffered: bool,
 }
 
 impl Inner {
+    /// `PDO::MYSQL_ATTR_USE_BUFFERED_QUERY` (`Pdo\Mysql::ATTR_USE_BUFFERED_QUERY`).
+    pub const ATTR_USE_BUFFERED_QUERY: i64 = 1000;
+
     /// `PDO::ATTR_PERSISTENT`.
     pub const ATTR_PERSISTENT: i64 = 12;
 
-    /// `PDO::getAttribute($attribute)` of `ATTR_PERSISTENT`, or `None` for
-    /// an attribute this driver does not have.
+    /// `PDO::getAttribute($attribute)` of `ATTR_PERSISTENT` and
+    /// `MYSQL_ATTR_USE_BUFFERED_QUERY`, or `None` for an attribute this
+    /// driver does not have.
     pub fn get_attribute(&self, attribute: i64) -> Option<Value> {
-        (attribute == Self::ATTR_PERSISTENT).then_some(Value::Bool(self.persistent))
+        match attribute {
+            Self::ATTR_PERSISTENT => Some(Value::Bool(self.persistent)),
+            Self::ATTR_USE_BUFFERED_QUERY => Some(Value::Bool(self.buffered)),
+            _ => None,
+        }
     }
 
-    /// The `mysql` crate's connection.
-    pub fn connection(&mut self) -> &mut Conn {
-        &mut self.connection
+    /// `PDO::setAttribute($attribute, $value)` of
+    /// `MYSQL_ATTR_USE_BUFFERED_QUERY`: whether the next results read all
+    /// their rows at once. `false` for an attribute this driver cannot set.
+    ///
+    /// # Errors
+    ///
+    /// PDO's `TypeError` for a value that is not a bool or an int.
+    pub fn set_attribute(&mut self, attribute: i64, value: &Value) -> Result<bool, Exception> {
+        if attribute != Self::ATTR_USE_BUFFERED_QUERY {
+            return Ok(false);
+        }
+        if !matches!(value, Value::Bool(_) | Value::Int(_)) {
+            return Err(Exception::new(
+                Exception::TYPE_ERROR,
+                format!(
+                    "Attribute value must be of type bool for selected attribute, {} given",
+                    value.debug_type()
+                ),
+            ));
+        }
+        self.buffered = value.is_truthy();
+        Ok(true)
+    }
+
+    /// The `mysql` crate's connection, or `None` while an unbuffered result
+    /// reads its rows from it.
+    pub fn connection(&mut self) -> Option<&mut Conn> {
+        self.connection.as_mut().map(AsMut::as_mut)
+    }
+
+    /// The connection for a statement, or error 2014.
+    fn ready(&mut self) -> Result<&mut PooledConn, Exception> {
+        self.connection
+            .as_mut()
+            .filter(|_| !self.out_of_sync)
+            .ok_or_else(commands_out_of_sync)
+    }
+
+    /// The connection, for an unbuffered result to own.
+    fn take(&mut self) -> Result<PooledConn, Exception> {
+        self.no_backslash_escapes = self.ready()?.no_backslash_escape();
+        self.connection.take().ok_or_else(commands_out_of_sync)
+    }
+
+    /// Takes the connection back after the `QueryResult` that owned it was
+    /// dropped.
+    fn take_back(&mut self) {
+        self.connection = self.pool.get_conn().ok();
+        if let Some(connection) = &mut self.connection {
+            for statement in self.unclosed.drain(..) {
+                let _ = connection.close(statement);
+            }
+        }
+    }
+
+    /// Closes a statement on the server, now or when the connection is back.
+    fn close(&mut self, statement: mysql::Statement) {
+        match &mut self.connection {
+            Some(connection) => {
+                let _ = connection.close(statement);
+            }
+            None => self.unclosed.push(statement),
+        }
     }
 }
 
@@ -750,12 +857,10 @@ fn run(inner: &mut Inner, sql: &str) -> Result<Ran, Exception> {
 
 /// Runs SQL over the text protocol and reads its result sets.
 fn run_with(inner: &mut Inner, sql: &str, mode: Read) -> Result<Ran, Exception> {
-    if inner.out_of_sync {
-        return Err(commands_out_of_sync());
-    }
+    inner.ready()?;
     inner.last_insert_id = 0;
     let result = inner
-        .connection
+        .ready()?
         .query_iter(sql)
         .map_err(|e| pdo_exception(&e))?;
     if mode == Read::All && !result.columns().as_ref().is_empty() {
@@ -777,24 +882,56 @@ fn run_with(inner: &mut Inner, sql: &str, mode: Read) -> Result<Ran, Exception> 
 fn execute(
     inner: &mut Inner,
     statement: &mysql::Statement,
-    arguments: Vec<mysql::Value>,
+    params: Params,
 ) -> Result<Ran, Exception> {
-    if inner.out_of_sync {
-        return Err(commands_out_of_sync());
-    }
+    inner.ready()?;
     inner.last_insert_id = 0;
-    let params = if arguments.is_empty() {
-        Params::Empty
-    } else {
-        Params::Positional(arguments)
-    };
     let result = inner
-        .connection
+        .ready()?
         .exec_iter(statement, params)
         .map_err(|e| pdo_exception(&e))?;
     let (ran, last_insert_id) = read(result, true, Read::First)?;
     inner.last_insert_id = last_insert_id;
     Ok(ran)
+}
+
+/// The result of a statement that took the connection
+/// ([`Inner::take`]): its rows stay on the server. A statement without
+/// columns gives the connection back at once.
+fn unbuffered<T: mysql::prelude::Protocol>(
+    shared: &Arc<Mutex<Inner>>,
+    inner: &mut Inner,
+    result: mysql::Result<QueryResult<'static, 'static, 'static, T>>,
+    binary: bool,
+    unread: fn(QueryResult<'static, 'static, 'static, T>) -> Unread,
+) -> Result<Box<dyn DriverResult>, Exception> {
+    inner.last_insert_id = 0;
+    let ran = match result {
+        Ok(result) if !result.columns().as_ref().is_empty() => {
+            let columns: Vec<ColumnInfo> = result
+                .columns()
+                .as_ref()
+                .iter()
+                .map(ColumnInfo::from)
+                .collect();
+            return Ok(Box::new(PdoResult {
+                columns: columns.iter().map(|c| c.name.clone()).collect(),
+                rows: Rows::Unbuffered(UnbufferedRows {
+                    inner: Arc::clone(shared),
+                    columns,
+                    unread: Some(unread(result)),
+                }),
+                row_count: 0,
+                freed: false,
+            }));
+        }
+        Ok(result) => read(result, binary, Read::First),
+        Err(error) => Err(pdo_exception(&error)),
+    };
+    inner.take_back();
+    let (ran, last_insert_id) = ran?;
+    inner.last_insert_id = last_insert_id;
+    Ok(self::result(ran))
 }
 
 /// An integer, or its text when it does not fit (an unsigned `BIGINT`).
@@ -819,7 +956,7 @@ fn result(ran: Ran) -> Box<dyn DriverResult> {
     };
     Box::new(PdoResult {
         columns: ran.columns,
-        rows: ran.rows,
+        rows: Rows::Buffered(ran.rows),
         row_count,
         freed: false,
     })
@@ -850,22 +987,21 @@ impl DriverConnection for PdoConnection {
             let server_sql = String::from_utf8(placeholders.sql)
                 .map_err(|_| Exception::new(Exception::UNSUPPORTED, "SQL that is not UTF-8"))?;
             let mut inner = lock(&self.inner);
-            // Out of sync, the statement fails when it executes, as PDO's
-            // (which prepares on the client) does.
-            let statement = if inner.out_of_sync {
-                None
-            } else {
-                Some(
-                    inner
-                        .connection
+            // Out of sync, the statement is prepared (or fails) when it
+            // executes, as PDO's (which prepares on the client) does.
+            let statement = match inner.ready() {
+                Ok(connection) => Some(
+                    connection
                         .prep(&server_sql)
                         .map_err(|e| pdo_exception(&e))?,
-                )
+                ),
+                Err(_) => None,
             };
             drop(inner);
             Ok(Box::new(PdoStatement {
                 inner: Arc::clone(&self.inner),
                 statement,
+                sql: server_sql,
                 placeholders: placeholders.list,
                 bound: BTreeMap::new(),
                 undefined: false,
@@ -881,15 +1017,22 @@ impl DriverConnection for PdoConnection {
             if sql.is_empty() {
                 return Err(empty_statement("query", "query"));
             }
-            Ok(result(run(&mut lock(&self.inner), sql)?))
+            let mut inner = lock(&self.inner);
+            if inner.buffered {
+                return Ok(result(run(&mut inner, sql)?));
+            }
+            let ran = sql.run(inner.take()?);
+            unbuffered(&self.inner, &mut inner, ran, false, Unread::Text)
         })
     }
 
     fn quote(&self, value: &[u8]) -> PhpString {
-        PhpString::from(quote(
-            value,
-            lock(&self.inner).connection.no_backslash_escape(),
-        ))
+        let inner = lock(&self.inner);
+        let no_backslash_escapes = inner
+            .connection
+            .as_ref()
+            .map_or(inner.no_backslash_escapes, |c| c.no_backslash_escape());
+        PhpString::from(quote(value, no_backslash_escapes))
     }
 
     fn exec<'a>(&'a self, sql: &'a str) -> BoxFuture<'a, Result<i64, Exception>> {
@@ -963,8 +1106,11 @@ impl DriverConnection for PdoConnection {
 /// `Doctrine\DBAL\Driver\PDO\Statement`, prepared on the server.
 struct PdoStatement {
     inner: Arc<Mutex<Inner>>,
-    /// The server's statement (closed on drop).
+    /// The server's statement (closed on drop), or `None` when the
+    /// connection was out of sync.
     statement: Option<mysql::Statement>,
+    /// The SQL as the server gets it.
+    sql: String,
     placeholders: Vec<Placeholder>,
     /// Bound values by parameter.
     bound: BTreeMap<Key, (Value, ParameterType)>,
@@ -978,7 +1124,7 @@ impl Drop for PdoStatement {
     /// when the `PDOStatement` is destroyed.
     fn drop(&mut self) {
         if let Some(statement) = self.statement.take() {
-            let _ = lock(&self.inner).connection.close(statement);
+            lock(&self.inner).close(statement);
         }
     }
 }
@@ -1060,18 +1206,98 @@ impl DriverStatement for PdoStatement {
                 arguments.push(argument(value, *r#type)?);
             }
             let mut inner = lock(&self.inner);
-            let Some(statement) = &self.statement else {
-                return Err(commands_out_of_sync());
+            let connection = inner.ready()?;
+            let statement = match &mut self.statement {
+                Some(statement) => &*statement,
+                none => none.insert(connection.prep(&self.sql).map_err(|e| pdo_exception(&e))?),
             };
-            Ok(result(execute(&mut inner, statement, arguments)?))
+            let params = if arguments.is_empty() {
+                Params::Empty
+            } else {
+                Params::Positional(arguments)
+            };
+            if inner.buffered {
+                return Ok(result(execute(&mut inner, statement, params)?));
+            }
+            let query = QueryWithParams {
+                query: statement,
+                params,
+            };
+            let ran = query.run(inner.take()?);
+            unbuffered(&self.inner, &mut inner, ran, true, Unread::Binary)
         })
     }
 }
-/// `Doctrine\DBAL\Driver\PDO\Result`: the rows, read when the statement
-/// executed (mysqlnd buffers them).
+
+/// A result whose rows are still on the server. It owns the connection.
+enum Unread {
+    Text(QueryResult<'static, 'static, 'static, Text>),
+    Binary(QueryResult<'static, 'static, 'static, Binary>),
+}
+
+/// The rows of an unbuffered result.
+struct UnbufferedRows {
+    inner: Arc<Mutex<Inner>>,
+    columns: Vec<ColumnInfo>,
+    /// `None` after the last row.
+    unread: Option<Unread>,
+}
+
+impl UnbufferedRows {
+    fn next(&mut self) -> Result<Option<Vec<Value>>, Exception> {
+        let (row, binary) = match &mut self.unread {
+            Some(Unread::Text(result)) => (result.next(), false),
+            Some(Unread::Binary(result)) => (result.next(), true),
+            None => return Ok(None),
+        };
+        match row {
+            Some(Ok(row)) => Ok(Some(row_values(row, &self.columns, binary))),
+            Some(Err(error)) => {
+                self.close();
+                Err(pdo_exception(&error))
+            }
+            None => {
+                self.close();
+                Ok(None)
+            }
+        }
+    }
+
+    /// Skips the rows that are left and gives the connection back.
+    fn close(&mut self) {
+        if let Some(unread) = self.unread.take() {
+            drop(unread);
+            lock(&self.inner).take_back();
+        }
+    }
+}
+
+impl Drop for UnbufferedRows {
+    fn drop(&mut self) {
+        self.close();
+    }
+}
+
+/// The rows of a result, from the next one on.
+enum Rows {
+    /// mysqlnd's default: read when the statement executed.
+    Buffered(VecDeque<Vec<Value>>),
+    Unbuffered(UnbufferedRows),
+}
+
+impl Rows {
+    fn next(&mut self) -> Result<Option<Vec<Value>>, Exception> {
+        match self {
+            Self::Buffered(rows) => Ok(rows.pop_front()),
+            Self::Unbuffered(rows) => rows.next(),
+        }
+    }
+}
+
+/// `Doctrine\DBAL\Driver\PDO\Result`.
 struct PdoResult {
     columns: Vec<PhpString>,
-    rows: VecDeque<Vec<Value>>,
+    rows: Rows,
     row_count: i64,
     /// `free()` closed the cursor.
     freed: bool,
@@ -1079,11 +1305,11 @@ struct PdoResult {
 
 impl DriverResult for PdoResult {
     fn fetch_numeric(&mut self) -> Result<Option<PhpArray>, Exception> {
-        Ok(self.rows.pop_front().map(PhpArray::list))
+        Ok(self.rows.next()?.map(PhpArray::list))
     }
 
     fn fetch_associative(&mut self) -> Result<Option<PhpArray>, Exception> {
-        Ok(self.rows.pop_front().map(|row| {
+        Ok(self.rows.next()?.map(|row| {
             let mut array = PhpArray::new();
             for (name, value) in self.columns.iter().zip(row) {
                 array.insert(Key::from(name.clone()), value);
@@ -1102,7 +1328,10 @@ impl DriverResult for PdoResult {
 
     fn free(&mut self) {
         self.freed = true;
-        self.rows.clear();
+        match &mut self.rows {
+            Rows::Buffered(rows) => rows.clear(),
+            Rows::Unbuffered(rows) => rows.close(),
+        }
     }
 
     fn get_column_name(&self, index: i64) -> Option<Result<PhpString, Exception>> {
