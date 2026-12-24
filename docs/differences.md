@@ -7,7 +7,7 @@ of the port. "Types" in the last column means that the compiler enforces it.
 Review: tests and source compared with the PHP source on 2026-12-24
 (`parity/ported-test-audit.tsv`). A program compared the number of
 assertions and the texts of every ported test with the PHP test, and Claude
-read those that it reported. Approved by the owner: not yet.
+read those that it reported. Approved by the owner on 2026-12-25.
 
 | No. | In PHP | In this port | Reason | Test |
 |---|---|---|---|---|
