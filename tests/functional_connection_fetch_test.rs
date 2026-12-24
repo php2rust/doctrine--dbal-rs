@@ -131,6 +131,16 @@ async fn testFetchAllKeyValue() {
 #[tokio::test]
 async fn testFetchAllKeyValueWithLimit() {
     let connection = test_util::connection().await;
+    if test_util::skip_on(
+        &connection,
+        "testFetchAllKeyValueWithLimit",
+        &["SQLServerPlatform"],
+        "See https://github.com/doctrine/dbal/issues/2374",
+    )
+    .await
+    {
+        return;
+    }
     let all = connection
         .fetch_all_key_value(
             &platform_sql(&connection, "fetch_query_limit").await,

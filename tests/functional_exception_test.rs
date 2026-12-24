@@ -329,6 +329,13 @@ async fn testInvalidPassword() {
 
 #[tokio::test]
 async fn testInvalidHost() {
+    if test_util::is_driver_one_of(&["pdo_sqlsrv", "sqlsrv"]) {
+        test_util::mark_test_skipped(
+            "testInvalidHost",
+            "Some sqlsrv and pdo_sqlsrv versions do not provide the exception code or SQLSTATE for login timeout",
+        );
+        return;
+    }
     test_connection_exception("testInvalidHost", "host", "localnope").await;
 }
 

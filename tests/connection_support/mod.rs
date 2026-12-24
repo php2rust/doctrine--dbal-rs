@@ -31,6 +31,8 @@ use php2rust_doctrine_dbal::{
     ServerVersionProvider, TransactionIsolationLevel, WrapperParameterType,
 };
 
+use crate::schema_manager_support;
+
 /// The calls a [`TestDriver`] got, in order.
 #[derive(Debug, Default)]
 pub struct Calls(Mutex<Vec<String>>);
@@ -523,14 +525,20 @@ pub fn ddl(table: &str) -> Vec<String> {
 /// `dropAndCreateTable()`: the table from its recorded DDL on `SQLite`,
 /// from its definition on another platform.
 pub async fn drop_and_create_table(connection: &Connection, table: &str) {
-    connection
-        .execute_statement(
-            &format!("DROP TABLE IF EXISTS {table}"),
-            &none(),
-            &no_types(),
-        )
-        .await
-        .unwrap();
+    if is_sqlite(connection.get_database_platform().await.unwrap()) {
+        connection
+            .execute_statement(
+                &format!("DROP TABLE IF EXISTS {table}"),
+                &none(),
+                &no_types(),
+            )
+            .await
+            .unwrap();
+    } else {
+        // With what belongs to the table (the sequence of an
+        // auto-increment column on Oracle).
+        schema_manager_support::drop_table_if_exists(connection, table).await;
+    }
     for sql in create_table_sql(connection, table).await {
         connection
             .execute_statement(&sql, &none(), &no_types())

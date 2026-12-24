@@ -13,7 +13,7 @@ use super::exception::{self, SqlException};
 use super::statement::Statement;
 use super::{Mysqli, lock};
 use crate::Exception;
-use crate::driver::pdo_mysql::escape;
+use crate::driver::pdo_mysql::{escape, quote};
 use crate::driver::{
     BoxFuture, Connection as DriverConnection, NativeConnection, Result as DriverResult,
     Statement as DriverStatement,
@@ -190,10 +190,10 @@ impl DriverConnection for Connection {
     }
 
     fn quote(&self, value: &[u8]) -> PhpString {
-        let mut quoted = vec![b'\''];
-        quoted.extend(escape(value));
-        quoted.push(b'\'');
-        PhpString::from(quoted)
+        PhpString::from(quote(
+            value,
+            lock(&self.connection).connection.no_backslash_escape(),
+        ))
     }
 
     fn exec<'a>(&'a self, sql: &'a str) -> BoxFuture<'a, Result<i64, Exception>> {

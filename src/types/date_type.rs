@@ -12,6 +12,8 @@
 //! Upstream: doctrine/dbal src/Types/DateType.php src/Types/DateImmutableType.php
 //! Upstream: doctrine/dbal src/Types/TimeType.php src/Types/TimeImmutableType.php
 
+use std::borrow::Cow;
+
 use php_value::date_create::create_from_format;
 use php_value::datetime::{DateTime, DateTimeImmutable, TimeZone};
 use php_value::{Object, PhpArray, PhpString, Thrown, Value};
@@ -150,7 +152,8 @@ pub(super) fn from_format_or_invalid(
 ) -> Result<Value, ConversionError> {
     let method = format!("{}::createFromFormat", date_class(immutable_class));
     let text = datetime_argument(value, &method, 2)?;
-    match create_from_format(format.as_bytes(), text, None)? {
+    let format = escape_digits(format);
+    match create_from_format(&format, &without_space_before_offset(text), None)? {
         Some(date) => Ok(date_object(date, immutable_class)),
         None => {
             Err(ConversionException::invalid_format(text, class, Some(&expected()), None).into())
@@ -260,3 +263,34 @@ date_type!(
 
 /// `new DateTimeZone('UTC')`.
 pub(super) const UTC: TimeZone = TimeZone::Utc;
+
+/// The text without the spaces and tabs before its UTC offset, which PHP's
+/// `createFromFormat()` skips: Oracle's `TIMESTAMP WITH TIME ZONE` is
+/// `2010-04-05 10:10:10 +00:00` in a session of `InitializeSession`.
+pub(super) fn without_space_before_offset(text: &[u8]) -> Cow<'_, [u8]> {
+    let Some(sign) = text.iter().rposition(|byte| matches!(byte, b'+' | b'-')) else {
+        return Cow::Borrowed(text);
+    };
+    let (date, offset) = text.split_at(sign);
+    let end = date
+        .iter()
+        .rposition(|byte| !matches!(byte, b' ' | b'\t'))
+        .map_or(0, |last| last + 1);
+    if end == 0 || end == sign {
+        return Cow::Borrowed(text);
+    }
+    Cow::Owned([&date[..end], offset].concat())
+}
+
+/// The format with a backslash before its digits, which are fixed text:
+/// Oracle's date format is `Y-m-d 00:00:00`.
+fn escape_digits(format: &str) -> Vec<u8> {
+    let mut escaped = Vec::with_capacity(format.len());
+    for byte in format.bytes() {
+        if byte.is_ascii_digit() {
+            escaped.push(b'\\');
+        }
+        escaped.push(byte);
+    }
+    escaped
+}

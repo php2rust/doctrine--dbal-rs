@@ -54,9 +54,15 @@ fn params() -> PhpArray {
     PhpArray::list([Value::Int(1), hex2bin("C0DEF00D")])
 }
 
-async fn set_up() -> TestConnection {
+async fn set_up() -> Option<TestConnection> {
+    if test_util::is_driver_one_of(&["pdo_oci"]) {
+        test_util::mark_test_skipped(
+            module_path!(),
+            "PDO_OCI doesn't support binding binary values",
+        );
+        return None;
+    }
     let connection = test_util::connection().await;
-    // pdo_sqlite, not pdo_oci.
     let table = Table::editor()
         .set_unquoted_name("binary_fetch_table", None)
         .set_columns(vec![
@@ -75,7 +81,7 @@ async fn set_up() -> TestConnection {
 
     insert(&connection, 1, hex2bin("C0DEF00D")).await;
 
-    connection
+    Some(connection)
 }
 
 async fn insert(connection: &Connection, test_int: i64, test_binary: Value) {
@@ -128,7 +134,9 @@ const SELECT: &str =
 
 #[tokio::test]
 async fn testPrepareWithBindValue() {
-    let connection = set_up().await;
+    let Some(connection) = set_up().await else {
+        return;
+    };
     let mut stmt = connection.prepare(SELECT).await.unwrap();
 
     stmt.bind_string(1, Value::Int(1)).unwrap();
@@ -156,7 +164,9 @@ async fn testPrepareWithBindValue() {
 
 #[tokio::test]
 async fn testPrepareWithFetchAllAssociative() {
-    let connection = set_up().await;
+    let Some(connection) = set_up().await else {
+        return;
+    };
     let mut stmt = connection.prepare(SELECT).await.unwrap();
 
     stmt.bind_string(1, Value::Int(1)).unwrap();
@@ -184,7 +194,9 @@ async fn testPrepareWithFetchAllAssociative() {
 
 #[tokio::test]
 async fn testPrepareWithFetchOne() {
-    let connection = set_up().await;
+    let Some(connection) = set_up().await else {
+        return;
+    };
     let mut stmt = connection
         .prepare("SELECT test_int FROM binary_fetch_table WHERE test_int = ? AND test_binary = ?")
         .await
@@ -200,7 +212,9 @@ async fn testPrepareWithFetchOne() {
 
 #[tokio::test]
 async fn testFetchAllAssociative() {
-    let connection = set_up().await;
+    let Some(connection) = set_up().await else {
+        return;
+    };
     let data = connection
         .fetch_all_associative(SELECT, &params(), &binary_at_1())
         .await
@@ -218,7 +232,9 @@ async fn testFetchAllAssociative() {
 
 #[tokio::test]
 async fn testFetchAllWithTypes() {
-    let connection = set_up().await;
+    let Some(connection) = set_up().await else {
+        return;
+    };
     let data = connection
         .fetch_all_associative(SELECT, &params(), &string_and_binary())
         .await
@@ -236,7 +252,9 @@ async fn testFetchAllWithTypes() {
 
 #[tokio::test]
 async fn testFetchAssociative() {
-    let connection = set_up().await;
+    let Some(connection) = set_up().await else {
+        return;
+    };
     let row = connection
         .fetch_associative(SELECT, &params(), &binary_at_1())
         .await
@@ -250,7 +268,9 @@ async fn testFetchAssociative() {
 
 #[tokio::test]
 async fn testFetchAssocWithTypes() {
-    let connection = set_up().await;
+    let Some(connection) = set_up().await else {
+        return;
+    };
     let row = connection
         .fetch_associative(SELECT, &params(), &string_and_binary())
         .await
@@ -264,7 +284,9 @@ async fn testFetchAssocWithTypes() {
 
 #[tokio::test]
 async fn testFetchArray() {
-    let connection = set_up().await;
+    let Some(connection) = set_up().await else {
+        return;
+    };
     let row = connection
         .fetch_numeric(SELECT, &params(), &binary_at_1())
         .await
@@ -277,7 +299,9 @@ async fn testFetchArray() {
 
 #[tokio::test]
 async fn testFetchArrayWithTypes() {
-    let connection = set_up().await;
+    let Some(connection) = set_up().await else {
+        return;
+    };
     let row = connection
         .fetch_numeric(SELECT, &params(), &string_and_binary())
         .await
@@ -291,7 +315,9 @@ async fn testFetchArrayWithTypes() {
 
 #[tokio::test]
 async fn testFetchColumn() {
-    let connection = set_up().await;
+    let Some(connection) = set_up().await else {
+        return;
+    };
     let test_int = connection
         .fetch_one(
             "SELECT test_int FROM binary_fetch_table WHERE test_int = ? AND test_binary = ?",
@@ -317,7 +343,9 @@ async fn testFetchColumn() {
 
 #[tokio::test]
 async fn testFetchOneWithTypes() {
-    let connection = set_up().await;
+    let Some(connection) = set_up().await else {
+        return;
+    };
     let column = connection
         .fetch_one(
             "SELECT test_binary FROM binary_fetch_table WHERE test_int = ? AND test_binary = ?",
@@ -334,7 +362,9 @@ async fn testFetchOneWithTypes() {
 
 #[tokio::test]
 async fn testNativeArrayListSupport() {
-    let connection = set_up().await;
+    let Some(connection) = set_up().await else {
+        return;
+    };
     let binary_values: Vec<Value> = [
         "A0AEFA", "1F43BA", "8C9D2A", "72E8AA", "5B6F9A", "DAB24A", "3E71CA", "F0D6EA", "6A8B5A",
         "C582FA",

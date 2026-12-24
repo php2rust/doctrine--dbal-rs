@@ -227,13 +227,28 @@ async fn testModifyLimitQueryZeroOffsetNoLimit() {
 #[tokio::test]
 async fn testLimitWhenOrderByWithSubqueryWithOrderBy() {
     let connection = set_up().await;
-    // SQLitePlatform: neither Db2, Oracle nor SQL Server.
+    for (platform, reason) in [
+        ("DB2Platform", "Db2 cannot handle ORDER BY in subquery"),
+        (
+            "OraclePlatform",
+            "Oracle cannot handle ORDER BY in subquery",
+        ),
+    ] {
+        let test = "testLimitWhenOrderByWithSubqueryWithOrderBy";
+        if test_util::skip_on(&connection, test, &[platform], reason).await {
+            return;
+        }
+    }
     insert(&connection, "modify_limit_table2", 3).await;
     insert(&connection, "modify_limit_table2", 1).await;
     insert(&connection, "modify_limit_table2", 2).await;
 
-    let subquery =
-        "SELECT test_int FROM modify_limit_table2 T2 WHERE T1.id=T2.id ORDER BY test_int";
+    let mut subquery =
+        "SELECT test_int FROM modify_limit_table2 T2 WHERE T1.id=T2.id ORDER BY test_int"
+            .to_owned();
+    if test_util::instance_of(&connection, "SQLServerPlatform").await {
+        subquery.push_str(" OFFSET 0 ROWS");
+    }
 
     let sql = format!("SELECT test_int FROM modify_limit_table2 T1 ORDER BY ({subquery}) ASC");
 

@@ -28,10 +28,21 @@ async fn constraint_name(connection: &Connection) -> &'static str {
     }
 }
 
-async fn set_up() -> TestConnection {
+/// Runs the test on the functional tests' connection and on each server
+/// that is named: upstream's CI runs it on every platform.
+async fn on_every_platform<F: AsyncFn(TestConnection)>(test: &str, body: F) {
     let connection = test_util::connection().await;
     set_up_on(&connection).await;
-    connection
+    body(connection).await;
+    for_each(
+        test,
+        &[On::PgSql, On::SqlSrv, On::Oracle, On::Db2],
+        async |connection| {
+            set_up_on(&connection).await;
+            body(connection).await;
+        },
+    )
+    .await;
 }
 
 /// `setUp()` on the connection.
@@ -97,8 +108,25 @@ async fn insert(connection: &Connection) -> Result<i64, Exception> {
 }
 
 /// `expectUniqueConstraintViolation(false)`.
-fn expect_unique_constraint_violation<T: std::fmt::Debug>(result: Result<T, Exception>) {
+async fn expect_unique_constraint_violation<T: std::fmt::Debug>(
+    connection: &Connection,
+    result: Result<T, Exception>,
+) {
     let e = result.unwrap_err();
+    if test_util::instance_of(connection, "SQLServerPlatform").await {
+        assert!(
+            e.message()
+                .to_string_lossy()
+                .contains("Violation of UNIQUE KEY constraint 'c1_unique'"),
+            "{e}"
+        );
+        return;
+    }
+    if test_util::instance_of(connection, "DB2Platform").await {
+        // No concrete message is provided
+        assert!(e.is_instance_of(Exception::DRIVER_EXCEPTION), "{e}");
+        return;
+    }
     assert!(
         e.is_instance_of(Exception::UNIQUE_CONSTRAINT_VIOLATION_EXCEPTION),
         "{e}"
@@ -107,55 +135,66 @@ fn expect_unique_constraint_violation<T: std::fmt::Debug>(result: Result<T, Exce
 
 #[tokio::test]
 async fn testTransactionalViolatesConstraint() {
-    let connection = set_up().await;
-
-    expect_unique_constraint_violation(
-        connection
-            .transactional(async |connection: &Connection| insert(connection).await)
-            .await,
-    );
+    on_every_platform("testTransactionalViolatesConstraint", async |connection| {
+        expect_unique_constraint_violation(
+            &connection,
+            connection
+                .transactional(async |connection: &Connection| insert(connection).await)
+                .await,
+        )
+        .await;
+    })
+    .await;
 }
 
 #[tokio::test]
 async fn testTransactionalViolatesConstraintWhileUsingTransactionNesting() {
-    let connection = set_up().await;
-    assert!(
-        schema_manager_support::platform(&connection)
-            .await
-            .supports_savepoints()
-    );
+    on_every_platform(
+        "testTransactionalViolatesConstraintWhileUsingTransactionNesting",
+        async |connection| {
+            assert!(
+                schema_manager_support::platform(&connection)
+                    .await
+                    .supports_savepoints()
+            );
 
-    expect_unique_constraint_violation(
-        connection
-            .transactional(async |connection: &Connection| {
-                connection.begin_transaction().await?;
+            expect_unique_constraint_violation(
+                &connection,
+                connection
+                    .transactional(async |connection: &Connection| {
+                        connection.begin_transaction().await?;
 
-                match insert(connection).await {
-                    Ok(n) => Ok(n),
-                    Err(t) => {
-                        connection.roll_back().await?;
-                        Err(t)
-                    }
-                }
-            })
-            .await,
-    );
+                        match insert(connection).await {
+                            Ok(n) => Ok(n),
+                            Err(t) => {
+                                connection.roll_back().await?;
+                                Err(t)
+                            }
+                        }
+                    })
+                    .await,
+            )
+            .await;
+        },
+    )
+    .await;
 }
 
 #[tokio::test]
 async fn testInsertViolatesConstraint() {
-    let connection = set_up().await;
+    on_every_platform("testInsertViolatesConstraint", async |connection| {
+        connection.begin_transaction().await.unwrap();
 
-    connection.begin_transaction().await.unwrap();
-
-    let result = match insert(&connection).await {
-        Ok(n) => Ok(n),
-        Err(t) => {
-            connection.roll_back().await.unwrap();
-            Err(t)
-        }
-    };
-    expect_unique_constraint_violation(result);
+        let result = match insert(&connection).await {
+            Ok(n) => Ok(n),
+            Err(t) => {
+                connection.roll_back().await.unwrap();
+                Err(t)
+            }
+        };
+        expect_unique_constraint_violation(&connection, result).await;
+    })
+    .await;
 }
 
 async fn platform_supports_savepoints(connection: &Connection) -> bool {
@@ -290,7 +329,7 @@ async fn testCommitViolatesConstraintWhileUsingTransactionNesting() {
 
         let result = insert(&connection).await;
         connection.roll_back().await.unwrap();
-        expect_unique_constraint_violation(result);
+        expect_unique_constraint_violation(&connection, result).await;
     })
     .await;
 }

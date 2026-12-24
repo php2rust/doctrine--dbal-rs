@@ -258,20 +258,30 @@ async fn testTransactionalReturnValue() {
 #[tokio::test]
 async fn testConnectWithoutExplicitDatabaseName() {
     let this = test_util::connection().await;
+    if test_util::skip_on(
+        &this,
+        "testConnectWithoutExplicitDatabaseName",
+        &["OraclePlatform", "DB2Platform"],
+        "Platform does not support connecting without database name.",
+    )
+    .await
+    {
+        return;
+    }
     let mut params = this.get_params().clone();
     params.remove(&Key::from("dbname"));
     let connection = DriverManager::get_connection(params, None).unwrap();
-    assert_eq!(
-        connection
-            .fetch_one(
-                &platform_sql(&connection, "dummy_select").await,
-                &none(),
-                &no_types()
-            )
-            .await
-            .unwrap(),
-        Some(i(1))
-    );
+    let one = connection
+        .fetch_one(
+            &platform_sql(&connection, "dummy_select").await,
+            &none(),
+            &no_types(),
+        )
+        .await
+        .unwrap()
+        .unwrap();
+    // pdo_sqlsrv gives the string "1"
+    assert!(phpunit_equals(&i(1), &one), "{one:?}");
 }
 
 #[tokio::test]

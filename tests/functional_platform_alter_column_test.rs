@@ -13,7 +13,9 @@ use php_value::PhpArray;
 use php2rust_doctrine_dbal::schema::{AbstractSchemaManager, Table};
 use php2rust_doctrine_dbal::types::Types;
 use php2rust_doctrine_dbal::{Connection, ParameterTypes};
-use schema_manager_support::{column, drop_and_create_table, schema_manager};
+use schema_manager_support::{
+    assert_column_names_equal, column, drop_and_create_table, schema_manager,
+};
 use servers_support::{On, for_each};
 
 use crate::{schema_manager_support, servers_support, test_util};
@@ -61,19 +63,7 @@ async fn testColumnPositionRetainedAfterAltering() {
         .await
         .unwrap();
 
-    let names: Vec<String> = table
-        .get_columns()
-        .iter()
-        .map(|column| {
-            column
-                .get_object_name()
-                .unwrap()
-                .get_identifier()
-                .get_value()
-                .to_owned()
-        })
-        .collect();
-    assert_eq!(vec!["c1", "c2"], names);
+    assert_column_names_equal(&["c1", "c2"], &table);
 }
 
 /// The table is created, and no difference is found to the database's.

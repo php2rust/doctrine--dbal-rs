@@ -43,6 +43,17 @@ async fn testQuoteIdentifier() {
     for identifier in IDENTIFIER_PROVIDER {
         let connection = test_util::connection().await;
         let platform = platform(&connection).await;
+        if identifier == "\""
+            && test_util::skip_on(
+                &connection,
+                "testQuoteIdentifier",
+                &["OraclePlatform"],
+                "Oracle does not support double quotes in identifiers",
+            )
+            .await
+        {
+            continue;
+        }
         let query = platform.get_dummy_select_sql(&format!(
             "NULL AS {}",
             platform.quote_single_identifier(identifier)

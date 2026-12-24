@@ -23,6 +23,7 @@
 //! Upstream: none
 
 use std::fmt::Write as _;
+use std::net::ToSocketAddrs;
 
 use oracledb::{
     Connection, Metadata, OracleIntervalDS, OracleIntervalYM, OracleNumber, OracleTimestamp, Row,
@@ -93,6 +94,41 @@ impl OciError {
             ),
         }
     }
+}
+
+/// The error of a connect string whose host has no address: the Instant
+/// Client names the host of an Easy Connect string only.
+fn unknown_host(connect_string: &str) -> Option<OciError> {
+    let upper = connect_string.to_ascii_uppercase();
+    let descriptor = upper.trim_start().starts_with('(');
+    let host = if descriptor {
+        let start = upper.find("(HOST=")? + "(HOST=".len();
+        connect_string[start..].split(')').next()?
+    } else {
+        let address = connect_string
+            .split_once("//")
+            .map_or(connect_string, |(_, address)| address);
+        address.split([':', '/', '?']).next()?
+    };
+    if host.is_empty() || (host, 0).to_socket_addrs().is_ok() {
+        return None;
+    }
+    Some(if descriptor {
+        OciError::ora(
+            12_545,
+            "ORA-12545: Connect failed because target host or object does not exist",
+            OciCall::Connect,
+        )
+    } else {
+        OciError::ora(
+            12_262,
+            &format!(
+                "ORA-12262: Cannot connect to database. Could not resolve hostname {host} in \
+                 Easy Connect connection string {connect_string}"
+            ),
+            OciCall::Connect,
+        )
+    })
 }
 
 /// `oci_error()` of the client.
@@ -319,8 +355,10 @@ impl OciConnection {
             .set_credentials(&options.user, &options.password)
             .set_connect_string(&options.connect_string)
             .map_err(|e| OciError::from_client(&e, OciCall::Connect))?;
-        let connection =
-            oracledb::connect(config).map_err(|e| OciError::from_client(&e, OciCall::Connect))?;
+        let connection = oracledb::connect(config).map_err(|e| {
+            unknown_host(&options.connect_string)
+                .unwrap_or_else(|| OciError::from_client(&e, OciCall::Connect))
+        })?;
         let mut connection = Self {
             connection,
             nls: Nls::default(),

@@ -38,6 +38,7 @@ pub fn provider(class: &str, method: &str) -> Vec<(String, Vec<Json>)> {
     let rows = data()["providers"][class][method]["rows"]
         .as_array()
         .unwrap_or_else(|| panic!("no provider for {class}::{method}"));
+    assert!(!rows.is_empty(), "no rows for {class}::{method}");
     rows.iter()
         .map(|row| {
             let name = row[0].as_str().expect("row name").to_owned();

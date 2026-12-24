@@ -5,9 +5,8 @@
 //! a `pgsql://` URL runs on the pgsql driver, with the `pgsql` feature);
 //! without it each test returns early and passes, with a note on stderr.
 //! The lock and the database's initialization (dropped and created again
-//! by the first connection to it in the run) are `test_util`'s. The server is not in
-//! `test_util::SERVERS`: the general functional suite does not run on
-//! `PostgreSQL` yet.
+//! by the first connection to it in the run) are `test_util`'s. The general
+//! functional tests run on it too, when no `MySQL` server is named.
 //!
 //! Upstream: none
 #![allow(dead_code)]

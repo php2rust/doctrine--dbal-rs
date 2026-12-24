@@ -88,6 +88,14 @@ async fn testAddPrimaryKeyOnNewAutoIncrementColumn() {
 #[tokio::test]
 async fn testAddNewColumnToPrimaryKey() {
     let connection = test_util::connection().await;
+    if ensure_dropping_primary_key_constraint_is_unsupported(
+        &connection,
+        "testAddNewColumnToPrimaryKey",
+    )
+    .await
+    {
+        return;
+    }
     let table = Table::editor()
         .set_unquoted_name("alter_pk", None)
         .set_columns(vec![column("id1", Types::INTEGER).create().unwrap()])
