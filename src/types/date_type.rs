@@ -2,9 +2,9 @@
 //! TimeType.php and TimeImmutableType.php, and the date helpers the
 //! date-time types share.
 //!
-//! Dates are `php_value::datetime`'s `DateTime` (mutable) and
+//! Dates are `php2rs_compatibility_tools::value::datetime`'s `DateTime` (mutable) and
 //! `DateTimeImmutable` objects; texts are read by
-//! `php_value::date_create`, which refuses what it does not read
+//! `php2rs_compatibility_tools::value::date_create`, which refuses what it does not read
 //! ([`ConversionError::Unsupported`]).
 //!
 //! Doctrine source copyright (c) Doctrine Project; distributed under MIT.
@@ -14,9 +14,9 @@
 
 use std::borrow::Cow;
 
-use php_value::date_create::create_from_format;
-use php_value::datetime::{DateTime, DateTimeImmutable, TimeZone};
-use php_value::{Object, PhpArray, PhpString, Thrown, Value};
+use php2rs_compatibility_tools::value::date_create::create_from_format;
+use php2rs_compatibility_tools::value::datetime::{DateTime, DateTimeImmutable, TimeZone};
+use php2rs_compatibility_tools::value::{Object, PhpArray, PhpString, Thrown, Value};
 
 use super::{
     ConversionError, ConversionException, PhpMappingType, Type, trigger_mutable_deprecation,

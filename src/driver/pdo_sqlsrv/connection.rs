@@ -11,7 +11,7 @@
 
 use std::sync::Arc;
 
-use php_value::{PhpString, Value};
+use php2rs_compatibility_tools::value::{PhpString, Value};
 
 use super::statement::Statement;
 use super::{Pdo, pdo_exception};

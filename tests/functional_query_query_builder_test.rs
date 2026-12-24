@@ -9,12 +9,12 @@
 //!
 //! Upstream: doctrine/dbal tests/Functional/Query/QueryBuilderTest.php
 
-use php_value::vectors::phpunit_equals;
-use php_value::{Key, PhpArray, Value};
-use php2rust_doctrine_dbal::query::{ConflictResolutionMode, QueryBuilder, UnionType};
-use php2rust_doctrine_dbal::schema::Table;
-use php2rust_doctrine_dbal::types::Types;
-use php2rust_doctrine_dbal::{
+use php2rs_compatibility_tools::value::vectors::phpunit_equals;
+use php2rs_compatibility_tools::value::{Key, PhpArray, Value};
+use php2rs_doctrine_dbal::query::{ConflictResolutionMode, QueryBuilder, UnionType};
+use php2rs_doctrine_dbal::schema::Table;
+use php2rs_doctrine_dbal::types::Types;
+use php2rs_doctrine_dbal::{
     ArrayParameterType, Connection, ConnectionStandIn, DriverManager, Exception, ParameterType,
     ParameterTypes,
 };

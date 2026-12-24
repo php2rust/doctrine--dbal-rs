@@ -1,0 +1,28 @@
+[package]
+name = "php2rust-doctrine-dbal"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+publish = false
+description = "The old name of php2rs-doctrine-dbal; use that crate instead"
+
+[features]
+default = ["pdo_sqlite", "sqlite3"]
+pdo_sqlite = ["php2rs-doctrine-dbal/pdo_sqlite"]
+sqlite3 = ["php2rs-doctrine-dbal/sqlite3"]
+console = ["php2rs-doctrine-dbal/console"]
+pdo_mysql = ["php2rs-doctrine-dbal/pdo_mysql"]
+mysqli = ["php2rs-doctrine-dbal/mysqli"]
+pdo_pgsql = ["php2rs-doctrine-dbal/pdo_pgsql"]
+pgsql = ["php2rs-doctrine-dbal/pgsql"]
+sqlsrv = ["php2rs-doctrine-dbal/sqlsrv"]
+pdo_sqlsrv = ["php2rs-doctrine-dbal/pdo_sqlsrv"]
+oci8 = ["php2rs-doctrine-dbal/oci8"]
+pdo_oci = ["php2rs-doctrine-dbal/pdo_oci"]
+ibm_db2 = ["php2rs-doctrine-dbal/ibm_db2"]
+
+[dependencies]
+php2rs-doctrine-dbal = { path = "..", default-features = false }
+
+[lints]
+workspace = true

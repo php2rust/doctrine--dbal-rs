@@ -12,13 +12,14 @@
 
 use std::sync::Arc;
 
-use php_value::bcmath::BcNumber;
-use php_value::datetime::{DateTime, TimeZone};
-use php_value::vectors::phpunit_equals;
-use php_value::{PhpArray, Value};
-use php2rust_doctrine_dbal::ParameterTypes;
-use php2rust_doctrine_dbal::schema::Table;
-use php2rust_doctrine_dbal::types::{self, Types};
+use php2rs_compatibility_tools::value as php_value;
+use php2rs_compatibility_tools::value::bcmath::BcNumber;
+use php2rs_compatibility_tools::value::datetime::{DateTime, TimeZone};
+use php2rs_compatibility_tools::value::vectors::phpunit_equals;
+use php2rs_compatibility_tools::value::{PhpArray, Value};
+use php2rs_doctrine_dbal::ParameterTypes;
+use php2rs_doctrine_dbal::schema::Table;
+use php2rs_doctrine_dbal::types::{self, Types};
 use schema_manager_support::{column, drop_and_create_table, platform, primary_key};
 
 use crate::{schema_manager_support, test_util};

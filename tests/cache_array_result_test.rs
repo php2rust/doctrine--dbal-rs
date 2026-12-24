@@ -4,10 +4,10 @@
 //!
 //! Upstream: doctrine/dbal tests/Cache/ArrayResultTest.php
 
-use php_value::{PhpArray, PhpString, Value};
-use php2rust_doctrine_dbal::Exception;
-use php2rust_doctrine_dbal::cache::ArrayResult;
-use php2rust_doctrine_dbal::driver::Result as _;
+use php2rs_compatibility_tools::value::{PhpArray, PhpString, Value};
+use php2rs_doctrine_dbal::Exception;
+use php2rs_doctrine_dbal::cache::ArrayResult;
+use php2rs_doctrine_dbal::driver::Result as _;
 
 fn s(text: &str) -> Value {
     Value::string(text)

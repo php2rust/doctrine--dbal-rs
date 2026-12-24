@@ -6,7 +6,7 @@
 //! Upstream: doctrine/dbal tests/Query/Expression/CompositeExpressionTest.php
 
 use common::{expression_part, provider, text};
-use php2rust_doctrine_dbal::query::expression::{CompositeExpression, ExpressionPart};
+use php2rs_doctrine_dbal::query::expression::{CompositeExpression, ExpressionPart};
 
 use crate::common;
 

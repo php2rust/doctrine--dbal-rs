@@ -7,12 +7,12 @@
 
 use std::sync::{Arc, Mutex};
 
-use php_value::{Key, PhpArray, PhpString, Value};
-use php2rust_doctrine_dbal::driver::middleware::AbstractConnectionMiddleware;
-use php2rust_doctrine_dbal::driver::{
+use php2rs_compatibility_tools::value::{Key, PhpArray, PhpString, Value};
+use php2rs_doctrine_dbal::driver::middleware::AbstractConnectionMiddleware;
+use php2rs_doctrine_dbal::driver::{
     BoxFuture, Connection, NativeConnection, Result as DriverResult, Statement,
 };
-use php2rust_doctrine_dbal::{Exception, ParameterType};
+use php2rs_doctrine_dbal::{Exception, ParameterType};
 
 /// `createStub(Statement::class)`.
 struct StubStatement;

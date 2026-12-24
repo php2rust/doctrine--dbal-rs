@@ -1,8 +1,10 @@
 //! What Microsoft's ODBC Driver 18 for SQL Server gives PHP's sqlsrv and
 //! `pdo_sqlsrv` extensions, on tiberius.
 //!
-//! Tiberius (TDS in Rust, `vendor/tiberius`) runs over a blocking std
-//! socket: each call finishes when it is first polled.
+//! Tiberius (TDS in Rust) runs over a blocking std socket: each call
+//! finishes when it is first polled. Its streams give the rows and the
+//! server's first error only. [`messages`] takes the other messages from
+//! its `tracing` events, and a batch's row count comes from `@@ROWCOUNT`.
 //!
 //! As recorded from PHP 8.4 (`tests/data/sqlsrv.json`, `scripts/record.sh
 //! dbal-sqlsrv`):
@@ -27,7 +29,10 @@
 //! sets); a batch that leaves a transaction open outside an API
 //! transaction is rolled back and fails with error 3997, as PHP's
 //! connection (with MARS on) does; a failed
-//! login reports the first error of the server, and a missing database
+//! login reports the first error of the server; the row counts and the
+//! place of the messages of a batch with several statements are incomplete
+//! (issue 70); `MONEY` is exact up to 2^53 ten-thousandths (issue 71). A
+//! missing database
 //! adds the `Login failed` record ODBC shows after it.
 //!
 //! Upstream: none
@@ -38,7 +43,14 @@ use std::net::TcpStream;
 
 use futures_util::io::AllowStdIo;
 use futures_util::stream::TryStreamExt as _;
-use tiberius::{AuthMethod, Client, ColumnData, ColumnType, Config, EncryptionLevel, QueryItem};
+use messages::Message;
+use tiberius::numeric::Numeric;
+use tiberius::{
+    AuthMethod, Client, ColumnData, ColumnType, Command, CommandItem, Config, EncryptionLevel,
+    QueryItem, ResultMetadata, Row,
+};
+
+mod messages;
 
 /// The ODBC driver's prefix of every diagnostic message.
 const PREFIX: &str = "[Microsoft][ODBC Driver 18 for SQL Server]";
@@ -177,8 +189,7 @@ pub enum Outcome {
 }
 
 /// A statement's results: the first one, the row count of each statement
-/// that has one (for `PDO::exec()`), and the handle of a prepared
-/// statement.
+/// that has one (for `PDO::exec()`).
 #[derive(Debug)]
 pub struct Execution {
     /// The first result.
@@ -186,8 +197,6 @@ pub struct Execution {
     /// The results in order: `None` for a result set, the row count
     /// otherwise.
     pub counts: Vec<Option<u64>>,
-    /// `sp_prepexec`'s handle.
-    handle: Option<i32>,
     /// The messages after the first result (`SQLMoreResults()` reads
     /// them), and whether one of them is an error.
     pub later: Vec<Diag>,
@@ -341,26 +350,81 @@ impl OdbcConnection {
 
     /// `SQLExecDirect()`: the SQL as a batch.
     pub fn exec_direct(&mut self, sql: &str) -> Result<Execution, Vec<Diag>> {
-        let stream = futures_executor::block_on(self.client.batch(sql));
-        let execution = read(stream);
-        self.end_of_batch(execution)
+        let mut execution = self.batch(sql);
+        if let Ok(done) = &mut execution
+            && matches!(done.outcome, Outcome::Nothing)
+        {
+            // The stream has no row counts; the session still has that of
+            // the last statement.
+            let first = counts_rows(sql);
+            if first || changes_rows(sql) {
+                let count = self.session_number("SELECT ROWCOUNT_BIG()")?;
+                if first || count > 0 {
+                    done.outcome = Outcome::Count(count);
+                    done.counts.push(Some(count));
+                }
+            }
+        }
+        self.end_of_batch(sql, execution)
+    }
+
+    /// Sends a batch and reads its result sets and messages.
+    fn batch(&mut self, sql: &str) -> Result<Execution, Vec<Diag>> {
+        let client = &mut self.client;
+        messages::capture(|| {
+            let mut reading = Reading::default();
+            let mut stream = match futures_executor::block_on(client.simple_query(sql)) {
+                Ok(stream) => stream,
+                Err(error) => return reading.finish(Some(&error)),
+            };
+            loop {
+                match futures_executor::block_on(stream.try_next()) {
+                    Ok(Some(QueryItem::Metadata(metadata))) => {
+                        // A new result set: the one before it is complete.
+                        reading.end_of_set();
+                        reading.messages();
+                        reading.metadata(&metadata);
+                    }
+                    Ok(Some(QueryItem::Row(row))) => reading.row(row),
+                    // Where a message stands after the last set's rows is
+                    // not known: an error may have ended the set.
+                    Ok(None) => return reading.finish(None),
+                    Err(error) => return reading.finish(Some(&error)),
+                }
+            }
+        })
+    }
+
+    /// The number a query of the session's state gives.
+    fn session_number(&mut self, sql: &str) -> Result<u64, Vec<Diag>> {
+        let execution = self.batch(sql)?;
+        Ok(match &execution.outcome {
+            Outcome::Rows(set) => match set.rows.first().and_then(|row| row.first()) {
+                Some(ColumnData::I64(Some(number))) => u64::try_from(*number).unwrap_or(0),
+                Some(ColumnData::I32(Some(number))) => u64::try_from(*number).unwrap_or(0),
+                _ => 0,
+            },
+            Outcome::Count(_) | Outcome::Nothing => 0,
+        })
     }
 
     /// The driver's session is a MARS one: the server rolls back a
     /// transaction that a batch began outside a transaction of the API and
-    /// left open, and fails the batch (`3997`).
+    /// left open, and fails the batch (`3997`). Only SQL that names a
+    /// transaction is checked, so that other statements need no second
+    /// request.
     fn end_of_batch(
         &mut self,
+        sql: &str,
         execution: Result<Execution, Vec<Diag>>,
     ) -> Result<Execution, Vec<Diag>> {
-        if self.api_transaction || !self.client.in_transaction() {
+        if self.api_transaction
+            || !sql.to_ascii_uppercase().contains("TRAN")
+            || self.session_number("SELECT @@TRANCOUNT").unwrap_or(0) == 0
+        {
             return execution;
         }
-        if let Ok(stream) =
-            futures_executor::block_on(self.client.batch("IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION"))
-        {
-            let _ = read(Ok(stream));
-        }
+        let _ = self.batch("IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION");
         execution?;
         Err(vec![Diag::server(
             3997,
@@ -378,17 +442,64 @@ impl OdbcConnection {
             .map(|(i, param)| format!("@P{} {}", i + 1, param.declared))
             .collect::<Vec<_>>()
             .join(",");
-        let values = params.into_iter().map(|param| param.value).collect();
-        let stream = futures_executor::block_on(self.client.prep_exec(sql, declarations, values));
-        let execution = read(stream);
-        let handle = match &execution {
-            Ok(execution) => execution.handle,
-            Err(_) => None,
-        };
-        if let Some(handle) = handle {
-            let _ = futures_executor::block_on(self.client.unprepare(handle));
+        let mut command = Command::new("sp_prepexec");
+        command.bind_out_param("@handle", ColumnData::I32(None));
+        // As ODBC sends it: null without parameters.
+        command.bind_param(
+            "@params",
+            ColumnData::String((!declarations.is_empty()).then_some(Cow::Owned(declarations))),
+        );
+        command.bind_param("@stmt", ColumnData::String(Some(Cow::Borrowed(sql))));
+        for (i, param) in params.into_iter().enumerate() {
+            command.bind_param(format!("@P{}", i + 1), param.value);
         }
-        self.end_of_batch(execution)
+        let mut handle = None;
+        let execution = self.command(command, counts_rows(sql), &mut handle);
+        if let Some(handle) = handle {
+            let mut command = Command::new("sp_unprepare");
+            command.bind_param("@handle", ColumnData::I32(Some(handle)));
+            let _ = self.command(command, false, &mut None);
+        }
+        self.end_of_batch(sql, execution)
+    }
+
+    /// Runs a procedure and reads its results in order. `zero` tells
+    /// whether a row count of 0 is one: the client also gives 0 for a
+    /// statement without a row count.
+    fn command(
+        &mut self,
+        command: Command<'_>,
+        zero: bool,
+        handle: &mut Option<i32>,
+    ) -> Result<Execution, Vec<Diag>> {
+        let client = &mut self.client;
+        messages::capture(|| {
+            let mut reading = Reading::default();
+            let mut stream = match futures_executor::block_on(command.exec(client)) {
+                Ok(stream) => stream,
+                Err(error) => return reading.finish(Some(&error)),
+            };
+            loop {
+                match futures_executor::block_on(stream.try_next()) {
+                    Ok(Some(item)) => {
+                        reading.messages();
+                        match item {
+                            CommandItem::Metadata(metadata) => reading.metadata(&metadata),
+                            CommandItem::Row(row) => reading.row(row),
+                            CommandItem::RowsAffected(count) => reading.count(count, zero),
+                            CommandItem::ReturnValue(value) => {
+                                if let ColumnData::I32(Some(value)) = value.data() {
+                                    *handle = Some(*value);
+                                }
+                            }
+                            CommandItem::ReturnStatus(_) => {}
+                        }
+                    }
+                    Ok(None) => return reading.finish(None),
+                    Err(error) => return reading.finish(Some(&error)),
+                }
+            }
+        })
     }
 
     /// `SQLEndTran()`/`SQL_ATTR_AUTOCOMMIT` off: `BEGIN TRANSACTION`.
@@ -445,102 +556,174 @@ fn server_error(error: &tiberius::error::Error) -> Vec<Diag> {
     }
 }
 
-/// Reads a statement's response: its first result and the messages.
-fn read(stream: tiberius::Result<tiberius::QueryStream<'_>>) -> Result<Execution, Vec<Diag>> {
-    let mut stream = match stream {
-        Ok(stream) => stream,
-        Err(error) => return Err(server_error(&error)),
-    };
-    let mut first: Option<Outcome> = None;
-    let mut counts = Vec::new();
-    let mut current: Option<RowSet> = None;
-    let mut diags = Vec::new();
-    // The messages up to the end of the first result, and whether one of
-    // them is an error.
-    let mut failed = false;
-    let mut first_done = false;
-    let mut handle = None;
-    let mut later = Vec::new();
-    let mut later_failed = false;
-
+/// Whether the SQL's first statement is one that reports a row count even
+/// when it is 0.
+fn counts_rows(sql: &str) -> bool {
+    let mut rest = sql.trim_start();
     loop {
-        let item = futures_executor::block_on(stream.try_next());
-        let item = match item {
-            Ok(Some(item)) => item,
-            // The stream ends with the first error the server sent, which
-            // is already a message.
-            Ok(None) | Err(tiberius::error::Error::Server(_)) => break,
-            Err(error) => return Err(link_failure(&error)),
-        };
-        match item {
-            QueryItem::Metadata(metadata) => {
-                current = Some(RowSet {
-                    columns: metadata
-                        .columns()
-                        .iter()
-                        .map(|column| ColumnInfo {
-                            name: column.name().to_owned(),
-                            r#type: column.column_type(),
-                        })
-                        .collect(),
-                    rows: Vec::new(),
-                    count: None,
-                });
-            }
-            QueryItem::Row(row) => {
-                if let Some(set) = current.as_mut() {
-                    set.rows.push(row.into_iter().collect());
-                }
-            }
-            QueryItem::Done { rows, error, proc } => {
-                if let Some(mut set) = current.take() {
-                    set.count = rows;
-                    counts.push(None);
-                    if first.is_none() {
-                        first = Some(Outcome::Rows(set));
-                        first_done = true;
-                    }
-                } else if let Some(count) = rows.filter(|_| !proc) {
-                    counts.push(Some(count));
-                    if first.is_none() {
-                        first = Some(Outcome::Count(count));
-                        first_done = true;
-                    }
-                } else if error && !first_done {
-                    // A statement that failed ends the messages of the
-                    // call.
-                    first_done = failed;
-                }
-            }
-            QueryItem::Message {
-                code,
-                class,
-                message,
-            } => {
-                if first_done {
-                    later_failed |= class > 10;
-                    later.push(Diag::server(code, class, &message));
-                } else {
-                    if class > 10 {
-                        failed = true;
-                    }
-                    diags.push(Diag::server(code, class, &message));
-                }
-            }
-            QueryItem::ReturnValue(ColumnData::I32(value)) => handle = value,
-            QueryItem::ReturnValue(_) => {}
+        rest = if let Some(comment) = rest.strip_prefix("--") {
+            comment.split_once('\n').map_or("", |(_, rest)| rest)
+        } else if let Some(comment) = rest.strip_prefix("/*") {
+            comment.split_once("*/").map_or("", |(_, rest)| rest)
+        } else {
+            break;
+        }
+        .trim_start();
+    }
+    let word = rest
+        .split(|c: char| !c.is_ascii_alphabetic())
+        .next()
+        .unwrap_or_default();
+    ["INSERT", "UPDATE", "DELETE", "MERGE", "WITH", "SELECT"]
+        .iter()
+        .any(|keyword| word.eq_ignore_ascii_case(keyword))
+}
+
+/// Whether the SQL may change rows after its first statement.
+fn changes_rows(sql: &str) -> bool {
+    sql.split(|c: char| !(c.is_ascii_alphanumeric() || c == '_'))
+        .any(|word| {
+            ["INSERT", "UPDATE", "DELETE", "MERGE", "EXEC", "EXECUTE"]
+                .iter()
+                .any(|keyword| word.eq_ignore_ascii_case(keyword))
+        })
+}
+
+/// The value as ODBC gives it: `MONEY` as a decimal with 4 digits, which
+/// tiberius gives as a float.
+fn odbc_value(r#type: ColumnType, data: ColumnData<'static>) -> ColumnData<'static> {
+    match (r#type, data) {
+        (ColumnType::Money | ColumnType::Money4, ColumnData::F64(value)) => {
+            ColumnData::Numeric(value.map(|value| {
+                #[expect(
+                    clippy::cast_possible_truncation,
+                    reason = "MONEY is a 64-bit number of ten-thousandths"
+                )]
+                let scaled = (value * 10_000.0).round() as i128;
+                Numeric::new_with_scale(scaled, 4)
+            }))
+        }
+        (_, data) => data,
+    }
+}
+
+/// A statement's response as it is read: its results and the messages.
+#[derive(Default)]
+struct Reading {
+    first: Option<Outcome>,
+    counts: Vec<Option<u64>>,
+    current: Option<RowSet>,
+    /// The messages up to the end of the first result.
+    messages: Messages,
+    /// The messages after it.
+    later: Messages,
+}
+
+/// Messages, and whether one of them is an error.
+#[derive(Default)]
+struct Messages {
+    diags: Vec<Diag>,
+    failed: bool,
+}
+
+impl Reading {
+    /// The start of a result set.
+    fn metadata(&mut self, metadata: &ResultMetadata) {
+        self.current = Some(RowSet {
+            columns: metadata
+                .columns()
+                .iter()
+                .map(|column| ColumnInfo {
+                    name: column.name().to_owned(),
+                    r#type: column.column_type(),
+                })
+                .collect(),
+            rows: Vec::new(),
+            count: None,
+        });
+    }
+
+    fn row(&mut self, row: Row) {
+        if let Some(set) = self.current.as_mut() {
+            let values = set
+                .columns
+                .iter()
+                .zip(row)
+                .map(|(column, data)| odbc_value(column.r#type, data))
+                .collect();
+            set.rows.push(values);
         }
     }
-    if failed {
-        return Err(diags);
+
+    /// The end of the result set being read, if there is one.
+    fn end_of_set(&mut self) -> bool {
+        let Some(mut set) = self.current.take() else {
+            return false;
+        };
+        set.count = u64::try_from(set.rows.len()).ok();
+        self.counts.push(None);
+        self.first.get_or_insert(Outcome::Rows(set));
+        true
     }
-    Ok(Execution {
-        outcome: first.unwrap_or(Outcome::Nothing),
-        counts,
-        handle,
-        later,
-        later_failed,
-    })
+
+    /// The end of a statement, with its row count.
+    fn count(&mut self, count: u64, zero: bool) {
+        if !self.end_of_set() && (count > 0 || (zero && !self.messages.failed)) {
+            self.counts.push(Some(count));
+            self.first.get_or_insert(Outcome::Count(count));
+        }
+    }
+
+    /// Takes the messages that came since the last call.
+    fn messages(&mut self) {
+        for message in messages::take() {
+            match message {
+                Message::Error { code, text } => self.push(Diag::server(code, 16, &text), true),
+                Message::Terminated => {
+                    self.push(Diag::server(3621, 0, messages::TERMINATED), false);
+                }
+            }
+        }
+    }
+
+    fn push(&mut self, diag: Diag, error: bool) {
+        let messages = if self.first.is_some() {
+            &mut self.later
+        } else {
+            &mut self.messages
+        };
+        messages.diags.push(diag);
+        messages.failed |= error;
+    }
+
+    /// The end of the response, and the error the stream ended with.
+    fn finish(mut self, error: Option<&tiberius::error::Error>) -> Result<Execution, Vec<Diag>> {
+        self.messages();
+        match error {
+            // The first error the server sent. It is already a message,
+            // unless the program was built without `tracing`'s events.
+            Some(tiberius::error::Error::Server(error)) => {
+                if !self.messages.failed && !self.later.failed {
+                    self.push(
+                        Diag::server(error.code(), error.class(), error.message()),
+                        true,
+                    );
+                }
+            }
+            Some(error) => return Err(link_failure(error)),
+            None => {}
+        }
+        if self.messages.failed {
+            return Err(self.messages.diags);
+        }
+        self.end_of_set();
+        Ok(Execution {
+            outcome: self.first.unwrap_or(Outcome::Nothing),
+            counts: self.counts,
+            later: self.later.diags,
+            later_failed: self.later.failed,
+        })
+    }
 }
 
 // ---- values ------------------------------------------------------------

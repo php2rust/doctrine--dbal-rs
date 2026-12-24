@@ -17,7 +17,7 @@
 //! Upstream: doctrine/dbal src/Schema/Introspection/MetadataProcessor/UniqueConstraintColumnMetadataProcessor.php
 //! Upstream: doctrine/dbal src/Schema/Introspection/MetadataProcessor/ViewMetadataProcessor.php
 
-use php_value::PhpArray;
+use php2rs_compatibility_tools::value::PhpArray;
 
 use super::column::Column;
 use super::foreign_key_constraint::{Deferrability, ForeignKeyConstraint};

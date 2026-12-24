@@ -6,10 +6,10 @@
 //!
 //! Upstream: doctrine/dbal tests/Functional/Platform/BitwiseExpressionTest.php
 
-use php_value::vectors::phpunit_equals;
-use php_value::{PhpArray, Value};
-use php2rust_doctrine_dbal::ParameterTypes;
-use php2rust_doctrine_dbal::platforms::AbstractPlatform;
+use php2rs_compatibility_tools::value::vectors::phpunit_equals;
+use php2rs_compatibility_tools::value::{PhpArray, Value};
+use php2rs_doctrine_dbal::ParameterTypes;
+use php2rs_doctrine_dbal::platforms::AbstractPlatform;
 use schema_manager_support::platform;
 
 use crate::{schema_manager_support, test_util};

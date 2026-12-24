@@ -6,7 +6,8 @@
 //! Upstream: doctrine/dbal tests/Functional/Connection/FetchEmptyTest.php
 
 use connection_support::{no_types, none, platform_sql};
-use php2rust_doctrine_dbal::Connection;
+use php2rs_compatibility_tools::value as php_value;
+use php2rs_doctrine_dbal::Connection;
 
 use crate::{connection_support, test_util};
 

@@ -1,10 +1,17 @@
 [package]
-name = "php2rust-doctrine-dbal"
-version = "0.1.0"
+name = "php2rs-doctrine-dbal"
+# This crate's own version, then the version of doctrine/dbal it ports.
+version = "0.1.0+4.6.0"
 edition = "2024"
 license = "MIT"
+# Not published before the owner's decision.
 publish = false
-description = "Port of the doctrine/dbal database abstraction layer"
+description = "Port of doctrine/dbal to Rust, with the behaviour of the PHP package"
+repository = "https://github.com/php2rust/doctrine--dbal-rs"
+homepage = "https://www.php2rust.io/"
+readme = "README.md"
+keywords = ["php", "php2rust", "doctrine", "dbal"]
+include = ["/src", "/docs/port.md", "/docs/differences.md", "/README.md", "/LICENSE*"]
 # The integration tests build as one binary (tests/main.rs) instead of one
 # per file: one link and one set of build artifacts.
 autotests = false
@@ -14,18 +21,14 @@ name = "integration"
 path = "tests/main.rs"
 
 [dependencies]
-php2rust-doctrine-deprecations = { workspace = true }
-php-value = { workspace = true }
-php-regex = { workspace = true }
+php2rs-doctrine-deprecations = { workspace = true }
+php2rs-compatibility-tools = { workspace = true, features = ["regex", "value"] }
 psr-log = { workspace = true }
 symfony-service-contracts = { workspace = true }
 # The pdo_mysql driver's MySQL client: synchronous and pure Rust
 # (rust-mysql-simple), so that a lazy load can run where PHP code reads a
-# property (doctrine--orm-rs PLAN.md, D1 and D4). Vendored with
-# `sha256_password` (vendor/mysql/PHP2RUST.md): mysqlnd speaks it, the
-# published crate does not. The vendored crates are path dependencies, not a
-# [patch.crates-io] table: Cargo ignores the [patch] tables of a dependency.
-mysql = { path = "vendor/mysql", version = "28.0.4", default-features = false, features = ["minimal-rust"], optional = true }
+# property (doctrine--orm-rs PLAN.md, D1 and D4).
+mysql = { version = "28.0.4", default-features = false, features = ["minimal-rust"], optional = true }
 # The pdo_sqlite driver: a synchronous SQLite connection, so that a lazy
 # load can run where PHP code reads a property (doctrine--orm-rs PLAN.md,
 # D1). SQLite is bundled, as in sqlx.
@@ -42,14 +45,11 @@ bytes = { version = "1.11", optional = true }
 fallible-iterator = { version = "0.2", optional = true }
 # The sqlsrv and pdo_sqlsrv drivers' SQL Server client: TDS in pure Rust,
 # driven on a blocking std socket (each call finishes when it is first
-# polled), TLS by the system (SChannel on Windows). Vendored with the row
-# counts and errors of each statement in its query stream
-# (vendor/tiberius/PHP2RUST.md): sqlsrv_rows_affected() needs them.
-tiberius = { path = "vendor/tiberius", version = "0.13.0", default-features = false, features = ["tds73", "native-tls"], optional = true }
+# polled), TLS by the system (SChannel on Windows).
+tiberius = { version = "0.13.0", default-features = false, features = ["tds73", "native-tls"], optional = true }
 # The oci8 and pdo_oci drivers' Oracle client: Oracle's pure-Rust thin
-# driver (no Instant Client). Vendored on ring and with the time zone of a
-# TIMESTAMP WITH TIME ZONE value (vendor/oracledb/PHP2RUST.md).
-oracledb = { path = "vendor/oracledb", version = "26.0.0-beta.6", optional = true }
+# driver (no Instant Client).
+oracledb = { version = "26.0.0-beta.7", optional = true }
 # The ibm_db2 driver's Db2 client: the ODBC API in (mostly) safe Rust, on
 # IBM's CLI driver (libdb2o, the ODBC library with 64-bit lengths, as the
 # ibm_db2 extension runs on the CLI driver).
@@ -58,6 +58,8 @@ odbc-api = { version = "30.1.0", default-features = false, features = ["odbc_ver
 # while the statement and its results share the handle (as the
 # extension's statement resource is shared): a self-referencing struct.
 ouroboros = { version = "0.18.5", optional = true }
+# The messages that tiberius reports as events (abstract_sqlserver_driver/odbc/messages.rs).
+tracing = { version = "0.1", default-features = false, features = ["std"], optional = true }
 futures-util = { version = "0.3", default-features = false, features = ["io", "std"], optional = true }
 futures-executor = { version = "0.3", default-features = false, features = ["std"], optional = true }
 
@@ -87,7 +89,7 @@ pdo_pgsql = [
 # The pgsql driver (Driver\PgSQL\Driver), on the same libpq calls.
 pgsql = ["pdo_pgsql"]
 # The sqlsrv driver (Driver\SQLSrv\Driver), on tiberius.
-sqlsrv = ["dep:tiberius", "dep:futures-util", "dep:futures-executor"]
+sqlsrv = ["dep:tiberius", "dep:tracing", "dep:futures-util", "dep:futures-executor"]
 # The pdo_sqlsrv driver (Driver\PDO\SQLSrv\Driver), on the same client.
 pdo_sqlsrv = ["sqlsrv"]
 # The oci8 driver (Driver\OCI8\Driver), on oracledb.
@@ -100,7 +102,7 @@ ibm_db2 = ["dep:odbc-api", "dep:ouroboros"]
 
 [dev-dependencies]
 psr-container = { workspace = true }
-php-value = { workspace = true, features = ["vectors"] }
+php2rs-compatibility-tools = { workspace = true, features = ["value", "vectors"] }
 serde_json = "1.0.154"
 tokio = { version = "1.54.1", features = ["macros", "rt", "sync"] }
 
@@ -110,7 +112,8 @@ workspace = true
 # The package above is the whole workspace, laid out as upstream lays out
 # its repository (src/, tests/).
 [workspace]
-exclude = ["vendor"]
+# The old name of this crate, forwarding to it.
+members = ["old-name"]
 resolver = "3"
 
 # PHP behaviour crates from php2rust/compatibility-tools. The php2rust
@@ -120,22 +123,19 @@ resolver = "3"
 # source with a local path in an uncommitted .cargo/config.toml (see
 # README.md).
 [workspace.dependencies]
-php2rust-doctrine-deprecations = { git = "https://github.com/php2rust/doctrine--deprecations-rs", branch = "main" }
-php-value = { package = "php2rust-value", git = "https://github.com/php2rust/compatibility-tools", branch = "main" }
-# Slice SchemaManager: PHP's preg_* patterns (the SQLite schema manager
-# parses CREATE TABLE statements with them).
-php-regex = { package = "php2rust-regex", git = "https://github.com/php2rust/compatibility-tools", branch = "main" }
+php2rs-doctrine-deprecations = { version = "0.1.0", git = "https://github.com/php2rust/doctrine--deprecations-rs", branch = "main" }
+php2rs-compatibility-tools = { version = "0.1.0", git = "https://github.com/php2rust/compatibility-tools", branch = "main" }
 # psr/log for the logging middleware (Logging\Middleware), as upstream's
 # composer.json requires it.
-psr-log = { git = "https://github.com/php2rust/php-fig--log-rs", branch = "main" }
+psr-log = { package = "php2rs-php-fig-log", version = "0.1.0", git = "https://github.com/php2rust/php-fig--log-rs", branch = "main" }
 # symfony/console for the `Tools\Console` commands (optional in upstream's
 # composer.json too: `console` feature).
-symfony-console = { package = "php2rust-symfony-console", git = "https://github.com/php2rust/symfony--symfony-rs", branch = "main" }
+symfony-console = { package = "php2rust-symfony-console", version = "0.1.0", git = "https://github.com/php2rust/symfony--symfony-rs", branch = "main" }
 # symfony/service-contracts: the service provider that a `TypeRegistry`
 # reads its types from.
-symfony-service-contracts = { git = "https://github.com/php2rust/symfony--symfony-rs", branch = "main" }
+symfony-service-contracts = { version = "0.1.0", git = "https://github.com/php2rust/symfony--symfony-rs", branch = "main" }
 # psr/container, which the service providers of the tests implement.
-psr-container = { git = "https://github.com/php2rust/php-fig--container-rs", branch = "main" }
+psr-container = { package = "php2rs-php-fig-container", version = "0.1.0", git = "https://github.com/php2rust/php-fig--container-rs", branch = "main" }
 
 # Lints for every member (`[lints] workspace = true`), the same rule set as
 # symfony-rs and php2rust-compatibility-tools, plus the Google Rust style

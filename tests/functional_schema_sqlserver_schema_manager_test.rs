@@ -22,15 +22,15 @@
 #![allow(clippy::similar_names, reason = "the names are upstream's")]
 #![allow(clippy::too_many_lines, reason = "upstream's tests")]
 
-use php_value::vectors::phpunit_equals;
-use php_value::{PhpArray, Value};
-use php2rust_doctrine_dbal::schema::name::{OptionallyQualifiedName, UnqualifiedName};
-use php2rust_doctrine_dbal::schema::{
+use php2rs_compatibility_tools::value::vectors::phpunit_equals;
+use php2rs_compatibility_tools::value::{PhpArray, Value};
+use php2rs_doctrine_dbal::schema::name::{OptionallyQualifiedName, UnqualifiedName};
+use php2rs_doctrine_dbal::schema::{
     AbstractSchemaManager, ForeignKeyConstraint, Index, SchemaDiff, SchemaDiffParts, Sequence,
     Table, UniqueConstraint,
 };
-use php2rust_doctrine_dbal::types::Types;
-use php2rust_doctrine_dbal::{Configuration, Connection, Exception, ParameterTypes};
+use php2rs_doctrine_dbal::types::Types;
+use php2rs_doctrine_dbal::{Configuration, Connection, Exception, ParameterTypes};
 use schema_manager_functional_support::SchemaManagerFunctionalTestCase;
 use schema_manager_support::{
     assert_foreign_key_constraint_list_equals, assert_index_list_equals,

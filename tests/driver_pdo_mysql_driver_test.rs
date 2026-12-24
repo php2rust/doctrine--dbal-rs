@@ -4,10 +4,10 @@
 //! Upstream: doctrine/dbal tests/Driver/PDO/MySQL/DriverTest.php
 #![cfg(feature = "pdo_mysql")]
 
-use php_value::{PhpArray, Value};
-use php2rust_doctrine_dbal::Exception;
-use php2rust_doctrine_dbal::driver::Driver as _;
-use php2rust_doctrine_dbal::driver::pdo_mysql::Driver;
+use php2rs_compatibility_tools::value::{PhpArray, Value};
+use php2rs_doctrine_dbal::Exception;
+use php2rs_doctrine_dbal::driver::Driver as _;
+use php2rs_doctrine_dbal::driver::pdo_mysql::Driver;
 
 async fn connect_error(key: &str) -> Exception {
     let mut params = PhpArray::new();

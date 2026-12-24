@@ -7,10 +7,10 @@
 
 use std::sync::Arc;
 
-use php_value::bcmath::BcNumber;
-use php_value::object::StdClass;
-use php_value::{PhpArray, Value};
-use php2rust_doctrine_dbal::types::{
+use php2rs_compatibility_tools::value::bcmath::BcNumber;
+use php2rs_compatibility_tools::value::object::StdClass;
+use php2rs_compatibility_tools::value::{PhpArray, Value};
+use php2rs_doctrine_dbal::types::{
     ConversionError, ConversionException, ConversionExceptionKind, NumberType, Type,
 };
 use types_support::StubPlatform;

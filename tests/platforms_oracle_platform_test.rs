@@ -13,13 +13,14 @@
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use common::{array, text};
-use php_value::{PhpArray, Value, php_array};
-use php2rust_doctrine_dbal::TransactionIsolationLevel;
-use php2rust_doctrine_dbal::platforms::{AbstractPlatform, OraclePlatform};
-use php2rust_doctrine_dbal::schema::{
+use php2rs_compatibility_tools::value as php_value;
+use php2rs_compatibility_tools::value::{PhpArray, Value, php_array};
+use php2rs_doctrine_dbal::TransactionIsolationLevel;
+use php2rs_doctrine_dbal::platforms::{AbstractPlatform, OraclePlatform};
+use php2rs_doctrine_dbal::schema::{
     Column, Comparator, ComparatorConfig, ForeignKeyConstraint, Sequence, Table,
 };
-use php2rust_doctrine_dbal::types::Types;
+use php2rs_doctrine_dbal::types::Types;
 use platforms_support::{
     AbstractPlatformTestCase, assert_invalid_column_declaration, column, rows, sql,
 };

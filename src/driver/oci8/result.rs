@@ -15,7 +15,7 @@
 //!
 //! Upstream: doctrine/dbal src/Driver/OCI8/Result.php
 
-use php_value::{Key, PhpArray, PhpString, Value};
+use php2rs_compatibility_tools::value::{Key, PhpArray, PhpString, Value};
 
 use super::exception::error;
 use crate::Exception;

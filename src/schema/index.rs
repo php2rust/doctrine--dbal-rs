@@ -8,7 +8,8 @@
 
 use std::ops::Deref;
 
-use php_value::{Key, PhpArray, Value};
+use php2rs_compatibility_tools::value as php_value;
+use php2rs_compatibility_tools::value::{Key, PhpArray, Value};
 
 use super::abstract_asset::{AbstractAsset, AssetKind, NameParser, trim_quotes};
 use super::array_map::ArrayMap;

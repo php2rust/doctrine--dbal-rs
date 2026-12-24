@@ -6,11 +6,12 @@
 //! Upstream: doctrine/dbal tests/Types/JsonTest.php
 
 use common::{bytes, provider};
-use php_value::object::StdClass;
-use php_value::vectors::phpunit_equals;
-use php_value::{PhpArray, PhpString, Value, php_array};
-use php2rust_doctrine_dbal::ParameterType;
-use php2rust_doctrine_dbal::types::{ConversionError, JsonType, Type};
+use php2rs_compatibility_tools::value as php_value;
+use php2rs_compatibility_tools::value::object::StdClass;
+use php2rs_compatibility_tools::value::vectors::phpunit_equals;
+use php2rs_compatibility_tools::value::{PhpArray, PhpString, Value, php_array};
+use php2rs_doctrine_dbal::ParameterType;
+use php2rs_doctrine_dbal::types::{ConversionError, JsonType, Type};
 use types_support::StubPlatform;
 
 use crate::{common, types_support};

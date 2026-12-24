@@ -25,17 +25,18 @@
 use std::cmp::Ordering;
 use std::sync::Arc;
 
-use php_value::vectors::phpunit_equals;
-use php_value::{PhpArray, PhpString, Value};
-use php2rust_doctrine_dbal::driver::abstract_mysql_driver::version_compare;
-use php2rust_doctrine_dbal::platforms::AbstractPlatform;
-use php2rust_doctrine_dbal::schema::name::{OptionallyQualifiedName, UnqualifiedName};
-use php2rust_doctrine_dbal::schema::{
+use php2rs_compatibility_tools::value as php_value;
+use php2rs_compatibility_tools::value::vectors::phpunit_equals;
+use php2rs_compatibility_tools::value::{PhpArray, PhpString, Value};
+use php2rs_doctrine_dbal::driver::abstract_mysql_driver::version_compare;
+use php2rs_doctrine_dbal::platforms::AbstractPlatform;
+use php2rs_doctrine_dbal::schema::name::{OptionallyQualifiedName, UnqualifiedName};
+use php2rs_doctrine_dbal::schema::{
     AbstractSchemaManager, Column, ForeignKeyConstraint, Index, PrimaryKeyConstraint, Schema,
     SchemaDiff, SchemaDiffParts, Sequence, Table,
 };
-use php2rust_doctrine_dbal::types::{self, Type, TypeArgument, Types};
-use php2rust_doctrine_dbal::{Configuration, Connection, Exception, ParameterTypes};
+use php2rs_doctrine_dbal::types::{self, Type, TypeArgument, Types};
+use php2rs_doctrine_dbal::{Configuration, Connection, Exception, ParameterTypes};
 use schema_manager_functional_support::SchemaManagerFunctionalTestCase;
 use schema_manager_support::{
     assert_foreign_key_constraint_list_equals, assert_index_list_equals,

@@ -7,7 +7,7 @@
 
 use std::collections::VecDeque;
 
-use php_value::{Key, PhpArray, PhpString, Value};
+use php2rs_compatibility_tools::value::{Key, PhpArray, PhpString, Value};
 
 use crate::Exception;
 use crate::driver::Result as DriverResult;

@@ -10,7 +10,8 @@
 
 use std::sync::{Arc, Mutex};
 
-use php_value::{Key, Value};
+use php2rs_compatibility_tools::value as php_value;
+use php2rs_compatibility_tools::value::{Key, Value};
 
 use super::result::Result as Sqlite3Result;
 use super::{Prepared, Sqlite3, exception, lock, step_once};

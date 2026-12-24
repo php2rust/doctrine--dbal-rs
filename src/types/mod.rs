@@ -14,7 +14,8 @@
 use std::fmt;
 use std::sync::{Arc, OnceLock};
 
-use php_value::{PhpArray, PhpString, Thrown, Value};
+use php2rs_compatibility_tools::value as php_value;
+use php2rs_compatibility_tools::value::{PhpArray, PhpString, Thrown, Value};
 
 use crate::exception::Exception;
 use crate::platforms::AbstractPlatform;

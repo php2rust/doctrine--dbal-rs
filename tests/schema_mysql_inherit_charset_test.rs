@@ -6,10 +6,10 @@
 //! Upstream: doctrine/dbal tests/Schema/MySQLInheritCharsetTest.php
 
 use connection_support::{Script, TestDriver, run};
-use php_value::{Key, PhpArray, Value, php_array};
-use php2rust_doctrine_dbal::platforms::{AbstractPlatform, MySQLPlatform};
-use php2rust_doctrine_dbal::schema::{AbstractSchemaManager, Column, MySQLSchemaManager, Table};
-use php2rust_doctrine_dbal::types::Types;
+use php2rs_compatibility_tools::value::{Key, PhpArray, Value, php_array};
+use php2rs_doctrine_dbal::platforms::{AbstractPlatform, MySQLPlatform};
+use php2rs_doctrine_dbal::schema::{AbstractSchemaManager, Column, MySQLSchemaManager, Table};
+use php2rs_doctrine_dbal::types::Types;
 
 use crate::connection_support;
 

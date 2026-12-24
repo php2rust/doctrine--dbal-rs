@@ -7,8 +7,8 @@
 //! Upstream: doctrine/dbal tests/Functional/ResultTest.php
 
 use connection_support::{no_types, none, platform_sql};
-use php_value::{PhpArray, Value};
-use php2rust_doctrine_dbal::{Exception, Result};
+use php2rs_compatibility_tools::value::{PhpArray, Value};
+use php2rs_doctrine_dbal::{Exception, Result};
 
 use crate::{connection_support, test_util};
 

@@ -16,7 +16,7 @@ use std::error::Error;
 use std::fmt;
 use std::sync::{Arc, PoisonError, RwLock, RwLockReadGuard, RwLockWriteGuard};
 
-use php_value::{Thrown, Value};
+use php2rs_compatibility_tools::value::{Thrown, Value};
 use symfony_service_contracts::ServiceProviderInterface;
 
 use super::type_provider::{TypeIterator, TypeProvider};

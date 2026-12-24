@@ -58,7 +58,8 @@ use std::time::Duration;
 use mysql::consts::CapabilityFlags;
 use mysql::prelude::Queryable as _;
 use mysql::{Conn, OptsBuilder};
-use php_value::{Key, PhpArray, Value};
+use php2rs_compatibility_tools::value as php_value;
+use php2rs_compatibility_tools::value::{Key, PhpArray, Value};
 
 use self::exception::SqlException;
 use super::api::ExceptionConverter;

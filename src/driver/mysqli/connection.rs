@@ -7,7 +7,7 @@
 use std::sync::{Arc, Mutex};
 
 use mysql::prelude::Queryable as _;
-use php_value::{PhpString, Value};
+use php2rs_compatibility_tools::value::{PhpString, Value};
 
 use super::exception::{self, SqlException};
 use super::statement::Statement;

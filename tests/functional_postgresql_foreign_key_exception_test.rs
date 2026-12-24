@@ -5,8 +5,8 @@
 //!
 //! Upstream: doctrine/dbal tests/Functional/PostgreSQLForeignKeyExceptionTest.php
 
-use php_value::PhpArray;
-use php2rust_doctrine_dbal::{Exception, ParameterTypes};
+use php2rs_compatibility_tools::value::PhpArray;
+use php2rs_doctrine_dbal::{Exception, ParameterTypes};
 use schema_manager_support::exec;
 use servers_support::{On, for_each};
 

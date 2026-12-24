@@ -7,10 +7,10 @@
 //! Upstream: doctrine/dbal tests/Functional/Driver/Mysqli/ConnectionTest.php
 #![cfg(feature = "mysqli")]
 
-use php_value::{Key, PhpArray, Value};
-use php2rust_doctrine_dbal::Exception;
-use php2rust_doctrine_dbal::driver::Driver as _;
-use php2rust_doctrine_dbal::driver::mysqli::Driver;
+use php2rs_compatibility_tools::value::{Key, PhpArray, Value};
+use php2rs_doctrine_dbal::Exception;
+use php2rs_doctrine_dbal::driver::Driver as _;
+use php2rs_doctrine_dbal::driver::mysqli::Driver;
 
 use crate::test_util;
 
@@ -29,7 +29,7 @@ fn set_up(test: &str) -> Option<PhpArray> {
 async fn get_connection(
     params: &PhpArray,
     driver_options: PhpArray,
-) -> Result<std::sync::Arc<dyn php2rust_doctrine_dbal::driver::Connection>, Exception> {
+) -> Result<std::sync::Arc<dyn php2rs_doctrine_dbal::driver::Connection>, Exception> {
     let mut driver_options = driver_options;
     if let Some(Value::Array(own)) = params.get(&Key::from("driverOptions")) {
         for (key, value) in own {

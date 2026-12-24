@@ -11,9 +11,9 @@
 use std::sync::Arc;
 
 use connection_support::{Script, TestDriver, no_types, none};
-use php_value::{Key, PhpArray, PhpString, Value};
-use php2rust_doctrine_dbal::Connection;
-use php2rust_doctrine_dbal::cache::{
+use php2rs_compatibility_tools::value::{Key, PhpArray, PhpString, Value};
+use php2rs_doctrine_dbal::Connection;
+use php2rs_doctrine_dbal::cache::{
     ArrayAdapter, ArrayResult, CacheItemPool, PoolValue, QueryCacheProfile,
 };
 

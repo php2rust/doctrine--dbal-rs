@@ -6,7 +6,7 @@
 //!
 //! Upstream: doctrine/dbal src/Driver/FetchUtils.php
 
-use php_value::{Key, PhpArray, Value};
+use php2rs_compatibility_tools::value::{Key, PhpArray, Value};
 
 use super::Result as DriverResult;
 use crate::Exception;

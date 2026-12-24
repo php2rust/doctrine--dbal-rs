@@ -8,12 +8,12 @@
 //! Upstream: doctrine/dbal tests/Query/QueryBuilderTest.php
 
 use common::{StubPlatform, TestConnection, provider};
-use php_value::object::StdClass;
-use php_value::{Key, PhpArray, PhpString, Value};
-use php2rust_doctrine_dbal::query::{
+use php2rs_compatibility_tools::value::object::StdClass;
+use php2rs_compatibility_tools::value::{Key, PhpArray, PhpString, Value};
+use php2rs_doctrine_dbal::query::{
     DEFAULT_PARAMETER_TYPE, QueryBuilder, QueryException, QueryExceptionKind, UnionType,
 };
-use php2rust_doctrine_dbal::{ArrayParameterType, Exception, ParameterType, WrapperParameterType};
+use php2rs_doctrine_dbal::{ArrayParameterType, Exception, ParameterType, WrapperParameterType};
 
 use crate::common;
 

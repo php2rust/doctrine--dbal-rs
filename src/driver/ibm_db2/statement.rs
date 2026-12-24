@@ -13,7 +13,8 @@
 //!
 //! Upstream: doctrine/dbal src/Driver/IBMDB2/Statement.php
 
-use php_value::{Key, Value};
+use php2rs_compatibility_tools::value as php_value;
+use php2rs_compatibility_tools::value::{Key, Value};
 
 use super::cli::{CliStatement, Param, SharedStatement, lock};
 use super::exception::{cannot_copy_stream_to_stream, statement_error};

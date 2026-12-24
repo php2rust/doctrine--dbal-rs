@@ -4,8 +4,8 @@
 //!
 //! Upstream: doctrine/dbal src/Schema/ColumnDiff.php
 
-use php_value::Value;
-use php_value::compare::loose_equals;
+use php2rs_compatibility_tools::value::Value;
+use php2rs_compatibility_tools::value::compare::loose_equals;
 
 use super::column::Column;
 

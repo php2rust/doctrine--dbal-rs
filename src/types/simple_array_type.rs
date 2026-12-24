@@ -4,7 +4,7 @@
 //!
 //! Upstream: doctrine/dbal src/Types/SimpleArrayType.php
 
-use php_value::{PhpArray, PhpString, Thrown, Value};
+use php2rs_compatibility_tools::value::{PhpArray, PhpString, Thrown, Value};
 
 use super::{ConversionError, Type, read_stream};
 use crate::exception::Exception;

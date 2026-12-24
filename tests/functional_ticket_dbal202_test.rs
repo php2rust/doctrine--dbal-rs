@@ -5,10 +5,10 @@
 //! Upstream: doctrine/dbal tests/Functional/Ticket/DBAL202Test.php
 
 use connection_support::{i, no_types, none};
-use php_value::vectors::phpunit_equals;
-use php2rust_doctrine_dbal::Connection;
-use php2rust_doctrine_dbal::schema::{AbstractSchemaManager, Table};
-use php2rust_doctrine_dbal::types::Types;
+use php2rs_compatibility_tools::value::vectors::phpunit_equals;
+use php2rs_doctrine_dbal::Connection;
+use php2rs_doctrine_dbal::schema::{AbstractSchemaManager, Table};
+use php2rs_doctrine_dbal::types::Types;
 use schema_manager_support::{column, exec, primary_key, schema_manager};
 use servers_support::{On, for_each};
 

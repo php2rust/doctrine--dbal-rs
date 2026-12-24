@@ -8,11 +8,11 @@
 //! Upstream: none
 
 use connection_support::{assert_outcome, no_types, none, text};
-use php_value::vectors::decode;
-use php_value::{Key, PhpArray, Value};
-use php2rust_doctrine_dbal::driver::Driver as _;
-use php2rust_doctrine_dbal::driver::sqlite3::{self, Driver};
-use php2rust_doctrine_dbal::{Connection, DriverManager, Exception, ParameterType};
+use php2rs_compatibility_tools::value::vectors::decode;
+use php2rs_compatibility_tools::value::{Key, PhpArray, Value};
+use php2rs_doctrine_dbal::driver::Driver as _;
+use php2rs_doctrine_dbal::driver::sqlite3::{self, Driver};
+use php2rs_doctrine_dbal::{Connection, DriverManager, Exception, ParameterType};
 
 use crate::connection_support;
 
@@ -232,7 +232,7 @@ async fn connectErrors() {
 }
 
 /// `(new Driver())->connect(['memory' => true])`.
-async fn driver_connection() -> std::sync::Arc<dyn php2rust_doctrine_dbal::driver::Connection> {
+async fn driver_connection() -> std::sync::Arc<dyn php2rs_doctrine_dbal::driver::Connection> {
     Driver::new()
         .connect(&connection_support::array([("memory", Value::Bool(true))]))
         .await

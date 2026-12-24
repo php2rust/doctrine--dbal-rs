@@ -16,17 +16,17 @@ use std::collections::VecDeque;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 
-use php_value::{Key, PhpArray, PhpString, Value};
-use php2rust_doctrine_dbal::cache::ArrayResult;
-use php2rust_doctrine_dbal::driver::api::ExceptionConverter;
-use php2rust_doctrine_dbal::driver::{
+use php2rs_compatibility_tools::value::{Key, PhpArray, PhpString, Value};
+use php2rs_doctrine_dbal::cache::ArrayResult;
+use php2rs_doctrine_dbal::driver::api::ExceptionConverter;
+use php2rs_doctrine_dbal::driver::{
     BoxFuture, Connection as DriverConnection, Driver, PlatformBox, Result as DriverResult,
     Statement as DriverStatement,
 };
-use php2rust_doctrine_dbal::platforms::{AbstractPlatform, TrimMode};
-use php2rust_doctrine_dbal::schema::{Column, Index, IndexType, PrimaryKeyConstraint, Table};
-use php2rust_doctrine_dbal::types::Types;
-use php2rust_doctrine_dbal::{
+use php2rs_doctrine_dbal::platforms::{AbstractPlatform, TrimMode};
+use php2rs_doctrine_dbal::schema::{Column, Index, IndexType, PrimaryKeyConstraint, Table};
+use php2rs_doctrine_dbal::types::Types;
+use php2rs_doctrine_dbal::{
     Connection, DriverManager, Exception, ParameterType, ParameterTypes, Query,
     ServerVersionProvider, TransactionIsolationLevel, WrapperParameterType,
 };
@@ -137,14 +137,14 @@ impl AbstractPlatform for TestPlatform {
         get_time_type_declaration_sql
     );
 
-    fn get_current_database_expression(&self) -> Result<String, php2rust_doctrine_dbal::Exception> {
+    fn get_current_database_expression(&self) -> Result<String, php2rs_doctrine_dbal::Exception> {
         Ok(String::new())
     }
 
     fn get_set_transaction_isolation_sql(
         &self,
         _level: TransactionIsolationLevel,
-    ) -> Result<String, php2rust_doctrine_dbal::Exception> {
+    ) -> Result<String, php2rs_doctrine_dbal::Exception> {
         Ok(String::new())
     }
 
@@ -315,7 +315,7 @@ impl DriverConnection for TestConnection {
         })
     }
 
-    fn get_native_connection(&self) -> php2rust_doctrine_dbal::driver::NativeConnection {
+    fn get_native_connection(&self) -> php2rs_doctrine_dbal::driver::NativeConnection {
         self.calls.push("getNativeConnection");
         Arc::new(())
     }
@@ -501,7 +501,8 @@ pub fn data() -> &'static serde_json::Value {
 
 /// A recorded base64 string as text.
 pub fn text(json: &serde_json::Value) -> String {
-    let bytes = php_value::vectors::base64(json.as_str().expect("base64")).expect("base64");
+    let bytes = php2rs_compatibility_tools::value::vectors::base64(json.as_str().expect("base64"))
+        .expect("base64");
     String::from_utf8(bytes).expect("UTF-8")
 }
 
@@ -727,7 +728,9 @@ pub fn build_sql(platform: &(dyn AbstractPlatform + Send + Sync), name: &str) ->
             .as_array()
             .unwrap()
     };
-    let decoded = |json: &serde_json::Value| php_value::vectors::decode(json).unwrap();
+    let decoded = |json: &serde_json::Value| {
+        php2rs_compatibility_tools::value::vectors::decode(json).unwrap()
+    };
     let string = |value: &Value| {
         value
             .to_php_string()
@@ -885,7 +888,8 @@ pub fn assert_outcome(
 ) {
     match (expected[0].as_str(), actual) {
         (Some("ok"), Ok(value)) => {
-            let expected = php_value::vectors::decode(&expected[1]).expect("typed value");
+            let expected = php2rs_compatibility_tools::value::vectors::decode(&expected[1])
+                .expect("typed value");
             assert!(
                 expected.identical(&value),
                 "{context}: expected {expected:?}, got {value:?}"
@@ -925,8 +929,8 @@ pub fn assert_outcome(
 
 /// `new DateTime($text)` as a value.
 pub fn date_time(text: &str) -> Value {
-    let date = php_value::date_create::date_create(text.as_bytes(), None)
+    let date = php2rs_compatibility_tools::value::date_create::date_create(text.as_bytes(), None)
         .expect("a text php_value reads")
         .expect("a valid date");
-    php_value::datetime::DateTime::object(date)
+    php2rs_compatibility_tools::value::datetime::DateTime::object(date)
 }

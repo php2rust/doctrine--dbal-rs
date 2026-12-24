@@ -8,10 +8,10 @@
 use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex};
 
-use php_value::object::StdClass;
-use php_value::{PhpArray, Thrown, Value};
-use php2rust_doctrine_dbal::schema::TypeObject;
-use php2rust_doctrine_dbal::types::{
+use php2rs_compatibility_tools::value::object::StdClass;
+use php2rs_compatibility_tools::value::{PhpArray, Thrown, Value};
+use php2rs_doctrine_dbal::schema::TypeObject;
+use php2rs_doctrine_dbal::types::{
     BinaryType, BlobType, StringType, TextType, Type, TypeClass, TypeConstructor, TypeIterator,
     TypeRegistry, Types, TypesException, get_type_registry,
 };

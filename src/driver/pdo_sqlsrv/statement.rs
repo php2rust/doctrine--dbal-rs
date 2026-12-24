@@ -16,7 +16,7 @@ use std::borrow::Cow;
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
-use php_value::{Key, Value};
+use php2rs_compatibility_tools::value::{Key, Value};
 use tiberius::ColumnData;
 
 use super::result::Result as PdoResult;

@@ -6,8 +6,8 @@
 //! Upstream: doctrine/dbal tests/Functional/Schema/MySQL/JsonCollationTest.php
 
 use connection_support::{array, s};
-use php2rust_doctrine_dbal::schema::{AbstractSchemaManager, Table};
-use php2rust_doctrine_dbal::types::Types;
+use php2rs_doctrine_dbal::schema::{AbstractSchemaManager, Table};
+use php2rs_doctrine_dbal::types::Types;
 use schema_manager_support::{column, drop_and_create_table, schema_manager};
 use servers_support::{On, for_each};
 

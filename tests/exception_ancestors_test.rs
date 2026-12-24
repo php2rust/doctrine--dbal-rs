@@ -5,8 +5,8 @@
 //!
 //! Upstream: none
 
-use php2rust_doctrine_dbal::Exception;
-use php2rust_doctrine_dbal::exception::ancestors;
+use php2rs_doctrine_dbal::Exception;
+use php2rs_doctrine_dbal::exception::ancestors;
 
 fn assert_ancestors(class: &str, expected: &[&str]) {
     let mut actual = ancestors(class);

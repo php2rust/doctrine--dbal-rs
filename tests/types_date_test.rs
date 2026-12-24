@@ -9,8 +9,9 @@
 //! Upstream: doctrine/dbal tests/Types/DateTest.php tests/Types/BaseDateTypeTestCase.php
 
 use common::provider;
-use php_value::Value;
-use php2rust_doctrine_dbal::types::{ConversionError, DateType, Type};
+use php2rs_compatibility_tools::value as php_value;
+use php2rs_compatibility_tools::value::Value;
+use php2rs_doctrine_dbal::types::{ConversionError, DateType, Type};
 use schema_support::expect_deprecation;
 use types_support::{StubPlatform, provider_value};
 

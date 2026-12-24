@@ -10,7 +10,7 @@
 
 use std::ops::Deref;
 
-use php_value::{Key, Value};
+use php2rs_compatibility_tools::value::{Key, Value};
 
 use crate::exception::Exception;
 use crate::platforms::SQLitePlatform;

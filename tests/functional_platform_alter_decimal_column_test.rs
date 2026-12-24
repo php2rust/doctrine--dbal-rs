@@ -6,8 +6,8 @@
 //!
 //! Upstream: doctrine/dbal tests/Functional/Platform/AlterDecimalColumnTest.php
 
-use php2rust_doctrine_dbal::schema::{AbstractSchemaManager, Table};
-use php2rust_doctrine_dbal::types::Types;
+use php2rs_doctrine_dbal::schema::{AbstractSchemaManager, Table};
+use php2rs_doctrine_dbal::types::Types;
 use schema_manager_support::{column, drop_and_create_table, schema_manager};
 
 use crate::{schema_manager_support, test_util};

@@ -8,12 +8,12 @@
 //!
 //! Upstream: doctrine/dbal tests/Schema/SchemaTest.php
 
-use php_value::PhpArray;
-use php2rust_doctrine_dbal::schema::name::OptionallyQualifiedName;
-use php2rust_doctrine_dbal::schema::{
+use php2rs_compatibility_tools::value::PhpArray;
+use php2rs_doctrine_dbal::schema::name::OptionallyQualifiedName;
+use php2rs_doctrine_dbal::schema::{
     Column, ForeignKeyConstraint, Schema, SchemaConfig, Sequence, Table,
 };
-use php2rust_doctrine_dbal::types::Types;
+use php2rs_doctrine_dbal::types::Types;
 use schema_support::{expect_deprecation, expect_exception, expect_no_deprecation};
 
 use crate::schema_support;

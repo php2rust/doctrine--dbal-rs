@@ -7,14 +7,14 @@
 use std::collections::HashMap;
 use std::sync::LazyLock;
 
-use php_value::php_array;
-use php2rust_doctrine_dbal::Exception;
-use php2rust_doctrine_dbal::platforms::MariaDBPlatform;
-use php2rust_doctrine_dbal::platforms::mysql::{
+use php2rs_compatibility_tools::value::php_array;
+use php2rs_doctrine_dbal::Exception;
+use php2rs_doctrine_dbal::platforms::MariaDBPlatform;
+use php2rs_doctrine_dbal::platforms::mysql::{
     CharsetMetadataProvider, CollationMetadataProvider, Comparator, DefaultTableOptions,
 };
-use php2rust_doctrine_dbal::schema::{Column, ComparatorConfig, Table};
-use php2rust_doctrine_dbal::types::Types;
+use php2rs_doctrine_dbal::schema::{Column, ComparatorConfig, Table};
+use php2rs_doctrine_dbal::types::Types;
 
 use crate::common;
 

@@ -51,7 +51,7 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 pub use convert_parameters::ConvertParameters;
-use php_value::{Key, PhpArray, Value};
+use php2rs_compatibility_tools::value::{Key, PhpArray, Value};
 
 use super::api::ExceptionConverter;
 use super::pdo_pgsql::libpq::{ConnInfo, Notify, PgConn, PgError, PgResult};

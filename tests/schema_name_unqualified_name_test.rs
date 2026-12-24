@@ -4,7 +4,7 @@
 //!
 //! Upstream: doctrine/dbal tests/Schema/Name/UnqualifiedNameTest.php
 
-use php2rust_doctrine_dbal::schema::name::{UnqualifiedName, UnquotedIdentifierFolding};
+use php2rs_doctrine_dbal::schema::name::{UnqualifiedName, UnquotedIdentifierFolding};
 
 #[test]
 fn testQuoted() {

@@ -6,7 +6,7 @@
 //!
 //! Upstream: doctrine/dbal tests/Schema/Name/Parser/GenericNameParserTest.php
 
-use php2rust_doctrine_dbal::schema::name::{Identifier, parse_generic_name};
+use php2rs_doctrine_dbal::schema::name::{Identifier, parse_generic_name};
 
 fn q(value: &str) -> Identifier {
     Identifier::quoted(value).unwrap()

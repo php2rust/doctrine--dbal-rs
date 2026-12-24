@@ -9,14 +9,14 @@ use comparator_test_utils::{
     assert_diff_not_empty, diff_from_actual_to_desired_table, diff_from_desired_to_actual_table,
 };
 use connection_support::{array, s};
-use php_value::PhpArray;
-use php2rust_doctrine_dbal::Connection;
-use php2rust_doctrine_dbal::platforms::{
+use php2rs_compatibility_tools::value::PhpArray;
+use php2rs_doctrine_dbal::Connection;
+use php2rs_doctrine_dbal::platforms::{
     LENGTH_LIMIT_BLOB, LENGTH_LIMIT_MEDIUMBLOB, LENGTH_LIMIT_MEDIUMTEXT, LENGTH_LIMIT_TEXT,
     LENGTH_LIMIT_TINYBLOB, LENGTH_LIMIT_TINYTEXT,
 };
-use php2rust_doctrine_dbal::schema::{ColumnEditor, Table};
-use php2rust_doctrine_dbal::types::Types;
+use php2rs_doctrine_dbal::schema::{ColumnEditor, Table};
+use php2rs_doctrine_dbal::types::Types;
 use schema_manager_support::{column, drop_and_create_table, exec, schema_manager};
 use servers_support::{On, for_each};
 

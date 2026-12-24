@@ -13,9 +13,9 @@
 
 use std::sync::Arc;
 
-use php_value::{Key, PhpArray, Value};
-use php2rust_doctrine_dbal::Configuration;
-use php2rust_doctrine_dbal::driver::oci8::InitializeSession;
+use php2rs_compatibility_tools::value::{Key, PhpArray, Value};
+use php2rs_doctrine_dbal::Configuration;
+use php2rs_doctrine_dbal::driver::oci8::InitializeSession;
 
 use crate::test_util::{self, Server, TestConnection};
 

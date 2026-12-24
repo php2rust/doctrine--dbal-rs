@@ -8,10 +8,10 @@
 //! Upstream: doctrine/dbal tests/Functional/Driver/AbstractDriverTestCase.php
 #![cfg(feature = "mysqli")]
 
-use php_value::Key;
-use php2rust_doctrine_dbal::Connection;
-use php2rust_doctrine_dbal::driver::Driver as _;
-use php2rust_doctrine_dbal::driver::mysqli::Driver;
+use php2rs_compatibility_tools::value::Key;
+use php2rs_doctrine_dbal::Connection;
+use php2rs_doctrine_dbal::driver::Driver as _;
+use php2rs_doctrine_dbal::driver::mysqli::Driver;
 
 use crate::{mysql_support, test_util};
 
@@ -75,7 +75,7 @@ async fn testProvidesAccessToTheNativeConnection() {
     let native_connection = connection.get_native_connection().await.unwrap();
 
     // An object: the driver's connection (PHP's `mysqli`).
-    assert!(php2rust_doctrine_dbal::driver::mysqli::is_mysqli(
+    assert!(php2rs_doctrine_dbal::driver::mysqli::is_mysqli(
         &native_connection
     ));
 }

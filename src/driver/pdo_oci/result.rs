@@ -18,8 +18,8 @@
 
 use std::fmt::Write as _;
 
-use php_value::stream::{self, Resource};
-use php_value::{Key, PhpArray, PhpString, Value};
+use php2rs_compatibility_tools::value::stream::{self, Resource};
+use php2rs_compatibility_tools::value::{Key, PhpArray, PhpString, Value};
 
 use super::{Pdo, statement_error};
 use crate::Exception;

@@ -14,7 +14,7 @@
 //! Upstream: doctrine/dbal tests/Platforms/AbstractMySQLPlatformTestCase.php
 //! Upstream: doctrine/dbal tests/Platforms/AbstractPlatformTestCase.php
 
-use php2rust_doctrine_dbal::platforms::MariaDB110700Platform;
+use php2rs_doctrine_dbal::platforms::MariaDB110700Platform;
 use platforms_mysql_support::{MySQLPlatformTestCase, RENAME_INDEX_IN_PLACE, RenameIndexSql};
 
 use crate::{platforms_mariadb_support, platforms_mysql_support, platforms_support};
@@ -366,7 +366,7 @@ fn testKeywordList() {
 
 #[test]
 fn testMariaDb117KeywordList() {
-    use php2rust_doctrine_dbal::platforms::AbstractPlatform;
+    use php2rs_doctrine_dbal::platforms::AbstractPlatform;
 
     let keyword_list = Case::create_platform().get_reserved_keywords_list();
 

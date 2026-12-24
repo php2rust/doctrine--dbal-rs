@@ -5,7 +5,7 @@
 //!
 //! Upstream: doctrine/dbal tests/Types/Exception/TypeNotRegisteredTest.php
 
-use php2rust_doctrine_dbal::types::{TypesException, get_type};
+use php2rs_doctrine_dbal::types::{TypesException, get_type};
 
 #[test]
 fn testNew() {

@@ -11,14 +11,14 @@
 //! Upstream: doctrine/dbal tests/Platforms/AbstractPlatformTestCase.php
 
 use common::bytes;
-use php_value::php_array;
-use php2rust_doctrine_dbal::platforms::{AbstractPlatform, SQLServerPlatform};
-use php2rust_doctrine_dbal::schema::{
+use php2rs_compatibility_tools::value::php_array;
+use php2rs_doctrine_dbal::platforms::{AbstractPlatform, SQLServerPlatform};
+use php2rs_doctrine_dbal::schema::{
     Column, ColumnDiff, CurrentDate, PrimaryKeyConstraint, Sequence, Table, TableDiff,
     TableDiffParts, TypeObject,
 };
-use php2rust_doctrine_dbal::types::{self, Types};
-use php2rust_doctrine_dbal::{LockMode, TransactionIsolationLevel};
+use php2rs_doctrine_dbal::types::{self, Types};
+use php2rs_doctrine_dbal::{LockMode, TransactionIsolationLevel};
 use platforms_support::{
     AbstractPlatformTestCase, assert_invalid_column_declaration, column, index, pk, rows, sql,
 };

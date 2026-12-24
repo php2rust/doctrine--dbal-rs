@@ -9,9 +9,10 @@
 //! Upstream: none
 
 use common::data;
-use php_value::base64;
-use php_value::date_create::{create_from_format, date_create};
-use php_value::date_interval::DateInterval;
+use php2rs_compatibility_tools::value as php_value;
+use php2rs_compatibility_tools::value::base64;
+use php2rs_compatibility_tools::value::date_create::{create_from_format, date_create};
+use php2rs_compatibility_tools::value::date_interval::DateInterval;
 use serde_json::Value as Json;
 
 use crate::common;
@@ -175,8 +176,8 @@ fn texts_the_types_read_are_supported() {
 /// (Oracle's `TIMESTAMP WITH TIME ZONE` has a space).
 #[test]
 fn space_before_the_offset_is_skipped() {
-    let platform = php2rust_doctrine_dbal::platforms::OraclePlatform::default();
-    let r#type = php2rust_doctrine_dbal::types::get_type("datetimetz").unwrap();
+    let platform = php2rs_doctrine_dbal::platforms::OraclePlatform::default();
+    let r#type = php2rs_doctrine_dbal::types::get_type("datetimetz").unwrap();
     let read = |text: &str| r#type.convert_to_php_value(&php_value::Value::string(text), &platform);
     let expected = read("2010-04-05 10:10:10+02:30").unwrap();
     for text in [
@@ -195,8 +196,8 @@ fn space_before_the_offset_is_skipped() {
 /// (PHP 8.4.27's answers for `!Y-m-d 00:00:00`).
 #[test]
 fn digits_of_a_format_are_fixed_text() {
-    let platform = php2rust_doctrine_dbal::platforms::OraclePlatform::default();
-    let r#type = php2rust_doctrine_dbal::types::get_type("date").unwrap();
+    let platform = php2rs_doctrine_dbal::platforms::OraclePlatform::default();
+    let r#type = php2rs_doctrine_dbal::types::get_type("date").unwrap();
     let read = |text: &str| r#type.convert_to_php_value(&php_value::Value::string(text), &platform);
     let date = read("2010-04-05 00:00:00").unwrap();
     let written = r#type.convert_to_database_value(&date, &platform).unwrap();

@@ -15,12 +15,13 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 use std::sync::Arc;
 
-use php_value::datetime::{DateTime, DateTimeImmutable};
-use php_value::vectors::decode;
-use php_value::{PhpArray, PhpString, Value};
-use php2rust_doctrine_dbal::exception::Exception;
-use php2rust_doctrine_dbal::platforms::AbstractPlatform;
-use php2rust_doctrine_dbal::types::{Type, TypeIterator, TypeProvider, TypesException};
+use php2rs_compatibility_tools::value as php_value;
+use php2rs_compatibility_tools::value::datetime::{DateTime, DateTimeImmutable};
+use php2rs_compatibility_tools::value::vectors::decode;
+use php2rs_compatibility_tools::value::{PhpArray, PhpString, Value};
+use php2rs_doctrine_dbal::exception::Exception;
+use php2rs_doctrine_dbal::platforms::AbstractPlatform;
+use php2rs_doctrine_dbal::types::{Type, TypeIterator, TypeProvider, TypesException};
 use serde_json::Value as Json;
 
 /// `createStub(AbstractPlatform::class)`.
@@ -90,14 +91,14 @@ impl AbstractPlatform for StubPlatform {
         "MockObject_AbstractPlatform"
     }
 
-    fn get_current_database_expression(&self) -> Result<String, php2rust_doctrine_dbal::Exception> {
+    fn get_current_database_expression(&self) -> Result<String, php2rs_doctrine_dbal::Exception> {
         Ok(String::new())
     }
 
     fn get_set_transaction_isolation_sql(
         &self,
-        _level: php2rust_doctrine_dbal::TransactionIsolationLevel,
-    ) -> Result<String, php2rust_doctrine_dbal::Exception> {
+        _level: php2rs_doctrine_dbal::TransactionIsolationLevel,
+    ) -> Result<String, php2rs_doctrine_dbal::Exception> {
         Ok(String::new())
     }
 

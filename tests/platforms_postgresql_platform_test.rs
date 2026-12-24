@@ -11,15 +11,16 @@
 //! Upstream: doctrine/dbal tests/Platforms/AbstractPlatformTestCase.php
 
 use common::{array, text};
-use php_value::{PhpArray, Value, php_array};
-use php2rust_doctrine_dbal::TransactionIsolationLevel;
-use php2rust_doctrine_dbal::platforms::{AbstractPlatform, PostgreSQLPlatform};
-use php2rust_doctrine_dbal::schema::name::{Identifier, OptionallyQualifiedName};
-use php2rust_doctrine_dbal::schema::{
+use php2rs_compatibility_tools::value as php_value;
+use php2rs_compatibility_tools::value::{PhpArray, Value, php_array};
+use php2rs_doctrine_dbal::TransactionIsolationLevel;
+use php2rs_doctrine_dbal::platforms::{AbstractPlatform, PostgreSQLPlatform};
+use php2rs_doctrine_dbal::schema::name::{Identifier, OptionallyQualifiedName};
+use php2rs_doctrine_dbal::schema::{
     Column, ColumnDiff, Comparator, ComparatorConfig, ForeignKeyConstraint, Sequence, Table,
     TableDiff, TableDiffParts, UniqueConstraint,
 };
-use php2rust_doctrine_dbal::types::{self, Types};
+use php2rs_doctrine_dbal::types::{self, Types};
 use platforms_support::{AbstractPlatformTestCase, column, pk, rows, sql};
 
 use crate::{common, platforms_support};
@@ -681,7 +682,7 @@ fn testGetDefaultValueDeclarationSQLIgnoresTheDefaultKeyWhenTheFieldIsSerial() {
         let mut column = php_array!["autoincrement" => true];
         column.insert(
             "type",
-            php2rust_doctrine_dbal::schema::TypeObject::value(
+            php2rs_doctrine_dbal::schema::TypeObject::value(
                 types::get_type(&text(&args[0])).unwrap(),
             ),
         );

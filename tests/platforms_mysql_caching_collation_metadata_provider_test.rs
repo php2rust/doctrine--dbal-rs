@@ -14,8 +14,8 @@ use std::cell::RefCell;
 )]
 use std::rc::Rc;
 
-use php2rust_doctrine_dbal::Exception;
-use php2rust_doctrine_dbal::platforms::mysql::{
+use php2rs_doctrine_dbal::Exception;
+use php2rs_doctrine_dbal::platforms::mysql::{
     CachingCollationMetadataProvider, CollationMetadataProvider,
 };
 

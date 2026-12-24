@@ -8,8 +8,8 @@
 //! Upstream: none
 #![allow(dead_code)]
 
-use php_value::PhpArray;
-use php2rust_doctrine_dbal::Configuration;
+use php2rs_compatibility_tools::value::PhpArray;
+use php2rs_doctrine_dbal::Configuration;
 
 use crate::test_util::{self, SERVERS, Server, TestConnection};
 

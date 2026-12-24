@@ -19,7 +19,7 @@
 //!
 //! Upstream: doctrine/dbal src/Schema/AbstractSchemaManager.php
 
-use php_value::{Key, PhpArray, Value};
+use php2rs_compatibility_tools::value::{Key, PhpArray, Value};
 
 use super::array_map::ArrayMap;
 use super::column::Column;

@@ -5,9 +5,9 @@
 //!
 //! Upstream: doctrine/dbal tests/Types/AsciiStringTest.php
 
-use php_value::{Value, php_array};
-use php2rust_doctrine_dbal::ParameterType;
-use php2rust_doctrine_dbal::types::{AsciiStringType, Type};
+use php2rs_compatibility_tools::value::{Value, php_array};
+use php2rs_doctrine_dbal::ParameterType;
+use php2rs_doctrine_dbal::types::{AsciiStringType, Type};
 use types_support::StubPlatform;
 
 use crate::types_support;

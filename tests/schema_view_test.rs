@@ -4,8 +4,8 @@
 //!
 //! Upstream: doctrine/dbal tests/Schema/ViewTest.php
 
-use php2rust_doctrine_dbal::schema::View;
-use php2rust_doctrine_dbal::schema::name::Identifier;
+use php2rs_doctrine_dbal::schema::View;
+use php2rs_doctrine_dbal::schema::name::Identifier;
 use schema_support::expect_deprecation;
 
 use crate::schema_support;

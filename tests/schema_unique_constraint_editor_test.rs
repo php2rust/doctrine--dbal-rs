@@ -5,8 +5,8 @@
 //!
 //! Upstream: doctrine/dbal tests/Schema/UniqueConstraintEditorTest.php
 
-use php2rust_doctrine_dbal::schema::UniqueConstraint;
-use php2rust_doctrine_dbal::schema::name::UnqualifiedName;
+use php2rs_doctrine_dbal::schema::UniqueConstraint;
+use php2rs_doctrine_dbal::schema::name::UnqualifiedName;
 use schema_support::expect_exception;
 
 use crate::schema_support;

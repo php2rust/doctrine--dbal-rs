@@ -8,7 +8,7 @@
 //!
 //! Upstream: doctrine/dbal src/Types/BinaryType.php src/Types/BlobType.php
 
-use php_value::{PhpArray, PhpString, Value, stream};
+use php2rs_compatibility_tools::value::{PhpArray, PhpString, Value, stream};
 
 use super::{ConversionError, ConversionException, Type, Types, read_stream};
 use crate::ParameterType;

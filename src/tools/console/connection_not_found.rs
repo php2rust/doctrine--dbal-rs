@@ -6,7 +6,7 @@
 
 use std::fmt;
 
-use php_value::Thrown;
+use php2rs_compatibility_tools::value::Thrown;
 
 /// `ConnectionNotFound` (extends `OutOfBoundsException`): no connection
 /// has the given name.

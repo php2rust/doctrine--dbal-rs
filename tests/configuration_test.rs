@@ -4,8 +4,8 @@
 
 use std::sync::Arc;
 
-use php2rust_doctrine_dbal::Configuration;
-use php2rust_doctrine_dbal::types::{TypeProvider, TypeRegistry, get_type_registry};
+use php2rs_doctrine_dbal::Configuration;
+use php2rs_doctrine_dbal::types::{TypeProvider, TypeRegistry, get_type_registry};
 use types_support::InMemoryTypeProvider;
 
 use crate::types_support;

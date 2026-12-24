@@ -4,8 +4,8 @@
 //!
 //! Upstream: doctrine/dbal tests/Driver/IBMDB2/DataSourceNameTest.php
 
-use php_value::{PhpArray, PhpString, Value};
-use php2rust_doctrine_dbal::driver::ibm_db2::DataSourceName;
+use php2rs_compatibility_tools::value::{PhpArray, PhpString, Value};
+use php2rs_doctrine_dbal::driver::ibm_db2::DataSourceName;
 
 fn params(pairs: &[(&str, Value)]) -> PhpArray {
     let mut params = PhpArray::new();

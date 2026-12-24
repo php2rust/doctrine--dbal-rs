@@ -6,8 +6,8 @@
 //! Upstream: doctrine/dbal tests/Functional/BooleanBindingTest.php
 
 use connection_support::{drop_and_create_table, no_types, none};
-use php_value::Value;
-use php2rust_doctrine_dbal::{ConnectionStandIn, ParameterType, WrapperParameterType};
+use php2rs_compatibility_tools::value::Value;
+use php2rs_doctrine_dbal::{ConnectionStandIn, ParameterType, WrapperParameterType};
 use test_util::TestConnection;
 
 use crate::{connection_support, test_util};

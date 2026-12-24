@@ -8,9 +8,9 @@
 //! Upstream: none
 
 use connection_support::{assert_outcome, data, no_types, none, sqlite, text};
-use php_value::vectors::decode;
-use php_value::{Key, PhpArray, Value};
-use php2rust_doctrine_dbal::{Exception, ParameterType};
+use php2rs_compatibility_tools::value::vectors::decode;
+use php2rs_compatibility_tools::value::{Key, PhpArray, Value};
+use php2rs_doctrine_dbal::{Exception, ParameterType};
 
 use crate::connection_support;
 
@@ -196,8 +196,7 @@ async fn connectErrors() {
         ]),
     ];
     for (params, expected) in params.into_iter().zip(cases) {
-        let connection =
-            php2rust_doctrine_dbal::DriverManager::get_connection(params, None).unwrap();
+        let connection = php2rs_doctrine_dbal::DriverManager::get_connection(params, None).unwrap();
         let outcome = connection
             .execute_query("SELECT 1", &none(), &no_types())
             .await

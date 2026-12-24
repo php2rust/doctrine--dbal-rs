@@ -9,10 +9,10 @@
 //! Upstream: doctrine/dbal tests/Functional/Driver/AbstractDriverTestCase.php
 #![cfg(feature = "pdo_pgsql")]
 
-use php_value::{Key, Value};
-use php2rust_doctrine_dbal::Connection;
-use php2rust_doctrine_dbal::driver::Driver as _;
-use php2rust_doctrine_dbal::driver::pdo_pgsql::Driver;
+use php2rs_compatibility_tools::value::{Key, Value};
+use php2rs_doctrine_dbal::Connection;
+use php2rs_doctrine_dbal::driver::Driver as _;
+use php2rs_doctrine_dbal::driver::pdo_pgsql::Driver;
 
 use crate::pgsql_support;
 

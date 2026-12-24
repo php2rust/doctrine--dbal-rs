@@ -15,11 +15,11 @@
 //! Upstream: doctrine/dbal tests/Query/QueryBuilderTest.php
 
 use connection_support::{Script, TestDriver, array, i, list, none, s};
-use php_value::vectors::phpunit_equals;
-use php_value::{Key, PhpArray, Value};
-use php2rust_doctrine_dbal::driver::BoxFuture;
-use php2rust_doctrine_dbal::query::QueryBuilder;
-use php2rust_doctrine_dbal::{
+use php2rs_compatibility_tools::value::vectors::phpunit_equals;
+use php2rs_compatibility_tools::value::{Key, PhpArray, Value};
+use php2rs_doctrine_dbal::driver::BoxFuture;
+use php2rs_doctrine_dbal::query::QueryBuilder;
+use php2rs_doctrine_dbal::{
     Connection, ConnectionOverrides, Exception, ParameterTypes, WrapperParameterType,
 };
 
@@ -327,8 +327,8 @@ async fn testExecuteQuery() {
 async fn testExecuteQueryWithResultCaching() {
     use std::sync::Arc;
 
-    use php2rust_doctrine_dbal::Configuration;
-    use php2rust_doctrine_dbal::cache::{ArrayAdapter, QueryCacheProfile};
+    use php2rs_doctrine_dbal::Configuration;
+    use php2rs_doctrine_dbal::cache::{ArrayAdapter, QueryCacheProfile};
 
     for (name, row) in fetch_provider() {
         let driver = TestDriver::new(Script {

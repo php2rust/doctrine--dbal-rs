@@ -13,11 +13,11 @@
 use comparator_test_utils::{
     assert_diff_not_empty, diff_from_actual_to_desired_table, diff_from_desired_to_actual_table,
 };
-use php_value::Value;
-use php2rust_doctrine_dbal::schema::{
+use php2rs_compatibility_tools::value::Value;
+use php2rs_doctrine_dbal::schema::{
     AbstractSchemaManager, Column, ColumnDiff, Comparator, ComparatorConfig, Table, TableDiff,
 };
-use php2rust_doctrine_dbal::types::{self, Types};
+use php2rs_doctrine_dbal::types::{self, Types};
 use schema_manager_support::{
     assert_unqualified_name_equals, drop_and_create_table, platform, schema_manager,
 };

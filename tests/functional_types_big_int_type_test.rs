@@ -8,10 +8,10 @@
 //!
 //! Upstream: doctrine/dbal tests/Functional/Types/BigIntTypeTest.php
 
-use php_value::{PhpArray, Value};
-use php2rust_doctrine_dbal::ParameterTypes;
-use php2rust_doctrine_dbal::schema::Table;
-use php2rust_doctrine_dbal::types::Types;
+use php2rs_compatibility_tools::value::{PhpArray, Value};
+use php2rs_doctrine_dbal::ParameterTypes;
+use php2rs_doctrine_dbal::schema::Table;
+use php2rs_doctrine_dbal::types::Types;
 use schema_manager_support::{column, drop_and_create_table, exec, primary_key};
 
 use crate::{schema_manager_support, test_util};

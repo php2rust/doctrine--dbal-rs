@@ -65,7 +65,7 @@ services:
   # The ibm_db2 tests: the repository built and tested on Linux against
   # IBM's CLI (Dockerfile). Not started by `up`; run it with
   #   docker compose -f scripts/servers/compose.yaml run --rm db2-tests \
-  #     cargo test -p php2rust-doctrine-dbal --features ibm_db2
+  #     cargo test -p php2rs-doctrine-dbal --features ibm_db2
   db2-tests:
     build: db2-tests
     image: dbal-db2-tests

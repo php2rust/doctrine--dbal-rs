@@ -4,7 +4,7 @@
 //!
 //! Upstream: doctrine/dbal src/Driver/Middleware/AbstractResultMiddleware.php
 
-use php_value::{PhpArray, PhpString, Value};
+use php2rs_compatibility_tools::value::{PhpArray, PhpString, Value};
 
 use crate::Exception;
 use crate::driver::Result;

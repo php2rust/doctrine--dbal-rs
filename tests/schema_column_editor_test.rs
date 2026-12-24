@@ -4,10 +4,10 @@
 //!
 //! Upstream: doctrine/dbal tests/Schema/ColumnEditorTest.php
 
-use php_value::Value;
-use php2rust_doctrine_dbal::schema::Column;
-use php2rust_doctrine_dbal::schema::name::UnqualifiedName;
-use php2rust_doctrine_dbal::types::{self, Types};
+use php2rs_compatibility_tools::value::Value;
+use php2rs_doctrine_dbal::schema::Column;
+use php2rs_doctrine_dbal::schema::name::UnqualifiedName;
+use php2rs_doctrine_dbal::types::{self, Types};
 use schema_support::{expect_deprecation, expect_exception, expect_no_deprecation};
 
 use crate::schema_support;

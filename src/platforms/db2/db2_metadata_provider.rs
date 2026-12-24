@@ -8,7 +8,8 @@
 //!
 //! Upstream: doctrine/dbal src/Platforms/Db2/Db2MetadataProvider.php
 
-use php_value::{PhpArray, Value};
+use php2rs_compatibility_tools::value as php_value;
+use php2rs_compatibility_tools::value::{PhpArray, Value};
 
 use crate::exception::Exception;
 use crate::platforms::sqlite::preg::{group, preg_match};

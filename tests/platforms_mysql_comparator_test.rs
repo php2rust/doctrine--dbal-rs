@@ -11,19 +11,19 @@
 //! Upstream: doctrine/dbal tests/Platforms/MySQL/ComparatorTest.php
 //! Upstream: doctrine/dbal tests/Schema/AbstractComparatorTestCase.php
 
-use php_value::PhpArray;
-use php2rust_doctrine_dbal::Exception;
-use php2rust_doctrine_dbal::platforms::MySQLPlatform;
-use php2rust_doctrine_dbal::platforms::mysql::{
+use php2rs_compatibility_tools::value::PhpArray;
+use php2rs_doctrine_dbal::Exception;
+use php2rs_doctrine_dbal::platforms::MySQLPlatform;
+use php2rs_doctrine_dbal::platforms::mysql::{
     CharsetMetadataProvider, CollationMetadataProvider, Comparator, DefaultTableOptions,
 };
-use php2rust_doctrine_dbal::schema::name::UnqualifiedName;
-use php2rust_doctrine_dbal::schema::{
+use php2rs_doctrine_dbal::schema::name::UnqualifiedName;
+use php2rs_doctrine_dbal::schema::{
     Column, ColumnDiff, ComparatorConfig, ForeignKeyConstraint, Index, IndexRename, IndexType,
     PrimaryKeyConstraint, ReferentialAction, Schema, SchemaConfig, SchemaDiff, SchemaDiffParts,
     Sequence, Table, TableDiff, TableDiffParts,
 };
-use php2rust_doctrine_dbal::types::Types;
+use php2rs_doctrine_dbal::types::Types;
 use schema_support::{expect_deprecation, expect_no_deprecation};
 
 use crate::schema_support;

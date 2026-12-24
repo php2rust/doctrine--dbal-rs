@@ -7,9 +7,10 @@
 //! Upstream: doctrine/dbal tests/Functional/SequenceTest.php
 #![cfg(feature = "pdo_pgsql")]
 
-use php_value::PhpArray;
-use php2rust_doctrine_dbal::ParameterTypes;
-use php2rust_doctrine_dbal::schema::{AbstractSchemaManager, Sequence};
+use php2rs_compatibility_tools::value as php_value;
+use php2rs_compatibility_tools::value::PhpArray;
+use php2rs_doctrine_dbal::ParameterTypes;
+use php2rs_doctrine_dbal::schema::{AbstractSchemaManager, Sequence};
 use schema_manager_support::{platform, schema_manager};
 
 use crate::{pgsql_support, schema_manager_support, test_util};

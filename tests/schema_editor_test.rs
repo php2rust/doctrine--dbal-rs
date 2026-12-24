@@ -9,11 +9,11 @@
 //!
 //! Upstream: doctrine/dbal tests/Schema/SchemaEditorTest.php
 
-use php2rust_doctrine_dbal::schema::name::{OptionallyQualifiedName, UnqualifiedName};
-use php2rust_doctrine_dbal::schema::{
+use php2rs_doctrine_dbal::schema::name::{OptionallyQualifiedName, UnqualifiedName};
+use php2rs_doctrine_dbal::schema::{
     Column, Index, IndexType, Schema, SchemaEditor, Sequence, Table, TableEditor,
 };
-use php2rust_doctrine_dbal::types::Types;
+use php2rs_doctrine_dbal::types::Types;
 use schema_support::expect_exception;
 
 use crate::schema_support;
@@ -61,7 +61,7 @@ fn testEditorCreatesEmptySchema() {
     assert!(schema.get_tables().is_empty());
     assert_eq!(
         schema.get_sequences(),
-        [] as [&php2rust_doctrine_dbal::schema::Sequence; 0]
+        [] as [&php2rs_doctrine_dbal::schema::Sequence; 0]
     );
 }
 
@@ -330,7 +330,7 @@ fn testSequenceDefaultNamespaceLookupParity() {
 
     assert_eq!(
         editor.create().unwrap().get_sequences(),
-        [] as [&php2rust_doctrine_dbal::schema::Sequence; 0]
+        [] as [&php2rs_doctrine_dbal::schema::Sequence; 0]
     );
 }
 

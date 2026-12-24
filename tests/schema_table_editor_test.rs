@@ -8,11 +8,11 @@
 //!
 //! Upstream: doctrine/dbal tests/Schema/TableEditorTest.php
 
-use php2rust_doctrine_dbal::schema::name::OptionallyQualifiedName;
-use php2rust_doctrine_dbal::schema::{
+use php2rs_doctrine_dbal::schema::name::OptionallyQualifiedName;
+use php2rs_doctrine_dbal::schema::{
     Column, ForeignKeyConstraint, Index, PrimaryKeyConstraint, Table, TableEditor, UniqueConstraint,
 };
-use php2rust_doctrine_dbal::types::Types;
+use php2rs_doctrine_dbal::types::Types;
 use schema_support::expect_exception;
 
 use crate::schema_support;

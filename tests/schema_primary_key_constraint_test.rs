@@ -4,7 +4,7 @@
 //!
 //! Upstream: doctrine/dbal tests/Schema/PrimaryKeyConstraintTest.php
 
-use php2rust_doctrine_dbal::schema::PrimaryKeyConstraint;
+use php2rs_doctrine_dbal::schema::PrimaryKeyConstraint;
 use schema_support::expect_exception;
 
 use crate::schema_support;

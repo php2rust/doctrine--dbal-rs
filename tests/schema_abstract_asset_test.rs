@@ -7,10 +7,10 @@
 //!
 //! Upstream: doctrine/dbal tests/Schema/AbstractAssetTest.php
 
-use php2rust_doctrine_dbal::platforms::{
+use php2rs_doctrine_dbal::platforms::{
     AbstractPlatform, MySQLPlatform, OraclePlatform, PostgreSQLPlatform,
 };
-use php2rust_doctrine_dbal::schema::{AbstractAsset, AssetKind, Identifier, NameParser};
+use php2rs_doctrine_dbal::schema::{AbstractAsset, AssetKind, Identifier, NameParser};
 use schema_support::{expect_deprecation, expect_no_deprecation};
 
 use crate::schema_support;

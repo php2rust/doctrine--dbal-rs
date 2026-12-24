@@ -5,9 +5,9 @@
 //!
 //! Upstream: doctrine/dbal tests/Types/VarDateTimeTest.php
 
-use php_value::Value;
-use php_value::datetime::DateTime;
-use php2rust_doctrine_dbal::types::{ConversionError, Type, VarDateTimeType};
+use php2rs_compatibility_tools::value::Value;
+use php2rs_compatibility_tools::value::datetime::DateTime;
+use php2rs_doctrine_dbal::types::{ConversionError, Type, VarDateTimeType};
 use schema_support::expect_deprecation;
 use types_support::StubPlatform;
 
@@ -29,9 +29,7 @@ fn testDateTimeConvertsToDatabaseValue() {
     let date = types_support::date("1985-09-01 10:10:10");
 
     let expected = date.format(
-        &php2rust_doctrine_dbal::platforms::AbstractPlatform::get_date_time_format_string(
-            &platform,
-        ),
+        &php2rs_doctrine_dbal::platforms::AbstractPlatform::get_date_time_format_string(&platform),
     );
     let actual = type_
         .convert_to_database_value(&DateTime::object(date), &platform)

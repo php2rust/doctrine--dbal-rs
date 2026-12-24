@@ -7,10 +7,10 @@
 //! Upstream: doctrine/dbal tests/Functional/Driver/AbstractDriverTestCase.php
 #![cfg(feature = "sqlsrv")]
 
-use php_value::{Key, Value};
-use php2rust_doctrine_dbal::Connection;
-use php2rust_doctrine_dbal::driver::Driver as _;
-use php2rust_doctrine_dbal::driver::sqlsrv::Driver;
+use php2rs_compatibility_tools::value::{Key, Value};
+use php2rs_doctrine_dbal::Connection;
+use php2rs_doctrine_dbal::driver::Driver as _;
+use php2rs_doctrine_dbal::driver::sqlsrv::Driver;
 
 use crate::sqlsrv_support::{self, Live};
 

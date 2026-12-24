@@ -5,8 +5,8 @@
 //!
 //! Upstream: doctrine/dbal tests/Types/StringTest.php
 
-use php_value::{PhpArray, PhpString, Value};
-use php2rust_doctrine_dbal::types::{StringType, Type};
+use php2rs_compatibility_tools::value::{PhpArray, PhpString, Value};
+use php2rs_doctrine_dbal::types::{StringType, Type};
 use types_support::StubPlatform;
 
 use crate::types_support;

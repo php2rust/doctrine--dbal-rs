@@ -10,9 +10,9 @@
 #![cfg(feature = "pdo_pgsql")]
 
 use comparator_test_utils::{diff_from_actual_to_desired_table, diff_from_desired_to_actual_table};
-use php_value::Value;
-use php2rust_doctrine_dbal::schema::{Column, ColumnEditor, Table};
-use php2rust_doctrine_dbal::types::Types;
+use php2rs_compatibility_tools::value::Value;
+use php2rs_doctrine_dbal::schema::{Column, ColumnEditor, Table};
+use php2rs_doctrine_dbal::types::Types;
 use schema_manager_support::{drop_and_create_table, schema_manager};
 
 use crate::{comparator_test_utils, pgsql_support, schema_manager_support};

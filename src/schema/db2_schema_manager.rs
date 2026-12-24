@@ -11,7 +11,7 @@
 //!
 //! Upstream: doctrine/dbal src/Schema/DB2SchemaManager.php
 
-use php_value::{Key, PhpArray, Value};
+use php2rs_compatibility_tools::value::{Key, PhpArray, Value};
 
 use super::abstract_schema_manager::{
     AbstractSchemaManager, Row, field, field_text, portable_table_indexes_list,

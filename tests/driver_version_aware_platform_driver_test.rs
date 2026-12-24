@@ -6,12 +6,12 @@
 //! Upstream: doctrine/dbal tests/Driver/VersionAwarePlatformDriverTest.php
 #![cfg(any(feature = "pdo_mysql", feature = "mysqli"))]
 
-use php2rust_doctrine_dbal::driver::Driver;
+use php2rs_doctrine_dbal::driver::Driver;
 #[cfg(feature = "mysqli")]
-use php2rust_doctrine_dbal::driver::mysqli;
+use php2rs_doctrine_dbal::driver::mysqli;
 #[cfg(feature = "pdo_mysql")]
-use php2rust_doctrine_dbal::driver::pdo_mysql;
-use php2rust_doctrine_dbal::{Exception, StaticServerVersionProvider};
+use php2rs_doctrine_dbal::driver::pdo_mysql;
+use php2rs_doctrine_dbal::{Exception, StaticServerVersionProvider};
 
 /// `mySQLVersionProvider()`.
 const MYSQL_VERSIONS: [(&str, &str); 12] = [

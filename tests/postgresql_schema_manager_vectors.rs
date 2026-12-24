@@ -10,22 +10,22 @@
 
 use std::sync::{Arc, Mutex};
 
-use php_value::vectors::decode;
-use php_value::{Key, PhpArray, PhpString, Value};
-use php2rust_doctrine_dbal::cache::ArrayResult;
-use php2rust_doctrine_dbal::driver::api::ExceptionConverter;
-use php2rust_doctrine_dbal::driver::{
+use php2rs_compatibility_tools::value::vectors::decode;
+use php2rs_compatibility_tools::value::{Key, PhpArray, PhpString, Value};
+use php2rs_doctrine_dbal::cache::ArrayResult;
+use php2rs_doctrine_dbal::driver::api::ExceptionConverter;
+use php2rs_doctrine_dbal::driver::{
     BoxFuture, Connection as DriverConnection, Driver, PlatformBox, Result as DriverResult,
     Statement as DriverStatement,
 };
-use php2rust_doctrine_dbal::platforms::{
+use php2rs_doctrine_dbal::platforms::{
     AbstractPlatform, PostgreSQL120Platform, PostgreSQLPlatform,
 };
-use php2rust_doctrine_dbal::schema::{
+use php2rs_doctrine_dbal::schema::{
     AbstractSchemaManager, Column, ForeignKeyConstraint, Index, PostgreSQLSchemaManager, Table,
 };
-use php2rust_doctrine_dbal::types::Types;
-use php2rust_doctrine_dbal::{Connection, Exception, ParameterType, Query, ServerVersionProvider};
+use php2rs_doctrine_dbal::types::Types;
+use php2rs_doctrine_dbal::{Connection, Exception, ParameterType, Query, ServerVersionProvider};
 
 fn data() -> &'static serde_json::Value {
     static DATA: std::sync::OnceLock<serde_json::Value> = std::sync::OnceLock::new();
@@ -195,7 +195,7 @@ impl DriverConnection for ScriptConnection {
         Box::pin(async move { Ok("17.0".to_owned()) })
     }
 
-    fn get_native_connection(&self) -> php2rust_doctrine_dbal::driver::NativeConnection {
+    fn get_native_connection(&self) -> php2rs_doctrine_dbal::driver::NativeConnection {
         Arc::new(())
     }
 }

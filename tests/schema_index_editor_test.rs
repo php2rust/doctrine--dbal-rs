@@ -4,9 +4,9 @@
 //!
 //! Upstream: doctrine/dbal tests/Schema/IndexEditorTest.php
 
-use php_value::{PhpArray, Value, php_array};
-use php2rust_doctrine_dbal::schema::name::UnqualifiedName;
-use php2rust_doctrine_dbal::schema::{Index, IndexedColumn};
+use php2rs_compatibility_tools::value::{PhpArray, Value, php_array};
+use php2rs_doctrine_dbal::schema::name::UnqualifiedName;
+use php2rs_doctrine_dbal::schema::{Index, IndexedColumn};
 use schema_support::expect_exception;
 
 use crate::schema_support;

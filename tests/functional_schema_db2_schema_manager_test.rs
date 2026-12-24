@@ -16,8 +16,8 @@
 //! Upstream: doctrine/dbal tests/Functional/Schema/SchemaManagerFunctionalTestCase.php
 #![cfg(feature = "ibm_db2")]
 
-use php2rust_doctrine_dbal::schema::AbstractSchemaManager;
-use php2rust_doctrine_dbal::{Configuration, Exception};
+use php2rs_doctrine_dbal::schema::AbstractSchemaManager;
+use php2rs_doctrine_dbal::{Configuration, Exception};
 use schema_manager_functional_support::SchemaManagerFunctionalTestCase;
 use schema_manager_support::schema_manager;
 use test_util::TestConnection;

@@ -5,7 +5,7 @@
 //! Upstream: doctrine/dbal tests/Functional/FetchBooleanTest.php
 
 use connection_support::{no_types, none};
-use php_value::Value;
+use php2rs_compatibility_tools::value::Value;
 use servers_support::{On, for_each};
 
 use crate::{connection_support, servers_support};

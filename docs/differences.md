@@ -63,18 +63,22 @@ read those that it reported. Approved by the owner: not yet.
 | 50 | `getNativeConnection()` gives the `PDO`, `SQLite3`, `mysqli`, ... object | It gives the connection object of the port. Only pgsql has the functions of its PHP extension that applications need (LISTEN/NOTIFY, asynchronous queries) | There are no PHP extensions | `functional_driver_pgsql_driver_test.rs`, `pgsql_notify_vectors.rs` |
 | 51 | Using the native pgsql result after its `Result` is freed fails | It does not compile | The `Result` owns it | `n/a` in the ledger |
 
-## After the change to the published client crates
+## Limits of the published client crates
 
-This port still has changed copies of the crates `mysql`, `tiberius` and
-`oracledb` in `vendor/`. The owner decided to use the published crates and
-accepted these differences, which then apply:
+The crates `mysql`, `tiberius` and `oracledb` are used as published. The
+owner accepted these differences:
 
-| Issue | What changes |
-|---|---|
-| [68](https://github.com/php2rust/doctrine--dbal-rs/issues/68) | MySQL: accounts with `sha256_password` cannot connect |
-| [69](https://github.com/php2rust/doctrine--dbal-rs/issues/69) | MySQL: error 4031 of a connection that was idle too long is not read |
-| [70](https://github.com/php2rust/doctrine--dbal-rs/issues/70) | SQL Server: row counts and messages of several statements in one call are incomplete |
-| [71](https://github.com/php2rust/doctrine--dbal-rs/issues/71) | SQL Server: `MONEY` values above about 900 billion lose their last decimals |
-| [72](https://github.com/php2rust/doctrine--dbal-rs/issues/72) | Oracle: `TIMESTAMP WITH TIME ZONE` values come back in UTC |
-| [73](https://github.com/php2rust/doctrine--dbal-rs/issues/73) | Oracle: a LOB locator cannot be bound |
-| [74](https://github.com/php2rust/doctrine--dbal-rs/issues/74) | Oracle: error messages lose trailing spaces |
+| Issue | In PHP | In this port | Test |
+|---|---|---|---|
+| [68](https://github.com/php2rust/doctrine--dbal-rs/issues/68) | MySQL accounts with `sha256_password` connect | They do not: `ConnectionException` with error 2054. A wrong user name can give the same error instead of 1045, because the server also names this plugin for some unknown users | `functional_exception_test.rs` |
+| [69](https://github.com/php2rust/doctrine--dbal-rs/issues/69) | MySQL's error 4031 (idle too long) is read from the server | It is concluded from a packet out of order, and has a fixed message | No test |
+| [70](https://github.com/php2rust/doctrine--dbal-rs/issues/70) | SQL Server gives the row count and the messages of each statement of a call | For several statements without parameters the row count is that of the last one, and an error of a later statement comes at once. A message without an error (`PRINT`) is not kept. The count is read with a second request, so a `SELECT @@ROWCOUNT` of the application after it gives 1 | `sqlsrv_vectors.rs` |
+| [71](https://github.com/php2rust/doctrine--dbal-rs/issues/71) | SQL Server's `MONEY` is exact | Above about 900 billion the last decimals can differ | No test |
+| [72](https://github.com/php2rust/doctrine--dbal-rs/issues/72) | Oracle's `TIMESTAMP WITH TIME ZONE` keeps its offset | The value is the same moment in UTC | `oci_vectors.rs` |
+| [73](https://github.com/php2rust/doctrine--dbal-rs/issues/73) | Oracle binds a `BLOB` locator | It binds the bytes. More than 32,767 bytes are stored in a `BLOB` column, but fail with an error for a `CLOB` column or inside a PL/SQL block | `oci_vectors.rs` |
+| [74](https://github.com/php2rust/doctrine--dbal-rs/issues/74) | Oracle's error messages keep the spaces at their end | They are removed | `oci_vectors.rs` |
+
+tiberius reports the messages after the first error only as `tracing`
+events, so the SQL Server driver listens to them. A program that prints
+`tracing` events through the `log` crate, without a `tracing` subscriber of
+its own, no longer gets them after the first SQL Server connection.

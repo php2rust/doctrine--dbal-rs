@@ -13,9 +13,10 @@ use connection_support::{
     array, data, date_time, drop_and_create_table, i, list, no_types, none, platform_sql,
     positional_types, s,
 };
-use php_value::vectors::{decode, phpunit_equals};
-use php_value::{Key, PhpArray, Value};
-use php2rust_doctrine_dbal::{ArrayParameterType, ParameterType, WrapperParameterType};
+use php2rs_compatibility_tools::value as php_value;
+use php2rs_compatibility_tools::value::vectors::{decode, phpunit_equals};
+use php2rs_compatibility_tools::value::{Key, PhpArray, Value};
+use php2rs_doctrine_dbal::{ArrayParameterType, ParameterType, WrapperParameterType};
 use test_util::TestConnection;
 
 use crate::{connection_support, test_util};
@@ -73,7 +74,7 @@ const SELECT: &str =
 const SELECT_DATETIME: &str =
     "SELECT test_int, test_datetime FROM fetch_table WHERE test_int = ? AND test_datetime = ?";
 
-fn datetime_types() -> php2rust_doctrine_dbal::ParameterTypes {
+fn datetime_types() -> php2rs_doctrine_dbal::ParameterTypes {
     positional_types([
         ParameterType::String.into(),
         WrapperParameterType::from("datetime"),

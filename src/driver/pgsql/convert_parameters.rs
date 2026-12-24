@@ -9,7 +9,8 @@
 
 use std::convert::Infallible;
 
-use php_value::Key;
+use php2rs_compatibility_tools::value as php_value;
+use php2rs_compatibility_tools::value::Key;
 
 use crate::sql::Visitor;
 
@@ -79,7 +80,7 @@ impl Visitor for ConvertParameters {
 
 #[cfg(test)]
 mod tests {
-    use php_value::Key;
+    use php2rs_compatibility_tools::value::Key;
 
     use super::ConvertParameters;
     use crate::sql::Parser;

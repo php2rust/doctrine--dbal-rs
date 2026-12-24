@@ -6,7 +6,7 @@
 
 use std::sync::{Arc, Mutex};
 
-use php_value::{PhpString, Value};
+use php2rs_compatibility_tools::value::{PhpString, Value};
 
 use super::convert_parameters::ConvertParameters;
 use super::result::Result as PgSqlResult;

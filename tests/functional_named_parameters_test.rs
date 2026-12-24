@@ -6,8 +6,8 @@
 //! Upstream: doctrine/dbal tests/Functional/NamedParametersTest.php
 
 use connection_support::{array, data, drop_and_create_table, i, no_types};
-use php_value::vectors::{decode, phpunit_equals};
-use php_value::{Key, PhpArray, Value};
+use php2rs_compatibility_tools::value::vectors::{decode, phpunit_equals};
+use php2rs_compatibility_tools::value::{Key, PhpArray, Value};
 use test_util::TestConnection;
 
 use crate::{common, connection_support, test_util};

@@ -25,7 +25,8 @@
 
 use std::fmt;
 
-use php_value::PhpString;
+use php2rs_compatibility_tools::value as php_value;
+use php2rs_compatibility_tools::value::PhpString;
 
 use crate::Query;
 use crate::platforms::NotSupported;

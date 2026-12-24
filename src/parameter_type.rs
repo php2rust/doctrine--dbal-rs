@@ -8,7 +8,7 @@
 
 use std::sync::Arc;
 
-use php_value::PhpString;
+use php2rs_compatibility_tools::value::PhpString;
 
 use crate::ArrayParameterType;
 use crate::types::Type;

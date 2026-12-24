@@ -7,7 +7,7 @@
 use std::convert::Infallible;
 
 use common::{bool, bytes, provider};
-use php2rust_doctrine_dbal::sql::{Parser, Visitor};
+use php2rs_doctrine_dbal::sql::{Parser, Visitor};
 
 use crate::common;
 

@@ -3,14 +3,14 @@
 //!
 //! `createComparator()` (with and without a config) and `migrateSchema()`
 //! are inherent methods, as the trait does not carry the comparator. The regular expressions are
-//! PHP's, run through php2rust-regex; a failing match is an exception
+//! PHP's, run through `php2rs_compatibility_tools::regex`; a failing match is an exception
 //! (PHP's warning and `false`).
 //!
 //! Doctrine source copyright (c) Doctrine Project; distributed under MIT.
 //!
 //! Upstream: doctrine/dbal src/Schema/SQLiteSchemaManager.php
 
-use php_value::{Key, PhpArray, Value};
+use php2rs_compatibility_tools::value::{Key, PhpArray, Value};
 
 use super::abstract_schema_manager::{AbstractSchemaManager, Row, field, field_text, isset};
 use super::array_map::ArrayMap;

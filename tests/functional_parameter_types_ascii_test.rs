@@ -5,8 +5,8 @@
 //! Upstream: doctrine/dbal tests/Functional/ParameterTypes/AsciiTest.php
 
 use connection_support::s;
-use php_value::vectors::phpunit_equals;
-use php2rust_doctrine_dbal::ParameterType;
+use php2rs_compatibility_tools::value::vectors::phpunit_equals;
+use php2rs_doctrine_dbal::ParameterType;
 use servers_support::{On, for_each};
 
 use crate::{connection_support, servers_support};

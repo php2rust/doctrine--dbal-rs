@@ -4,10 +4,10 @@
 //! Upstream: doctrine/dbal tests/Driver/PDO/OCI/DriverTest.php
 #![cfg(feature = "pdo_oci")]
 
-use php_value::{PhpArray, Value};
-use php2rust_doctrine_dbal::Exception;
-use php2rust_doctrine_dbal::driver::Driver as _;
-use php2rust_doctrine_dbal::driver::pdo_oci::Driver;
+use php2rs_compatibility_tools::value::{PhpArray, Value};
+use php2rs_doctrine_dbal::Exception;
+use php2rs_doctrine_dbal::driver::Driver as _;
+use php2rs_doctrine_dbal::driver::pdo_oci::Driver;
 
 async fn connect_error(key: &str, value: Value) -> Exception {
     let mut params = PhpArray::new();

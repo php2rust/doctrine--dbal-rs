@@ -15,7 +15,8 @@
 
 use std::cell::OnceCell;
 
-use php_value::{Key, PhpArray, Value};
+use php2rs_compatibility_tools::value as php_value;
+use php2rs_compatibility_tools::value::{Key, PhpArray, Value};
 
 use super::abstract_schema_manager::{
     AbstractSchemaManager, Row, field, field_text, isset, portable_table_indexes_list,

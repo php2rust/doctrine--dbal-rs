@@ -9,7 +9,8 @@ use std::collections::BTreeMap;
 use std::fmt::Write as _;
 use std::sync::{Arc, Mutex};
 
-use php_value::{Key, Value};
+use php2rs_compatibility_tools::value as php_value;
+use php2rs_compatibility_tools::value::{Key, Value};
 
 use super::connection::{escape_identifier, result_of};
 use super::result::Result as PgSqlResult;

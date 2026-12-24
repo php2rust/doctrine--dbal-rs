@@ -12,7 +12,7 @@
 use std::ops::Deref;
 use std::sync::Arc;
 
-use php_value::{Key, PhpArray, Value};
+use php2rs_compatibility_tools::value::{Key, PhpArray, Value};
 
 use super::abstract_asset::{
     AbstractAsset, AssetKind, NameParser, generate_identifier_name, trim_quotes,

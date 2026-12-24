@@ -14,9 +14,9 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use php_value::PhpArray;
-use php2rust_doctrine_dbal::platforms::AbstractPlatform;
-use php2rust_doctrine_dbal::types::Types;
+use php2rs_compatibility_tools::value::PhpArray;
+use php2rs_doctrine_dbal::platforms::AbstractPlatform;
+use php2rs_doctrine_dbal::types::Types;
 
 use crate::platforms_mysql_support::MySQLPlatformTestCase;
 use crate::platforms_support::sql;

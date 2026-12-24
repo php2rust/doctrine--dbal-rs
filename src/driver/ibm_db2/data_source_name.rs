@@ -8,7 +8,7 @@
 //!
 //! Upstream: doctrine/dbal src/Driver/IBMDB2/DataSourceName.php
 
-use php_value::{Key, PhpArray, PhpString, Value};
+use php2rs_compatibility_tools::value::{Key, PhpArray, PhpString, Value};
 
 use crate::Exception;
 

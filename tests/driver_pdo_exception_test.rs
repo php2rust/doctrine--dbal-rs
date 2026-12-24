@@ -6,8 +6,8 @@
 //!
 //! Upstream: doctrine/dbal tests/Driver/PDO/ExceptionTest.php
 
-use php2rust_doctrine_dbal::Exception;
-use php2rust_doctrine_dbal::driver::pdo_sqlite::{self, PDO_EXCEPTION_CLASS};
+use php2rs_doctrine_dbal::Exception;
+use php2rs_doctrine_dbal::driver::pdo_sqlite::{self, PDO_EXCEPTION_CLASS};
 
 const ERROR_CODE: i64 = 666;
 

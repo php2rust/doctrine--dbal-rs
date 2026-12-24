@@ -4,10 +4,10 @@
 //! Upstream: doctrine/dbal tests/Driver/OCI8/DriverTest.php
 #![cfg(feature = "oci8")]
 
-use php_value::{PhpArray, Value};
-use php2rust_doctrine_dbal::Exception;
-use php2rust_doctrine_dbal::driver::Driver as _;
-use php2rust_doctrine_dbal::driver::oci8::Driver;
+use php2rs_compatibility_tools::value::{PhpArray, Value};
+use php2rs_doctrine_dbal::Exception;
+use php2rs_doctrine_dbal::driver::Driver as _;
+use php2rs_doctrine_dbal::driver::oci8::Driver;
 
 #[tokio::test]
 async fn testPersistentAndExclusiveAreMutuallyExclusive() {

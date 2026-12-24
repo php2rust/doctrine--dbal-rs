@@ -6,8 +6,8 @@
 //!
 //! Upstream: doctrine/dbal tests/Portability/ConverterTest.php
 
-use php_value::{PhpArray, Value};
-use php2rust_doctrine_dbal::portability::Converter;
+use php2rs_compatibility_tools::value::{PhpArray, Value};
+use php2rs_doctrine_dbal::portability::Converter;
 
 /// A string, or `null` for `None`.
 fn v(value: Option<&str>) -> Value {

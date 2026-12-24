@@ -70,7 +70,8 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use mysql::consts::ColumnType;
 use mysql::prelude::Queryable as _;
 use mysql::{Column, Conn, OptsBuilder, Params, Row};
-use php_value::{Key, PhpArray, PhpString, Value};
+use php2rs_compatibility_tools::value as php_value;
+use php2rs_compatibility_tools::value::{Key, PhpArray, PhpString, Value};
 
 use super::api::ExceptionConverter;
 use super::{
@@ -195,6 +196,15 @@ pub(crate) fn mysql_error(error: &mysql::Error, network_code: i64) -> (String, i
         );
     }
     match error {
+        // The server's error 4031, which it sends before it closes an idle
+        // connection: its sequence number is that of no command, and the
+        // client drops the message (issue 69).
+        // The crate does not export the error's type.
+        mysql::Error::CodecError(codec) if codec.to_string() == "Packets out of sync" => (
+            "HY000".to_owned(),
+            4031,
+            "The client was disconnected by the server because of inactivity. See wait_timeout and interactive_timeout for configuring this behavior.".to_owned(),
+        ),
         mysql::Error::MySqlError(server) => (
             server.state.clone(),
             i64::from(server.code),
@@ -213,6 +223,14 @@ pub(crate) fn mysql_error(error: &mysql::Error, network_code: i64) -> (String, i
             description,
             _,
         )))) => ("HY000".to_owned(), 2002, os_message(description)),
+        // An account with a plugin the client does not speak:
+        // `sha256_password` (issue 68). The server also names it for some
+        // users that do not exist.
+        mysql::Error::DriverError(mysql::DriverError::UnknownAuthPlugin(plugin)) => (
+            "HY000".to_owned(),
+            2054,
+            format!("The server requested authentication method unknown to the client [{plugin}]"),
+        ),
         mysql::Error::DriverError(mysql::DriverError::ConnectTimeout) => {
             ("HY000".to_owned(), 2002, "Connection timed out".to_owned())
         }

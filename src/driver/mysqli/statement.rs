@@ -9,7 +9,8 @@ use std::sync::{Arc, Mutex};
 
 use mysql::Params;
 use mysql::prelude::Queryable as _;
-use php_value::{Key, Value};
+use php2rs_compatibility_tools::value as php_value;
+use php2rs_compatibility_tools::value::{Key, Value};
 
 use super::exception::{self, SqlException};
 use super::result::Result;

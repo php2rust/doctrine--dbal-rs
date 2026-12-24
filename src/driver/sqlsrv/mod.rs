@@ -20,7 +20,7 @@ pub(crate) mod statement;
 
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
-use php_value::{Key, PhpArray, Value};
+use php2rs_compatibility_tools::value::{Key, PhpArray, Value};
 
 use super::abstract_sqlserver_driver::odbc::{ConnectOptions, OdbcConnection, truthy_option};
 use super::abstract_sqlserver_driver::{AbstractSQLServerDriver, port_without_host};

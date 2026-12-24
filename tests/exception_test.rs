@@ -4,7 +4,7 @@
 //!
 //! Upstream: doctrine/dbal tests/ExceptionTest.php
 
-use php2rust_doctrine_dbal::Exception;
+use php2rs_doctrine_dbal::Exception;
 
 #[test]
 fn testDriverRequiredWithUrl() {

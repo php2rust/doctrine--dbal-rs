@@ -525,7 +525,8 @@ impl OciConnection {
                 OciCall::Execute,
             ));
         }
-        let mut statement = self.statement(sql, binds).map_err(error)?;
+        let (sent, empty) = with_blobs(sql, binds);
+        let mut statement = self.statement(&sent, binds).map_err(error)?;
         let values = self.bind_values(statement.bind_names(), binds)?;
         let by_name: Vec<(&str, &dyn ToDbValue)> = values
             .iter()
@@ -538,11 +539,12 @@ impl OciConnection {
         };
         if executed.is_query {
             let cursor = statement.query_named(&by_name).map_err(error)?;
+            let mut empty = empty.into_iter();
             executed.columns = cursor
                 .columns()
                 .iter()
                 .map(|metadata| Column {
-                    name: metadata.name().to_owned(),
+                    name: column_name(metadata.name(), &mut empty),
                 })
                 .collect();
             // The select-list variables (`SELECT :param1`): what each was
@@ -572,7 +574,12 @@ impl OciConnection {
             self.cache(sql, &executed.columns, &variables);
         } else {
             let result = statement.execute_named(&by_name).map_err(error)?;
-            executed.rows_affected = result.rows_affected();
+            // OCI counts a PL/SQL block as one row.
+            executed.rows_affected = if statement.is_plsql() {
+                1
+            } else {
+                result.rows_affected()
+            };
         }
         drop(by_name);
         drop(values);
@@ -605,7 +612,7 @@ impl OciConnection {
                     OciCall::Execute,
                 ));
             };
-            values.push((name.clone(), self.bind_value(bind)?));
+            values.push((name.clone(), self.bind_value(bind)));
         }
         Ok(values)
     }
@@ -660,35 +667,19 @@ impl OciConnection {
         }
     }
 
-    fn bind_value(&self, bind: &Bind) -> OciResult<BindValue> {
-        Ok(match bind {
+    fn bind_value(&self, bind: &Bind) -> BindValue {
+        match bind {
             // OCI binds an empty string as NULL.
             Bind::Null => BindValue::Null,
             Bind::Text(text) if text.is_empty() => BindValue::Null,
             Bind::Text(text) => BindValue::Text(self.sent(text)),
             Bind::Bool(truth) => BindValue::Text(if *truth { "1" } else { "0" }.to_owned()),
-            Bind::Raw(bytes) if bytes.is_empty() => BindValue::NullRaw,
-            Bind::Raw(bytes) => BindValue::Raw(bytes.clone()),
-            Bind::EmptyLob => BindValue::Lob(
-                self.connection
-                    .create_lob(oracledb::DB_TYPE_BLOB)
-                    .map_err(|e| OciError::from_client(&e, OciCall::Bind))?,
-            ),
-            Bind::Blob(bytes) => {
-                let mut lob = self
-                    .connection
-                    .create_lob(oracledb::DB_TYPE_BLOB)
-                    .map_err(|e| OciError::from_client(&e, OciCall::Bind))?;
-                std::io::Write::write_all(&mut lob, bytes).map_err(|e| {
-                    OciError::ora(
-                        22_275,
-                        &format!("ORA-22275: invalid LOB locator specified ({e})"),
-                        OciCall::Bind,
-                    )
-                })?;
-                BindValue::Lob(lob)
-            }
-        })
+            Bind::Raw(bytes) | Bind::Blob(bytes) if bytes.is_empty() => BindValue::NullRaw,
+            // The server converts the bytes to a `BLOB`.
+            Bind::Raw(bytes) | Bind::Blob(bytes) => BindValue::Raw(bytes.clone()),
+            // An empty `BLOB` is in the SQL already (`with_blobs()`).
+            Bind::EmptyLob => BindValue::NullRaw,
+        }
     }
 }
 
@@ -741,6 +732,9 @@ impl Reader {
                 // The value bound, as the client gets it back from a
                 // variable described as `RAW`.
                 Some(Some((Bind::Raw(bytes), _))) if !bytes.is_empty() => Cell::Raw(bytes.clone()),
+                // A bound `BLOB`: it was sent as `RAW` or as `EMPTY_BLOB()`.
+                Some(Some((Bind::Blob(bytes), _))) => Cell::Lob(bytes.clone()),
+                Some(Some((Bind::EmptyLob, _))) => Cell::Lob(Vec::new()),
                 _ => self.cell(row, index, metadata).map_err(error)?,
             };
             cells.push(cell);
@@ -851,13 +845,91 @@ impl Reader {
     }
 }
 
+/// The SQL of an empty `BLOB`.
+const EMPTY_BLOB: &str = "EMPTY_BLOB()";
+
+/// The bytes a `RAW` has at most in SQL. The client sends a longer value as
+/// `LONG RAW`, which `TO_BLOB()` does not take.
+const RAW_SIZE: usize = 32_767;
+
+/// The SQL with each variable that is bound with a `BLOB` as an expression
+/// of that type, and the names of the empty ones in order. The thin client
+/// cannot bind a LOB locator (issue 73): it sends the bytes as `RAW`, and an
+/// empty `RAW` is null.
+fn with_blobs(sql: &str, binds: &[(String, Bind)]) -> (String, Vec<String>) {
+    let plsql = first_word(sql, "BEGIN") || first_word(sql, "DECLARE");
+    let mut sent = String::with_capacity(sql.len());
+    let mut empty = Vec::new();
+    let mut rest = sql;
+    while let Some(start) = rest.find(['\'', '"', '-', '/', ':']) {
+        let (before, from) = rest.split_at(start);
+        sent.push_str(before);
+        if let Some(variable) = from.strip_prefix(':') {
+            let name = variable
+                .split(|c: char| !(c.is_alphanumeric() || matches!(c, '_' | '$' | '#')))
+                .next()
+                .unwrap_or_default();
+            let upper = name.to_uppercase();
+            let bind = binds.iter().find(|(bound, _)| *bound == upper);
+            match bind.map(|(_, bind)| bind) {
+                Some(Bind::EmptyLob) => {
+                    sent.push_str(EMPTY_BLOB);
+                    empty.push(upper);
+                }
+                Some(Bind::Blob(bytes)) if bytes.is_empty() => {
+                    sent.push_str(EMPTY_BLOB);
+                    empty.push(upper);
+                }
+                Some(Bind::Blob(bytes)) if bytes.len() <= RAW_SIZE && !plsql => {
+                    let _ = write!(sent, "TO_BLOB(:{name})");
+                }
+                _ => {
+                    sent.push(':');
+                    sent.push_str(name);
+                }
+            }
+            rest = &variable[name.len()..];
+            continue;
+        }
+        // The end of the literal, quoted name or comment.
+        let end = if from.starts_with("--") {
+            from.find('\n')
+        } else if from.starts_with("/*") {
+            from.find("*/").map(|end| end + 2)
+        } else if from.starts_with(['\'', '"']) {
+            from[1..].find(&from[..1]).map(|end| end + 2)
+        } else {
+            Some(1)
+        }
+        .unwrap_or(from.len());
+        sent.push_str(&from[..end]);
+        rest = &from[end..];
+    }
+    sent.push_str(rest);
+    (sent, empty)
+}
+
+/// The name of a column of the SQL that [`with_blobs`] gave, as it is for
+/// the SQL before.
+fn column_name(name: &str, empty: &mut impl Iterator<Item = String>) -> String {
+    if name == EMPTY_BLOB
+        && let Some(variable) = empty.next()
+    {
+        return format!(":{variable}");
+    }
+    name.strip_prefix("TO_BLOB(")
+        .and_then(|name| name.strip_suffix(')'))
+        .filter(|name| name.starts_with(':'))
+        .unwrap_or(name)
+        .to_owned()
+}
+
 /// A value bound to the thin client.
 enum BindValue {
     Null,
     NullRaw,
     Text(String),
     Raw(Vec<u8>),
-    Lob(oracledb::Lob),
 }
 
 impl BindValue {
@@ -867,20 +939,24 @@ impl BindValue {
             Self::NullRaw => &oracledb::DB_TYPE_RAW,
             Self::Text(text) => text,
             Self::Raw(bytes) => bytes,
-            Self::Lob(lob) => lob,
         }
     }
+}
+
+/// Whether the SQL starts with the word.
+fn first_word(sql: &str, word: &str) -> bool {
+    sql.split_ascii_whitespace()
+        .next()
+        .is_some_and(|first| first.eq_ignore_ascii_case(word))
 }
 
 /// An `ALTER SESSION` statement, after which the NLS settings are read
 /// again.
 fn is_alter_session(sql: &str) -> bool {
-    let mut words = sql.split_ascii_whitespace();
-    words
-        .next()
-        .is_some_and(|word| word.eq_ignore_ascii_case("ALTER"))
-        && words
-            .next()
+    first_word(sql, "ALTER")
+        && sql
+            .split_ascii_whitespace()
+            .nth(1)
             .is_some_and(|word| word.eq_ignore_ascii_case("SESSION"))
 }
 
@@ -1046,29 +1122,12 @@ impl DateTime {
             precision,
             offset: None,
         };
-        if let Some(offset) = t.tz_offset_minutes() {
-            dt = dt.shifted(i64::from(offset));
-            dt.offset = Some(i32::from(offset));
-        } else if t.is_utc() {
+        // The client gives a `TIMESTAMP WITH TIME ZONE` in UTC, without the
+        // offset it was stored with (issue 72).
+        if t.is_utc() {
             dt.offset = Some(0);
         }
         dt
-    }
-
-    /// The same instant `minutes` later on the clock.
-    fn shifted(self, minutes: i64) -> Self {
-        let days = days_from_civil(self.year, self.month, self.day);
-        let total = days * 1440 + i64::from(self.hour) * 60 + i64::from(self.minute) + minutes;
-        let (days, minute_of_day) = (total.div_euclid(1440), total.rem_euclid(1440));
-        let (year, month, day) = civil_from_days(days);
-        Self {
-            year,
-            month,
-            day,
-            hour: u32::try_from(minute_of_day / 60).unwrap_or(0),
-            minute: u32::try_from(minute_of_day % 60).unwrap_or(0),
-            ..self
-        }
     }
 }
 
@@ -1081,20 +1140,6 @@ fn days_from_civil(year: i64, month: u32, day: u32) -> i64 {
     let doy = (153 * (if month > 2 { month - 3 } else { month + 9 }) + 2) / 5 + i64::from(day) - 1;
     let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
     era * 146_097 + doe - 719_468
-}
-
-/// The proleptic Gregorian date of days since 1970-01-01.
-fn civil_from_days(days: i64) -> (i64, u32, u32) {
-    let z = days + 719_468;
-    let era = z.div_euclid(146_097);
-    let doe = z.rem_euclid(146_097);
-    let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
-    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
-    let mp = (5 * doy + 2) / 153;
-    let day = u32::try_from(doy - (153 * mp + 2) / 5 + 1).unwrap_or(1);
-    let month = u32::try_from(if mp < 10 { mp + 3 } else { mp - 9 }).unwrap_or(1);
-    let year = yoe + era * 400 + i64::from(month <= 2);
-    (year, month, day)
 }
 
 const MONTHS: [&str; 12] = [
@@ -1322,11 +1367,38 @@ mod tests {
             format_datetime("DD-MON-RR HH.MI.SSXFF AM TZR", &dt, &nls),
             "02-JAN-20 03.04.05.123456 PM -05:30"
         );
-        assert_eq!(civil_from_days(days_from_civil(1, 1, 1)), (1, 1, 1));
+        assert_eq!(days_from_civil(1970, 1, 1), 0);
+        assert_eq!(days_from_civil(1, 1, 1), -719_162);
+        assert_eq!(days_from_civil(9999, 12, 31), 2_932_896);
+    }
+
+    #[test]
+    fn blob_variables() {
+        let binds = [
+            ("A".to_owned(), Bind::Blob(b"x".to_vec())),
+            ("B".to_owned(), Bind::EmptyLob),
+            ("C".to_owned(), Bind::Blob(vec![0; RAW_SIZE + 1])),
+            ("D".to_owned(), Bind::Raw(b"x".to_vec())),
+        ];
         assert_eq!(
-            civil_from_days(days_from_civil(9999, 12, 31)),
-            (9999, 12, 31)
+            with_blobs(
+                "SELECT :a, ':a' \":a\", :b, :c, :d /* :a */ - 1 / 2 -- :b\n, :ab, :A",
+                &binds
+            ),
+            (
+                "SELECT TO_BLOB(:a), ':a' \":a\", EMPTY_BLOB(), :c, :d /* :a */ - 1 / 2 -- :b\n, :ab, TO_BLOB(:A)"
+                    .to_owned(),
+                vec!["B".to_owned()]
+            )
         );
+        assert_eq!(
+            with_blobs("BEGIN p(:a, :b); END;", &binds).0,
+            "BEGIN p(:a, EMPTY_BLOB()); END;"
+        );
+        let mut empty = std::iter::once("B".to_owned());
+        assert_eq!(column_name("TO_BLOB(:A)", &mut empty), ":A");
+        assert_eq!(column_name(EMPTY_BLOB, &mut empty), ":B");
+        assert_eq!(column_name(EMPTY_BLOB, &mut empty), EMPTY_BLOB);
     }
 
     #[test]

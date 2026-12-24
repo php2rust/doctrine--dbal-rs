@@ -6,10 +6,10 @@
 //! Upstream: doctrine/dbal tests/Driver/AbstractSQLServerDriverTestCase.php
 #![cfg(feature = "sqlsrv")]
 
-use php_value::{PhpArray, Value};
-use php2rust_doctrine_dbal::Exception;
-use php2rust_doctrine_dbal::driver::Driver as _;
-use php2rust_doctrine_dbal::driver::sqlsrv::Driver;
+use php2rs_compatibility_tools::value::{PhpArray, Value};
+use php2rs_doctrine_dbal::Exception;
+use php2rs_doctrine_dbal::driver::Driver as _;
+use php2rs_doctrine_dbal::driver::sqlsrv::Driver;
 
 #[tokio::test]
 async fn testPortWithoutHost() {

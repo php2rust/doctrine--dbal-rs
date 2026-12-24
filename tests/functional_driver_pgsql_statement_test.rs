@@ -10,7 +10,7 @@
 //! Upstream: doctrine/dbal tests/Functional/Driver/PgSQL/StatementTest.php
 #![cfg(feature = "pgsql")]
 
-use php2rust_doctrine_dbal::Connection;
+use php2rs_doctrine_dbal::Connection;
 
 use crate::connection_support::{no_types, none};
 use crate::pgsql_support;

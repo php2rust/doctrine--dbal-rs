@@ -8,7 +8,7 @@
 //!
 //! Upstream: doctrine/dbal src/Platforms/MySQLPlatform.php
 
-use php_value::{PhpArray, Value};
+use php2rs_compatibility_tools::value::{PhpArray, Value};
 
 use super::abstract_mysql_platform::impl_abstract_mysql_platform;
 use super::abstract_platform::{AbstractPlatform, parent};

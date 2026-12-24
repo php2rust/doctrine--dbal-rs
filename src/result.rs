@@ -9,7 +9,7 @@
 //!
 //! Upstream: doctrine/dbal src/Result.php
 
-use php_value::{Key, PhpArray, PhpString, Value};
+use php2rs_compatibility_tools::value::{Key, PhpArray, PhpString, Value};
 
 use crate::driver::Result as DriverResult;
 use crate::{Connection, Exception};

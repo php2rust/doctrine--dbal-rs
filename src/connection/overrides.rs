@@ -13,7 +13,7 @@
 //!
 //! Upstream: none
 
-use php_value::{PhpArray, PhpString};
+use php2rs_compatibility_tools::value::{PhpArray, PhpString};
 
 use super::Connection;
 use crate::driver::BoxFuture;

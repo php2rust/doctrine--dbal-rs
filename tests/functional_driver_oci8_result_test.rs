@@ -6,8 +6,9 @@
 //! Upstream: doctrine/dbal tests/Functional/Driver/OCI8/ResultTest.php
 #![cfg(feature = "oci8")]
 
-use php_value::{Key, Value};
-use php2rust_doctrine_dbal::{Exception, ParameterTypes};
+use php2rs_compatibility_tools::value as php_value;
+use php2rs_compatibility_tools::value::{Key, Value};
+use php2rs_doctrine_dbal::{Exception, ParameterTypes};
 
 use crate::test_util::TestConnection;
 use crate::{oci_support, test_util};

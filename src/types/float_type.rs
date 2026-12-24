@@ -8,9 +8,9 @@
 
 use std::sync::Arc;
 
-use php_value::bcmath::BcNumber;
-use php_value::numeric::{float_cast, float_to_string};
-use php_value::{PhpArray, PhpString, Value};
+use php2rs_compatibility_tools::value::bcmath::BcNumber;
+use php2rs_compatibility_tools::value::numeric::{float_cast, float_to_string};
+use php2rs_compatibility_tools::value::{PhpArray, PhpString, Value};
 
 use super::{ConversionError, ConversionException, PhpMappingType, Type};
 use crate::exception::Exception;

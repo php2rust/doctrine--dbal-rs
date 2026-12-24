@@ -12,7 +12,7 @@
 //!
 //! Upstream: doctrine/dbal src/Platforms/MariaDBPlatform.php
 
-use php_value::{Key, PhpArray};
+use php2rs_compatibility_tools::value::{Key, PhpArray};
 
 use super::abstract_mysql_platform::impl_abstract_mysql_platform;
 use super::abstract_platform::{AbstractPlatform, parent};
@@ -167,7 +167,7 @@ macro_rules! impl_mariadb_platform {
         fn get_column_declaration_sql(
             &self,
             name: &str,
-            column: &php_value::PhpArray,
+            column: &php2rs_compatibility_tools::value::PhpArray,
         ) -> Result<String, $crate::Exception> {
             $crate::platforms::mariadb_platform::get_column_declaration_sql(self, name, column)
         }

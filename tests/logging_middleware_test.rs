@@ -13,15 +13,15 @@
 
 use std::sync::{Arc, Mutex};
 
-use php_value::vectors::phpunit_equals;
-use php_value::{Key, PhpArray, PhpString, Value};
-use php2rust_doctrine_dbal::driver::api::ExceptionConverter;
-use php2rust_doctrine_dbal::driver::middleware::Middleware as _;
-use php2rust_doctrine_dbal::driver::{
+use php2rs_compatibility_tools::value::vectors::phpunit_equals;
+use php2rs_compatibility_tools::value::{Key, PhpArray, PhpString, Value};
+use php2rs_doctrine_dbal::driver::api::ExceptionConverter;
+use php2rs_doctrine_dbal::driver::middleware::Middleware as _;
+use php2rs_doctrine_dbal::driver::{
     BoxFuture, Connection, Driver, NativeConnection, PlatformBox, Result as DriverResult, Statement,
 };
-use php2rust_doctrine_dbal::logging::{Middleware, parameter_type_value};
-use php2rust_doctrine_dbal::{Exception, ParameterType, ServerVersionProvider};
+use php2rs_doctrine_dbal::logging::{Middleware, parameter_type_value};
+use php2rs_doctrine_dbal::{Exception, ParameterType, ServerVersionProvider};
 use psr_log::{Context, ContextValue, LogLevel, LoggerInterface};
 
 /// `Psr\Log\Test\TestLogger`: the records it got.

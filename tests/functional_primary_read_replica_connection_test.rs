@@ -8,12 +8,12 @@
 //!
 //! Upstream: doctrine/dbal tests/Functional/PrimaryReadReplicaConnectionTest.php
 
-use php_value::vectors::phpunit_equals;
-use php_value::{Key, PhpArray, Value};
-use php2rust_doctrine_dbal::connections::PrimaryReadReplicaConnection;
-use php2rust_doctrine_dbal::schema::{AbstractSchemaManager, Table};
-use php2rust_doctrine_dbal::types::Types;
-use php2rust_doctrine_dbal::{Connection, DriverManager, ParameterTypes};
+use php2rs_compatibility_tools::value::vectors::phpunit_equals;
+use php2rs_compatibility_tools::value::{Key, PhpArray, Value};
+use php2rs_doctrine_dbal::connections::PrimaryReadReplicaConnection;
+use php2rs_doctrine_dbal::schema::{AbstractSchemaManager, Table};
+use php2rs_doctrine_dbal::types::Types;
+use php2rs_doctrine_dbal::{Connection, DriverManager, ParameterTypes};
 use schema_manager_support::{column, primary_key, schema_manager};
 use test_util::TestConnection;
 

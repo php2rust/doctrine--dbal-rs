@@ -6,9 +6,9 @@
 //! Upstream: doctrine/dbal tests/Driver/VersionAwarePlatformDriverTest.php
 #![cfg(feature = "pdo_pgsql")]
 
-use php2rust_doctrine_dbal::StaticServerVersionProvider;
-use php2rust_doctrine_dbal::driver::{Driver, pdo_pgsql};
-use php2rust_doctrine_dbal::platforms::{PostgreSQL120Platform, PostgreSQLPlatform};
+use php2rs_doctrine_dbal::StaticServerVersionProvider;
+use php2rs_doctrine_dbal::driver::{Driver, pdo_pgsql};
+use php2rs_doctrine_dbal::platforms::{PostgreSQL120Platform, PostgreSQLPlatform};
 
 /// `postgreSQLVersionProvider()`.
 const POSTGRESQL_VERSIONS: [(&str, &str); 5] = [
@@ -36,7 +36,7 @@ async fn assert_driver_instantiates_database_platform(
 #[cfg(feature = "pgsql")]
 #[tokio::test]
 async fn testPgSQL() {
-    let driver = php2rust_doctrine_dbal::driver::pgsql::Driver::new();
+    let driver = php2rs_doctrine_dbal::driver::pgsql::Driver::new();
     for (version, expected_class) in POSTGRESQL_VERSIONS {
         assert_driver_instantiates_database_platform(&driver, version, expected_class).await;
     }

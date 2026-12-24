@@ -4,7 +4,7 @@
 //!
 //! Upstream: doctrine/dbal tests/Driver/OCI8/ExecutionModeTest.php
 
-use php2rust_doctrine_dbal::driver::oci8::ExecutionMode;
+use php2rs_doctrine_dbal::driver::oci8::ExecutionMode;
 
 /// `setUp()`.
 fn mode() -> ExecutionMode {

@@ -7,10 +7,11 @@
 //!
 //! Upstream: doctrine/dbal tests/Functional/Driver/SQLite3/DriverTest.php
 
-use php_value::{Key, Value};
-use php2rust_doctrine_dbal::Connection;
-use php2rust_doctrine_dbal::driver::Driver as _;
-use php2rust_doctrine_dbal::driver::sqlite3::{self, Driver};
+use php2rs_compatibility_tools::value as php_value;
+use php2rs_compatibility_tools::value::{Key, Value};
+use php2rs_doctrine_dbal::Connection;
+use php2rs_doctrine_dbal::driver::Driver as _;
+use php2rs_doctrine_dbal::driver::sqlite3::{self, Driver};
 
 use crate::connection_support::{no_types, none};
 use crate::test_util::{self, TestConnection};
@@ -90,7 +91,7 @@ async fn assert_connect_fails(live: &TestConnection, params: php_value::PhpArray
         .await
         .unwrap_err();
     assert!(
-        e.is_instance_of(php2rust_doctrine_dbal::Exception::DRIVER_EXCEPTION),
+        e.is_instance_of(php2rs_doctrine_dbal::Exception::DRIVER_EXCEPTION),
         "{e}"
     );
     assert!(e.message().to_string_lossy().contains(message), "{e}");

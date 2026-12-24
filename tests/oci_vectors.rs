@@ -22,10 +22,11 @@
 #![cfg(feature = "pdo_oci")]
 
 use connection_support::{no_types, none, text};
-use php_value::vectors::decode;
-use php_value::{Key, PhpArray, Value};
-use php2rust_doctrine_dbal::driver::{oci8, pdo_oci};
-use php2rust_doctrine_dbal::{Connection, DriverManager, Exception, ParameterType};
+use php2rs_compatibility_tools::value as php_value;
+use php2rs_compatibility_tools::value::vectors::decode;
+use php2rs_compatibility_tools::value::{Key, PhpArray, Value};
+use php2rs_doctrine_dbal::driver::{oci8, pdo_oci};
+use php2rs_doctrine_dbal::{Connection, DriverManager, Exception, ParameterType};
 
 use crate::{connection_support, oci_support, test_util};
 
@@ -68,8 +69,16 @@ fn test_user() -> &'static str {
 
 /// A message as compared: each generated constraint name (`SYS_C` then
 /// digits) as `SYS_C<id>`, and the user's name as `<user>`.
+///
+/// Two differences of the thin client are accepted: a message without the
+/// spaces at its end (issue 74), and a `TIMESTAMP WITH TIME ZONE` in UTC
+/// (issue 72, the two recorded values).
 fn normalize(message: &str) -> String {
-    let message = message.replace(RECORDED_USER, "<user>");
+    let message = message
+        .replace(RECORDED_USER, "<user>")
+        .replace(" \nHelp:", "\nHelp:")
+        .replace("2020-01-02 03:04:05 +02:00", "2020-01-02 01:04:05 +00:00")
+        .replace("2020-01-02 03:04:05 -05:30", "2020-01-02 08:34:05 +00:00");
     let message = match test_user() {
         "" => message,
         user => message.replace(user, "<user>"),
@@ -909,4 +918,82 @@ fn messages_are_normalized() {
         normalize("unique constraint (DOCTRINE_VECTORS.SYS_C009063) violated; SYS_C"),
         "unique constraint (<user>.SYS_C<id>) violated; SYS_C"
     );
+}
+
+/// A `BLOB` parameter of each size that the thin client sends in another
+/// way, into a `BLOB` and a `CLOB` column and from a PL/SQL block.
+#[tokio::test]
+async fn blobParameterSizes() {
+    let Some((live, _)) = server("blobParameterSizes").await else {
+        return;
+    };
+    let connection = fresh(live.get_params(), "oci8");
+    drop_tables(&connection, "rec_s").await.unwrap();
+    connection
+        .execute_statement(
+            "CREATE TABLE rec_s (n NUMBER(9), b BLOB, c CLOB)",
+            &none(),
+            &no_types(),
+        )
+        .await
+        .unwrap();
+    for size in [1, 2000, 2001, 4001, 32_767, 32_768, 200_000] {
+        for sql in [
+            "INSERT INTO rec_s (b, n) VALUES (?, ?)",
+            "INSERT INTO rec_s (c, n) VALUES (?, ?)",
+            "BEGIN INSERT INTO rec_s (b, n) VALUES (?, ?); END;",
+        ] {
+            let mut statement = connection.prepare(sql).await.unwrap();
+            statement
+                .bind_value(
+                    1,
+                    Value::String(vec![b'x'; size].into()),
+                    ParameterType::LargeObject,
+                )
+                .unwrap();
+            statement
+                .bind_value(
+                    2,
+                    Value::Int(i64::try_from(size).unwrap()),
+                    ParameterType::Integer,
+                )
+                .unwrap();
+            let outcome = statement.execute_statement().await;
+            // More than a `RAW` holds goes into a `BLOB` column only
+            // (issue 73).
+            if size > 32_767 && !sql.starts_with("INSERT INTO rec_s (b") {
+                assert!(
+                    [1460, 1461].contains(&outcome.unwrap_err().code()),
+                    "{size} {sql}"
+                );
+                continue;
+            }
+            assert_eq!(outcome.unwrap(), 1, "{size} {sql}");
+            let column = if sql.contains("(c, n)") { "c" } else { "b" };
+            let text = if column == "c" { "c" } else { "TO_CLOB(b)" };
+            let read = connection
+                .fetch_numeric(
+                    &format!(
+                        "SELECT DBMS_LOB.GETLENGTH({column}), TO_CHAR(DBMS_LOB.SUBSTR({text}, 4, 1)) FROM rec_s"
+                    ),
+                    &none(),
+                    &no_types(),
+                )
+                .await
+                .unwrap();
+            assert_eq!(
+                read,
+                Some(PhpArray::list([
+                    Value::string(size.to_string()),
+                    Value::string(&"xxxx"[..size.min(4)]),
+                ])),
+                "{size} {sql}"
+            );
+            connection
+                .execute_statement("DELETE FROM rec_s", &none(), &no_types())
+                .await
+                .unwrap();
+        }
+    }
+    drop_tables(&connection, "rec_s").await.unwrap();
 }

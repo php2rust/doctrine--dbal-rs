@@ -2,11 +2,11 @@
 //!
 //! Upstream: doctrine/dbal tests/Schema/Metadata/ForeignKeyConstraintColumnMetadataRowTest.php
 
-use php2rust_doctrine_dbal::Exception;
-use php2rust_doctrine_dbal::schema::metadata::{
+use php2rs_doctrine_dbal::Exception;
+use php2rs_doctrine_dbal::schema::metadata::{
     ForeignKeyConstraintColumnMetadataRow, ForeignKeyConstraintColumnMetadataRowParts,
 };
-use php2rust_doctrine_dbal::schema::{MatchType, ReferentialAction};
+use php2rs_doctrine_dbal::schema::{MatchType, ReferentialAction};
 
 #[test]
 fn testNeitherIdNorName() {

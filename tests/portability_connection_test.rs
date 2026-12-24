@@ -9,13 +9,13 @@
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-use php_value::{PhpString, Value};
-use php2rust_doctrine_dbal::Exception;
-use php2rust_doctrine_dbal::driver::{
+use php2rs_compatibility_tools::value::{PhpString, Value};
+use php2rs_doctrine_dbal::Exception;
+use php2rs_doctrine_dbal::driver::{
     BoxFuture, Connection as ConnectionInterface, NativeConnection, Result as DriverResult,
     Statement,
 };
-use php2rust_doctrine_dbal::portability::{Connection, Converter};
+use php2rs_doctrine_dbal::portability::{Connection, Converter};
 
 /// `createMock(ConnectionInterface::class)`: `getServerVersion()` gives
 /// `1.2.3` and `getNativeConnection()` the given object; nothing else is

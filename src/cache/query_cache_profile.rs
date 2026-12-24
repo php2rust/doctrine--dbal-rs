@@ -14,9 +14,9 @@
 use std::fmt::Write as _;
 use std::sync::Arc;
 
-use php_value::object::{EnumCase, GenericObject};
-use php_value::serialize::serialize;
-use php_value::{Key, PhpArray, PhpString, Value};
+use php2rs_compatibility_tools::value::object::{EnumCase, GenericObject};
+use php2rs_compatibility_tools::value::serialize::serialize;
+use php2rs_compatibility_tools::value::{Key, PhpArray, PhpString, Value};
 
 use super::pool::CacheItemPool;
 use crate::{Exception, ParameterTypes, WrapperParameterType};

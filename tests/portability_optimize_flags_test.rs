@@ -4,8 +4,8 @@
 //!
 //! Upstream: doctrine/dbal tests/Portability/OptimizeFlagsTest.php
 
-use php2rust_doctrine_dbal::platforms::{OraclePlatform, SQLitePlatform};
-use php2rust_doctrine_dbal::portability::{Connection, OptimizeFlags};
+use php2rs_doctrine_dbal::platforms::{OraclePlatform, SQLitePlatform};
+use php2rs_doctrine_dbal::portability::{Connection, OptimizeFlags};
 
 /// `setUp()`.
 fn optimize_flags() -> OptimizeFlags {

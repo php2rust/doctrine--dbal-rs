@@ -7,8 +7,8 @@
 
 use std::collections::BTreeMap;
 
-use php2rust_doctrine_dbal::driver::oci8::ConvertPositionalToNamedPlaceholders;
-use php2rust_doctrine_dbal::sql::Parser;
+use php2rs_doctrine_dbal::driver::oci8::ConvertPositionalToNamedPlaceholders;
+use php2rs_doctrine_dbal::sql::Parser;
 
 /// `positionalToNamedPlaceholdersProvider()`: input SQL, output SQL and
 /// the number of parameters (`[1 => ':param1', ...]`).

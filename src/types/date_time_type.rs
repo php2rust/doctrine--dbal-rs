@@ -12,9 +12,9 @@
 
 use std::sync::Arc;
 
-use php_value::date_create::{create_from_format, date_create};
-use php_value::datetime::{DateTime, TimeZone};
-use php_value::{PhpArray, PhpString, Thrown, Value};
+use php2rs_compatibility_tools::value::date_create::{create_from_format, date_create};
+use php2rs_compatibility_tools::value::datetime::{DateTime, TimeZone};
+use php2rs_compatibility_tools::value::{PhpArray, PhpString, Thrown, Value};
 
 use super::date_type::{
     UTC, date_class, date_object, datetime_argument, format_date, from_format_or_invalid,

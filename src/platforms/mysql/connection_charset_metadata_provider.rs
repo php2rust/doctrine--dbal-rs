@@ -10,7 +10,7 @@
 //!
 //! Upstream: doctrine/dbal src/Platforms/MySQL/CharsetMetadataProvider/ConnectionCharsetMetadataProvider.php
 
-use php_value::{PhpArray, Value};
+use php2rs_compatibility_tools::value::{PhpArray, Value};
 
 use super::CharsetMetadataProvider;
 use crate::exception::Exception;

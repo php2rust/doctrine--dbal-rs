@@ -7,10 +7,10 @@
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-use php_value::{PhpArray, php_array};
-use php2rust_doctrine_dbal::Exception;
-use php2rust_doctrine_dbal::driver::Result as DriverResult;
-use php2rust_doctrine_dbal::driver::middleware::AbstractResultMiddleware;
+use php2rs_compatibility_tools::value::{PhpArray, php_array};
+use php2rs_doctrine_dbal::Exception;
+use php2rs_doctrine_dbal::driver::Result as DriverResult;
+use php2rs_doctrine_dbal::driver::middleware::AbstractResultMiddleware;
 
 /// `createMock(Result::class)`.
 struct MockResult {

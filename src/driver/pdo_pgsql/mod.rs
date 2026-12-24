@@ -53,7 +53,8 @@ mod sqlstate;
 use std::collections::{BTreeMap, VecDeque};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
-use php_value::{Key, PhpArray, PhpString, Value};
+use php2rs_compatibility_tools::value as php_value;
+use php2rs_compatibility_tools::value::{Key, PhpArray, PhpString, Value};
 
 use self::libpq::{ConnInfo, Param, PgConn, PgError, PgResult};
 use super::api::ExceptionConverter;

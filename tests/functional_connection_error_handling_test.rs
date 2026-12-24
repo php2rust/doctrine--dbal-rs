@@ -10,8 +10,9 @@
 //!
 //! Upstream: doctrine/dbal tests/Functional/Connection/ErrorHandlingTest.php
 
-use php_value::{Key, PhpArray, Value};
-use php2rust_doctrine_dbal::{Connection, DriverManager, Exception, ParameterTypes};
+use php2rs_compatibility_tools::value as php_value;
+use php2rs_compatibility_tools::value::{Key, PhpArray, Value};
+use php2rs_doctrine_dbal::{Connection, DriverManager, Exception, ParameterTypes};
 
 use crate::servers_support::{self, On};
 use crate::test_util::{self, TestConnection};
@@ -54,7 +55,7 @@ async fn break_connection(connection: &Connection, test: &str) -> bool {
 async fn leave_pgsql_command_in_progress(connection: &Connection) {
     use std::sync::Mutex;
 
-    use php2rust_doctrine_dbal::driver::pgsql::PgSql;
+    use php2rs_doctrine_dbal::driver::pgsql::PgSql;
 
     let native_connection = connection
         .get_native_connection()

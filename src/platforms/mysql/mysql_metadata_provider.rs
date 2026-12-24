@@ -12,7 +12,8 @@
 //!
 //! Upstream: doctrine/dbal src/Platforms/MySQL/MySQLMetadataProvider.php
 
-use php_value::{Key, PhpArray, Value};
+use php2rs_compatibility_tools::value as php_value;
+use php2rs_compatibility_tools::value::{Key, PhpArray, Value};
 
 use crate::exception::Exception;
 use crate::platforms::sqlite::preg::{group, preg_match, preg_match_all};

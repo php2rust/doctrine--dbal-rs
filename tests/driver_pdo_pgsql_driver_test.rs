@@ -6,10 +6,10 @@
 //! Upstream: doctrine/dbal tests/Driver/PDO/PgSQL/DriverTest.php
 #![cfg(feature = "pdo_pgsql")]
 
-use php_value::{PhpArray, Value};
-use php2rust_doctrine_dbal::Exception;
-use php2rust_doctrine_dbal::driver::Driver as _;
-use php2rust_doctrine_dbal::driver::pdo_pgsql::{Driver, Pdo};
+use php2rs_compatibility_tools::value::{PhpArray, Value};
+use php2rs_doctrine_dbal::Exception;
+use php2rs_doctrine_dbal::driver::Driver as _;
+use php2rs_doctrine_dbal::driver::pdo_pgsql::{Driver, Pdo};
 
 use crate::pgsql_support;
 

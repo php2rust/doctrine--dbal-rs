@@ -16,7 +16,8 @@ use std::future::Future;
 use std::pin::Pin;
 use std::sync::Arc;
 
-use php_value::PhpArray;
+use php2rs_compatibility_tools::value as php_value;
+use php2rs_compatibility_tools::value::PhpArray;
 
 use crate::platforms::AbstractPlatform;
 use crate::{Exception, ServerVersionProvider};

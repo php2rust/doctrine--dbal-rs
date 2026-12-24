@@ -6,11 +6,11 @@
 //!
 //! Upstream: doctrine/dbal tests/Functional/Schema/AlterTableTest.php
 
-use php2rust_doctrine_dbal::Connection;
-use php2rust_doctrine_dbal::schema::{
+use php2rs_doctrine_dbal::Connection;
+use php2rs_doctrine_dbal::schema::{
     AbstractSchemaManager, ComparatorConfig, Table, TableEditor, UniqueConstraint,
 };
-use php2rust_doctrine_dbal::types::Types;
+use php2rs_doctrine_dbal::types::Types;
 use schema_manager_support::{
     assert_unique_constraint_list_equals, column, drop_and_create_table, drop_table_if_exists,
     foreign_key, primary_key, schema_manager,

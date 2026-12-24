@@ -8,10 +8,10 @@
 use std::sync::Arc;
 
 use common::{bytes, provider};
-use php_value::object::StdClass;
-use php_value::stream::tmpfile;
-use php_value::{PhpArray, Value};
-use php2rust_doctrine_dbal::types::{ConversionException, Previous};
+use php2rs_compatibility_tools::value::object::StdClass;
+use php2rs_compatibility_tools::value::stream::tmpfile;
+use php2rs_compatibility_tools::value::{PhpArray, Value};
+use php2rs_doctrine_dbal::types::{ConversionException, Previous};
 use types_support::provider_value;
 
 use crate::{common, types_support};

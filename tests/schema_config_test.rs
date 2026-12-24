@@ -4,8 +4,8 @@
 
 use std::sync::Arc;
 
-use php2rust_doctrine_dbal::schema::SchemaConfig;
-use php2rust_doctrine_dbal::types::TypeProvider;
+use php2rs_doctrine_dbal::schema::SchemaConfig;
+use php2rs_doctrine_dbal::types::TypeProvider;
 use types_support::InMemoryTypeProvider;
 
 use crate::types_support;

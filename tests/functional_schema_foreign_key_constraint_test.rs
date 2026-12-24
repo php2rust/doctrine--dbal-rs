@@ -9,14 +9,14 @@
 //! Upstream: doctrine/dbal tests/Functional/Schema/ForeignKeyConstraintTest.php
 
 use connection_support::array;
-use php_value::vectors::phpunit_equals;
-use php_value::{PhpArray, Value};
-use php2rust_doctrine_dbal::Connection;
-use php2rust_doctrine_dbal::schema::{
+use php2rs_compatibility_tools::value::vectors::phpunit_equals;
+use php2rs_compatibility_tools::value::{PhpArray, Value};
+use php2rs_doctrine_dbal::Connection;
+use php2rs_doctrine_dbal::schema::{
     AbstractSchemaManager, ForeignKeyConstraint, ForeignKeyConstraintEditor, ReferentialAction,
     Table,
 };
-use php2rust_doctrine_dbal::types::Types;
+use php2rs_doctrine_dbal::types::Types;
 use schema_manager_support::{
     assert_foreign_key_constraint_list_equals, column, drop_table_if_exists, foreign_key,
     primary_key, schema_manager,

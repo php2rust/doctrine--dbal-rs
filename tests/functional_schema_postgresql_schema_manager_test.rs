@@ -10,11 +10,9 @@
 //! Upstream: doctrine/dbal tests/Functional/Schema/PostgreSQLSchemaManagerTest.php
 #![cfg(feature = "pdo_pgsql")]
 
-use php_value::Value;
-use php2rust_doctrine_dbal::schema::{
-    AbstractSchemaManager, Column, Index, IndexType, Table, View,
-};
-use php2rust_doctrine_dbal::types::{self, Types};
+use php2rs_compatibility_tools::value::Value;
+use php2rs_doctrine_dbal::schema::{AbstractSchemaManager, Column, Index, IndexType, Table, View};
+use php2rs_doctrine_dbal::types::{self, Types};
 use schema_manager_support::{
     column, create_test_table, drop_and_create_table, exec, find_table_by_shortest_name, platform,
     primary_key, schema_manager,

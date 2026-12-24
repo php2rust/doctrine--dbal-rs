@@ -6,7 +6,7 @@
 //!
 //! Upstream: doctrine/dbal src/Platforms/MySQL84Platform.php
 
-use php_value::PhpArray;
+use php2rs_compatibility_tools::value::PhpArray;
 
 use super::abstract_mysql_platform::impl_abstract_mysql_platform;
 use super::abstract_platform::AbstractPlatform;

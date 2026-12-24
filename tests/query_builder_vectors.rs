@@ -7,12 +7,12 @@
 //! Upstream: none
 
 use common::{DefaultPlatform, StubPlatform, TestConnection, data, ordered_types, wrapper_type};
-use php_value::vectors::{base64, decode};
-use php_value::{Key, PhpArray, Value};
-use php2rust_doctrine_dbal::platforms::AbstractPlatform;
-use php2rust_doctrine_dbal::query::expression::ExpressionPart;
-use php2rust_doctrine_dbal::query::{ConflictResolutionMode, QueryBuilder, UnionType};
-use php2rust_doctrine_dbal::{
+use php2rs_compatibility_tools::value::vectors::{base64, decode};
+use php2rs_compatibility_tools::value::{Key, PhpArray, Value};
+use php2rs_doctrine_dbal::platforms::AbstractPlatform;
+use php2rs_doctrine_dbal::query::expression::ExpressionPart;
+use php2rs_doctrine_dbal::query::{ConflictResolutionMode, QueryBuilder, UnionType};
+use php2rs_doctrine_dbal::{
     ArrayParameterType, ConnectionStandIn, Exception, ParameterType, WrapperParameterType,
 };
 use serde_json::Value as Json;
