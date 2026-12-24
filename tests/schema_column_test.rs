@@ -10,10 +10,13 @@ use php_value::{Key, PhpArray, Value, php_array};
 use php2rust_doctrine_dbal::platforms::{MySQLPlatform, SQLServerPlatform, SQLitePlatform};
 use php2rust_doctrine_dbal::schema::name::{Identifier, UnqualifiedName};
 use php2rust_doctrine_dbal::schema::{Column, TypeObject};
-use php2rust_doctrine_dbal::types::{self, Type, Types};
+use php2rust_doctrine_dbal::types::{
+    self, IntegerType, StringType, Type, TypeProvider, TypeRegistry, Types,
+};
 use schema_support::{expect_deprecation, expect_exception, expect_no_deprecation};
+use types_support::InMemoryTypeProvider;
 
-use crate::schema_support;
+use crate::{schema_support, types_support};
 
 const SELF_CLASS: &str = "Doctrine\\DBAL\\Tests\\Schema\\ColumnTest";
 
@@ -211,7 +214,7 @@ fn testEmptyName() {
     expect_deprecation("https://github.com/doctrine/dbal/pull/6646", || {
         Column::new(
             "",
-            types::get_type(Types::INTEGER).unwrap(),
+            Types::INTEGER,
             &PhpArray::new(),
         )
         .unwrap();
@@ -261,11 +264,105 @@ fn testGetTypeNameIsNotDeprecated() {
     assert_eq!(name, Types::STRING);
 }
 
+fn string_registry(custom_type: &Arc<dyn Type>) -> Arc<dyn TypeProvider> {
+    Arc::new(
+        TypeRegistry::with_types([(Types::STRING.to_owned(), Arc::clone(custom_type))]).unwrap(),
+    )
+}
+
+#[test]
+fn testGetTypeUsesInjectedTypeRegistry() {
+    let custom_type: Arc<dyn Type> = Arc::new(StringType);
+
+    let mut column = Column::new("foo", Types::STRING, &PhpArray::new()).unwrap();
+    column.set_type_provider(Some(string_registry(&custom_type)));
+
+    let type_ = expect_deprecation("https://github.com/doctrine/dbal/pull/7490", || {
+        column.get_type().unwrap()
+    });
+    assert!(Arc::ptr_eq(&custom_type, &type_));
+    assert!(!Arc::ptr_eq(
+        &types::get_type(Types::STRING).unwrap(),
+        &column.get_type().unwrap()
+    ));
+}
+
+#[test]
+fn testGetTypeFallsBackToGlobalRegistryWhenRegistryIsNull() {
+    let mut column = Column::new("foo", Types::STRING, &PhpArray::new()).unwrap();
+    column.set_type_provider(None);
+
+    let type_ = expect_deprecation("https://github.com/doctrine/dbal/pull/7490", || {
+        column.get_type().unwrap()
+    });
+    assert!(Arc::ptr_eq(
+        &types::get_type(Types::STRING).unwrap(),
+        &type_
+    ));
+}
+
+#[test]
+fn testSetTypeUsesInjectedTypeRegistryForNameLookup() {
+    let custom_type: Arc<dyn Type> = Arc::new(StringType);
+
+    let mut column = Column::new("foo", Types::INTEGER, &PhpArray::new()).unwrap();
+    column.set_type_provider(Some(string_registry(&custom_type)));
+
+    expect_deprecation("https://github.com/doctrine/dbal/pull/7381", || {
+        column.set_type(&custom_type).unwrap();
+    });
+
+    assert_eq!(column.get_type_name(), Types::STRING);
+}
+
+#[test]
+fn testGetTypeUsesInjectedCustomTypeProvider() {
+    let custom_type: Arc<dyn Type> = Arc::new(StringType);
+    let provider = InMemoryTypeProvider::new([("my_string", Arc::clone(&custom_type))]);
+
+    let mut column = Column::new("foo", "my_string", &PhpArray::new()).unwrap();
+    column.set_type_provider(Some(Arc::new(provider)));
+
+    let type_ = expect_deprecation("https://github.com/doctrine/dbal/pull/7490", || {
+        column.get_type().unwrap()
+    });
+    assert!(Arc::ptr_eq(&custom_type, &type_));
+}
+
+#[test]
+fn testSetTypeUsesInjectedCustomTypeProviderForNameLookup() {
+    let custom_type: Arc<dyn Type> = Arc::new(StringType);
+    let provider = InMemoryTypeProvider::new([("my_string", Arc::clone(&custom_type))]);
+
+    let mut column = Column::new("foo", Types::INTEGER, &PhpArray::new()).unwrap();
+    column.set_type_provider(Some(Arc::new(provider)));
+
+    expect_deprecation("https://github.com/doctrine/dbal/pull/7381", || {
+        column.set_type(&custom_type).unwrap();
+    });
+
+    assert_eq!(column.get_type_name(), "my_string");
+}
+
+#[test]
+fn testSetTypeThrowsWhenTypeIsNotFoundInCustomTypeProvider() {
+    let provider = InMemoryTypeProvider::new([("my_string", Arc::new(StringType) as _)]);
+
+    let mut column = Column::new("foo", Types::INTEGER, &PhpArray::new()).unwrap();
+    column.set_type_provider(Some(Arc::new(provider)));
+
+    let integer_type: Arc<dyn Type> = Arc::new(IntegerType);
+    expect_exception(
+        "Doctrine\\DBAL\\Types\\Exception\\TypeNotRegistered",
+        column.set_type(&integer_type),
+    );
+}
+
 #[test]
 fn testSetPlatformOptionJsonb() {
     let mut column = Column::new(
         "jsonb",
-        types::get_type(Types::JSON).unwrap(),
+        Types::JSON,
         &PhpArray::new(),
     )
     .unwrap();

@@ -113,7 +113,7 @@ impl ColumnEditor {
         crate::deprecations::trigger("https://github.com/doctrine/dbal/pull/7490", || {
             "Doctrine\\DBAL\\Schema\\ColumnEditor::setType is deprecated. Use ColumnEditor::setTypeName() instead.".to_owned()
         });
-        match types::get_type_registry().lookup_name(type_) {
+        match types::global_type_registry().lookup_name(type_) {
             Ok(name) => self.type_name = Some(name),
             Err(e) => {
                 self.error.get_or_insert_with(|| e.into());

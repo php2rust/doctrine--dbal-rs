@@ -21,7 +21,7 @@ use super::exception::{self, invalid_state};
 use super::name::{Name, UnqualifiedName};
 use crate::deprecations;
 use crate::exception::Exception;
-use crate::types::{self, Type};
+use crate::types::{self, Type, TypeProvider, TypeProviderProperty, TypesException};
 
 /// A `Doctrine\DBAL\Types\Type` instance as a PHP value.
 #[derive(Debug, Clone)]
@@ -74,6 +74,7 @@ pub struct Column {
     #[allow(clippy::struct_field_names, reason = "Column::$_columnDefinition")]
     column_definition: Option<String>,
     comment: String,
+    type_provider: TypeProviderProperty,
 }
 
 /// `Type|string`: what `new Column()` takes as its type.
@@ -159,6 +160,7 @@ impl Column {
             platform_options: PhpArray::new(),
             column_definition: None,
             comment: String::new(),
+            type_provider: TypeProviderProperty::default(),
         };
         match type_.into() {
             ColumnType::Type(type_) => {
@@ -322,9 +324,20 @@ impl Column {
     }
 
     fn set_type_inner(&mut self, type_: &Arc<dyn Type>) -> Result<(), Exception> {
-        self.type_name = types::get_type_registry()
-            .lookup_name(type_)
-            .map_err(Exception::from)?;
+        let type_provider = self.type_provider();
+        self.type_name = if let Some(registry) = type_provider.as_type_registry() {
+            registry.lookup_name(type_)?
+        } else {
+            let mut found = None;
+            for entry in type_provider.types() {
+                let (name, candidate) = entry?;
+                if Arc::ptr_eq(&candidate, type_) {
+                    found = Some(name);
+                    break;
+                }
+            }
+            found.ok_or_else(|| TypesException::type_not_registered(type_))?
+        };
         Ok(())
     }
 
@@ -408,7 +421,23 @@ impl Column {
     }
 
     fn get_type_inner(&self) -> Result<Arc<dyn Type>, Exception> {
-        types::get_type(&self.type_name).map_err(Exception::from)
+        self.type_provider()
+            .get(&self.type_name)
+            .map_err(Exception::from)
+    }
+
+    /// `$this->typeProvider ?? Type::getTypeRegistry()`.
+    fn type_provider(&self) -> Arc<dyn TypeProvider> {
+        self.type_provider
+            .0
+            .clone()
+            .unwrap_or_else(|| Arc::clone(types::global_type_registry()) as Arc<dyn TypeProvider>)
+    }
+
+    /// `setTypeProvider($typeProvider)` (`@internal`): the types that the
+    /// deprecated [`Self::get_type`] and [`Self::set_type`] use.
+    pub fn set_type_provider(&mut self, type_provider: Option<Arc<dyn TypeProvider>>) {
+        self.type_provider = TypeProviderProperty(type_provider);
     }
 
     pub fn get_type_name(&self) -> &str {

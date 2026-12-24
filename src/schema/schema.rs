@@ -314,13 +314,14 @@ impl Schema {
             "Doctrine\\DBAL\\Schema\\Schema::createTable is deprecated. Use Schema::edit() and SchemaEditor::addTable() instead.".to_owned()
         });
 
-        let table = Table::with_parts(
+        let mut table = Table::with_parts(
             name,
             TableParts {
                 configuration: Some(self.config.to_table_configuration()),
                 ..TableParts::default()
             },
         )?;
+        table.set_type_provider(self.config.get_type_provider());
         let key = self.add_table_inner(table)?;
 
         let options: Vec<(Key, Value)> = self

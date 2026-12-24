@@ -9,9 +9,7 @@ use php_value::{Key, PhpArray, Value};
 
 use crate::driver::Statement as DriverStatement;
 use crate::platforms::AbstractPlatform;
-use crate::{
-    Connection, Exception, ParameterType, ParameterTypes, Result, WrapperParameterType, types,
-};
+use crate::{Connection, Exception, ParameterType, ParameterTypes, Result, WrapperParameterType};
 
 type StdResult<T> = std::result::Result<T, Exception>;
 
@@ -80,7 +78,11 @@ impl<'c> Statement<'c> {
                 ));
             }
             WrapperParameterType::Name(name) => {
-                let type_ = types::get_type(&name.to_string_lossy())?;
+                let type_ = self
+                    .conn
+                    .get_configuration()
+                    .get_type_provider()
+                    .get(&name.to_string_lossy())?;
                 let value = type_.convert_to_database_value(&value, self.platform)?;
                 (value, type_.get_binding_type())
             }

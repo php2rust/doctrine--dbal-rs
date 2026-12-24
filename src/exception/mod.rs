@@ -30,6 +30,7 @@ use php_value::PhpString;
 use crate::Query;
 use crate::platforms::NotSupported;
 use crate::query::{QueryException, QueryExceptionKind};
+use crate::types::TypesException;
 
 mod driver_exception;
 
@@ -317,12 +318,21 @@ impl From<crate::ArrayParametersException> for Exception {
     }
 }
 
-impl From<crate::types::TypesException> for Exception {
-    fn from(value: crate::types::TypesException) -> Self {
-        let exception = Self::new(value.class(), value.message());
-        match value.previous() {
-            Some(previous) => exception.with_previous(previous.clone().into()),
-            None => exception,
+impl From<TypesException> for Exception {
+    fn from(value: TypesException) -> Self {
+        match value {
+            TypesException::Thrown(thrown) => {
+                let previous = thrown.previous.clone();
+                let exception = Self::from(thrown);
+                match previous {
+                    Some(previous) => exception.with_previous((*previous).clone().into()),
+                    None => exception,
+                }
+            }
+            TypesException::InvalidArgument(message) => {
+                Self::new(Self::PHP_INVALID_ARGUMENT_EXCEPTION, message)
+            }
+            other => Self::new(other.static_class(), other.message()),
         }
     }
 }

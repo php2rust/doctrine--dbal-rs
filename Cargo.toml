@@ -18,6 +18,7 @@ php2rust-doctrine-deprecations = { workspace = true }
 php-value = { workspace = true }
 php-regex = { workspace = true }
 psr-log = { workspace = true }
+symfony-service-contracts = { workspace = true }
 # The pdo_mysql driver's MySQL client: synchronous and pure Rust
 # (rust-mysql-simple), so that a lazy load can run where PHP code reads a
 # property (doctrine--orm-rs PLAN.md, D1 and D4).
@@ -133,6 +134,9 @@ psr-log = { git = "https://github.com/php2rust/php-fig--log-rs", rev = "c57d9716
 # symfony/console for the `Tools\Console` commands (optional in upstream's
 # composer.json too: `console` feature).
 symfony-console = { package = "php2rust-symfony-console", git = "https://github.com/php2rust/symfony--symfony-rs", rev = "76eed4ed8d12794187cea07bf7db208e07faf4e1" }
+# symfony/service-contracts: the service provider that a `TypeRegistry`
+# reads its types from.
+symfony-service-contracts = { git = "https://github.com/php2rust/symfony--symfony-rs", rev = "76eed4ed8d12794187cea07bf7db208e07faf4e1" }
 
 # One compatibility-tools rev for the whole build, the one symfony-rs pins.
 # psr-log and symfony/console pin their own compatibility-tools rev; this

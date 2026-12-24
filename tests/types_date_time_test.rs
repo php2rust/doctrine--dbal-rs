@@ -11,9 +11,10 @@
 use common::provider;
 use php_value::Value;
 use php2rust_doctrine_dbal::types::{ConversionError, DateTimeType, Type};
+use schema_support::expect_deprecation;
 use types_support::{StubPlatform, provider_value};
 
-use crate::{common, types_support};
+use crate::{common, schema_support, types_support};
 
 fn set_up() -> (StubPlatform, DateTimeType) {
     let platform = StubPlatform::new();
@@ -120,4 +121,14 @@ fn testConvertsNonMatchingFormatToPhpValueWithParser() {
         "1985-09-01 10:10:10",
         types_support::format(&actual, "Y-m-d H:i:s")
     );
+}
+
+#[test]
+fn testIsDeprecated() {
+    let (platform, type_) = set_up();
+    expect_deprecation("https://github.com/doctrine/dbal/pull/7575", || {
+        type_
+            .convert_to_php_value(&Value::from("1985-09-01 00:00:00"), &platform)
+            .unwrap();
+    });
 }

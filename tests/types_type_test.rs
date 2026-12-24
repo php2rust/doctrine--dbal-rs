@@ -8,33 +8,26 @@
 use std::sync::Arc;
 
 use common::{bytes, provider};
-use php_value::{PhpArray, PhpString, Thrown};
+use php_value::{PhpArray, PhpString};
 use php2rust_doctrine_dbal::exception::Exception;
 use php2rust_doctrine_dbal::platforms::AbstractPlatform;
 use php2rust_doctrine_dbal::types::{
-    Type, TypeArgument, TypeClass, TypesException, add_type, get_type, has_type, lookup_name,
+    Type, TypeArgument, TypeClass, TypeConstructor, TypesException, add_type, get_type, has_type, lookup_name,
 };
 
 use crate::common;
 
 /// `TypeWithConstructor`: a type whose constructor requires an argument.
 #[derive(Debug)]
-struct TypeWithConstructor {
+pub(crate) struct TypeWithConstructor {
     #[allow(dead_code, reason = "the fixture's public property")]
     requirement: bool,
 }
 
 impl TypeWithConstructor {
-    const CLASS: TypeClass = TypeClass {
+    pub(crate) const CLASS: TypeClass = TypeClass {
         name: "Doctrine\\DBAL\\Tests\\Types\\TypeWithConstructor",
-        // `new $class()`: PHP's ArgumentCountError.
-        construct: || {
-            Err(Thrown::new(
-                "ArgumentCountError",
-                "Too few arguments to function Doctrine\\DBAL\\Tests\\Types\\TypeWithConstructor::__construct(), 0 passed and exactly 1 expected",
-                0,
-            ))
-        },
+        constructor: TypeConstructor::RequiredParameters,
     };
 }
 
@@ -90,7 +83,7 @@ fn testAddTypeWhenTypeRequiresArguments() {
     ));
     assert_eq!(
         error.message(),
-        "To register \"some_type\" pass an instance to `Type::addType` instead."
+        "Cannot register type \"some_type\" by class \"Doctrine\\DBAL\\Tests\\Types\\TypeWithConstructor\": its constructor has required parameters. Pass an instance."
     );
 }
 

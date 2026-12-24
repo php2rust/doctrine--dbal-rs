@@ -25,7 +25,7 @@ use super::sqlite_platform::GLOBAL_INVALID_ARGUMENT_EXCEPTION;
 use crate::exception::Exception;
 use crate::schema::name::UnquotedIdentifierFolding;
 use crate::schema::{ForeignKeyConstraint, Identifier, Index, Sequence, TableDiff};
-use crate::types::{self, Types};
+use crate::types::Types;
 use crate::{TransactionIsolationLevel, deprecations};
 
 /// `OraclePlatform`.
@@ -619,7 +619,10 @@ impl AbstractPlatform for OraclePlatform {
             // Do not generate column alteration clause if type is binary and only fixed property has changed.
             // Oracle only supports binary type columns with variable length.
             // Avoids unnecessary table alteration statements.
-            let new_type = types::get_type(new_column.get_type_name()).map_err(Exception::from)?;
+            let new_type = self
+                .type_provider()
+                .get(new_column.get_type_name())
+                .map_err(Exception::from)?;
             if new_type.class() == "Doctrine\\DBAL\\Types\\BinaryType"
                 && column_diff.has_fixed_changed()
                 && count_changed_properties == 1
@@ -795,7 +798,7 @@ impl AbstractPlatform for OraclePlatform {
             ("blob", Types::BLOB),
             ("char", Types::STRING),
             ("clob", Types::TEXT),
-            ("date", Types::DATE_MUTABLE),
+            ("date", Types::DATE_IMMUTABLE),
             ("float", Types::FLOAT),
             ("integer", Types::INTEGER),
             ("long", Types::STRING),
@@ -808,8 +811,8 @@ impl AbstractPlatform for OraclePlatform {
             ("raw", Types::BINARY),
             ("real", Types::SMALLFLOAT),
             ("rowid", Types::STRING),
-            ("timestamp", Types::DATETIME_MUTABLE),
-            ("timestamptz", Types::DATETIMETZ_MUTABLE),
+            ("timestamp", Types::DATETIME_IMMUTABLE),
+            ("timestamptz", Types::DATETIMETZ_IMMUTABLE),
             ("urowid", Types::STRING),
             ("varchar", Types::STRING),
             ("varchar2", Types::STRING),

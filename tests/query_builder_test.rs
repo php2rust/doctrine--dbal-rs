@@ -1295,3 +1295,105 @@ fn testUnionAndOrderByReturnsUnionQueryWithOrderBy() {
         qb.get_sql().unwrap()
     );
 }
+
+#[test]
+fn testAddCommentSingleComment() {
+    let conn = conn();
+    let mut qb = QueryBuilder::new(&conn);
+    qb.select(&["u.id", "u.name"]).from("users", Some("u")).add_comment("This is a test query");
+
+    assert_eq!("-- This is a test query\n\nSELECT u.id, u.name FROM users u", string(&qb));
+}
+
+#[test]
+fn testAddCommentMultipleComments() {
+    let conn = conn();
+    let mut qb = QueryBuilder::new(&conn);
+    qb.select(&["u.id", "u.name"]).from("users", Some("u")).add_comment("First comment").add_comment("Second comment").add_comment("Third comment");
+
+    assert_eq!("-- First comment\n-- Second comment\n-- Third comment\n\nSELECT u.id, u.name FROM users u", string(&qb));
+}
+
+#[test]
+fn testAddCommentMultilineComment() {
+    let conn = conn();
+    let mut qb = QueryBuilder::new(&conn);
+    qb.select(&["u.id"]).from("users", Some("u")).add_comment("This is a multiline comment.\nIt can span multiple lines.");
+
+    assert_eq!("-- This is a multiline comment.\n-- It can span multiple lines.\n\nSELECT u.id FROM users u", string(&qb));
+}
+
+#[test]
+fn testAddCommentInsertQuery() {
+    let conn = conn();
+    let mut qb = QueryBuilder::new(&conn);
+    qb.insert("users").values(&[("name", "?"), ("email", "?")]).add_comment("Insert operation");
+
+    assert_eq!("-- Insert operation\n\nINSERT INTO users (name, email) VALUES(?, ?)", string(&qb));
+}
+
+#[test]
+fn testAddCommentUpdateQuery() {
+    let conn = conn();
+    let mut qb = QueryBuilder::new(&conn);
+    qb.update("users").set("name", "?").r#where("id = ?", []).add_comment("Update operation");
+
+    assert_eq!("-- Update operation\n\nUPDATE users SET name = ? WHERE id = ?", string(&qb));
+}
+
+#[test]
+fn testAddCommentDeleteQuery() {
+    let conn = conn();
+    let mut qb = QueryBuilder::new(&conn);
+    qb.delete("users").r#where("id = ?", []).add_comment("Delete operation");
+
+    assert_eq!("-- Delete operation\n\nDELETE FROM users WHERE id = ?", string(&qb));
+}
+
+#[test]
+fn testAddCommentMethodChaining() {
+    let conn = conn();
+    let mut qb = QueryBuilder::new(&conn);
+    qb.select(&["u.id"]).from("users", Some("u")).add_comment("Comment 1").r#where("u.id = ?", []).add_comment("Comment 2").order_by("u.name", None);
+
+    assert_eq!("-- Comment 1\n-- Comment 2\n\nSELECT u.id FROM users u WHERE u.id = ? ORDER BY u.name", string(&qb));
+}
+
+#[test]
+fn testAddCommentEmptyComment() {
+    let conn = conn();
+    let mut qb = QueryBuilder::new(&conn);
+    qb.select(&["u.id"]).from("users", Some("u")).add_comment("");
+
+    assert_eq!("-- \n\nSELECT u.id FROM users u", string(&qb));
+}
+
+#[test]
+fn testAddCommentSpecialCharacters() {
+    let conn = conn();
+    let mut qb = QueryBuilder::new(&conn);
+    qb.select(&["u.id"]).from("users", Some("u")).add_comment("Comment with 'quotes' and \"double quotes\"");
+
+    assert_eq!("-- Comment with 'quotes' and \"double quotes\"\n\nSELECT u.id FROM users u", string(&qb));
+}
+
+#[test]
+fn testAddCommentCommentsOutEveryLine() {
+    for (name, line_terminator) in [
+        ("line feed", "\n"),
+        ("carriage return", "\r"),
+        ("carriage return and line feed", "\r\n"),
+    ] {
+        let conn = conn();
+        let mut qb = QueryBuilder::new(&conn);
+        qb.select(&["u.id"])
+            .from("users", Some("u"))
+            .add_comment(&format!("Comment{line_terminator}DROP TABLE users; --"));
+
+        assert_eq!(
+            "-- Comment\n-- DROP TABLE users; --\n\nSELECT u.id FROM users u",
+            string(&qb),
+            "{name}"
+        );
+    }
+}

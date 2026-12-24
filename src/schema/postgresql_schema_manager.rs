@@ -36,6 +36,7 @@ use crate::platforms::postgresql::{
 use crate::platforms::sqlite::preg::{group, preg_match};
 use crate::platforms::sqlite::{assertion_error, nullable_text, text_value};
 use crate::platforms::{AbstractPlatform, PostgreSQLPlatform};
+use crate::types::Types;
 use crate::{Connection, ParameterTypes};
 
 type R<T> = Result<T, Exception>;
@@ -479,18 +480,15 @@ AND    schema_name != 'information_schema'",
             &options,
         )?;
 
+        column.set_type_provider(Some(
+            self.connection().get_configuration().get_type_provider(),
+        ));
+
         if truthy(&table_column, "collation") {
             column.set_platform_option("collation", value(&table_column, "collation"));
         }
 
-        // `Type::getType($column->getTypeName()) instanceof JsonType`
-        let type_class = crate::types::get_type(column.get_type_name())
-            .map_err(Exception::from)?
-            .class()
-            .to_owned();
-        let is_json = type_class == "Doctrine\\DBAL\\Types\\JsonType"
-            || type_class == "Doctrine\\DBAL\\Types\\JsonbType";
-        if is_json {
+        if type_ == Types::JSON {
             column.set_platform_option("jsonb", Value::Bool(jsonb));
         }
 

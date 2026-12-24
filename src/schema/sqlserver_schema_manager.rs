@@ -414,6 +414,10 @@ WHERE  name NOT IN('guest', 'INFORMATION_SCHEMA', 'sys')",
 
         let mut column = Column::new(&field_text(table_column, "name")?, type_.as_str(), &options)?;
 
+        column.set_type_provider(Some(
+            self.connection().get_configuration().get_type_provider(),
+        ));
+
         if let Some(default) = nullable_text(field(table_column, "default"))? {
             let default = parse_default_expression(&default)?;
 

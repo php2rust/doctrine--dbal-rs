@@ -10,6 +10,7 @@
 //! Upstream: doctrine/dbal src/Schema/Table.php
 
 use std::ops::Deref;
+use std::sync::Arc;
 
 use php_value::{Key, PhpArray, Value};
 
@@ -29,6 +30,7 @@ use super::table_editor::TableEditor;
 use super::unique_constraint::UniqueConstraint;
 use crate::deprecations;
 use crate::exception::Exception;
+use crate::types::TypeProvider;
 
 const LINK_EDIT: &str = "https://github.com/doctrine/dbal/pull/7389";
 
@@ -55,6 +57,7 @@ pub struct Table {
     max_identifier_length: i64,
     primary_key_constraint: Option<PrimaryKeyConstraint>,
     failed_to_parse_primary_key_constraint: bool,
+    type_provider: Option<Arc<dyn TypeProvider>>,
 }
 
 /// The parts of `new Table(...)` after the name; `Default` gives PHP's
@@ -120,6 +123,7 @@ impl Table {
             max_identifier_length: configuration.get_max_identifier_length(),
             primary_key_constraint: None,
             failed_to_parse_primary_key_constraint: false,
+            type_provider: None,
         };
 
         for column in parts.columns {
@@ -461,11 +465,18 @@ impl Table {
         options: &PhpArray,
     ) -> Result<&mut Column, Exception> {
         deprecations::trigger(LINK_EDIT, edit_deprecated("addColumn", "addColumn"));
-        let column = Column::new(name, type_name, options)?;
+        let mut column = Column::new(name, type_name, options)?;
+        column.set_type_provider(self.type_provider.clone());
         let key = self.add_column_object(column)?;
         self.columns
             .get_mut(&key)
             .ok_or_else(|| exception::column_does_not_exist(name, &self.asset.name))
+    }
+
+    /// `setTypeProvider($typeProvider)` (`@internal`): the types of the
+    /// deprecated `Column::getType()` of the columns added after it.
+    pub fn set_type_provider(&mut self, type_provider: Option<Arc<dyn TypeProvider>>) {
+        self.type_provider = type_provider;
     }
 
     /// `getRenamedColumns()`: new column name => old column name.
@@ -1052,7 +1063,8 @@ impl Table {
 
         Ok(editor
             .set_options(options)
-            .set_configuration(TableConfiguration::new(self.max_identifier_length)))
+            .set_configuration(TableConfiguration::new(self.max_identifier_length))
+            .set_type_provider(self.type_provider.clone()))
     }
 
     fn create_unique_constraint(

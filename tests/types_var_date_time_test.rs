@@ -8,9 +8,10 @@
 use php_value::Value;
 use php_value::datetime::DateTime;
 use php2rust_doctrine_dbal::types::{ConversionError, Type, VarDateTimeType};
+use schema_support::expect_deprecation;
 use types_support::StubPlatform;
 
-use crate::types_support;
+use crate::{schema_support, types_support};
 
 fn is_conversion_exception(result: &Result<Value, ConversionError>) -> bool {
     matches!(result, Err(ConversionError::Conversion(_)))
@@ -92,4 +93,14 @@ fn testConvertDateTimeToPHPValue() {
     let (platform, type_) = set_up();
     let date = DateTime::object(types_support::date("now"));
     assert_eq!(date, type_.convert_to_php_value(&date, &platform).unwrap());
+}
+
+#[test]
+fn testIsDeprecated() {
+    let (platform, type_) = set_up();
+    expect_deprecation("https://github.com/doctrine/dbal/pull/7575", || {
+        type_
+            .convert_to_php_value(&Value::from("1985-09-01 00:00:00"), &platform)
+            .unwrap();
+    });
 }

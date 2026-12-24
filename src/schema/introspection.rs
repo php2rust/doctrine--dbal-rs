@@ -235,7 +235,7 @@ impl UniqueConstraintColumnMetadataProcessor {
         self,
         row: &UniqueConstraintColumnMetadataRow,
     ) -> UniqueConstraintEditor {
-        let mut editor = UniqueConstraint::editor();
+        let mut editor = UniqueConstraint::editor().set_is_clustered(row.is_clustered());
         if let Some(name) = row.get_name() {
             editor = editor.set_quoted_name(name);
         }

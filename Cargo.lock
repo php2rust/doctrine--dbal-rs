@@ -619,7 +619,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e35d6e78f4cebb90e51d543db8fe41528851d6deeef6ef21ebd4bfdc1e784776"
 dependencies = [
  "libc",
- "windows-sys 0.61.2",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -1871,6 +1871,7 @@ dependencies = [
  "serde_json",
  "sha1 0.11.0",
  "sha2 0.11.2",
+ "symfony-service-contracts",
  "tiberius",
  "tokio",
 ]
@@ -2235,7 +2236,7 @@ dependencies = [
  "errno",
  "libc",
  "linux-raw-sys",
- "windows-sys 0.61.2",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -2583,6 +2584,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "symfony-service-contracts"
+version = "0.1.0"
+source = "git+https://github.com/php2rust/symfony--symfony-rs?rev=76eed4ed8d12794187cea07bf7db208e07faf4e1#76eed4ed8d12794187cea07bf7db208e07faf4e1"
+dependencies = [
+ "php2rust-value",
+ "psr-container",
+]
+
+[[package]]
 name = "symfony-stopwatch"
 version = "0.1.0"
 source = "git+https://github.com/php2rust/symfony--symfony-rs?rev=76eed4ed8d12794187cea07bf7db208e07faf4e1#76eed4ed8d12794187cea07bf7db208e07faf4e1"
@@ -2662,10 +2672,10 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "32497e9a4c7b38532efcdebeef879707aa9f794296a4f0244f6f69e9bc8574bd"
 dependencies = [
  "fastrand",
- "getrandom 0.4.3",
+ "getrandom 0.3.4",
  "once_cell",
  "rustix",
- "windows-sys 0.61.2",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]

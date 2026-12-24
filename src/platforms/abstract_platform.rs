@@ -43,7 +43,7 @@ use crate::sql::builder::{
     DefaultSelectSQLBuilder, DefaultUnionSQLBuilder, SelectSQLBuilder, UnionSQLBuilder,
     WithSQLBuilder,
 };
-use crate::types::{self, PhpMappingType, Type, TypesException};
+use crate::types::{self, PhpMappingType, Type, TypeProvider, TypesException};
 use crate::{LockMode, TransactionIsolationLevel, deprecations};
 
 /// `$this` as a `&dyn AbstractPlatform`, for the trait's default methods
@@ -392,6 +392,31 @@ pub trait AbstractPlatform: AsDynPlatform {
         None
     }
 
+    /// `setTypeProvider($typeProvider)`: the type provider used by this
+    /// platform to resolve Doctrine types.
+    ///
+    /// Called by the connection after it created the platform. A platform
+    /// without [`Self::platform_state`] keeps none.
+    fn set_type_provider(&self, type_provider: Arc<dyn TypeProvider>) {
+        if let Some(state) = self.platform_state() {
+            state.set_type_provider(type_provider);
+        }
+    }
+
+    /// `getTypeProvider()` (private): the global type registry when none
+    /// was injected, which is deprecated.
+    #[doc(hidden)]
+    fn type_provider(&self) -> Arc<dyn TypeProvider> {
+        self.platform_state()
+            .and_then(PlatformState::type_provider)
+            .unwrap_or_else(|| {
+                deprecations::trigger("https://github.com/doctrine/dbal/pull/7342", || {
+                    "Not injecting a type provider is deprecated. Call Doctrine\\DBAL\\Platforms\\AbstractPlatform::setTypeProvider() to provide one.".to_owned()
+                });
+                Arc::clone(types::global_type_registry()) as Arc<dyn TypeProvider>
+            })
+    }
+
     /// `getUnquotedIdentifierFolding()`: as the constructor was given
     /// (`UPPER` by default).
     fn get_unquoted_identifier_folding(&self) -> UnquotedIdentifierFolding {
@@ -419,8 +444,8 @@ pub trait AbstractPlatform: AsDynPlatform {
             .into_iter()
             .map(|(db_type, type_name)| (db_type.to_owned(), type_name.to_owned()))
             .collect();
-        for (type_name, _) in types::get_types_map() {
-            let type_ = types::get_type(&type_name).map_err(Exception::from)?;
+        for entry in self.type_provider().types() {
+            let (type_name, type_) = entry.map_err(Exception::from)?;
             for db_type in type_.get_mapped_database_types(self.as_dyn()) {
                 mapping.insert(utf8(&db_type)?.to_ascii_lowercase(), type_name.clone());
             }
@@ -455,7 +480,7 @@ pub trait AbstractPlatform: AsDynPlatform {
         Self: Sized,
     {
         self.with_doctrine_type_mapping(|_| ())?;
-        if !types::has_type(doctrine_type) {
+        if !self.type_provider().has(doctrine_type) {
             return Err(TypesException::TypeNotFound(doctrine_type.to_owned()).into());
         }
         self.with_doctrine_type_mapping(|mapping| {
@@ -474,13 +499,13 @@ pub trait AbstractPlatform: AsDynPlatform {
     ) -> Result<(), Exception> {
         let Some(state) = self.platform_state() else {
             self.initialize_all_doctrine_type_mappings()?;
-            if !types::has_type(doctrine_type) {
+            if !self.type_provider().has(doctrine_type) {
                 return Err(TypesException::TypeNotFound(doctrine_type.to_owned()).into());
             }
             return Ok(());
         };
         state.with_type_mapping(|| self.initialize_all_doctrine_type_mappings(), |_| ())?;
-        if !types::has_type(doctrine_type) {
+        if !self.type_provider().has(doctrine_type) {
             return Err(TypesException::TypeNotFound(doctrine_type.to_owned()).into());
         }
         state.with_type_mapping(
@@ -781,7 +806,9 @@ pub trait AbstractPlatform: AsDynPlatform {
     ) -> Result<Option<Arc<dyn Type>>, Exception> {
         if let Some(Value::String(type_name)) = column.get(&Key::from("typeName")) {
             let type_name = utf8(type_name)?;
-            return types::get_type(&type_name)
+            return self
+                .type_provider()
+                .get(&type_name)
                 .map(Some)
                 .map_err(Exception::from);
         }

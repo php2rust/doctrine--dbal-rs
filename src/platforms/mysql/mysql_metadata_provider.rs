@@ -432,7 +432,7 @@ ORDER BY TABLE_NAME,
         &self,
         table_name: Option<&str>,
     ) -> Rows<PrimaryKeyConstraintColumnRow> {
-        let sql = Self::constraint_columns_sql("PRIMARY KEY", table_name.is_some());
+        let sql = Self::primary_key_columns_sql(table_name.is_some());
 
         self.fetch_all_numeric(&sql, &self.constraint_params(table_name))
             .await?
@@ -449,27 +449,6 @@ ORDER BY TABLE_NAME,
             .collect()
     }
 
-    async fn get_unique_constraint_columns(
-        &self,
-        table_name: Option<&str>,
-    ) -> Rows<UniqueConstraintColumnMetadataRow> {
-        let sql = Self::constraint_columns_sql("UNIQUE", table_name.is_some());
-
-        self.fetch_all_numeric(&sql, &self.constraint_params(table_name))
-            .await?
-            .iter()
-            .map(|row| {
-                UniqueConstraintColumnMetadataRow::new(
-                    None,
-                    &cell_text(row, 0)?,
-                    None,
-                    Some(&cell_text(row, 1)?),
-                    &cell_text(row, 2)?,
-                )
-            })
-            .collect()
-    }
-
     fn constraint_params<'a>(&'a self, table_name: Option<&'a str>) -> Vec<&'a str> {
         let mut params = vec![self.database_name.as_str(), self.database_name.as_str()];
         if let Some(table_name) = table_name {
@@ -478,9 +457,8 @@ ORDER BY TABLE_NAME,
         params
     }
 
-    /// The SQL of `getPrimaryKeyConstraintColumns()` (`PRIMARY KEY`) and
-    /// `getUniqueConstraintColumns()` (`UNIQUE`).
-    fn constraint_columns_sql(constraint_type: &str, include_table_name: bool) -> String {
+    /// The SQL of `getPrimaryKeyConstraintColumns()`.
+    fn primary_key_columns_sql(include_table_name: bool) -> String {
         // The schema name is passed multiple times in the WHERE clause instead of using a JOIN condition to avoid
         // performance issues on MySQL older than 8.0 and the corresponding MariaDB versions caused by
         // https://bugs.mysql.com/bug.php?id=81347
@@ -489,12 +467,6 @@ ORDER BY TABLE_NAME,
         if include_table_name {
             conditions.push("tc.TABLE_NAME = ?");
         }
-
-        let order_by = if constraint_type == "UNIQUE" {
-            "ORDER BY tc.TABLE_NAME,\n    tc.CONSTRAINT_NAME,\n    kcu.ORDINAL_POSITION"
-        } else {
-            "ORDER BY TABLE_NAME,\n    kcu.ORDINAL_POSITION"
-        };
 
         // On MySQL < 8.0 and MariaDB, information_schema compares object names case-insensitively and so
         // conflates table names that differ only in case. The binary comparison prevents that.
@@ -508,8 +480,9 @@ FROM information_schema.TABLE_CONSTRAINTS tc
                         AND CONVERT(kcu.TABLE_NAME USING binary) = CONVERT(tc.TABLE_NAME USING binary)
                         AND kcu.CONSTRAINT_NAME = tc.CONSTRAINT_NAME
 WHERE {}
-  AND tc.CONSTRAINT_TYPE = '{constraint_type}'
-{order_by}",
+  AND tc.CONSTRAINT_TYPE = 'PRIMARY KEY'
+ORDER BY TABLE_NAME,
+    kcu.ORDINAL_POSITION",
             conditions.join(" AND "),
         )
     }
@@ -720,13 +693,15 @@ ORDER BY TABLE_NAME";
     async fn get_unique_constraint_columns_for_all_tables(
         &self,
     ) -> Option<Rows<UniqueConstraintColumnMetadataRow>> {
-        Some(self.get_unique_constraint_columns(None).await)
+        // MySQL and MariaDB implement unique constraints as unique indexes,
+        // so they are returned as indexes.
+        Some(Ok(Vec::new()))
     }
 
     async fn get_unique_constraint_columns_for_table(
         &self,
         schema_name: Option<&str>,
-        table_name: &str,
+        _table_name: &str,
     ) -> Option<Rows<UniqueConstraintColumnMetadataRow>> {
         if let Some(schema_name) = schema_name {
             return Some(Err(unsupported_name_from_non_null_schema_name(
@@ -734,7 +709,7 @@ ORDER BY TABLE_NAME";
                 &method("getUniqueConstraintColumnsForTable"),
             )));
         }
-        Some(self.get_unique_constraint_columns(Some(table_name)).await)
+        Some(Ok(Vec::new()))
     }
 
     async fn get_foreign_key_constraint_columns_for_all_tables(

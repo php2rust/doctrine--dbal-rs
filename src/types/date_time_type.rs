@@ -20,7 +20,9 @@ use super::date_type::{
     UTC, date_class, date_object, datetime_argument, format_date, from_format_or_invalid,
     immutable, mutable, passes_through,
 };
-use super::{ConversionError, ConversionException, PhpMappingType, Type};
+use super::{
+    ConversionError, ConversionException, PhpMappingType, Type, trigger_mutable_deprecation,
+};
 use crate::exception::Exception;
 use crate::platforms::AbstractPlatform;
 
@@ -136,6 +138,9 @@ macro_rules! date_time_type {
                 column: &PhpArray,
                 platform: &dyn AbstractPlatform,
             ) -> Result<PhpString, Exception> {
+                if !$immutable {
+                    trigger_mutable_deprecation($class);
+                }
                 platform.$declaration(column)
             }
 
@@ -144,6 +149,9 @@ macro_rules! date_time_type {
                 value: &Value,
                 platform: &dyn AbstractPlatform,
             ) -> Result<Value, ConversionError> {
+                if !$immutable {
+                    trigger_mutable_deprecation($class);
+                }
                 match Read::$read {
                     Read::FormatOrParseUtc => {
                         format_in_utc(value, $class, $immutable, || platform.$format())
@@ -157,6 +165,9 @@ macro_rules! date_time_type {
                 value: &Value,
                 platform: &dyn AbstractPlatform,
             ) -> Result<Value, ConversionError> {
+                if !$immutable {
+                    trigger_mutable_deprecation($class);
+                }
                 if passes_through(value, $immutable) {
                     return Ok(value.clone());
                 }
@@ -184,7 +195,7 @@ macro_rules! date_time_type {
 }
 
 date_time_type!(
-    /// Type that maps an SQL DATETIME/TIMESTAMP to a PHP `DateTime` object.
+    /// Mutable variant of [`DateTimeImmutableType`] (deprecated upstream).
     DateTimeType,
     "Doctrine\\DBAL\\Types\\DateTimeType",
     false,
@@ -194,7 +205,8 @@ date_time_type!(
 );
 
 date_time_type!(
-    /// Immutable type of [`DateTimeType`].
+    /// Type that maps an SQL DATETIME/TIMESTAMP to a PHP
+    /// `DateTimeImmutable` object.
     DateTimeImmutableType,
     "Doctrine\\DBAL\\Types\\DateTimeImmutableType",
     true,
@@ -204,9 +216,7 @@ date_time_type!(
 );
 
 date_time_type!(
-    /// `DateTime` type accepting a time zone offset. Since a PHP `DateTime`
-    /// knows its zone and the database (except `PostgreSQL`) does not, the
-    /// value is written with the platform's zone format.
+    /// Mutable variant of [`DateTimeTzImmutableType`] (deprecated upstream).
     DateTimeTzType,
     "Doctrine\\DBAL\\Types\\DateTimeTzType",
     false,
@@ -216,7 +226,9 @@ date_time_type!(
 );
 
 date_time_type!(
-    /// Immutable type of [`DateTimeTzType`].
+    /// `DateTimeImmutable` type accepting a time zone offset. A PHP date
+    /// knows its zone and the database (except `PostgreSQL`) does not, so
+    /// the value is written with the platform's zone format.
     DateTimeTzImmutableType,
     "Doctrine\\DBAL\\Types\\DateTimeTzImmutableType",
     true,
@@ -226,8 +238,8 @@ date_time_type!(
 );
 
 date_time_type!(
-    /// Type that maps an SQL DATETIME to a PHP `DateTime` object, stored
-    /// in UTC and read as UTC.
+    /// Mutable variant of [`DateTimeUtcImmutableType`] (deprecated
+    /// upstream).
     DateTimeUtcType,
     "Doctrine\\DBAL\\Types\\DateTimeUtcType",
     false,
@@ -237,7 +249,8 @@ date_time_type!(
 );
 
 date_time_type!(
-    /// Immutable type of [`DateTimeUtcType`].
+    /// Type that maps an SQL DATETIME/TIMESTAMP to a PHP
+    /// `DateTimeImmutable` object, stored in UTC and read as UTC.
     DateTimeUtcImmutableType,
     "Doctrine\\DBAL\\Types\\DateTimeUtcImmutableType",
     true,
@@ -247,9 +260,8 @@ date_time_type!(
 );
 
 date_time_type!(
-    /// Variable `DateTime` Type using the date parser instead of a format
-    /// (`extends DateTimeType`): microseconds and zones as the database
-    /// gives them.
+    /// Mutable variant of [`VarDateTimeImmutableType`] (deprecated
+    /// upstream; `extends DateTimeType`).
     VarDateTimeType,
     "Doctrine\\DBAL\\Types\\VarDateTimeType",
     false,
@@ -259,8 +271,9 @@ date_time_type!(
 );
 
 date_time_type!(
-    /// Immutable type of [`VarDateTimeType`] (`extends
-    /// DateTimeImmutableType`).
+    /// Variable date-time type using the date parser instead of a format
+    /// (`extends DateTimeImmutableType`): microseconds and zones as the
+    /// database gives them.
     VarDateTimeImmutableType,
     "Doctrine\\DBAL\\Types\\VarDateTimeImmutableType",
     true,

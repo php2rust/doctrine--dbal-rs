@@ -44,6 +44,12 @@ fn is_special(byte: u8) -> bool {
     matches!(byte, b':' | b'?' | b'\'' | b'"' | b'`' | b'[' | b'-' | b'/')
 }
 
+/// How many tokens one `other` fragment has at most.
+///
+/// Upstream: an unbounded run exhausts `pcre.backtrack_limit` on
+/// multi-megabyte statements.
+const MAX_TOKENS_PER_MATCH: usize = 64;
+
 /// PCRE's `\w` without the `u` flag (PHP's built-in C tables).
 fn is_word(byte: u8) -> bool {
     byte.is_ascii_alphanumeric() || byte == b'_'
@@ -86,7 +92,7 @@ impl Parser {
         Ok(())
     }
 
-    /// `(?P<named>…)|(?P<positional>…)|(?P<other>sqlPattern|SPECIAL)` at
+    /// `(?P<named>…)|(?P<positional>…)|(?P<other>(?&token){1,64}+|SPECIAL)` at
     /// `offset`, which is below `sql.len()`. Every byte is either OTHER or
     /// SPECIAL, so some alternative always matches at least one byte.
     fn token(self, sql: &[u8], offset: usize) -> (Token, usize) {
@@ -96,8 +102,24 @@ impl Parser {
         if positional_parameter(sql, offset) {
             return (Token::Positional, 1);
         }
-        let length = self
-            .string_literal(sql, offset, b'\'')
+        let mut length = 0;
+        for _ in 0..MAX_TOKENS_PER_MATCH {
+            let next = offset + length;
+            if next == sql.len() {
+                break;
+            }
+            let Some(token) = self.sql_token(sql, next) else {
+                break;
+            };
+            length += token;
+        }
+        // SPECIAL: one byte of the class.
+        (Token::Other, length.max(1))
+    }
+
+    /// `(?<token>sqlPattern)`: the length of the token at `offset`.
+    fn sql_token(self, sql: &[u8], offset: usize) -> Option<usize> {
+        self.string_literal(sql, offset, b'\'')
             .or_else(|| self.string_literal(sql, offset, b'"'))
             .or_else(|| backtick_identifier(sql, offset))
             .or_else(|| bracket_identifier(sql, offset))
@@ -105,9 +127,6 @@ impl Parser {
             .or_else(|| one_line_comment(sql, offset))
             .or_else(|| multi_line_comment(sql, offset))
             .or_else(|| other(sql, offset))
-            // SPECIAL: one byte of the class.
-            .unwrap_or(1);
-        (Token::Other, length)
     }
 
     fn string_literal(self, sql: &[u8], offset: usize, delimiter: u8) -> Option<usize> {
@@ -138,10 +157,8 @@ fn positional_parameter(sql: &[u8], offset: usize) -> bool {
         && sql.get(offset + 1) != Some(&b'?')
 }
 
-/// `<d>((\\.)|(?![<d>\\]).)*<d>`, with `s`: a backslash escapes any next
-/// byte. Without a closing delimiter there is no match: no shorter
-/// repetition can end at a delimiter, since the second branch never
-/// consumes one and the first consumes it only after a backslash.
+/// `<d>[^<d>\\]*+(?:\\.[^<d>\\]*+)*+<d>`, with `s`: a backslash escapes any
+/// next byte. Without a closing delimiter there is no match.
 fn my_sql_string_literal(sql: &[u8], offset: usize, delimiter: u8) -> Option<usize> {
     if sql[offset] != delimiter {
         return None;
@@ -163,7 +180,7 @@ fn my_sql_string_literal(sql: &[u8], offset: usize, delimiter: u8) -> Option<usi
     None
 }
 
-/// `<d>[^<d>]*<d>`.
+/// `<d>[^<d>]*+<d>`.
 fn ansi_sql_string_literal(sql: &[u8], offset: usize, delimiter: u8) -> Option<usize> {
     delimited(sql, offset, delimiter, delimiter)
 }
@@ -173,7 +190,7 @@ fn backtick_identifier(sql: &[u8], offset: usize) -> Option<usize> {
     delimited(sql, offset, b'`', b'`')
 }
 
-/// `BRACKET_IDENTIFIER`: `(?<!\b(?i:ARRAY))\[(?:[^\]])*\]`.
+/// `BRACKET_IDENTIFIER`: `(?<!\b(?i:ARRAY))\[[^\]]*+\]`.
 fn bracket_identifier(sql: &[u8], offset: usize) -> Option<usize> {
     if sql[offset] != b'[' || after_array_keyword(sql, offset) {
         return None;
@@ -219,9 +236,8 @@ fn one_line_comment(sql: &[u8], offset: usize) -> Option<usize> {
     Some(2 + length)
 }
 
-/// `MULTI_LINE_COMMENT`: `/\*([^*]+|\*+[^/*])*\**\*/`, which ends at the
-/// first `*/` after the opening `/*` (the repetition cannot consume a `*`
-/// followed by `/`). Without one there is no match.
+/// `MULTI_LINE_COMMENT`: `/\*[^*]*+\*++(?:[^/*][^*]*+\*++)*+/`, which ends
+/// at the first `*/` after the opening `/*`. Without one there is no match.
 fn multi_line_comment(sql: &[u8], offset: usize) -> Option<usize> {
     if !sql[offset..].starts_with(b"/*") {
         return None;
@@ -233,7 +249,7 @@ fn multi_line_comment(sql: &[u8], offset: usize) -> Option<usize> {
         .map(|end| body + end + 2 - offset)
 }
 
-/// `OTHER`: `[^SPECIAL_CHARS]+`.
+/// `OTHER`: `[^SPECIAL_CHARS]++`.
 fn other(sql: &[u8], offset: usize) -> Option<usize> {
     let length = sql[offset..]
         .iter()

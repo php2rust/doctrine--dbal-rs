@@ -42,11 +42,11 @@ impl ExceptionConverterInterface for ExceptionConverter {
         }
         let class = match code {
             1008 => Exception::DATABASE_DOES_NOT_EXIST,
-            1213 => Exception::DEADLOCK_EXCEPTION,
+            1020 | 1213 => Exception::DEADLOCK_EXCEPTION,
             1205 => Exception::LOCK_WAIT_TIMEOUT_EXCEPTION,
             1050 => Exception::TABLE_EXISTS_EXCEPTION,
             1051 | 1146 => Exception::TABLE_NOT_FOUND_EXCEPTION,
-            1216 | 1217 | 1451 | 1452 | 1701 => {
+            1216 | 1217 | 1451 | 1452 | 1701 | 4271 => {
                 Exception::FOREIGN_KEY_CONSTRAINT_VIOLATION_EXCEPTION
             }
             1062 | 1557 | 1569 | 1586 => Exception::UNIQUE_CONSTRAINT_VIOLATION_EXCEPTION,

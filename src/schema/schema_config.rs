@@ -5,7 +5,11 @@
 //!
 //! Upstream: doctrine/dbal src/Schema/SchemaConfig.php src/Schema/TableConfiguration.php
 
+use std::sync::Arc;
+
 use php_value::PhpArray;
+
+use crate::types::{TypeProvider, TypeProviderProperty};
 
 /// Configuration for a Schema.
 #[derive(Debug, Clone, PartialEq)]
@@ -13,6 +17,7 @@ pub struct SchemaConfig {
     max_identifier_length: i64,
     name: Option<String>,
     default_table_options: PhpArray,
+    type_provider: TypeProviderProperty,
 }
 
 impl Default for SchemaConfig {
@@ -21,6 +26,7 @@ impl Default for SchemaConfig {
             max_identifier_length: 63,
             name: None,
             default_table_options: PhpArray::new(),
+            type_provider: TypeProviderProperty::default(),
         }
     }
 }
@@ -54,6 +60,17 @@ impl SchemaConfig {
 
     pub fn set_default_table_options(&mut self, default_table_options: PhpArray) {
         self.default_table_options = default_table_options;
+    }
+
+    /// `getTypeProvider()` (`@internal`): the types of the deprecated
+    /// `Column::getType()`.
+    pub fn get_type_provider(&self) -> Option<Arc<dyn TypeProvider>> {
+        self.type_provider.0.clone()
+    }
+
+    /// `setTypeProvider($typeProvider)` (`@internal`).
+    pub fn set_type_provider(&mut self, type_provider: Arc<dyn TypeProvider>) {
+        self.type_provider = TypeProviderProperty(Some(type_provider));
     }
 
     pub fn to_table_configuration(&self) -> TableConfiguration {

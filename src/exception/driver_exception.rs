@@ -116,7 +116,6 @@ pub(super) fn parents(class: &str) -> &'static [&'static str] {
         | Exception::OCI8_ERROR
         | Exception::OCI8_CONNECTION_FAILED
         | Exception::OCI8_INVALID_CONFIGURATION
-        | Exception::OCI8_NON_TERMINATED_STRING_LITERAL
         | Exception::OCI8_UNKNOWN_PARAMETER_INDEX
         | Exception::IBMDB2_CANNOT_COPY_STREAM_TO_STREAM
         | Exception::IBMDB2_CANNOT_CREATE_TEMPORARY_FILE
@@ -289,8 +288,6 @@ impl Exception {
         "Doctrine\\DBAL\\Driver\\OCI8\\Exception\\ConnectionFailed";
     pub const OCI8_INVALID_CONFIGURATION: &'static str =
         "Doctrine\\DBAL\\Driver\\OCI8\\Exception\\InvalidConfiguration";
-    pub const OCI8_NON_TERMINATED_STRING_LITERAL: &'static str =
-        "Doctrine\\DBAL\\Driver\\OCI8\\Exception\\NonTerminatedStringLiteral";
     pub const OCI8_UNKNOWN_PARAMETER_INDEX: &'static str =
         "Doctrine\\DBAL\\Driver\\OCI8\\Exception\\UnknownParameterIndex";
     /// `Doctrine\DBAL\Driver\IBMDB2\Exception\*`.

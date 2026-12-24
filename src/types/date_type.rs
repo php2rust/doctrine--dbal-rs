@@ -16,7 +16,9 @@ use php_value::date_create::create_from_format;
 use php_value::datetime::{DateTime, DateTimeImmutable, TimeZone};
 use php_value::{Object, PhpArray, PhpString, Thrown, Value};
 
-use super::{ConversionError, ConversionException, PhpMappingType, Type};
+use super::{
+    ConversionError, ConversionException, PhpMappingType, Type, trigger_mutable_deprecation,
+};
 use crate::exception::Exception;
 use crate::platforms::AbstractPlatform;
 
@@ -175,6 +177,9 @@ macro_rules! date_type {
                 column: &PhpArray,
                 platform: &dyn AbstractPlatform,
             ) -> Result<PhpString, Exception> {
+                if !$immutable {
+                    trigger_mutable_deprecation($class);
+                }
                 platform.$declaration(column)
             }
 
@@ -183,6 +188,9 @@ macro_rules! date_type {
                 value: &Value,
                 platform: &dyn AbstractPlatform,
             ) -> Result<Value, ConversionError> {
+                if !$immutable {
+                    trigger_mutable_deprecation($class);
+                }
                 format_date(value, $class, $immutable, || platform.$format())
             }
 
@@ -193,6 +201,9 @@ macro_rules! date_type {
                 value: &Value,
                 platform: &dyn AbstractPlatform,
             ) -> Result<Value, ConversionError> {
+                if !$immutable {
+                    trigger_mutable_deprecation($class);
+                }
                 if passes_through(value, $immutable) {
                     return Ok(value.clone());
                 }
@@ -208,7 +219,7 @@ macro_rules! date_type {
 }
 
 date_type!(
-    /// Type that maps an SQL DATE to a PHP `DateTime` object.
+    /// Mutable variant of [`DateImmutableType`] (deprecated upstream).
     DateType,
     "Doctrine\\DBAL\\Types\\DateType",
     false,
@@ -218,7 +229,7 @@ date_type!(
 );
 
 date_type!(
-    /// Immutable type of [`DateType`].
+    /// Type that maps an SQL DATE to a PHP `DateTimeImmutable` object.
     DateImmutableType,
     "Doctrine\\DBAL\\Types\\DateImmutableType",
     true,
@@ -228,7 +239,7 @@ date_type!(
 );
 
 date_type!(
-    /// Type that maps an SQL TIME to a PHP `DateTime` object.
+    /// Mutable variant of [`TimeImmutableType`] (deprecated upstream).
     TimeType,
     "Doctrine\\DBAL\\Types\\TimeType",
     false,
@@ -238,7 +249,7 @@ date_type!(
 );
 
 date_type!(
-    /// Immutable type of [`TimeType`].
+    /// Type that maps an SQL TIME to a PHP `DateTimeImmutable` object.
     TimeImmutableType,
     "Doctrine\\DBAL\\Types\\TimeImmutableType",
     true,

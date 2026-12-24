@@ -420,7 +420,8 @@ ORDER BY s.name,
             "SELECT s.name,
        t.name,
        i.name,
-       c.name
+       c.name,
+       i.type
 FROM sys.schemas s
          INNER JOIN sys.tables t
                     ON t.schema_id = s.schema_id
@@ -450,6 +451,7 @@ ORDER BY s.name,
                     None,
                     Some(&cell_text(row, 2)?),
                     &cell_text(row, 3)?,
+                    Some(cell_int(row, 4) == 1),
                 )
             })
             .collect()
