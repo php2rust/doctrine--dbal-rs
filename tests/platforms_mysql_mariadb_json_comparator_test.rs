@@ -1,5 +1,5 @@
 //! Port of tests/Platforms/MySQL/MariaDBJsonComparatorTest.php at
-//! doctrine/dbal c435cd7ea33e17d2a89288caf994cf3d4549b879. The provider's
+//! doctrine/dbal 1b56fbfb22704712786fea81ff4bb156fcc6427e. The provider's
 //! rows are recorded (`Platforms/MySQL/MariaDBJsonComparatorTest`).
 //!
 //! Upstream: doctrine/dbal tests/Platforms/MySQL/MariaDBJsonComparatorTest.php

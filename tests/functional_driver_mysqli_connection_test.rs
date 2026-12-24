@@ -1,5 +1,5 @@
 //! Port of tests/Functional/Driver/Mysqli/ConnectionTest.php at
-//! doctrine/dbal c435cd7ea33e17d2a89288caf994cf3d4549b879, on a live
+//! doctrine/dbal 1b56fbfb22704712786fea81ff4bb156fcc6427e, on a live
 //! server with the mysqli driver (the `mysqli` cargo feature and a
 //! `mysqli://` `DBAL_TEST_MYSQL_URL`); otherwise each test is skipped, as
 //! upstream's `setUp()` skips it.

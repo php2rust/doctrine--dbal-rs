@@ -1048,7 +1048,11 @@ macro_rules! impl_abstract_mysql_platform {
         }
 
         /// Deprecated upstream.
+        #[track_caller]
         fn supports_column_length_indexes(&self) -> bool {
+            $crate::deprecations::trigger_if_caller_is_outside("https://github.com/doctrine/dbal/pull/6886", || {
+                "Doctrine\\DBAL\\Platforms\\AbstractMySQLPlatform::supportsColumnLengthIndexes is deprecated.".to_owned()
+            });
             true
         }
 

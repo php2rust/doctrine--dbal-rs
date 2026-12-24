@@ -1,6 +1,6 @@
 //! Port of tests/Functional/Platform/ColumnTest/SQLite.php and the tests
 //! it inherits from tests/Functional/Platform/AbstractColumnTestCase.php,
-//! at doctrine/dbal c435cd7ea33e17d2a89288caf994cf3d4549b879, on
+//! at doctrine/dbal 1b56fbfb22704712786fea81ff4bb156fcc6427e, on
 //! `pdo_sqlite` in memory. Names and assertions are PHPUnit's; a data
 //! provider's cases run in one test, in order.
 //!

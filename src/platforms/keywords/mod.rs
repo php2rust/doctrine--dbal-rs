@@ -20,7 +20,12 @@ pub struct KeywordList {
 
 impl KeywordList {
     /// A keyword list of `class` whose `getKeywords()` is `get_keywords`.
+    #[track_caller]
     pub fn new(class: &'static str, get_keywords: fn() -> &'static [&'static str]) -> Self {
+        crate::deprecations::trigger_if_caller_is_outside(
+            "https://github.com/doctrine/dbal/pull/6607",
+            || format!("{class} is deprecated."),
+        );
         Self {
             class,
             get_keywords,
@@ -78,6 +83,7 @@ impl SQLiteKeywords {
 
     /// `new SQLiteKeywords()`.
     #[allow(clippy::new_ret_no_self, reason = "the list is a KeywordList")]
+    #[track_caller]
     pub fn new() -> KeywordList {
         KeywordList::new(Self::CLASS, Self::get_keywords)
     }

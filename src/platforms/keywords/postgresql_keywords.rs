@@ -16,6 +16,7 @@ impl PostgreSQLKeywords {
 
     /// `new PostgreSQLKeywords()`.
     #[allow(clippy::new_ret_no_self, reason = "the list is a KeywordList")]
+    #[track_caller]
     pub fn new() -> KeywordList {
         KeywordList::new(Self::CLASS, Self::get_keywords)
     }

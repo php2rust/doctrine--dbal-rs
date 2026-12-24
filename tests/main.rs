@@ -36,6 +36,7 @@ mod configuration_test;
 mod connection_cached_query_test;
 mod connection_test;
 mod date_vectors;
+mod deprecations_test;
 mod driver_abstract_oracle_driver_easy_connect_string_test;
 mod driver_ibm_db2_data_source_name_test;
 mod driver_manager_test;

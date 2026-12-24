@@ -50,6 +50,7 @@ impl PhpObject for TypeObject {
 }
 
 const LINK_TYPE_INSTANCE: &str = "https://github.com/doctrine/dbal/pull/7490";
+const LINK_SETTERS: &str = "https://github.com/doctrine/dbal/pull/7381";
 const LINK_JSONB: &str = "https://github.com/doctrine/dbal/pull/6939";
 
 /// Object representation of a database column.
@@ -184,7 +185,9 @@ impl Column {
     }
 
     /// `setOptions($options)` (deprecated upstream; use `Column::editor()`).
+    #[track_caller]
     pub fn set_options(&mut self, options: &PhpArray) -> Result<&mut Self, Exception> {
+        setter_deprecation("setOptions", "");
         self.set_options_inner(options)?;
         Ok(self)
     }
@@ -318,7 +321,9 @@ impl Column {
     }
 
     /// `setType($type)` (deprecated upstream).
+    #[track_caller]
     pub fn set_type(&mut self, type_: &Arc<dyn Type>) -> Result<&mut Self, Exception> {
+        setter_deprecation("setType", " and ColumnEditor::setTypeName()");
         self.set_type_inner(type_)?;
         Ok(self)
     }
@@ -346,43 +351,62 @@ impl Column {
         self
     }
 
+    #[track_caller]
     pub fn set_length(&mut self, length: Option<i64>) -> &mut Self {
+        setter_deprecation("setLength", " and ColumnEditor::setLength()");
         self.length = length;
         self
     }
 
+    #[track_caller]
     pub fn set_precision(&mut self, precision: Option<i64>) -> &mut Self {
+        setter_deprecation("setPrecision", " and ColumnEditor::setPrecision()");
         self.precision = precision;
         self
     }
 
+    #[track_caller]
     pub fn set_scale(&mut self, scale: i64) -> &mut Self {
+        setter_deprecation("setScale", " and ColumnEditor::setScale()");
         self.scale = scale;
         self
     }
 
+    #[track_caller]
     pub fn set_unsigned(&mut self, unsigned: bool) -> &mut Self {
+        setter_deprecation("setUnsigned", " and ColumnEditor::setUnsigned()");
         self.unsigned = unsigned;
         self
     }
 
+    #[track_caller]
     pub fn set_fixed(&mut self, fixed: bool) -> &mut Self {
+        setter_deprecation("setFixed", " and ColumnEditor::setFixed()");
         self.fixed = fixed;
         self
     }
 
+    #[track_caller]
     pub fn set_notnull(&mut self, notnull: bool) -> &mut Self {
+        setter_deprecation("setNotnull", " and ColumnEditor::setNotNull()");
         self.notnull = notnull;
         self
     }
 
+    #[track_caller]
     pub fn set_default(&mut self, default: Value) -> &mut Self {
+        setter_deprecation("setDefault", " and ColumnEditor::setDefaultValue()");
         self.default = default;
         self
     }
 
     /// `setPlatformOptions($platformOptions)`.
+    #[track_caller]
     pub fn set_platform_options(&mut self, platform_options: PhpArray) -> &mut Self {
+        setter_deprecation(
+            "setPlatformOptions",
+            " and the option-specific ColumnEditor methods (setCharset(), setCollation(), setMinimumValue(), setMaximumValue(), setEnumType())",
+        );
         if platform_options
             .get(&Key::from("jsonb"))
             .is_some_and(Value::is_truthy)
@@ -398,7 +422,12 @@ impl Column {
     }
 
     /// `setPlatformOption($name, $value)`.
+    #[track_caller]
     pub fn set_platform_option(&mut self, name: &str, value: Value) -> &mut Self {
+        setter_deprecation(
+            "setPlatformOption",
+            " and the option-specific ColumnEditor methods (setCharset(), setCollation(), setMinimumValue(), setMaximumValue(), setEnumType())",
+        );
         if name == "jsonb" && value.is_truthy() {
             jsonb_deprecation();
         }
@@ -406,7 +435,12 @@ impl Column {
         self
     }
 
+    #[track_caller]
     pub fn set_column_definition(&mut self, value: Option<&str>) -> &mut Self {
+        setter_deprecation(
+            "setColumnDefinition",
+            " and ColumnEditor::setColumnDefinition()",
+        );
         self.column_definition = value.map(str::to_owned);
         self
     }
@@ -538,12 +572,16 @@ impl Column {
         self.autoincrement
     }
 
+    #[track_caller]
     pub fn set_autoincrement(&mut self, flag: bool) -> &mut Self {
+        setter_deprecation("setAutoincrement", " and ColumnEditor::setAutoincrement()");
         self.autoincrement = flag;
         self
     }
 
+    #[track_caller]
     pub fn set_comment(&mut self, comment: &str) -> &mut Self {
+        setter_deprecation("setComment", " and ColumnEditor::setComment()");
         comment.clone_into(&mut self.comment);
         self
     }
@@ -552,7 +590,9 @@ impl Column {
         &self.comment
     }
 
+    #[track_caller]
     pub fn set_values(&mut self, values: PhpArray) -> &mut Self {
+        setter_deprecation("setValues", " and ColumnEditor::setValues()");
         self.values = values;
         self
     }
@@ -639,8 +679,19 @@ impl Deref for Column {
     }
 }
 
+/// The notice of a deprecated setter.
+#[track_caller]
+fn setter_deprecation(method: &str, editor: &str) {
+    deprecations::trigger_if_caller_is_outside(LINK_SETTERS, || {
+        format!(
+            "Doctrine\\DBAL\\Schema\\Column::{method} is deprecated. Use Column::editor(){editor} instead."
+        )
+    });
+}
+
+#[track_caller]
 fn jsonb_deprecation() {
-    deprecations::trigger_if_called_from_outside(LINK_JSONB, || {
+    deprecations::trigger_if_caller_is_outside(LINK_JSONB, || {
         "The \"jsonb\" column platform option is deprecated. Use the \"JSONB\" type instead."
             .to_owned()
     });

@@ -164,6 +164,10 @@ namespace {
                     continue;
                 }
                 $provider = $attribute->getArguments()[0];
+                // Megabytes of repeated SQL: tests/parser_test.rs builds the rows.
+                if ($provider === 'largeStatementsProvider') {
+                    continue;
+                }
                 $rows = [];
                 foreach ($reflection->getMethod($provider)->invoke(null) as $name => $arguments) {
                     $rows[] = [(string) $name, array_map('dbal_typed', array_values($arguments))];

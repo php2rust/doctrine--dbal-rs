@@ -1,11 +1,11 @@
 //! Port of tests/Types/TypeTest.php (and its fixture TypeWithConstructor.php) at doctrine/dbal
-//! c435cd7ea33e17d2a89288caf994cf3d4549b879. Names and assertions are
+//! 1b56fbfb22704712786fea81ff4bb156fcc6427e. Names and assertions are
 //! PHPUnit's; `createStub()`/`createMock()` platforms are
 //! `types_support::StubPlatform`.
 //!
 //! Upstream: doctrine/dbal tests/Types/TypeTest.php tests/Types/TypeWithConstructor.php
 
-use std::sync::Arc;
+use std::sync::{Arc, LazyLock};
 
 use common::{bytes, provider};
 use php_value::{PhpArray, PhpString};
@@ -74,9 +74,14 @@ fn testDefaultTypesReverseLookup() {
     }
 }
 
+/// Upstream's tests share the global registry and run in order: this call
+/// comes before [`testAddTypeInstance`] registers the name.
+static REQUIRES_ARGUMENTS: LazyLock<Result<(), TypesException>> =
+    LazyLock::new(|| add_type("some_type", TypeArgument::Class(TypeWithConstructor::CLASS)));
+
 #[test]
 fn testAddTypeWhenTypeRequiresArguments() {
-    let error = add_type("some_type", TypeArgument::Class(TypeWithConstructor::CLASS)).unwrap_err();
+    let error = LazyLock::force(&REQUIRES_ARGUMENTS).as_ref().unwrap_err();
 
     assert!(matches!(
         error,
@@ -90,6 +95,7 @@ fn testAddTypeWhenTypeRequiresArguments() {
 
 #[test]
 fn testAddTypeInstance() {
+    LazyLock::force(&REQUIRES_ARGUMENTS);
     assert!(!has_type("some_type"));
     add_type(
         "some_type",

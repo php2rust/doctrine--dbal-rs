@@ -690,6 +690,10 @@ ORDER BY TABLE_NAME";
             .await
     }
 
+    #[allow(
+        clippy::unused_async_trait_impl,
+        reason = "preserves the async interface across implementations"
+    )]
     async fn get_unique_constraint_columns_for_all_tables(
         &self,
     ) -> Option<Rows<UniqueConstraintColumnMetadataRow>> {
@@ -698,6 +702,10 @@ ORDER BY TABLE_NAME";
         Some(Ok(Vec::new()))
     }
 
+    #[allow(
+        clippy::unused_async_trait_impl,
+        reason = "preserves the async interface across implementations"
+    )]
     async fn get_unique_constraint_columns_for_table(
         &self,
         schema_name: Option<&str>,

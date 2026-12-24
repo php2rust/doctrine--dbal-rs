@@ -1,5 +1,5 @@
 //! Port of tests/Schema/SequenceEditorTest.php at doctrine/dbal
-//! c435cd7ea33e17d2a89288caf994cf3d4549b879. Names and assertions are
+//! 1b56fbfb22704712786fea81ff4bb156fcc6427e. Names and assertions are
 //! PHPUnit's. `SequenceEditor` keeps the error of a setter and returns
 //! it from `create()` (PHP throws from the setter).
 //!

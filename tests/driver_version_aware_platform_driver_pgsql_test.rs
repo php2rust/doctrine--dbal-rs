@@ -1,5 +1,5 @@
 //! Port of the `PostgreSQL` test of tests/Driver/VersionAwarePlatformDriverTest.php
-//! at doctrine/dbal c435cd7ea33e17d2a89288caf994cf3d4549b879:
+//! at doctrine/dbal 1b56fbfb22704712786fea81ff4bb156fcc6427e:
 //! `testPDOPgSQL` with `postgreSQLVersionProvider()` (its cases run in
 //! one test), and `testPgSQL` (the `pgsql` cargo feature).
 //!

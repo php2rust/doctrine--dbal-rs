@@ -8,11 +8,15 @@
 //! `Deprecation::triggerIfCalledFromOutside()` is raised only by the
 //! public entry points; the package's own code calls internal variants
 //! that do not raise it, which gives PHP's result for callers outside
-//! the package (an application or a test).
+//! the package (an application or a test). A method that the package's own
+//! code calls too is `#[track_caller]` and asks
+//! [`trigger_if_caller_is_outside()`], which looks at the caller's file, as
+//! PHP looks at the backtrace.
 //!
 //! Upstream: none
 
 use std::fmt::{self, Display};
+use std::panic::Location;
 
 pub use php2rust_doctrine_deprecations::Deprecation;
 
@@ -54,4 +58,20 @@ pub(crate) fn trigger(link: &str, message: impl Fn() -> String) {
 #[track_caller]
 pub(crate) fn trigger_if_called_from_outside(link: &str, message: impl Fn() -> String) {
     trigger(link, message);
+}
+
+/// `Deprecation::triggerIfCalledFromOutside('doctrine/dbal', ...)` in a
+/// `#[track_caller]` method: triggers unless this package's own source has
+/// the call.
+///
+/// The body of such a method must not call another one: that would see the
+/// first method's caller. The body is a function of its own then.
+#[track_caller]
+pub(crate) fn trigger_if_caller_is_outside(link: &str, message: impl Fn() -> String) {
+    // The path of this file without its name: the package's `src`
+    // directory, as the compiler writes the path of each caller.
+    let source = file!().trim_end_matches("deprecations.rs");
+    if !Location::caller().file().starts_with(source) {
+        trigger(link, message);
+    }
 }

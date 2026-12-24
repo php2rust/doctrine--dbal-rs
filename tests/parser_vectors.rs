@@ -3,10 +3,6 @@
 //! statements parsed in ANSI and `MySQL` mode, compared call by call, and
 //! expansion cases the upstream tests leave open.
 //!
-//! PHP refuses some statements at a PCRE limit (README.md, Differences).
-//! For those, the check is that the statement is one of the documented
-//! cases; any other difference fails.
-//!
 //! Upstream: none
 
 use std::convert::Infallible;
@@ -56,51 +52,15 @@ fn parse(sql: &[u8], my_sql: bool) -> Vec<Call> {
     recorder.calls
 }
 
-/// An `/*` that the Rust parser read as a lone `/`: no `*/` closes it.
-fn unterminated_comment(calls: &[Call]) -> bool {
-    calls.windows(2).any(|pair| {
-        matches!(&pair[0], Call::Other(slash) if slash == b"/")
-            && matches!(&pair[1], Call::Other(next) if next.first() == Some(&b'*'))
-    })
-}
-
 #[test]
 fn parser_matches_php() {
     let rows = data()["parser"].as_array().expect("parser rows");
-    let (mut matched, mut backtrack, mut jit) = (0, 0, 0);
+    let mut matched = 0;
     for row in rows {
         let sql = base64(row[0].as_str().expect("sql")).expect("base64");
         for (my_sql, recorded) in [(false, &row[1]), (true, &row[2])] {
             let calls = parse(&sql, my_sql);
             let shown = String::from_utf8_lossy(&sql[..sql.len().min(80)]).into_owned();
-            if recorded[0] == "throws" {
-                let message = recorded[2].as_str().expect("message");
-                match message {
-                    "Backtrack limit exhausted" => {
-                        assert!(
-                            unterminated_comment(&calls),
-                            "{shown:?} (MySQL {my_sql}): {message}"
-                        );
-                        backtrack += 1;
-                    }
-                    "JIT stack limit exhausted" => {
-                        let longest = calls
-                            .iter()
-                            .map(|c| match c {
-                                Call::Other(s) | Call::Named(s) | Call::Positional(s) => s.len(),
-                            })
-                            .max()
-                            .unwrap_or(0);
-                        assert!(
-                            longest >= 6000 || unterminated_comment(&calls),
-                            "{shown:?} (MySQL {my_sql}): {message}"
-                        );
-                        jit += 1;
-                    }
-                    other => panic!("{shown:?} (MySQL {my_sql}): unexpected PHP error {other}"),
-                }
-                continue;
-            }
             let expected: Vec<Call> = recorded
                 .as_array()
                 .expect("calls")
@@ -118,9 +78,7 @@ fn parser_matches_php() {
             matched += 1;
         }
     }
-    eprintln!(
-        "parser: {matched} parses match PHP; PHP refused {backtrack} (backtrack limit) and {jit} (JIT stack)"
-    );
+    eprintln!("parser: {matched} parses match PHP");
     assert!(matched > 5000, "{matched}");
 }
 

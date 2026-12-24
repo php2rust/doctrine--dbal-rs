@@ -86,6 +86,14 @@ pub struct Index {
 
 const LINK_FLAGS: &str = "https://github.com/doctrine/dbal/pull/6886";
 
+/// The notice of a deprecated getter that the package's own code uses too.
+#[track_caller]
+fn getter_deprecation(method: &str, instead: &str) {
+    deprecations::trigger_if_caller_is_outside(LINK_FLAGS, || {
+        format!("Doctrine\\DBAL\\Schema\\Index::{method} is deprecated. Use {instead} instead.")
+    });
+}
+
 impl Index {
     pub const CLASS: &'static str = "Doctrine\\DBAL\\Schema\\Index";
 
@@ -266,11 +274,21 @@ impl Index {
     }
 
     /// Is the index neither unique nor primary key?
+    #[track_caller]
     pub fn is_simple_index(&self) -> bool {
+        getter_deprecation(
+            "isSimpleIndex",
+            "Index::getType() and compare with IndexType::REGULAR",
+        );
         !self.is_primary && !self.is_unique
     }
 
+    #[track_caller]
     pub fn is_unique(&self) -> bool {
+        getter_deprecation(
+            "isUnique",
+            "Index::getType() and compare with IndexType::UNIQUE",
+        );
         self.is_unique
     }
 
@@ -279,7 +297,9 @@ impl Index {
     }
 
     /// `hasColumnAtPosition($name, $pos)`.
+    #[track_caller]
     pub fn has_column_at_position(&self, name: &str, pos: usize) -> bool {
+        getter_deprecation("hasColumnAtPosition", "Index::getIndexedColumns()");
         let name = trim_quotes(&name.to_ascii_lowercase());
         let index_columns: Vec<String> = self
             .get_unquoted_columns()

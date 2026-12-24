@@ -1,5 +1,5 @@
 //! Port of tests/Driver/Mysqli/ConnectionTest.php at doctrine/dbal
-//! c435cd7ea33e17d2a89288caf994cf3d4549b879 (the `mysqli` cargo feature).
+//! 1b56fbfb22704712786fea81ff4bb156fcc6427e (the `mysqli` cargo feature).
 //! The driver refuses the parameters before it connects, so no server is
 //! needed.
 //!

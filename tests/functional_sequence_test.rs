@@ -1,5 +1,5 @@
 //! Port of tests/Functional/SequenceTest.php at doctrine/dbal
-//! c435cd7ea33e17d2a89288caf994cf3d4549b879. Of the servers the tests
+//! 1b56fbfb22704712786fea81ff4bb156fcc6427e. Of the servers the tests
 //! run on, only `PostgreSQL` supports sequences (`SQLite` and `MySQL`
 //! skip, as upstream does), so the test runs on `DBAL_TEST_PGSQL_URL`
 //! with the `pdo_pgsql` cargo feature, and otherwise passes with a note.

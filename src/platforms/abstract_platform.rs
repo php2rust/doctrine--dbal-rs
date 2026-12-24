@@ -418,8 +418,13 @@ pub trait AbstractPlatform: AsDynPlatform {
     }
 
     /// `getUnquotedIdentifierFolding()`: as the constructor was given
-    /// (`UPPER` by default).
+    /// (`UPPER` by default). A platform that does not override this stands for
+    /// a PHP class that does not call the constructor.
     fn get_unquoted_identifier_folding(&self) -> UnquotedIdentifierFolding {
+        deprecations::trigger("https://github.com/doctrine/dbal/pull/6823", || {
+            "Not calling the Doctrine\\DBAL\\Platforms\\AbstractPlatform constructor from child class constructors is deprecated."
+                .to_owned()
+        });
         UnquotedIdentifierFolding::Upper
     }
 
@@ -746,6 +751,7 @@ pub trait AbstractPlatform: AsDynPlatform {
     }
 
     /// Returns the SQL to drop an index from a table.
+    #[track_caller]
     fn get_drop_index_sql(&self, name: &str, table: &str) -> String {
         parent::get_drop_index_sql(self, name, table)
     }
@@ -1459,7 +1465,14 @@ pub trait AbstractPlatform: AsDynPlatform {
     /// Whether the platform supports indexes with column length
     /// definitions (deprecated upstream; the deprecation a caller outside
     /// the package raises is not reproduced).
+    #[track_caller]
     fn supports_column_length_indexes(&self) -> bool {
+        deprecations::trigger_if_caller_is_outside(
+            "https://github.com/doctrine/dbal/pull/6886",
+            || {
+                "Doctrine\\DBAL\\Platforms\\AbstractPlatform::supportsColumnLengthIndexes is deprecated.".to_owned()
+            },
+        );
         false
     }
 
@@ -1529,7 +1542,14 @@ pub trait AbstractPlatform: AsDynPlatform {
     /// Returns the keyword list instance of this platform (final; the
     /// 6607 deprecation a caller outside the package raises is not
     /// reproduced).
+    #[track_caller]
     fn get_reserved_keywords_list(&self) -> Arc<KeywordList> {
+        deprecations::trigger_if_caller_is_outside(
+            "https://github.com/doctrine/dbal/pull/6607",
+            || {
+                "Doctrine\\DBAL\\Platforms\\AbstractPlatform::getReservedKeywordsList is deprecated.".to_owned()
+            },
+        );
         match self.platform_state() {
             Some(state) => state.keywords(|| self.create_reserved_keywords_list()),
             None => Arc::new(self.create_reserved_keywords_list()),

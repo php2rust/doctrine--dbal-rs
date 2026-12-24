@@ -1,5 +1,5 @@
 //! Port of tests/Portability/ConverterTest.php at doctrine/dbal
-//! c435cd7ea33e17d2a89288caf994cf3d4549b879. Names and assertions are
+//! 1b56fbfb22704712786fea81ff4bb156fcc6427e. Names and assertions are
 //! PHPUnit's; a data provider's cases run in one test, in order. PHP's
 //! `false` (no row) is `None`. `assertSame()` of arrays is
 //! `Value::identical()` (same keys in the same order, identical values).

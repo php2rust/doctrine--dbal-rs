@@ -210,7 +210,9 @@ impl CacheItem {
 }
 
 /// `Psr\Cache\CacheItemPoolInterface`, as far as DBAL and the ORM use it.
-pub trait CacheItemPool: Debug + Send + Sync {
+///
+/// `$pool instanceof SomeAdapter` is a downcast of the pool as [`Any`].
+pub trait CacheItemPool: Any + Debug + Send + Sync {
     fn get_item(&self, key: &str) -> Result<CacheItem, Thrown>;
 
     /// `getItems($keys)`: the items under their keys, in order.

@@ -1,5 +1,5 @@
 //! Port of tests/Portability/ResultTest.php at doctrine/dbal
-//! c435cd7ea33e17d2a89288caf994cf3d4549b879. Names and assertions are
+//! 1b56fbfb22704712786fea81ff4bb156fcc6427e. Names and assertions are
 //! PHPUnit's; a data provider's cases run in one test, in order. The mock
 //! is a driver result that records the methods called on it and gives the
 //! configured return value; `expects(self::once())->method($source)` is

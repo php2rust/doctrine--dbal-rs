@@ -1,6 +1,6 @@
 //! Port of tests/Functional/Driver/SQLite3/DriverTest.php and the tests it
 //! inherits from tests/Functional/Driver/AbstractDriverTestCase.php at
-//! doctrine/dbal c435cd7ea33e17d2a89288caf994cf3d4549b879, on the
+//! doctrine/dbal 1b56fbfb22704712786fea81ff4bb156fcc6427e, on the
 //! functional tests' connection (`tests/test_util`): the tests run on the
 //! sqlite3 driver (`DBAL_TEST_SQLITE_DRIVER=sqlite3`) and are skipped on
 //! another driver, as upstream skips them.

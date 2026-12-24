@@ -521,6 +521,7 @@ impl AbstractPlatform for PostgreSQLPlatform {
         Ok(self.get_drop_constraint_sql(foreign_key, table))
     }
 
+    #[track_caller]
     fn get_drop_index_sql(&self, name: &str, table: &str) -> String {
         let primary_key_name = match table.strip_suffix('"') {
             Some(unquoted) => format!("{unquoted}_pkey\""),
@@ -528,6 +529,12 @@ impl AbstractPlatform for PostgreSQLPlatform {
         };
 
         if name == "\"primary\"" || name == primary_key_name {
+            crate::deprecations::trigger_if_caller_is_outside(
+                "https://github.com/doctrine/dbal/pull/6867",
+                || {
+                    "Building the SQL for dropping primary key constraint via Doctrine\\DBAL\\Platforms\\PostgreSQLPlatform::getDropIndexSQL() is deprecated. Use getDropConstraintSQL() instead.".to_owned()
+                },
+            );
             return self.get_drop_constraint_sql(&primary_key_name, table);
         }
 

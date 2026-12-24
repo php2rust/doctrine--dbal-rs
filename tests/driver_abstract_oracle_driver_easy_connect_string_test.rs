@@ -1,5 +1,5 @@
 //! Port of tests/Driver/AbstractOracleDriver/EasyConnectStringTest.php at
-//! doctrine/dbal c435cd7ea33e17d2a89288caf994cf3d4549b879. Names and
+//! doctrine/dbal 1b56fbfb22704712786fea81ff4bb156fcc6427e. Names and
 //! assertions are PHPUnit's; a data provider's cases run in one test, in
 //! order. `VerifyDeprecations` is `schema_support`'s
 //! `expect_deprecation()` and `expect_no_deprecation()`.
