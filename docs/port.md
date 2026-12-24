@@ -166,8 +166,6 @@ same calls (`tests/parser_vectors.rs`); 4.5.0 refused some long ones.
   `BinaryType`, `BlobType`, `JsonType`, `JsonObjectType`, `SimpleArrayType`
   and `TextType` read a stream with `stream_get_contents()`, and `BlobType`
   gives a `php://temp` stream for a string, as upstream does.
-- No recursive values: `json_encode()`'s recursion error cannot happen, so
-  JsonTest and JsonObjectTest `testSerializationFailure` are n/a.
 - IANA time zones and the default time zone
   (`date_default_timezone_set()`) are php-value's; the default is per
   thread, so each test sets and restores its own. The UTC date-time tests

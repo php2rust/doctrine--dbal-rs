@@ -2842,7 +2842,7 @@ tests/Types/JsonObjectTest.php	JsonObjectTest::testPHPNullValueConvertsToJsonNul
 tests/Types/JsonObjectTest.php	JsonObjectTest::testPHPValueConvertsToJsonString	ported	tests/types_json_object_test.rs::testPHPValueConvertsToJsonString
 tests/Types/JsonObjectTest.php	JsonObjectTest::testReturnsBindingType	ported	tests/types_json_object_test.rs::testReturnsBindingType
 tests/Types/JsonObjectTest.php	JsonObjectTest::testReturnsSQLDeclaration	ported	tests/types_json_object_test.rs::testReturnsSQLDeclaration
-tests/Types/JsonObjectTest.php	JsonObjectTest::testSerializationFailure	n/a: Rust representation (owner sign-off 2026-12-03): a php_value::Value cannot hold a reference cycle	
+tests/Types/JsonObjectTest.php	JsonObjectTest::testSerializationFailure	ported	tests/types_json_object_test.rs::testSerializationFailure
 tests/Types/JsonTest.php	JsonTest::testConversionFailure	ported	tests/types_json_test.rs::testConversionFailure
 tests/Types/JsonTest.php	JsonTest::testJsonEmptyStringConvertsToPHPValue	ported	tests/types_json_test.rs::testJsonEmptyStringConvertsToPHPValue
 tests/Types/JsonTest.php	JsonTest::testJsonNullConvertsToPHPValue	ported	tests/types_json_test.rs::testJsonNullConvertsToPHPValue
@@ -2853,7 +2853,7 @@ tests/Types/JsonTest.php	JsonTest::testPHPNullValueConvertsToJsonNull	ported	tes
 tests/Types/JsonTest.php	JsonTest::testPHPValueConvertsToJsonString	ported	tests/types_json_test.rs::testPHPValueConvertsToJsonString
 tests/Types/JsonTest.php	JsonTest::testReturnsBindingType	ported	tests/types_json_test.rs::testReturnsBindingType
 tests/Types/JsonTest.php	JsonTest::testReturnsSQLDeclaration	ported	tests/types_json_test.rs::testReturnsSQLDeclaration
-tests/Types/JsonTest.php	JsonTest::testSerializationFailure	n/a: Rust representation (owner sign-off 2026-12-03): a php_value::Value cannot hold a reference cycle	
+tests/Types/JsonTest.php	JsonTest::testSerializationFailure	ported	tests/types_json_test.rs::testSerializationFailure
 tests/Types/NumberTest.php	NumberTest::testDecimalConvertsToPHPValue	ported	tests/types_number_test.rs::testDecimalConvertsToPHPValue
 tests/Types/NumberTest.php	NumberTest::testDecimalNullConvertsToPHPValue	ported	tests/types_number_test.rs::testDecimalNullConvertsToPHPValue
 tests/Types/NumberTest.php	NumberTest::testInvalidPhpValuesTriggerException	ported	tests/types_number_test.rs::testInvalidPhpValuesTriggerException

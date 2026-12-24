@@ -6,6 +6,7 @@
 //! Upstream: doctrine/dbal tests/Types/JsonTest.php
 
 use common::{bytes, provider};
+use php_value::object::StdClass;
 use php_value::vectors::phpunit_equals;
 use php_value::{PhpArray, PhpString, Value, php_array};
 use php2rust_doctrine_dbal::ParameterType;
@@ -138,4 +139,31 @@ fn testPHPFloatValueConvertsToJsonString() {
     let database_value = type_.convert_to_database_value(&source, &platform).unwrap();
 
     assert_eq!(database_value, Value::from(r#"{"foo":11.4,"bar":10.0}"#));
+}
+
+#[test]
+fn testSerializationFailure() {
+    let (platform, type_) = set_up();
+    let object = StdClass::object(PhpArray::new());
+    // $object->recursion = $object
+    let Value::Object(properties) = &object else {
+        panic!("a stdClass");
+    };
+    properties
+        .property_store()
+        .unwrap()
+        .set("recursion", object.clone());
+
+    let error = type_
+        .convert_to_database_value(&object, &platform)
+        .unwrap_err();
+
+    assert!(matches!(error, ConversionError::Conversion(_)), "{error:?}");
+    assert!(
+        error.to_string().contains(
+            "Could not convert PHP type \"stdClass\" to \"json\". \
+             An error was triggered by the serialization: Recursion detected"
+        ),
+        "{error}"
+    );
 }

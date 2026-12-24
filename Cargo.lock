@@ -1843,7 +1843,7 @@ dependencies = [
 [[package]]
 name = "php2rust-date"
 version = "0.1.0"
-source = "git+https://github.com/php2rust/compatibility-tools?branch=main#88ccd82ca8975996b098666618243f72211f055d"
+source = "git+https://github.com/php2rust/compatibility-tools?branch=main#4dcfa4a5dea6deb735edb331e3dd06ea6981c317"
 dependencies = [
  "jiff 1.1.0",
  "php2rust-value",
@@ -1888,7 +1888,7 @@ dependencies = [
 [[package]]
 name = "php2rust-intl"
 version = "0.1.0"
-source = "git+https://github.com/php2rust/compatibility-tools?branch=main#88ccd82ca8975996b098666618243f72211f055d"
+source = "git+https://github.com/php2rust/compatibility-tools?branch=main#4dcfa4a5dea6deb735edb331e3dd06ea6981c317"
 dependencies = [
  "icu_collator",
  "icu_locale_core",
@@ -1901,7 +1901,7 @@ dependencies = [
 [[package]]
 name = "php2rust-regex"
 version = "0.1.0"
-source = "git+https://github.com/php2rust/compatibility-tools?branch=main#88ccd82ca8975996b098666618243f72211f055d"
+source = "git+https://github.com/php2rust/compatibility-tools?branch=main#4dcfa4a5dea6deb735edb331e3dd06ea6981c317"
 dependencies = [
  "fancy-regex",
 ]
@@ -1938,7 +1938,7 @@ source = "git+https://github.com/php2rust/symfony--symfony-rs?branch=main#e96c5c
 [[package]]
 name = "php2rust-value"
 version = "0.1.0"
-source = "git+https://github.com/php2rust/compatibility-tools?branch=main#88ccd82ca8975996b098666618243f72211f055d"
+source = "git+https://github.com/php2rust/compatibility-tools?branch=main#4dcfa4a5dea6deb735edb331e3dd06ea6981c317"
 dependencies = [
  "getrandom 0.4.3",
  "jiff 1.1.0",
