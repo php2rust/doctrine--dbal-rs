@@ -4,9 +4,9 @@
 //!
 //! Upstream: doctrine/dbal tests/Schema/ForeignKeyConstraintTest.php
 
-use php_value::{PhpArray, php_array};
-use php2rust_doctrine_dbal::schema::name::{Identifier, OptionallyQualifiedName, UnqualifiedName};
-use php2rust_doctrine_dbal::schema::{
+use php2rs_compatibility_tools::value::{PhpArray, php_array};
+use php2rs_doctrine_dbal::schema::name::{Identifier, OptionallyQualifiedName, UnqualifiedName};
+use php2rs_doctrine_dbal::schema::{
     Deferrability, ForeignKeyConstraint, Index, MatchType, ReferentialAction,
 };
 use schema_support::{expect_deprecation, expect_exception, expect_no_deprecation};

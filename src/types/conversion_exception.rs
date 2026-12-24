@@ -11,8 +11,8 @@
 use std::fmt;
 use std::sync::Arc;
 
-use php_value::numeric::var_export_float;
-use php_value::{PhpString, Thrown, Value};
+use php2rs_compatibility_tools::value::numeric::var_export_float;
+use php2rs_compatibility_tools::value::{PhpString, Thrown, Value};
 
 /// An exception given as `$previous`, compared by identity.
 pub type Previous = Arc<dyn std::error::Error + Send + Sync>;

@@ -4,7 +4,7 @@
 //!
 //! Upstream: doctrine/dbal src/Types/EnumType.php
 
-use php_value::{PhpArray, PhpString};
+use php2rs_compatibility_tools::value::{PhpArray, PhpString};
 
 use super::Type;
 use crate::exception::Exception;

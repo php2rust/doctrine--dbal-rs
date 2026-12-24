@@ -8,10 +8,11 @@
 //!
 //! Upstream: doctrine/dbal tests/Types/DateTimeUtcTypeTest.php
 
-use php_value::Value;
-use php_value::datetime::{DateTime, TimeZone};
-use php2rust_doctrine_dbal::ParameterType;
-use php2rust_doctrine_dbal::types::{ConversionError, DateTimeUtcType, Type};
+use php2rs_compatibility_tools::value as php_value;
+use php2rs_compatibility_tools::value::Value;
+use php2rs_compatibility_tools::value::datetime::{DateTime, TimeZone};
+use php2rs_doctrine_dbal::ParameterType;
+use php2rs_doctrine_dbal::types::{ConversionError, DateTimeUtcType, Type};
 use schema_support::expect_deprecation;
 use types_support::StubPlatform;
 

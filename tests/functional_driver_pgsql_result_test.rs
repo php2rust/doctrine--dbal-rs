@@ -7,9 +7,9 @@
 //! Upstream: doctrine/dbal tests/Functional/Driver/PgSQL/ResultTest.php
 #![cfg(feature = "pgsql")]
 
-use php_value::{PhpArray, PhpString, Value};
-use php2rust_doctrine_dbal::Connection;
-use php2rust_doctrine_dbal::types::Types;
+use php2rs_compatibility_tools::value::{PhpArray, PhpString, Value};
+use php2rs_doctrine_dbal::Connection;
+use php2rs_doctrine_dbal::types::Types;
 
 use crate::connection_support::{array, i, list, named_types, no_types, none, s};
 use crate::pgsql_support::{self, Live};

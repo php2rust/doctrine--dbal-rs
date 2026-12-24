@@ -6,8 +6,8 @@
 //!
 //! Upstream: doctrine/dbal tests/Driver/AbstractOracleDriver/EasyConnectStringTest.php
 
-use php_value::{PhpArray, PhpString, Value};
-use php2rust_doctrine_dbal::driver::abstract_oracle_driver::EasyConnectString;
+use php2rs_compatibility_tools::value::{PhpArray, PhpString, Value};
+use php2rs_doctrine_dbal::driver::abstract_oracle_driver::EasyConnectString;
 use schema_support::{expect_deprecation, expect_no_deprecation};
 
 use crate::schema_support;

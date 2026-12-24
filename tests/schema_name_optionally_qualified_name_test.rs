@@ -5,7 +5,7 @@
 //!
 //! Upstream: doctrine/dbal tests/Schema/Name/OptionallyQualifiedNameTest.php
 
-use php2rust_doctrine_dbal::schema::name::{OptionallyQualifiedName, UnquotedIdentifierFolding};
+use php2rs_doctrine_dbal::schema::name::{OptionallyQualifiedName, UnquotedIdentifierFolding};
 
 const NONE: UnquotedIdentifierFolding = UnquotedIdentifierFolding::None;
 

@@ -11,10 +11,10 @@
 use connection_support::{
     array, create_table_sql, ddl, drop_and_create_table, i, no_types, none, s,
 };
-use php_value::Value;
-use php2rust_doctrine_dbal::schema::Table;
-use php2rust_doctrine_dbal::types::Types;
-use php2rust_doctrine_dbal::{DriverManager, Exception, TransactionIsolationLevel};
+use php2rs_compatibility_tools::value::Value;
+use php2rs_doctrine_dbal::schema::Table;
+use php2rs_doctrine_dbal::types::Types;
+use php2rs_doctrine_dbal::{DriverManager, Exception, TransactionIsolationLevel};
 use schema_manager_support::{column, exec, primary_key};
 use servers_support::On;
 

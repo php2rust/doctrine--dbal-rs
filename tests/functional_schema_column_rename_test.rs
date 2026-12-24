@@ -4,11 +4,11 @@
 //!
 //! Upstream: doctrine/dbal tests/Functional/Schema/ColumnRenameTest.php
 
-use php2rust_doctrine_dbal::Connection;
-use php2rust_doctrine_dbal::schema::{
+use php2rs_doctrine_dbal::Connection;
+use php2rs_doctrine_dbal::schema::{
     AbstractSchemaManager, Index, Table, TableEditor, UniqueConstraint,
 };
-use php2rust_doctrine_dbal::types::Types;
+use php2rs_doctrine_dbal::types::Types;
 use schema_manager_support::{column, drop_table_if_exists, foreign_key, schema_manager};
 
 use crate::{schema_manager_support, test_util};

@@ -4,9 +4,9 @@
 //!
 //! Upstream: doctrine/dbal tests/Schema/UniqueConstraintTest.php
 
-use php_value::{PhpArray, php_array};
-use php2rust_doctrine_dbal::schema::UniqueConstraint;
-use php2rust_doctrine_dbal::schema::name::UnqualifiedName;
+use php2rs_compatibility_tools::value::{PhpArray, php_array};
+use php2rs_doctrine_dbal::schema::UniqueConstraint;
+use php2rs_doctrine_dbal::schema::name::UnqualifiedName;
 use schema_support::{expect_deprecation, expect_exception};
 
 use crate::schema_support;

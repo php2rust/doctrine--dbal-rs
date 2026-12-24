@@ -6,7 +6,7 @@
 //!
 //! Upstream: doctrine/dbal tests/Functional/Ticket/DBAL752Test.php
 
-use php2rust_doctrine_dbal::schema::AbstractSchemaManager;
+use php2rs_doctrine_dbal::schema::AbstractSchemaManager;
 use schema_manager_support::{exec, schema_manager};
 
 use crate::{schema_manager_support, test_util};

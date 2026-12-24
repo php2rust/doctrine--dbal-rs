@@ -4,14 +4,14 @@
 //!
 //! Upstream: doctrine/dbal tests/Schema/Introspection/IntrospectingSchemaProviderTest.php
 
-use php2rust_doctrine_dbal::schema::SchemaConfig;
-use php2rust_doctrine_dbal::schema::introspection::IntrospectingSchemaProvider;
-use php2rust_doctrine_dbal::schema::metadata::{
+use php2rs_doctrine_dbal::schema::SchemaConfig;
+use php2rs_doctrine_dbal::schema::introspection::IntrospectingSchemaProvider;
+use php2rs_doctrine_dbal::schema::metadata::{
     DatabaseMetadataRow, ForeignKeyConstraintColumnMetadataRow, IndexColumnMetadataRow,
     MetadataProvider, PrimaryKeyConstraintColumnRow, SchemaMetadataRow, SequenceMetadataRow,
     TableColumnMetadataRow, TableMetadataRow, ViewMetadataRow,
 };
-use php2rust_doctrine_dbal::{Exception, deprecations};
+use php2rs_doctrine_dbal::{Exception, deprecations};
 
 const LINK_7461: &str = "https://github.com/doctrine/dbal/pull/7461";
 
@@ -185,7 +185,7 @@ async fn testGetUniqueConstraintsForTableWithoutMetadataSupport() {
             .get_unique_constraints_for_table(None, "orders")
             .await
             .unwrap(),
-        [] as [php2rust_doctrine_dbal::schema::UniqueConstraint; 0]
+        [] as [php2rs_doctrine_dbal::schema::UniqueConstraint; 0]
     );
 
     assert!(deprecations::count(LINK_7461) > before);

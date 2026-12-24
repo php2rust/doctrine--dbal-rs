@@ -6,7 +6,7 @@
 //!
 //! Upstream: doctrine/dbal tests/Schema/AbstractNamedObjectTest.php
 
-use php2rust_doctrine_dbal::schema::{AbstractAsset, AssetKind, NameParser};
+use php2rs_doctrine_dbal::schema::{AbstractAsset, AssetKind, NameParser};
 use schema_support::{expect_deprecation, expect_exception};
 
 use crate::schema_support;

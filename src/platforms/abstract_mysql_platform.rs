@@ -27,8 +27,8 @@
 
 use std::fmt::Write as _;
 
-use php_value::numeric::{Number, is_numeric, numeric_value};
-use php_value::{Key, PhpArray, PhpString, Value};
+use php2rs_compatibility_tools::value::numeric::{Number, is_numeric, numeric_value};
+use php2rs_compatibility_tools::value::{Key, PhpArray, PhpString, Value};
 
 use super::abstract_platform::{
     AbstractPlatform, array_unique, parent, validate_create_table_options,
@@ -822,22 +822,22 @@ macro_rules! impl_abstract_mysql_platform {
 
         fn get_json_type_declaration_sql(
             &self,
-            column: &php_value::PhpArray,
-        ) -> Result<php_value::PhpString, $crate::Exception> {
+            column: &php2rs_compatibility_tools::value::PhpArray,
+        ) -> Result<php2rs_compatibility_tools::value::PhpString, $crate::Exception> {
             Ok($crate::platforms::abstract_mysql_platform::get_json_type_declaration_sql(column))
         }
 
         fn get_clob_type_declaration_sql(
             &self,
-            column: &php_value::PhpArray,
-        ) -> Result<php_value::PhpString, $crate::Exception> {
+            column: &php2rs_compatibility_tools::value::PhpArray,
+        ) -> Result<php2rs_compatibility_tools::value::PhpString, $crate::Exception> {
             Ok($crate::platforms::abstract_mysql_platform::get_clob_type_declaration_sql(column))
         }
 
         fn get_date_time_type_declaration_sql(
             &self,
-            column: &php_value::PhpArray,
-        ) -> Result<php_value::PhpString, $crate::Exception> {
+            column: &php2rs_compatibility_tools::value::PhpArray,
+        ) -> Result<php2rs_compatibility_tools::value::PhpString, $crate::Exception> {
             Ok(
                 $crate::platforms::abstract_mysql_platform::get_date_time_type_declaration_sql(
                     column,
@@ -847,23 +847,23 @@ macro_rules! impl_abstract_mysql_platform {
 
         fn get_date_type_declaration_sql(
             &self,
-            _column: &php_value::PhpArray,
-        ) -> Result<php_value::PhpString, $crate::Exception> {
-            Ok(php_value::PhpString::from("DATE"))
+            _column: &php2rs_compatibility_tools::value::PhpArray,
+        ) -> Result<php2rs_compatibility_tools::value::PhpString, $crate::Exception> {
+            Ok(php2rs_compatibility_tools::value::PhpString::from("DATE"))
         }
 
         fn get_time_type_declaration_sql(
             &self,
-            _column: &php_value::PhpArray,
-        ) -> Result<php_value::PhpString, $crate::Exception> {
-            Ok(php_value::PhpString::from("TIME"))
+            _column: &php2rs_compatibility_tools::value::PhpArray,
+        ) -> Result<php2rs_compatibility_tools::value::PhpString, $crate::Exception> {
+            Ok(php2rs_compatibility_tools::value::PhpString::from("TIME"))
         }
 
         fn get_boolean_type_declaration_sql(
             &self,
-            _column: &php_value::PhpArray,
-        ) -> Result<php_value::PhpString, $crate::Exception> {
-            Ok(php_value::PhpString::from("TINYINT"))
+            _column: &php2rs_compatibility_tools::value::PhpArray,
+        ) -> Result<php2rs_compatibility_tools::value::PhpString, $crate::Exception> {
+            Ok(php2rs_compatibility_tools::value::PhpString::from("TINYINT"))
         }
 
         /// `MySQL` supports this through `AUTO_INCREMENT` columns.
@@ -882,7 +882,7 @@ macro_rules! impl_abstract_mysql_platform {
         fn get_create_table_sql_internal(
             &self,
             name: &str,
-            columns: &[php_value::PhpArray],
+            columns: &[php2rs_compatibility_tools::value::PhpArray],
             options: $crate::platforms::CreateTableOptions,
         ) -> Result<Vec<String>, $crate::Exception> {
             $crate::platforms::abstract_mysql_platform::get_create_table_sql_internal(
@@ -912,9 +912,9 @@ macro_rules! impl_abstract_mysql_platform {
 
         fn get_integer_type_declaration_sql(
             &self,
-            column: &php_value::PhpArray,
-        ) -> Result<php_value::PhpString, $crate::Exception> {
-            Ok(php_value::PhpString::from(format!(
+            column: &php2rs_compatibility_tools::value::PhpArray,
+        ) -> Result<php2rs_compatibility_tools::value::PhpString, $crate::Exception> {
+            Ok(php2rs_compatibility_tools::value::PhpString::from(format!(
                 "INT{}",
                 $crate::platforms::abstract_mysql_platform::get_common_integer_type_declaration_sql(
                     column
@@ -924,9 +924,9 @@ macro_rules! impl_abstract_mysql_platform {
 
         fn get_big_int_type_declaration_sql(
             &self,
-            column: &php_value::PhpArray,
-        ) -> Result<php_value::PhpString, $crate::Exception> {
-            Ok(php_value::PhpString::from(format!(
+            column: &php2rs_compatibility_tools::value::PhpArray,
+        ) -> Result<php2rs_compatibility_tools::value::PhpString, $crate::Exception> {
+            Ok(php2rs_compatibility_tools::value::PhpString::from(format!(
                 "BIGINT{}",
                 $crate::platforms::abstract_mysql_platform::get_common_integer_type_declaration_sql(
                     column
@@ -936,9 +936,9 @@ macro_rules! impl_abstract_mysql_platform {
 
         fn get_small_int_type_declaration_sql(
             &self,
-            column: &php_value::PhpArray,
-        ) -> Result<php_value::PhpString, $crate::Exception> {
-            Ok(php_value::PhpString::from(format!(
+            column: &php2rs_compatibility_tools::value::PhpArray,
+        ) -> Result<php2rs_compatibility_tools::value::PhpString, $crate::Exception> {
+            Ok(php2rs_compatibility_tools::value::PhpString::from(format!(
                 "SMALLINT{}",
                 $crate::platforms::abstract_mysql_platform::get_common_integer_type_declaration_sql(
                     column
@@ -948,22 +948,22 @@ macro_rules! impl_abstract_mysql_platform {
 
         fn get_float_declaration_sql(
             &self,
-            column: &php_value::PhpArray,
-        ) -> Result<php_value::PhpString, $crate::Exception> {
+            column: &php2rs_compatibility_tools::value::PhpArray,
+        ) -> Result<php2rs_compatibility_tools::value::PhpString, $crate::Exception> {
             Ok($crate::platforms::abstract_mysql_platform::get_float_declaration_sql(column))
         }
 
         fn get_small_float_declaration_sql(
             &self,
-            column: &php_value::PhpArray,
-        ) -> Result<php_value::PhpString, $crate::Exception> {
+            column: &php2rs_compatibility_tools::value::PhpArray,
+        ) -> Result<php2rs_compatibility_tools::value::PhpString, $crate::Exception> {
             Ok($crate::platforms::abstract_mysql_platform::get_small_float_declaration_sql(column))
         }
 
         fn get_decimal_type_declaration_sql(
             &self,
-            column: &php_value::PhpArray,
-        ) -> Result<php_value::PhpString, $crate::Exception> {
+            column: &php2rs_compatibility_tools::value::PhpArray,
+        ) -> Result<php2rs_compatibility_tools::value::PhpString, $crate::Exception> {
             $crate::platforms::abstract_mysql_platform::get_decimal_type_declaration_sql(
                 self, column,
             )
@@ -971,16 +971,16 @@ macro_rules! impl_abstract_mysql_platform {
 
         fn get_enum_declaration_sql(
             &self,
-            column: &php_value::PhpArray,
-        ) -> Result<php_value::PhpString, $crate::Exception> {
+            column: &php2rs_compatibility_tools::value::PhpArray,
+        ) -> Result<php2rs_compatibility_tools::value::PhpString, $crate::Exception> {
             $crate::platforms::abstract_mysql_platform::get_enum_declaration_sql(self, column)
         }
 
         fn get_common_integer_type_declaration_sql(
             &self,
-            column: &php_value::PhpArray,
-        ) -> Result<php_value::PhpString, $crate::Exception> {
-            Ok(php_value::PhpString::from(
+            column: &php2rs_compatibility_tools::value::PhpArray,
+        ) -> Result<php2rs_compatibility_tools::value::PhpString, $crate::Exception> {
+            Ok(php2rs_compatibility_tools::value::PhpString::from(
                 $crate::platforms::abstract_mysql_platform::get_common_integer_type_declaration_sql(
                     column,
                 ),
@@ -1034,8 +1034,8 @@ macro_rules! impl_abstract_mysql_platform {
 
         fn get_blob_type_declaration_sql(
             &self,
-            column: &php_value::PhpArray,
-        ) -> Result<php_value::PhpString, $crate::Exception> {
+            column: &php2rs_compatibility_tools::value::PhpArray,
+        ) -> Result<php2rs_compatibility_tools::value::PhpString, $crate::Exception> {
             Ok($crate::platforms::abstract_mysql_platform::get_blob_type_declaration_sql(column))
         }
 

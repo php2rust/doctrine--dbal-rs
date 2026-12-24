@@ -6,7 +6,7 @@
 
 use std::sync::Arc;
 
-use php_value::Thrown;
+use php2rs_compatibility_tools::value::Thrown;
 
 use super::ConnectionProvider;
 use crate::Connection;

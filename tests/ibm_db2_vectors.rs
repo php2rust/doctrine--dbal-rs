@@ -16,10 +16,11 @@
 #![cfg(feature = "ibm_db2")]
 
 use connection_support::{no_types, none, text};
-use php_value::vectors::decode;
-use php_value::{Key, PhpArray, Value};
-use php2rust_doctrine_dbal::driver::ibm_db2;
-use php2rust_doctrine_dbal::{Connection, DriverManager, Exception, ParameterType};
+use php2rs_compatibility_tools::value as php_value;
+use php2rs_compatibility_tools::value::vectors::decode;
+use php2rs_compatibility_tools::value::{Key, PhpArray, Value};
+use php2rs_doctrine_dbal::driver::ibm_db2;
+use php2rs_doctrine_dbal::{Connection, DriverManager, Exception, ParameterType};
 
 use crate::{connection_support, db2_support, test_util};
 

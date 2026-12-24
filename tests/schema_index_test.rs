@@ -5,9 +5,9 @@
 //!
 //! Upstream: doctrine/dbal tests/Schema/IndexTest.php
 
-use php_value::{PhpArray, Value, php_array};
-use php2rust_doctrine_dbal::schema::name::{Identifier, UnqualifiedName};
-use php2rust_doctrine_dbal::schema::{Index, IndexType, IndexedColumn};
+use php2rs_compatibility_tools::value::{PhpArray, Value, php_array};
+use php2rs_doctrine_dbal::schema::name::{Identifier, UnqualifiedName};
+use php2rs_doctrine_dbal::schema::{Index, IndexType, IndexedColumn};
 use schema_support::{expect_deprecation, expect_exception, expect_no_deprecation};
 
 use crate::schema_support;

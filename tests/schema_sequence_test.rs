@@ -4,9 +4,9 @@
 //!
 //! Upstream: doctrine/dbal tests/Schema/SequenceTest.php
 
-use php2rust_doctrine_dbal::schema::name::Identifier;
-use php2rust_doctrine_dbal::schema::{Column, PrimaryKeyConstraint, Sequence, Table};
-use php2rust_doctrine_dbal::types::Types;
+use php2rs_doctrine_dbal::schema::name::Identifier;
+use php2rs_doctrine_dbal::schema::{Column, PrimaryKeyConstraint, Sequence, Table};
+use php2rs_doctrine_dbal::types::Types;
 use schema_support::expect_deprecation;
 
 use crate::schema_support;

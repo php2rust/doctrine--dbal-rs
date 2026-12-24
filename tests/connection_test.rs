@@ -15,13 +15,14 @@ use std::sync::Arc;
 use connection_support::{
     Script, TestDriver, array, i, list, named_types, no_types, none, positional_types, s,
 };
-use php_value::{PhpArray, Value};
-use php2rust_doctrine_dbal::driver::{BoxFuture, sqlite3};
-use php2rust_doctrine_dbal::platforms::OraclePlatform;
-use php2rust_doctrine_dbal::schema::{
+use php2rs_compatibility_tools::value as php_value;
+use php2rs_compatibility_tools::value::{PhpArray, Value};
+use php2rs_doctrine_dbal::driver::{BoxFuture, sqlite3};
+use php2rs_doctrine_dbal::platforms::OraclePlatform;
+use php2rs_doctrine_dbal::schema::{
     AbstractSchemaManager as _, OracleSchemaManager, SchemaManager, SchemaManagerFactory,
 };
-use php2rust_doctrine_dbal::{
+use php2rs_doctrine_dbal::{
     Configuration, Connection, ConnectionOverrides, ConnectionStandIn, DriverManager, Exception,
     ParameterType, WrapperParameterType,
 };
@@ -184,7 +185,7 @@ async fn testBeginTransactionFailureAfterCommitInNoAutoCommitMode() {
     });
     let conn = driver.connection(none());
     conn.set_auto_commit(false).await.unwrap();
-    php2rust_doctrine_dbal::ServerVersionProvider::get_server_version(&conn)
+    php2rs_doctrine_dbal::ServerVersionProvider::get_server_version(&conn)
         .await
         .unwrap();
     // The RuntimeException is not a driver exception: it goes through.
@@ -234,7 +235,7 @@ async fn testEmptyInsert() {
     );
 }
 
-fn named(types: &[(&'static str, &'static str)]) -> php2rust_doctrine_dbal::ParameterTypes {
+fn named(types: &[(&'static str, &'static str)]) -> php2rs_doctrine_dbal::ParameterTypes {
     named_types(
         types
             .iter()
@@ -539,15 +540,15 @@ async fn testItPreservesTheOriginalExceptionOnRollbackFailure() {
 #[derive(Debug, Default)]
 struct RecordingPool {
     keys: std::sync::Mutex<Vec<String>>,
-    saved: std::sync::Mutex<Vec<php2rust_doctrine_dbal::cache::CacheItem>>,
+    saved: std::sync::Mutex<Vec<php2rs_doctrine_dbal::cache::CacheItem>>,
 }
 
-impl php2rust_doctrine_dbal::cache::CacheItemPool for RecordingPool {
+impl php2rs_doctrine_dbal::cache::CacheItemPool for RecordingPool {
     fn get_item(
         &self,
         key: &str,
-    ) -> Result<php2rust_doctrine_dbal::cache::CacheItem, php_value::Thrown> {
-        use php2rust_doctrine_dbal::cache::{CacheItem, PoolValue};
+    ) -> Result<php2rs_doctrine_dbal::cache::CacheItem, php_value::Thrown> {
+        use php2rs_doctrine_dbal::cache::{CacheItem, PoolValue};
         self.keys.lock().unwrap().push(key.to_owned());
         let mut value = PhpArray::new();
         value.insert(
@@ -563,7 +564,7 @@ impl php2rust_doctrine_dbal::cache::CacheItemPool for RecordingPool {
     fn get_items(
         &self,
         keys: &[String],
-    ) -> Result<Vec<php2rust_doctrine_dbal::cache::CacheItem>, php_value::Thrown> {
+    ) -> Result<Vec<php2rs_doctrine_dbal::cache::CacheItem>, php_value::Thrown> {
         keys.iter().map(|key| self.get_item(key)).collect()
     }
 
@@ -579,7 +580,7 @@ impl php2rust_doctrine_dbal::cache::CacheItemPool for RecordingPool {
         Ok(true)
     }
 
-    fn save(&self, item: php2rust_doctrine_dbal::cache::CacheItem) -> bool {
+    fn save(&self, item: php2rs_doctrine_dbal::cache::CacheItem) -> bool {
         self.saved.lock().unwrap().push(item);
         true
     }
@@ -592,7 +593,7 @@ impl php2rust_doctrine_dbal::cache::CacheItemPool for RecordingPool {
 /// real key generated from the parameters without the password.
 #[tokio::test]
 async fn testConnectionParamsArePassedToTheQueryCacheProfileInExecuteCacheQuery() {
-    use php2rust_doctrine_dbal::cache::{CacheItemPool, PoolValue, QueryCacheProfile};
+    use php2rs_doctrine_dbal::cache::{CacheItemPool, PoolValue, QueryCacheProfile};
 
     let result_cache_mock = std::sync::Arc::new(RecordingPool::default());
 
@@ -694,7 +695,7 @@ async fn testDefaultSchemaManagerFactory() {
     // assertInstanceOf(SQLiteSchemaManager::class, ...)
     assert!(matches!(
         connection.create_schema_manager().await.unwrap(),
-        php2rust_doctrine_dbal::schema::SchemaManager::SQLite(_)
+        php2rs_doctrine_dbal::schema::SchemaManager::SQLite(_)
     ));
 }
 

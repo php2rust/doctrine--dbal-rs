@@ -13,12 +13,12 @@
 //! Upstream: doctrine/dbal tests/Platforms/AbstractPlatformTestCase.php
 
 use common::text;
-use php_value::{PhpArray, Value, php_array};
-use php2rust_doctrine_dbal::platforms::{AbstractPlatform, DB2Platform};
-use php2rust_doctrine_dbal::schema::{
+use php2rs_compatibility_tools::value::{PhpArray, Value, php_array};
+use php2rs_doctrine_dbal::platforms::{AbstractPlatform, DB2Platform};
+use php2rs_doctrine_dbal::schema::{
     Column, ColumnDiff, ForeignKeyConstraint, Index, Table, TableDiff, TableDiffParts, TypeObject,
 };
-use php2rust_doctrine_dbal::types::{self, Types};
+use php2rs_doctrine_dbal::types::{self, Types};
 use platforms_support::{
     AbstractPlatformTestCase, assert_invalid_column_declaration, column, expect_deprecation, index,
     pk, rows, sql,
@@ -942,7 +942,7 @@ fn testReturnsGuidTypeDeclarationSQL() {
 /// The columns of `getGeneratesAlterColumnSQL()`, in its order.
 fn generates_alter_column_sql_columns() -> Vec<(Column, Column)> {
     let bar = |type_name: &str| column("bar", type_name);
-    let create = |editor: php2rust_doctrine_dbal::schema::ColumnEditor| editor.create().unwrap();
+    let create = |editor: php2rs_doctrine_dbal::schema::ColumnEditor| editor.create().unwrap();
 
     vec![
         (

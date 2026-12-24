@@ -5,7 +5,7 @@
 //!
 //! Upstream: doctrine/dbal src/Statement.php
 
-use php_value::{Key, PhpArray, Value};
+use php2rs_compatibility_tools::value::{Key, PhpArray, Value};
 
 use crate::driver::Statement as DriverStatement;
 use crate::platforms::AbstractPlatform;

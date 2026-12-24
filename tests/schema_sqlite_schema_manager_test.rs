@@ -10,13 +10,13 @@
 
 use std::cell::RefCell;
 
-use php_value::{PhpArray, Value};
-use php2rust_doctrine_dbal::platforms::sqlite::SQLiteMetadataProvider;
-use php2rust_doctrine_dbal::platforms::{AbstractPlatform, SQLitePlatform};
-use php2rust_doctrine_dbal::schema::{
+use php2rs_compatibility_tools::value::{PhpArray, Value};
+use php2rs_doctrine_dbal::platforms::sqlite::SQLiteMetadataProvider;
+use php2rs_doctrine_dbal::platforms::{AbstractPlatform, SQLitePlatform};
+use php2rs_doctrine_dbal::schema::{
     AbstractSchemaManager, ArrayMap, Column, ForeignKeyConstraint, SQLiteSchemaManager, View,
 };
-use php2rust_doctrine_dbal::{Connection, Exception, Result as DbalResult};
+use php2rs_doctrine_dbal::{Connection, Exception, Result as DbalResult};
 
 use crate::connection_support;
 

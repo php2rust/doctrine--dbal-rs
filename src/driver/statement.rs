@@ -4,7 +4,7 @@
 //!
 //! Upstream: doctrine/dbal src/Driver/Statement.php
 
-use php_value::{Key, Value};
+use php2rs_compatibility_tools::value::{Key, Value};
 
 use super::{BoxFuture, Result as DriverResult};
 use crate::{Exception, ParameterType};

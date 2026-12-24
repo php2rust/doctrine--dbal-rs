@@ -8,9 +8,9 @@
 use std::sync::Arc;
 
 use common::provider;
-use php_value::Value;
-use php_value::date_interval::DateInterval;
-use php2rust_doctrine_dbal::types::{ConversionError, DateIntervalType, Type};
+use php2rs_compatibility_tools::value::Value;
+use php2rs_compatibility_tools::value::date_interval::DateInterval;
+use php2rs_doctrine_dbal::types::{ConversionError, DateIntervalType, Type};
 use types_support::{StubPlatform, provider_value};
 
 use crate::{common, types_support};

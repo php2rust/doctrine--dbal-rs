@@ -8,8 +8,8 @@
 #![cfg(feature = "pdo_oci")]
 
 use comparator_test_utils::{diff_from_actual_to_desired_table, diff_from_desired_to_actual_table};
-use php2rust_doctrine_dbal::schema::{Column, Table};
-use php2rust_doctrine_dbal::types::Types;
+use php2rs_doctrine_dbal::schema::{Column, Table};
+use php2rs_doctrine_dbal::types::Types;
 use schema_manager_support::{drop_and_create_table, schema_manager};
 
 use crate::{comparator_test_utils, oci_support, schema_manager_support};

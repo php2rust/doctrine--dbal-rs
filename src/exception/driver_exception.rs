@@ -43,7 +43,7 @@
 //! Upstream: doctrine/dbal src/Platforms/Exception/InvalidPlatformVersion.php
 //! Upstream: doctrine/dbal src/SQL/Parser/Exception.php src/SQL/Parser/Exception/RegularExpressionError.php
 
-use php_value::PhpString;
+use php2rs_compatibility_tools::value::PhpString;
 
 use super::Exception;
 use crate::Query;

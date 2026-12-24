@@ -10,10 +10,10 @@
 //! Upstream: doctrine/dbal tests/Functional/Driver/AbstractDriverTestCase.php
 #![cfg(feature = "pgsql")]
 
-use php_value::{Key, Value};
-use php2rust_doctrine_dbal::Connection;
-use php2rust_doctrine_dbal::driver::Driver as _;
-use php2rust_doctrine_dbal::driver::pgsql::Driver;
+use php2rs_compatibility_tools::value::{Key, Value};
+use php2rs_doctrine_dbal::Connection;
+use php2rs_doctrine_dbal::driver::Driver as _;
+use php2rs_doctrine_dbal::driver::pgsql::Driver;
 
 use crate::pgsql_support;
 
@@ -142,7 +142,7 @@ async fn testProvidesAccessToTheNativeConnection() {
     // An object: the driver's connection (PHP's PgSql\Connection), not
     // the unit stand-in of a driver without one.
     assert!(!native_connection.is::<()>());
-    assert!(php2rust_doctrine_dbal::driver::pgsql::is_pgsql(
+    assert!(php2rs_doctrine_dbal::driver::pgsql::is_pgsql(
         &native_connection
     ));
 }

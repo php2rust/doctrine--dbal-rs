@@ -9,10 +9,10 @@
 
 use std::sync::Arc;
 
-use php_value::{Key, PhpArray, Value};
-use php2rust_doctrine_dbal::Connection;
-use php2rust_doctrine_dbal::driver::pdo_sqlsrv::{Driver, Pdo};
-use php2rust_doctrine_dbal::driver::{Connection as DriverConnection, Driver as _};
+use php2rs_compatibility_tools::value::{Key, PhpArray, Value};
+use php2rs_doctrine_dbal::Connection;
+use php2rs_doctrine_dbal::driver::pdo_sqlsrv::{Driver, Pdo};
+use php2rs_doctrine_dbal::driver::{Connection as DriverConnection, Driver as _};
 
 use crate::sqlsrv_support::{self, Live};
 

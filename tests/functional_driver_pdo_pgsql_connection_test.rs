@@ -6,8 +6,8 @@
 //! Upstream: doctrine/dbal tests/Functional/Driver/PDO/PgSQL/ConnectionTest.php
 #![cfg(feature = "pdo_pgsql")]
 
-use php_value::{PhpArray, Value};
-use php2rust_doctrine_dbal::{DriverManager, ParameterTypes};
+use php2rs_compatibility_tools::value::{PhpArray, Value};
+use php2rs_doctrine_dbal::{DriverManager, ParameterTypes};
 
 use crate::pgsql_support;
 

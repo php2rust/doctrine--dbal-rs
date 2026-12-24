@@ -7,10 +7,10 @@
 //! Upstream: doctrine/dbal tests/Functional/Driver/DBAL6024Test.php
 #![cfg(feature = "pdo_pgsql")]
 
-use php_value::PhpArray;
-use php2rust_doctrine_dbal::ParameterTypes;
-use php2rust_doctrine_dbal::schema::{AbstractSchemaManager, Table};
-use php2rust_doctrine_dbal::types::Types;
+use php2rs_compatibility_tools::value::PhpArray;
+use php2rs_doctrine_dbal::ParameterTypes;
+use php2rs_doctrine_dbal::schema::{AbstractSchemaManager, Table};
+use php2rs_doctrine_dbal::types::Types;
 use schema_manager_support::{
     column, drop_and_create_table, platform, primary_key, schema_manager,
 };

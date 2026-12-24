@@ -8,14 +8,14 @@
 //!
 //! Upstream: doctrine/dbal tests/Functional/Schema/SchemaManagerTest.php
 
-use php2rust_doctrine_dbal::schema::metadata::MetadataProvider;
-use php2rust_doctrine_dbal::schema::name::{Identifier, OptionallyQualifiedName, UnqualifiedName};
-use php2rust_doctrine_dbal::schema::{
+use php2rs_doctrine_dbal::schema::metadata::MetadataProvider;
+use php2rs_doctrine_dbal::schema::name::{Identifier, OptionallyQualifiedName, UnqualifiedName};
+use php2rs_doctrine_dbal::schema::{
     AbstractSchemaManager, Column, ForeignKeyConstraint, Index, IndexType, Schema, Sequence, Table,
     UniqueConstraint,
 };
-use php2rust_doctrine_dbal::types::Types;
-use php2rust_doctrine_dbal::{Connection, Exception, deprecations};
+use php2rs_doctrine_dbal::types::Types;
+use php2rs_doctrine_dbal::{Connection, Exception, deprecations};
 use schema_manager_support::{
     assert_index_equals, assert_unique_constraint_list_equals, column, drop_and_create_schema,
     drop_and_create_table, drop_table_if_exists, exec, foreign_key, index, platform, primary_key,

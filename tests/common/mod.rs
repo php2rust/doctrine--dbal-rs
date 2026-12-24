@@ -8,17 +8,15 @@
 use std::collections::BTreeMap;
 use std::sync::OnceLock;
 
-use php_value::vectors::{base64, decode};
-use php_value::{Key, PhpArray, PhpString, Value};
-use php2rust_doctrine_dbal::platforms::AbstractPlatform;
-use php2rust_doctrine_dbal::query::expression::{
-    CompositeExpression, CompositeType, ExpressionPart,
-};
-use php2rust_doctrine_dbal::sql::builder::{
+use php2rs_compatibility_tools::value::vectors::{base64, decode};
+use php2rs_compatibility_tools::value::{Key, PhpArray, PhpString, Value};
+use php2rs_doctrine_dbal::platforms::AbstractPlatform;
+use php2rs_doctrine_dbal::query::expression::{CompositeExpression, CompositeType, ExpressionPart};
+use php2rs_doctrine_dbal::sql::builder::{
     DefaultSelectSQLBuilder, DefaultUnionSQLBuilder, SelectSQLBuilder, UnionSQLBuilder,
     WithSQLBuilder,
 };
-use php2rust_doctrine_dbal::{
+use php2rs_doctrine_dbal::{
     ArrayParameterType, ConnectionStandIn, Exception, ParameterType, WrapperParameterType,
 };
 use serde_json::Value as Json;
@@ -189,13 +187,13 @@ macro_rules! abstract_platform_stub_methods {
             get_date_type_declaration_sql,
             get_time_type_declaration_sql
         );
-        fn get_current_database_expression(&self) -> Result<String, php2rust_doctrine_dbal::Exception> {
+        fn get_current_database_expression(&self) -> Result<String, php2rs_doctrine_dbal::Exception> {
             Ok(String::new())
         }
         fn get_set_transaction_isolation_sql(
             &self,
-            _level: php2rust_doctrine_dbal::TransactionIsolationLevel,
-        ) -> Result<String, php2rust_doctrine_dbal::Exception> {
+            _level: php2rs_doctrine_dbal::TransactionIsolationLevel,
+        ) -> Result<String, php2rs_doctrine_dbal::Exception> {
             Ok(String::new())
         }
     };

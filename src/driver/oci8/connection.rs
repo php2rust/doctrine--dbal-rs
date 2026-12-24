@@ -6,7 +6,7 @@
 
 use std::sync::Arc;
 
-use php_value::{PhpString, Value};
+use php2rs_compatibility_tools::value::{PhpString, Value};
 
 use super::exception::error;
 use super::result::Result as Oci8Result;

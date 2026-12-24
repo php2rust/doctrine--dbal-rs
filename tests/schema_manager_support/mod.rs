@@ -7,17 +7,18 @@
 //! Upstream: none
 #![allow(dead_code)]
 
-use php_value::{Key, PhpArray, Value};
-use php2rust_doctrine_dbal::platforms::AbstractPlatform;
-use php2rust_doctrine_dbal::schema::name::{
+use php2rs_compatibility_tools::value as php_value;
+use php2rs_compatibility_tools::value::{Key, PhpArray, Value};
+use php2rs_doctrine_dbal::platforms::AbstractPlatform;
+use php2rs_doctrine_dbal::schema::name::{
     OptionallyQualifiedName, UnqualifiedName, UnquotedIdentifierFolding,
 };
-use php2rust_doctrine_dbal::schema::{
+use php2rs_doctrine_dbal::schema::{
     AbstractSchemaManager, Column, ColumnEditor, ForeignKeyConstraint, Index, IndexedColumn,
     PrimaryKeyConstraint, Schema, SchemaManager, Table, UniqueConstraint,
 };
-use php2rust_doctrine_dbal::types::Types;
-use php2rust_doctrine_dbal::{Configuration, Connection, DriverManager, Exception, ParameterTypes};
+use php2rs_doctrine_dbal::types::Types;
+use php2rs_doctrine_dbal::{Configuration, Connection, DriverManager, Exception, ParameterTypes};
 
 /// `DriverManager::getConnection(['driver' => 'pdo_sqlite', 'memory' =>
 /// true], $configuration)`.
@@ -284,7 +285,7 @@ pub fn lower(names: Vec<String>) -> Vec<String> {
 
 /// `toQuotedIdentifier()`: an unquoted name folded as the platform folds
 /// it.
-fn folded(identifier: &php2rust_doctrine_dbal::schema::name::Identifier) -> String {
+fn folded(identifier: &php2rs_doctrine_dbal::schema::name::Identifier) -> String {
     match folding() {
         Some(folding) if !identifier.is_quoted() => {
             folding.fold_unquoted_identifier(identifier.get_value())

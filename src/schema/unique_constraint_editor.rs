@@ -5,7 +5,7 @@
 //!
 //! Upstream: doctrine/dbal src/Schema/UniqueConstraintEditor.php
 
-use php_value::PhpArray;
+use php2rs_compatibility_tools::value::PhpArray;
 
 use super::exception;
 use super::name::UnqualifiedName;

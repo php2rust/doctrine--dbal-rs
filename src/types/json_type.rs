@@ -10,11 +10,11 @@
 
 use std::sync::Arc;
 
-use php_value::json::{
+use php2rs_compatibility_tools::value::json::{
     EncodeFailure, JSON_PRESERVE_ZERO_FRACTION, JSON_THROW_ON_ERROR, decode_assoc, decode_object,
     encode,
 };
-use php_value::{PhpArray, PhpString, Thrown, Value};
+use php2rs_compatibility_tools::value::{PhpArray, PhpString, Thrown, Value};
 
 use super::{ConversionError, ConversionException, Type, read_stream};
 use crate::exception::Exception;

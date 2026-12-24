@@ -1,15 +1,15 @@
 # Doctrine DBAL
 
-Private workspace crate: a port of `doctrine/dbal` 4.5.0 (`c435cd7e`), as
+A port of `doctrine/dbal` 4.5.0 (`c435cd7e`), as
 installed by symfony/demo. MIT; Doctrine source and tests copyright the
 Doctrine Project. Unofficial, not affiliated with or endorsed by Doctrine.
 
 ```rust
 use std::collections::BTreeMap;
 
-use php2rust_doctrine_dbal::sql::Parser;
-use php2rust_doctrine_dbal::{ArrayParameterType, ExpandArrayParameters, WrapperParameterType};
-use php_value::{Key, PhpArray, Value};
+use php2rs_doctrine_dbal::sql::Parser;
+use php2rs_doctrine_dbal::{ArrayParameterType, ExpandArrayParameters, WrapperParameterType};
+use php2rs_compatibility_tools::value::{Key, PhpArray, Value};
 
 let mut params = PhpArray::new();
 params.insert("ids", Value::Array(PhpArray::list([Value::Int(1), Value::Int(2)])));

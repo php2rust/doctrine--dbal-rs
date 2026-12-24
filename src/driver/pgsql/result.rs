@@ -7,7 +7,8 @@
 //!
 //! Upstream: doctrine/dbal src/Driver/PgSQL/Result.php
 
-use php_value::{Key, PhpArray, PhpString, Value};
+use php2rs_compatibility_tools::value as php_value;
+use php2rs_compatibility_tools::value::{Key, PhpArray, PhpString, Value};
 
 use super::exception;
 use crate::Exception;
@@ -210,7 +211,7 @@ impl DriverResult for Result {
 
 #[cfg(test)]
 mod tests {
-    use php_value::Value;
+    use php2rs_compatibility_tools::value::Value;
 
     use super::{hex2bin, map_type};
 

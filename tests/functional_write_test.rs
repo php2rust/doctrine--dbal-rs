@@ -10,8 +10,9 @@ use connection_support::{
     array, create_table_sql, date_time, drop_and_create_table, i, list, named_types, no_types,
     none, platform_sql, positional_types, s,
 };
-use php_value::{PhpArray, Value};
-use php2rust_doctrine_dbal::{
+use php2rs_compatibility_tools::value as php_value;
+use php2rs_compatibility_tools::value::{PhpArray, Value};
+use php2rs_doctrine_dbal::{
     Connection, Exception, ParameterType, ParameterTypes, WrapperParameterType,
 };
 use servers_support::{On, for_each};

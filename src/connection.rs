@@ -29,7 +29,7 @@ use std::pin::pin;
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError};
 use std::task::{Context, Poll, Waker};
 
-use php_value::{Key, PhpArray, PhpString, Value};
+use php2rs_compatibility_tools::value::{Key, PhpArray, PhpString, Value};
 
 use crate::cache::{ArrayResult, CachedResult, PoolValue, QueryCacheProfile};
 use crate::driver::api::ExceptionConverter;

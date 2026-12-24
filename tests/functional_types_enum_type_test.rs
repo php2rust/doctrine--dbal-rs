@@ -6,11 +6,11 @@
 //!
 //! Upstream: doctrine/dbal tests/Functional/Types/EnumTypeTest.php
 
-use php_value::vectors::phpunit_equals;
-use php_value::{Key, PhpArray, Value};
-use php2rust_doctrine_dbal::schema::{AbstractSchemaManager, Table};
-use php2rust_doctrine_dbal::types::{self, Types};
-use php2rust_doctrine_dbal::{Exception, ParameterTypes, WrapperParameterType};
+use php2rs_compatibility_tools::value::vectors::phpunit_equals;
+use php2rs_compatibility_tools::value::{Key, PhpArray, Value};
+use php2rs_doctrine_dbal::schema::{AbstractSchemaManager, Table};
+use php2rs_doctrine_dbal::types::{self, Types};
+use php2rs_doctrine_dbal::{Exception, ParameterTypes, WrapperParameterType};
 use schema_manager_support::{
     column, drop_and_create_table, drop_table_if_exists, exec, primary_key, schema_manager,
 };
@@ -123,7 +123,7 @@ async fn set_up() -> test_util::TestConnection {
 }
 
 /// The values of an enum column.
-fn values(column: &php2rust_doctrine_dbal::schema::Column) -> Vec<String> {
+fn values(column: &php2rs_doctrine_dbal::schema::Column) -> Vec<String> {
     column
         .get_values()
         .iter()

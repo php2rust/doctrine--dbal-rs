@@ -2,10 +2,11 @@
 //!
 //! Upstream: doctrine/dbal tests/Cache/QueryCacheProfileTest.php
 
-use php_value::vars::parse_str;
-use php_value::{Key, PhpArray, Value};
-use php2rust_doctrine_dbal::cache::QueryCacheProfile;
-use php2rust_doctrine_dbal::{ParameterType, ParameterTypes, WrapperParameterType};
+use php2rs_compatibility_tools::value as php_value;
+use php2rs_compatibility_tools::value::vars::parse_str;
+use php2rs_compatibility_tools::value::{Key, PhpArray, Value};
+use php2rs_doctrine_dbal::cache::QueryCacheProfile;
+use php2rs_doctrine_dbal::{ParameterType, ParameterTypes, WrapperParameterType};
 
 const LIFETIME: i64 = 3600;
 const CACHE_KEY: &str = "user_specified_cache_key";

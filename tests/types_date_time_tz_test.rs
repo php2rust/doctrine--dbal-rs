@@ -9,8 +9,9 @@
 //! Upstream: doctrine/dbal tests/Types/DateTimeTzTest.php tests/Types/BaseDateTypeTestCase.php
 
 use common::provider;
-use php_value::Value;
-use php2rust_doctrine_dbal::types::{ConversionError, DateTimeTzType, Type};
+use php2rs_compatibility_tools::value as php_value;
+use php2rs_compatibility_tools::value::Value;
+use php2rs_doctrine_dbal::types::{ConversionError, DateTimeTzType, Type};
 use schema_support::expect_deprecation;
 use types_support::{StubPlatform, provider_value};
 
@@ -77,7 +78,7 @@ fn testDateTimeConvertsToDatabaseValue() {
     let date = types_support::date("1985-09-01 10:10:10");
 
     let expected = date.format(
-        &php2rust_doctrine_dbal::platforms::AbstractPlatform::get_date_time_tz_format_string(
+        &php2rs_doctrine_dbal::platforms::AbstractPlatform::get_date_time_tz_format_string(
             &platform,
         ),
     );

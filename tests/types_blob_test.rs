@@ -5,8 +5,8 @@
 //!
 //! Upstream: doctrine/dbal tests/Types/BlobTest.php
 
-use php_value::Value;
-use php2rust_doctrine_dbal::types::{BlobType, Type};
+use php2rs_compatibility_tools::value::Value;
+use php2rs_doctrine_dbal::types::{BlobType, Type};
 use types_support::StubPlatform;
 
 use crate::types_support;

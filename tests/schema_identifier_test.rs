@@ -4,8 +4,8 @@
 //!
 //! Upstream: doctrine/dbal tests/Schema/IdentifierTest.php
 
-use php2rust_doctrine_dbal::schema::Identifier;
-use php2rust_doctrine_dbal::schema::name::Identifier as NameIdentifier;
+use php2rs_doctrine_dbal::schema::Identifier;
+use php2rs_doctrine_dbal::schema::name::Identifier as NameIdentifier;
 use schema_support::expect_deprecation;
 
 use crate::schema_support;

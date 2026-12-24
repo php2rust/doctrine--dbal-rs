@@ -12,12 +12,13 @@
 //! Upstream: doctrine/dbal tests/Functional/Schema/SchemaManagerFunctionalTestCase.php
 #![allow(clippy::similar_names, reason = "the names are upstream's")]
 
-use php_value::{Key, PhpArray, Value};
-use php2rust_doctrine_dbal::schema::{
+use php2rs_compatibility_tools::value as php_value;
+use php2rs_compatibility_tools::value::{Key, PhpArray, Value};
+use php2rs_doctrine_dbal::schema::{
     AbstractSchemaManager, ColumnDiff, ForeignKeyConstraint, Table, TableDiff, TableDiffParts,
 };
-use php2rust_doctrine_dbal::types::Types;
-use php2rust_doctrine_dbal::{Configuration, ParameterTypes, deprecations};
+use php2rs_doctrine_dbal::types::Types;
+use php2rs_doctrine_dbal::{Configuration, ParameterTypes, deprecations};
 use schema_manager_functional_support::SchemaManagerFunctionalTestCase;
 use schema_manager_support::{
     assert_foreign_key_equals, assert_unqualified_name_equals, column, drop_and_create_table,

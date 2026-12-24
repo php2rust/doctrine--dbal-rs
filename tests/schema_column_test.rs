@@ -6,11 +6,11 @@
 
 use std::sync::Arc;
 
-use php_value::{Key, PhpArray, Value, php_array};
-use php2rust_doctrine_dbal::platforms::{MySQLPlatform, SQLServerPlatform, SQLitePlatform};
-use php2rust_doctrine_dbal::schema::name::{Identifier, UnqualifiedName};
-use php2rust_doctrine_dbal::schema::{Column, TypeObject};
-use php2rust_doctrine_dbal::types::{
+use php2rs_compatibility_tools::value::{Key, PhpArray, Value, php_array};
+use php2rs_doctrine_dbal::platforms::{MySQLPlatform, SQLServerPlatform, SQLitePlatform};
+use php2rs_doctrine_dbal::schema::name::{Identifier, UnqualifiedName};
+use php2rs_doctrine_dbal::schema::{Column, TypeObject};
+use php2rs_doctrine_dbal::types::{
     self, IntegerType, StringType, Type, TypeProvider, TypeRegistry, Types,
 };
 use schema_support::{expect_deprecation, expect_exception, expect_no_deprecation};

@@ -19,7 +19,8 @@ use std::collections::BTreeMap;
 use std::fmt::Write as _;
 use std::sync::Arc;
 
-use php_value::{Key, PhpArray, PhpString, Value};
+use php2rs_compatibility_tools::value as php_value;
+use php2rs_compatibility_tools::value::{Key, PhpArray, PhpString, Value};
 
 // Slice SQLite platform: imports.
 use super::date_interval_unit::{DateIntervalUnit, TrimMode};

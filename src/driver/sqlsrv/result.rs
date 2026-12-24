@@ -12,7 +12,7 @@
 //!
 //! Upstream: doctrine/dbal src/Driver/SQLSrv/Result.php
 
-use php_value::{Key, PhpArray, PhpString, Value};
+use php2rs_compatibility_tools::value::{Key, PhpArray, PhpString, Value};
 use tiberius::{ColumnData, ColumnType};
 
 use crate::Exception;

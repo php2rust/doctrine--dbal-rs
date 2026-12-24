@@ -14,7 +14,7 @@
 
 use std::collections::BTreeMap;
 
-use php_value::{Key, Value};
+use php2rs_compatibility_tools::value::{Key, Value};
 
 use super::exception::{error, unknown_parameter_index};
 use super::result::Result as Oci8Result;

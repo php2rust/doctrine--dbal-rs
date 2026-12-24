@@ -4,9 +4,10 @@
 //! Upstream: doctrine/dbal tests/Tools/DsnParserTest.php
 
 use connection_support::{array, data, s};
-use php_value::Value;
-use php_value::vectors::decode;
-use php2rust_doctrine_dbal::tools::DsnParser;
+use php2rs_compatibility_tools::value as php_value;
+use php2rs_compatibility_tools::value::Value;
+use php2rs_compatibility_tools::value::vectors::decode;
+use php2rs_doctrine_dbal::tools::DsnParser;
 
 use crate::connection_support;
 

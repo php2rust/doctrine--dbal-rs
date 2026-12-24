@@ -9,16 +9,16 @@
 //! Upstream: doctrine/dbal tests/Functional/ConnectionTest.php
 
 use connection_support::{array, drop_and_create_table, i, no_types, none, platform_sql, s};
-use php_value::vectors::phpunit_equals;
-use php_value::{Key, Value};
-use php2rust_doctrine_dbal::driver::NativeConnection;
+use php2rs_compatibility_tools::value::vectors::phpunit_equals;
+use php2rs_compatibility_tools::value::{Key, Value};
+use php2rs_doctrine_dbal::driver::NativeConnection;
 #[cfg(feature = "pdo_mysql")]
-use php2rust_doctrine_dbal::driver::pdo_mysql;
+use php2rs_doctrine_dbal::driver::pdo_mysql;
 #[cfg(feature = "pdo_oci")]
-use php2rust_doctrine_dbal::driver::pdo_oci;
+use php2rs_doctrine_dbal::driver::pdo_oci;
 #[cfg(feature = "pdo_pgsql")]
-use php2rust_doctrine_dbal::driver::pdo_pgsql;
-use php2rust_doctrine_dbal::{Connection, DriverManager, Exception};
+use php2rs_doctrine_dbal::driver::pdo_pgsql;
+use php2rs_doctrine_dbal::{Connection, DriverManager, Exception};
 use servers_support::{On, for_each};
 
 use crate::{connection_support, servers_support, test_util};

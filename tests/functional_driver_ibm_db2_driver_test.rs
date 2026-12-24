@@ -9,7 +9,7 @@
 //! Upstream: doctrine/dbal tests/Functional/Driver/AbstractDriverTestCase.php
 #![cfg(feature = "ibm_db2")]
 
-use php2rust_doctrine_dbal::driver::ibm_db2;
+use php2rs_doctrine_dbal::driver::ibm_db2;
 
 use crate::db2_support;
 

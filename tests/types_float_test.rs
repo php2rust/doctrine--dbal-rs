@@ -5,8 +5,8 @@
 //!
 //! Upstream: doctrine/dbal tests/Types/FloatTest.php
 
-use php_value::Value;
-use php2rust_doctrine_dbal::types::{FloatType, Type};
+use php2rs_compatibility_tools::value::Value;
+use php2rs_doctrine_dbal::types::{FloatType, Type};
 use types_support::StubPlatform;
 
 use crate::types_support;

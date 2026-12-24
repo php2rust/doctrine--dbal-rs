@@ -18,11 +18,11 @@
 
 use std::collections::BTreeSet;
 
-use php_value::{Key, PhpArray, Value};
-use php2rust_doctrine_dbal::driver::EnableForeignKeys;
-use php2rust_doctrine_dbal::schema::AbstractSchemaManager;
-use php2rust_doctrine_dbal::tools::DsnParser;
-use php2rust_doctrine_dbal::{Configuration, Connection, DriverManager, Exception};
+use php2rs_compatibility_tools::value::{Key, PhpArray, Value};
+use php2rs_doctrine_dbal::driver::EnableForeignKeys;
+use php2rs_doctrine_dbal::schema::AbstractSchemaManager;
+use php2rs_doctrine_dbal::tools::DsnParser;
+use php2rs_doctrine_dbal::{Configuration, Connection, DriverManager, Exception};
 use tokio::sync::{Mutex, MutexGuard};
 
 use crate::{db2_support, oci_support, pgsql_support, sqlsrv_support};
@@ -284,7 +284,7 @@ async fn initialize_oracle_database(params: &PhpArray) {
         .fetch_all_numeric(
             "SELECT SID, SERIAL# FROM V$SESSION WHERE USERNAME = UPPER(?)",
             &PhpArray::list([Value::string(dbname.as_str())]),
-            &php2rust_doctrine_dbal::ParameterTypes::new(),
+            &php2rs_doctrine_dbal::ParameterTypes::new(),
         )
         .await
         .unwrap();
@@ -299,7 +299,7 @@ async fn initialize_oracle_database(params: &PhpArray) {
             .execute_statement(
                 &format!("ALTER SYSTEM KILL SESSION '{},{}' IMMEDIATE", id(0), id(1)),
                 &PhpArray::new(),
-                &php2rust_doctrine_dbal::ParameterTypes::new(),
+                &php2rs_doctrine_dbal::ParameterTypes::new(),
             )
             .await;
     }

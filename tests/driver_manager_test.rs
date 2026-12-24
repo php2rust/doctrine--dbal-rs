@@ -7,10 +7,10 @@
 //! Upstream: doctrine/dbal tests/DriverManagerTest.php
 
 use connection_support::{array, data, s};
-use php_value::vectors::{decode, phpunit_equals};
-use php_value::{Key, Value};
-use php2rust_doctrine_dbal::tools::DsnParser;
-use php2rust_doctrine_dbal::{
+use php2rs_compatibility_tools::value::vectors::{decode, phpunit_equals};
+use php2rs_compatibility_tools::value::{Key, Value};
+use php2rs_doctrine_dbal::tools::DsnParser;
+use php2rs_doctrine_dbal::{
     Connection, DriverManager, WrapperClass, is_connection_class, register_wrapper_class,
 };
 

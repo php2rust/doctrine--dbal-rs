@@ -20,7 +20,7 @@
 //! Upstream: doctrine/dbal src/Schema/Metadata/TableColumnMetadataRow.php src/Schema/Metadata/TableMetadataRow.php
 //! Upstream: doctrine/dbal src/Schema/Metadata/UniqueConstraintColumnMetadataRow.php
 //! Upstream: doctrine/dbal src/Schema/Metadata/ViewMetadataRow.php
-use php_value::PhpArray;
+use php2rs_compatibility_tools::value::PhpArray;
 
 use super::column::Column;
 use super::foreign_key_constraint::{MatchType, ReferentialAction};

@@ -28,7 +28,8 @@ mod statement;
 use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
-use php_value::{Key, PhpArray, Value};
+use php2rs_compatibility_tools::value as php_value;
+use php2rs_compatibility_tools::value::{Key, PhpArray, Value};
 
 use super::abstract_oracle_driver::AbstractOracleDriver;
 use super::abstract_oracle_driver::oci_client::{ConnectOptions, OciCall, OciConnection, OciError};

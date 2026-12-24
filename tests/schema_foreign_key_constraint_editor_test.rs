@@ -5,8 +5,8 @@
 //!
 //! Upstream: doctrine/dbal tests/Schema/ForeignKeyConstraintEditorTest.php
 
-use php2rust_doctrine_dbal::schema::name::{OptionallyQualifiedName, UnqualifiedName};
-use php2rust_doctrine_dbal::schema::{
+use php2rs_doctrine_dbal::schema::name::{OptionallyQualifiedName, UnqualifiedName};
+use php2rs_doctrine_dbal::schema::{
     Deferrability, ForeignKeyConstraint, ForeignKeyConstraintEditor, MatchType, ReferentialAction,
 };
 use schema_support::expect_exception;

@@ -8,10 +8,10 @@
 //! Upstream: doctrine/dbal tests/Functional/Driver/PDO/SQLite/DriverTest.php
 //! Upstream: doctrine/dbal tests/Functional/Driver/AbstractDriverTestCase.php
 
-use php_value::{Key, Value};
-use php2rust_doctrine_dbal::Connection;
-use php2rust_doctrine_dbal::driver::Driver as _;
-use php2rust_doctrine_dbal::driver::pdo_sqlite::{self, Driver};
+use php2rs_compatibility_tools::value::{Key, Value};
+use php2rs_doctrine_dbal::Connection;
+use php2rs_doctrine_dbal::driver::Driver as _;
+use php2rs_doctrine_dbal::driver::pdo_sqlite::{self, Driver};
 
 use crate::test_util::{self, TestConnection};
 

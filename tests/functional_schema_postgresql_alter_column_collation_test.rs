@@ -11,8 +11,8 @@
 //! Upstream: doctrine/dbal tests/Functional/Schema/AlterColumnCollationTestCase.php
 #![cfg(feature = "pdo_pgsql")]
 
-use php2rust_doctrine_dbal::schema::{AbstractSchemaManager, Column, ColumnEditor, Table};
-use php2rust_doctrine_dbal::types::Types;
+use php2rs_doctrine_dbal::schema::{AbstractSchemaManager, Column, ColumnEditor, Table};
+use php2rs_doctrine_dbal::types::Types;
 use schema_manager_support::{drop_and_create_table, schema_manager};
 
 use crate::{pgsql_support, schema_manager_support};

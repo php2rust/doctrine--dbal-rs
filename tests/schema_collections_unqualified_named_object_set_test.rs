@@ -7,9 +7,9 @@
 
 #![allow(clippy::similar_names, reason = "the upstream variable names")]
 
-use php2rust_doctrine_dbal::Exception;
-use php2rust_doctrine_dbal::schema::name::UnqualifiedName;
-use php2rust_doctrine_dbal::schema::{CollectionError, NamedObject, UnqualifiedNamedObjectSet};
+use php2rs_doctrine_dbal::Exception;
+use php2rs_doctrine_dbal::schema::name::UnqualifiedName;
+use php2rs_doctrine_dbal::schema::{CollectionError, NamedObject, UnqualifiedNamedObjectSet};
 
 #[derive(Debug, Clone, PartialEq)]
 struct Object {

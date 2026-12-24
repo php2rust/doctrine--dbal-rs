@@ -5,6 +5,8 @@
 //!
 //! Upstream: doctrine/dbal src/Driver/API/OCI/ExceptionConverter.php
 
+use php2rs_compatibility_tools::value as php_value;
+
 use super::ExceptionConverter as ExceptionConverterInterface;
 use crate::{Exception, Query};
 

@@ -2,8 +2,8 @@
 //!
 //! Upstream: doctrine/dbal tests/Schema/Metadata/UniqueConstraintColumnMetadataRowTest.php
 
-use php2rust_doctrine_dbal::Exception;
-use php2rust_doctrine_dbal::schema::metadata::UniqueConstraintColumnMetadataRow;
+use php2rs_doctrine_dbal::Exception;
+use php2rs_doctrine_dbal::schema::metadata::UniqueConstraintColumnMetadataRow;
 use schema_support::expect_deprecation;
 
 use crate::schema_support;

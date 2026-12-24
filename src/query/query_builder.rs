@@ -11,8 +11,8 @@
 use std::fmt;
 use std::sync::{Arc, OnceLock};
 
-use php_value::object::{ArrayObject, GenericObject, StdClass};
-use php_value::{Key, PhpArray, Value};
+use php2rs_compatibility_tools::value::object::{ArrayObject, GenericObject, StdClass};
+use php2rs_compatibility_tools::value::{Key, PhpArray, Value};
 
 use super::expression::{CompositeExpression, CompositeType, ExpressionBuilder, ExpressionPart};
 use super::{

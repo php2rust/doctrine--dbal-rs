@@ -5,7 +5,7 @@
 //!
 //! Upstream: doctrine/dbal tests/Functional/LikeWildcardsEscapingTest.php
 
-use php_value::Value;
+use php2rs_compatibility_tools::value::Value;
 use schema_manager_support::platform;
 
 use crate::{schema_manager_support, test_util};

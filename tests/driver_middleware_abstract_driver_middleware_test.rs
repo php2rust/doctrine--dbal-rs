@@ -7,15 +7,15 @@
 
 use std::sync::{Arc, Mutex};
 
-use php_value::{PhpArray, PhpString, Value, php_array};
-use php2rust_doctrine_dbal::driver::api::ExceptionConverter;
-use php2rust_doctrine_dbal::driver::api::sqlite::ExceptionConverter as SQLiteExceptionConverter;
-use php2rust_doctrine_dbal::driver::middleware::AbstractDriverMiddleware;
-use php2rust_doctrine_dbal::driver::{
+use php2rs_compatibility_tools::value::{PhpArray, PhpString, Value, php_array};
+use php2rs_doctrine_dbal::driver::api::ExceptionConverter;
+use php2rs_doctrine_dbal::driver::api::sqlite::ExceptionConverter as SQLiteExceptionConverter;
+use php2rs_doctrine_dbal::driver::middleware::AbstractDriverMiddleware;
+use php2rs_doctrine_dbal::driver::{
     BoxFuture, Connection, Driver, NativeConnection, PlatformBox, Result as DriverResult, Statement,
 };
-use php2rust_doctrine_dbal::platforms::SQLitePlatform;
-use php2rust_doctrine_dbal::{Exception, ServerVersionProvider};
+use php2rs_doctrine_dbal::platforms::SQLitePlatform;
+use php2rs_doctrine_dbal::{Exception, ServerVersionProvider};
 
 /// `createStub(Connection::class)`.
 struct StubConnection;

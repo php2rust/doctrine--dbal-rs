@@ -10,14 +10,14 @@
 
 use std::sync::Arc;
 
-use php_value::{PhpArray, Value, php_array};
-use php2rust_doctrine_dbal::platforms::{MySQLPlatform, SQLitePlatform};
-use php2rust_doctrine_dbal::schema::name::{Identifier, OptionallyQualifiedName, UnqualifiedName};
-use php2rust_doctrine_dbal::schema::{
+use php2rs_compatibility_tools::value::{PhpArray, Value, php_array};
+use php2rs_doctrine_dbal::platforms::{MySQLPlatform, SQLitePlatform};
+use php2rs_doctrine_dbal::schema::name::{Identifier, OptionallyQualifiedName, UnqualifiedName};
+use php2rs_doctrine_dbal::schema::{
     Column, ForeignKeyConstraint, Index, IndexType, PrimaryKeyConstraint, Table, TableEditor,
     UniqueConstraint,
 };
-use php2rust_doctrine_dbal::types::{self, IntegerType, Type, TypeProvider, TypeRegistry, Types};
+use php2rs_doctrine_dbal::types::{self, IntegerType, Type, TypeProvider, TypeRegistry, Types};
 use schema_support::{expect_deprecation, expect_exception, expect_no_deprecation};
 
 use crate::schema_support;

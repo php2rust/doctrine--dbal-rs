@@ -17,18 +17,18 @@
 
 use std::sync::Arc;
 
-use php_value::vectors::phpunit_equals;
-use php_value::{Key, PhpArray, PhpString, Value};
-use php2rust_doctrine_dbal::platforms::{
+use php2rs_compatibility_tools::value::vectors::phpunit_equals;
+use php2rs_compatibility_tools::value::{Key, PhpArray, PhpString, Value};
+use php2rs_doctrine_dbal::platforms::{
     AbstractPlatform, LENGTH_LIMIT_BLOB, LENGTH_LIMIT_MEDIUMBLOB, LENGTH_LIMIT_MEDIUMTEXT,
     LENGTH_LIMIT_TEXT, LENGTH_LIMIT_TINYBLOB, LENGTH_LIMIT_TINYTEXT,
 };
-use php2rust_doctrine_dbal::schema::{
+use php2rs_doctrine_dbal::schema::{
     AbstractSchemaManager, Column, CurrentTimestamp, DefaultExpression, Index, IndexType,
     PrimaryKeyConstraint, Table, UniqueConstraint,
 };
-use php2rust_doctrine_dbal::types::{self, Type, TypeArgument, Types};
-use php2rust_doctrine_dbal::{
+use php2rs_doctrine_dbal::types::{self, Type, TypeArgument, Types};
+use php2rs_doctrine_dbal::{
     Configuration, Connection, DriverManager, Exception, ParameterTypes, deprecations,
 };
 use schema_manager_functional_support::SchemaManagerFunctionalTestCase;

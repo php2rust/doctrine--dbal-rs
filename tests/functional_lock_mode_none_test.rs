@@ -6,10 +6,10 @@
 //! Upstream: doctrine/dbal tests/Functional/LockMode/NoneTest.php
 
 use connection_support::{array, i, no_types, none};
-use php_value::{Key, PhpArray, Value};
-use php2rust_doctrine_dbal::schema::{AbstractSchemaManager, Table};
-use php2rust_doctrine_dbal::types::Types;
-use php2rust_doctrine_dbal::{Connection, DriverManager, LockMode, TransactionIsolationLevel};
+use php2rs_compatibility_tools::value::{Key, PhpArray, Value};
+use php2rs_doctrine_dbal::schema::{AbstractSchemaManager, Table};
+use php2rs_doctrine_dbal::types::Types;
+use php2rs_doctrine_dbal::{Connection, DriverManager, LockMode, TransactionIsolationLevel};
 use schema_manager_support::{
     column, drop_and_create_table, exec, platform, primary_key, schema_manager,
 };

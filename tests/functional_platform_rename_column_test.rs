@@ -10,11 +10,11 @@
 //!
 //! Upstream: doctrine/dbal tests/Functional/Platform/RenameColumnTest.php
 
-use php_value::vectors::phpunit_equals;
-use php_value::{PhpArray, Value};
-use php2rust_doctrine_dbal::ParameterTypes;
-use php2rust_doctrine_dbal::schema::{AbstractSchemaManager, Column, Table, TableDiff};
-use php2rust_doctrine_dbal::types::{self, Types};
+use php2rs_compatibility_tools::value::vectors::phpunit_equals;
+use php2rs_compatibility_tools::value::{PhpArray, Value};
+use php2rs_doctrine_dbal::ParameterTypes;
+use php2rs_doctrine_dbal::schema::{AbstractSchemaManager, Column, Table, TableDiff};
+use php2rs_doctrine_dbal::types::{self, Types};
 use schema_manager_support::{
     assert_column_names_equal, column, drop_and_create_table, platform, schema_manager,
 };

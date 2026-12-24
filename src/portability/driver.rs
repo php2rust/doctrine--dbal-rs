@@ -13,7 +13,7 @@
 
 use std::sync::Arc;
 
-use php_value::PhpArray;
+use php2rs_compatibility_tools::value::PhpArray;
 
 use super::{Connection, Converter, OptimizeFlags};
 use crate::driver::api::ExceptionConverter;

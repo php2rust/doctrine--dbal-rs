@@ -8,12 +8,10 @@
 use std::collections::BTreeMap;
 
 use common::{array, bytes, provider, types};
-use php_value::vectors::phpunit_equals;
-use php_value::{Key, PhpArray, Value};
-use php2rust_doctrine_dbal::sql::Parser;
-use php2rust_doctrine_dbal::{
-    ArrayParametersException, ExpandArrayParameters, WrapperParameterType,
-};
+use php2rs_compatibility_tools::value::vectors::phpunit_equals;
+use php2rs_compatibility_tools::value::{Key, PhpArray, Value};
+use php2rs_doctrine_dbal::sql::Parser;
+use php2rs_doctrine_dbal::{ArrayParametersException, ExpandArrayParameters, WrapperParameterType};
 
 use crate::common;
 

@@ -6,10 +6,10 @@
 //! Upstream: doctrine/dbal tests/Driver/Mysqli/ConnectionTest.php
 #![cfg(feature = "mysqli")]
 
-use php_value::{PhpArray, Value};
-use php2rust_doctrine_dbal::Exception;
-use php2rust_doctrine_dbal::driver::Driver as _;
-use php2rust_doctrine_dbal::driver::mysqli::Driver;
+use php2rs_compatibility_tools::value::{PhpArray, Value};
+use php2rs_doctrine_dbal::Exception;
+use php2rs_doctrine_dbal::driver::Driver as _;
+use php2rs_doctrine_dbal::driver::mysqli::Driver;
 
 #[tokio::test]
 async fn testHostnameIsRequiredForPersistentConnection() {

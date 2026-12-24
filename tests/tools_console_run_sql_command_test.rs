@@ -10,9 +10,9 @@
 use std::sync::Arc;
 
 use connection_support::{Script, TestDriver, none};
-use php_value::{PhpArray, Value};
-use php2rust_doctrine_dbal::tools::console::command::RunSqlCommand;
-use php2rust_doctrine_dbal::tools::console::{ConnectionNotFound, SingleConnectionProvider};
+use php2rs_compatibility_tools::value::{PhpArray, Value};
+use php2rs_doctrine_dbal::tools::console::command::RunSqlCommand;
+use php2rs_doctrine_dbal::tools::console::{ConnectionNotFound, SingleConnectionProvider};
 use symfony_console::application::{Application, SharedCommand};
 use symfony_console::tester::command_tester::{CommandTester, ExecuteOptions};
 

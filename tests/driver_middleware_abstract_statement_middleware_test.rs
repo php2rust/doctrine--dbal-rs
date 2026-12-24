@@ -8,10 +8,10 @@
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-use php_value::{Key, PhpArray, Value};
-use php2rust_doctrine_dbal::driver::middleware::AbstractStatementMiddleware;
-use php2rust_doctrine_dbal::driver::{BoxFuture, Result as DriverResult, Statement};
-use php2rust_doctrine_dbal::{Exception, ParameterType};
+use php2rs_compatibility_tools::value::{Key, PhpArray, Value};
+use php2rs_doctrine_dbal::driver::middleware::AbstractStatementMiddleware;
+use php2rs_doctrine_dbal::driver::{BoxFuture, Result as DriverResult, Statement};
+use php2rs_doctrine_dbal::{Exception, ParameterType};
 
 /// `createStub(Result::class)`.
 struct StubResult;

@@ -6,7 +6,7 @@
 //! Upstream: none
 
 use connection_support::{build_sql, data, ddl, sql, table_definition};
-use php2rust_doctrine_dbal::platforms::{AbstractPlatform, SQLitePlatform};
+use php2rs_doctrine_dbal::platforms::{AbstractPlatform, SQLitePlatform};
 
 use crate::connection_support;
 

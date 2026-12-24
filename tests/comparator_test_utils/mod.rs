@@ -5,10 +5,10 @@
 //! Upstream: doctrine/dbal tests/Functional/Schema/ComparatorTestUtils.php
 #![allow(dead_code)]
 
-use php2rust_doctrine_dbal::schema::{
+use php2rs_doctrine_dbal::schema::{
     AbstractSchemaManager, Comparator, SchemaManager, Table, TableDiff,
 };
-use php2rust_doctrine_dbal::{Connection, Exception};
+use php2rs_doctrine_dbal::{Connection, Exception};
 
 use crate::schema_manager_support::schema_manager;
 

@@ -12,7 +12,7 @@
 
 use std::ops::Deref;
 
-use php_value::{Key, Value};
+use php2rs_compatibility_tools::value::{Key, Value};
 
 use crate::platforms::PostgreSQLPlatform;
 use crate::schema::{Comparator as BaseComparator, ComparatorConfig, Table};

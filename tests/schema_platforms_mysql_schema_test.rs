@@ -4,15 +4,15 @@
 //!
 //! Upstream: doctrine/dbal tests/Schema/Platforms/MySQLSchemaTest.php
 
-use php2rust_doctrine_dbal::Exception;
-use php2rust_doctrine_dbal::platforms::mysql::{
+use php2rs_doctrine_dbal::Exception;
+use php2rs_doctrine_dbal::platforms::mysql::{
     CharsetMetadataProvider, CollationMetadataProvider, Comparator, DefaultTableOptions,
 };
-use php2rust_doctrine_dbal::platforms::{AbstractPlatform, MySQLPlatform};
-use php2rust_doctrine_dbal::schema::{
+use php2rs_doctrine_dbal::platforms::{AbstractPlatform, MySQLPlatform};
+use php2rs_doctrine_dbal::schema::{
     Column, ComparatorConfig, ForeignKeyConstraint, PrimaryKeyConstraint, Table,
 };
-use php2rust_doctrine_dbal::types::Types;
+use php2rs_doctrine_dbal::types::Types;
 
 static PLATFORM: std::sync::LazyLock<MySQLPlatform> = std::sync::LazyLock::new(MySQLPlatform::new);
 

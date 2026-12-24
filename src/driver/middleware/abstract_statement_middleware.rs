@@ -4,7 +4,7 @@
 //!
 //! Upstream: doctrine/dbal src/Driver/Middleware/AbstractStatementMiddleware.php
 
-use php_value::{Key, Value};
+use php2rs_compatibility_tools::value::{Key, Value};
 
 use crate::driver::{BoxFuture, Result, Statement};
 use crate::{Exception, ParameterType};

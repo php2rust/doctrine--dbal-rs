@@ -7,11 +7,11 @@
 //! Upstream: doctrine/dbal tests/Functional/Driver/DBAL6044Test.php
 #![cfg(feature = "pdo_pgsql")]
 
-use php_value::vectors::phpunit_equals;
-use php_value::{PhpArray, Value};
-use php2rust_doctrine_dbal::ParameterType;
-use php2rust_doctrine_dbal::schema::{AbstractSchemaManager, Table};
-use php2rust_doctrine_dbal::types::Types;
+use php2rs_compatibility_tools::value::vectors::phpunit_equals;
+use php2rs_compatibility_tools::value::{PhpArray, Value};
+use php2rs_doctrine_dbal::ParameterType;
+use php2rs_doctrine_dbal::schema::{AbstractSchemaManager, Table};
+use php2rs_doctrine_dbal::types::Types;
 use schema_manager_support::{column, drop_and_create_table, schema_manager};
 
 use crate::{pgsql_support, schema_manager_support};

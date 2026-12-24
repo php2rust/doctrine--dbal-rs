@@ -9,8 +9,8 @@
 //! Upstream: doctrine/dbal tests/Functional/SQL/ParserTest.php
 #![cfg(feature = "pdo_pgsql")]
 
-use php_value::{PhpArray, Value};
-use php2rust_doctrine_dbal::ParameterTypes;
+use php2rs_compatibility_tools::value::{PhpArray, Value};
+use php2rs_doctrine_dbal::ParameterTypes;
 
 use crate::pgsql_support;
 

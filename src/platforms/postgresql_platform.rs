@@ -14,8 +14,8 @@
 
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use php_value::numeric::is_numeric;
-use php_value::{Key, PhpArray, PhpString, Value};
+use php2rs_compatibility_tools::value::numeric::is_numeric;
+use php2rs_compatibility_tools::value::{Key, PhpArray, PhpString, Value};
 
 use super::abstract_platform::{
     AbstractPlatform, array_unique, parent, validate_create_table_options,

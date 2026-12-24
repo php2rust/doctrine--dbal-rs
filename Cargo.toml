@@ -1,10 +1,17 @@
 [package]
-name = "php2rust-doctrine-dbal"
-version = "0.1.0"
+name = "php2rs-doctrine-dbal"
+# This crate's own version, then the version of doctrine/dbal it ports.
+version = "0.1.0+4.6.0"
 edition = "2024"
 license = "MIT"
+# Not published before the owner's decision.
 publish = false
-description = "Port of the doctrine/dbal database abstraction layer"
+description = "Port of doctrine/dbal to Rust, with the behaviour of the PHP package"
+repository = "https://github.com/php2rust/doctrine--dbal-rs"
+homepage = "https://www.php2rust.io/"
+readme = "README.md"
+keywords = ["php", "php2rust", "doctrine", "dbal"]
+include = ["/src", "/docs/port.md", "/docs/differences.md", "/README.md", "/LICENSE*"]
 # The integration tests build as one binary (tests/main.rs) instead of one
 # per file: one link and one set of build artifacts.
 autotests = false
@@ -14,9 +21,8 @@ name = "integration"
 path = "tests/main.rs"
 
 [dependencies]
-php2rust-doctrine-deprecations = { workspace = true }
-php-value = { workspace = true }
-php-regex = { workspace = true }
+php2rs-doctrine-deprecations = { workspace = true }
+php2rs-compatibility-tools = { workspace = true, features = ["regex", "value"] }
 psr-log = { workspace = true }
 symfony-service-contracts = { workspace = true }
 # The pdo_mysql driver's MySQL client: synchronous and pure Rust
@@ -96,7 +102,7 @@ ibm_db2 = ["dep:odbc-api", "dep:ouroboros"]
 
 [dev-dependencies]
 psr-container = { workspace = true }
-php-value = { workspace = true, features = ["vectors"] }
+php2rs-compatibility-tools = { workspace = true, features = ["value", "vectors"] }
 serde_json = "1.0.154"
 tokio = { version = "1.54.1", features = ["macros", "rt", "sync"] }
 
@@ -106,6 +112,8 @@ workspace = true
 # The package above is the whole workspace, laid out as upstream lays out
 # its repository (src/, tests/).
 [workspace]
+# The old name of this crate, forwarding to it.
+members = ["old-name"]
 resolver = "3"
 
 # PHP behaviour crates from php2rust/compatibility-tools. The php2rust
@@ -115,22 +123,19 @@ resolver = "3"
 # source with a local path in an uncommitted .cargo/config.toml (see
 # README.md).
 [workspace.dependencies]
-php2rust-doctrine-deprecations = { git = "https://github.com/php2rust/doctrine--deprecations-rs", branch = "main" }
-php-value = { package = "php2rust-value", git = "https://github.com/php2rust/compatibility-tools", branch = "main" }
-# Slice SchemaManager: PHP's preg_* patterns (the SQLite schema manager
-# parses CREATE TABLE statements with them).
-php-regex = { package = "php2rust-regex", git = "https://github.com/php2rust/compatibility-tools", branch = "main" }
+php2rs-doctrine-deprecations = { version = "0.1.0", git = "https://github.com/php2rust/doctrine--deprecations-rs", branch = "main" }
+php2rs-compatibility-tools = { version = "0.1.0", git = "https://github.com/php2rust/compatibility-tools", branch = "main" }
 # psr/log for the logging middleware (Logging\Middleware), as upstream's
 # composer.json requires it.
-psr-log = { git = "https://github.com/php2rust/php-fig--log-rs", branch = "main" }
+psr-log = { package = "php2rs-php-fig-log", version = "0.1.0", git = "https://github.com/php2rust/php-fig--log-rs", branch = "main" }
 # symfony/console for the `Tools\Console` commands (optional in upstream's
 # composer.json too: `console` feature).
-symfony-console = { package = "php2rust-symfony-console", git = "https://github.com/php2rust/symfony--symfony-rs", branch = "main" }
+symfony-console = { package = "php2rust-symfony-console", version = "0.1.0", git = "https://github.com/php2rust/symfony--symfony-rs", branch = "main" }
 # symfony/service-contracts: the service provider that a `TypeRegistry`
 # reads its types from.
-symfony-service-contracts = { git = "https://github.com/php2rust/symfony--symfony-rs", branch = "main" }
+symfony-service-contracts = { version = "0.1.0", git = "https://github.com/php2rust/symfony--symfony-rs", branch = "main" }
 # psr/container, which the service providers of the tests implement.
-psr-container = { git = "https://github.com/php2rust/php-fig--container-rs", branch = "main" }
+psr-container = { package = "php2rs-php-fig-container", version = "0.1.0", git = "https://github.com/php2rust/php-fig--container-rs", branch = "main" }
 
 # Lints for every member (`[lints] workspace = true`), the same rule set as
 # symfony-rs and php2rust-compatibility-tools, plus the Google Rust style

@@ -13,7 +13,7 @@
 //! Upstream: doctrine/dbal src/Platforms/SQLite/SQLiteMetadataProvider.php
 //! Upstream: doctrine/dbal src/Platforms/SQLite/SQLiteMetadataProvider/ForeignKeyConstraintDetails.php
 
-use php_value::{PhpArray, Value};
+use php2rs_compatibility_tools::value::{PhpArray, Value};
 
 use super::preg::{group, preg_match, preg_match_all, preg_quote, preg_replace, rtrim_newlines};
 use crate::exception::Exception;

@@ -24,15 +24,15 @@
 
 use std::sync::Arc;
 
-use php_value::vectors::phpunit_equals;
-use php_value::{PhpArray, Value};
-use php2rust_doctrine_dbal::schema::name::UnqualifiedName;
-use php2rust_doctrine_dbal::schema::{
+use php2rs_compatibility_tools::value::vectors::phpunit_equals;
+use php2rs_compatibility_tools::value::{PhpArray, Value};
+use php2rs_doctrine_dbal::schema::name::UnqualifiedName;
+use php2rs_doctrine_dbal::schema::{
     AbstractSchemaManager, ComparatorConfig, ForeignKeyConstraint, Index, IndexType, Schema, Table,
     UniqueConstraint, View,
 };
-use php2rust_doctrine_dbal::types::Types;
-use php2rust_doctrine_dbal::{Configuration, Connection, Exception, ParameterTypes};
+use php2rs_doctrine_dbal::types::Types;
+use php2rs_doctrine_dbal::{Configuration, Connection, Exception, ParameterTypes};
 
 use crate::schema_manager_support::{
     assert_foreign_key_constraint_list_equals, assert_index_equals, assert_index_list_equals,

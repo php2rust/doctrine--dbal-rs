@@ -20,14 +20,14 @@
     reason = "test helpers; a panic is a test failure"
 )]
 
-use php_value::{PhpArray, Value, php_array};
-use php2rust_doctrine_dbal::platforms::AbstractPlatform;
-use php2rust_doctrine_dbal::platforms::mysql::{
+use php2rs_compatibility_tools::value::{PhpArray, Value, php_array};
+use php2rs_doctrine_dbal::platforms::AbstractPlatform;
+use php2rs_doctrine_dbal::platforms::mysql::{
     CharsetMetadataProvider, CollationMetadataProvider, Comparator, DefaultTableOptions,
 };
-use php2rust_doctrine_dbal::schema::{ComparatorConfig, Index, IndexType, Table};
-use php2rust_doctrine_dbal::types::Types;
-use php2rust_doctrine_dbal::{Exception, TransactionIsolationLevel};
+use php2rs_doctrine_dbal::schema::{ComparatorConfig, Index, IndexType, Table};
+use php2rs_doctrine_dbal::types::Types;
+use php2rs_doctrine_dbal::{Exception, TransactionIsolationLevel};
 
 use crate::platforms_support::{
     AbstractPlatformTestCase, assert_invalid_column_declaration, column, pk, sql,

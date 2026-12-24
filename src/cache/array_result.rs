@@ -11,9 +11,9 @@
 //!
 //! Upstream: doctrine/dbal src/Cache/ArrayResult.php
 
-use php_value::constants::Registry;
-use php_value::serialize::{Classes, serialize, unserialize};
-use php_value::{Key, PhpArray, PhpString, Value};
+use php2rs_compatibility_tools::value::constants::Registry;
+use php2rs_compatibility_tools::value::serialize::{Classes, serialize, unserialize};
+use php2rs_compatibility_tools::value::{Key, PhpArray, PhpString, Value};
 
 use crate::Exception;
 use crate::driver::{FetchUtils, Result as DriverResult};

@@ -33,7 +33,7 @@ pub use driver::*;
 mod driver {
     use std::sync::{Arc, Mutex};
 
-    use php_value::{Key, PhpArray, Value};
+    use php2rs_compatibility_tools::value::{Key, PhpArray, Value};
 
     use super::cli::{CliConnection, lock};
     use super::exception::connection_failed;

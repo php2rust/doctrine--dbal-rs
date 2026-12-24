@@ -9,9 +9,9 @@
 //!
 //! Upstream: doctrine/dbal src/Tools/DsnParser.php
 
-use php_value::url::{Url, parse_url, rawurldecode};
-use php_value::vars::parse_str;
-use php_value::{Key, PhpArray, PhpString, Value};
+use php2rs_compatibility_tools::value::url::{Url, parse_url, rawurldecode};
+use php2rs_compatibility_tools::value::vars::parse_str;
+use php2rs_compatibility_tools::value::{Key, PhpArray, PhpString, Value};
 
 use crate::Exception;
 use crate::driver_manager::is_dbal_driver_class;

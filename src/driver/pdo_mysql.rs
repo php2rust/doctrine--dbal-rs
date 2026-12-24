@@ -70,7 +70,8 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use mysql::consts::ColumnType;
 use mysql::prelude::Queryable as _;
 use mysql::{Column, Conn, OptsBuilder, Params, Row};
-use php_value::{Key, PhpArray, PhpString, Value};
+use php2rs_compatibility_tools::value as php_value;
+use php2rs_compatibility_tools::value::{Key, PhpArray, PhpString, Value};
 
 use super::api::ExceptionConverter;
 use super::{

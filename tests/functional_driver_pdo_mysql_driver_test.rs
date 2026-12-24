@@ -8,10 +8,10 @@
 //! Upstream: doctrine/dbal tests/Functional/Driver/AbstractDriverTestCase.php
 #![cfg(feature = "pdo_mysql")]
 
-use php_value::Key;
-use php2rust_doctrine_dbal::Connection;
-use php2rust_doctrine_dbal::driver::Driver as _;
-use php2rust_doctrine_dbal::driver::pdo_mysql::Driver;
+use php2rs_compatibility_tools::value::Key;
+use php2rs_doctrine_dbal::Connection;
+use php2rs_doctrine_dbal::driver::Driver as _;
+use php2rs_doctrine_dbal::driver::pdo_mysql::Driver;
 
 use crate::{mysql_support, test_util};
 
@@ -77,7 +77,7 @@ async fn testProvidesAccessToTheNativeConnection() {
     // An object: the driver's connection (PHP's PDO).
     assert!(
         native_connection
-            .downcast_ref::<std::sync::Mutex<php2rust_doctrine_dbal::driver::pdo_mysql::Inner>>()
+            .downcast_ref::<std::sync::Mutex<php2rs_doctrine_dbal::driver::pdo_mysql::Inner>>()
             .is_some()
     );
 }

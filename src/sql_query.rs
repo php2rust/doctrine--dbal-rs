@@ -7,7 +7,7 @@
 
 use std::collections::BTreeMap;
 
-use php_value::{Key, PhpArray};
+use php2rs_compatibility_tools::value::{Key, PhpArray};
 
 use crate::WrapperParameterType;
 

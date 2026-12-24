@@ -18,7 +18,7 @@
 
 use std::ops::Deref;
 
-use php_value::{Key, Value};
+use php2rs_compatibility_tools::value::{Key, Value};
 
 use super::abstract_asset::{
     AbstractAsset, AssetKind, NameParser, is_identifier_quoted, trim_quotes,

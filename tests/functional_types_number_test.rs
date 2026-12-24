@@ -9,11 +9,11 @@
 
 use std::sync::Arc;
 
-use php_value::bcmath::BcNumber;
-use php_value::{Key, PhpArray, Value};
-use php2rust_doctrine_dbal::schema::{AbstractSchemaManager, Table};
-use php2rust_doctrine_dbal::types::Types;
-use php2rust_doctrine_dbal::{ParameterTypes, WrapperParameterType};
+use php2rs_compatibility_tools::value::bcmath::BcNumber;
+use php2rs_compatibility_tools::value::{Key, PhpArray, Value};
+use php2rs_doctrine_dbal::schema::{AbstractSchemaManager, Table};
+use php2rs_doctrine_dbal::types::Types;
+use php2rs_doctrine_dbal::{ParameterTypes, WrapperParameterType};
 use schema_manager_support::{column, drop_and_create_table, schema_manager};
 
 use crate::{schema_manager_support, test_util};

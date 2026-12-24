@@ -9,10 +9,10 @@
 
 use std::sync::{Arc, Mutex};
 
-use php_value::{PhpArray, Value};
-use php2rust_doctrine_dbal::Exception;
-use php2rust_doctrine_dbal::driver::Result as DriverResult;
-use php2rust_doctrine_dbal::portability::{Converter, Result};
+use php2rs_compatibility_tools::value::{PhpArray, Value};
+use php2rs_doctrine_dbal::Exception;
+use php2rs_doctrine_dbal::driver::Result as DriverResult;
+use php2rs_doctrine_dbal::portability::{Converter, Result};
 
 /// What a method of the mock returns.
 #[derive(Clone)]

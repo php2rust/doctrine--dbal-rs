@@ -13,7 +13,8 @@
 //! Upstream: doctrine/dbal tests/Functional/Driver/Mysqli/StatementTest.php
 #![cfg(feature = "mysqli")]
 
-use php2rust_doctrine_dbal::Connection;
+use php2rs_compatibility_tools::value as php_value;
+use php2rs_doctrine_dbal::Connection;
 
 use crate::connection_support::{no_types, none};
 use crate::test_util;

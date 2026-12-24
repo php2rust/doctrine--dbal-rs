@@ -7,8 +7,8 @@
 //!
 //! Upstream: doctrine/dbal tests/Functional/Platform/QuotingTest.php
 
-use php_value::{Key, PhpArray, Value};
-use php2rust_doctrine_dbal::ParameterTypes;
+use php2rs_compatibility_tools::value::{Key, PhpArray, Value};
+use php2rs_doctrine_dbal::ParameterTypes;
 use schema_manager_support::platform;
 
 use crate::{schema_manager_support, test_util};

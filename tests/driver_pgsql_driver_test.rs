@@ -6,9 +6,9 @@
 //! Upstream: doctrine/dbal tests/Driver/PgSQL/DriverTest.php
 #![cfg(feature = "pgsql")]
 
-use php_value::{Key, Value};
-use php2rust_doctrine_dbal::driver::Driver as _;
-use php2rust_doctrine_dbal::driver::pgsql::Driver;
+use php2rs_compatibility_tools::value::{Key, Value};
+use php2rs_doctrine_dbal::driver::Driver as _;
+use php2rs_doctrine_dbal::driver::pgsql::Driver;
 
 use crate::{pgsql_support, test_util};
 

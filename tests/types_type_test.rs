@@ -8,10 +8,10 @@
 use std::sync::{Arc, LazyLock};
 
 use common::{bytes, provider};
-use php_value::{PhpArray, PhpString};
-use php2rust_doctrine_dbal::exception::Exception;
-use php2rust_doctrine_dbal::platforms::AbstractPlatform;
-use php2rust_doctrine_dbal::types::{
+use php2rs_compatibility_tools::value::{PhpArray, PhpString};
+use php2rs_doctrine_dbal::exception::Exception;
+use php2rs_doctrine_dbal::platforms::AbstractPlatform;
+use php2rs_doctrine_dbal::types::{
     Type, TypeArgument, TypeClass, TypeConstructor, TypesException, add_type, get_type, has_type,
     lookup_name,
 };
@@ -57,7 +57,7 @@ fn default_types() -> Vec<String> {
 fn testDefaultTypesAreRegistered() {
     let names = default_types();
     assert_eq!(names.len(), 31);
-    assert_eq!(names, php2rust_doctrine_dbal::types::Types::ALL);
+    assert_eq!(names, php2rs_doctrine_dbal::types::Types::ALL);
     for name in names {
         assert!(has_type(&name), "{name}");
     }

@@ -10,7 +10,7 @@
 
 use std::fmt::Write as _;
 
-use php_value::{Key, PhpArray, PhpString, Value};
+use php2rs_compatibility_tools::value::{Key, PhpArray, PhpString, Value};
 
 use super::abstract_platform::{AbstractPlatform, array_unique, validate_create_table_options};
 use super::date_interval_unit::{DateIntervalUnit, TrimMode};

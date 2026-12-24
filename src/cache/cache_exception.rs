@@ -11,7 +11,7 @@
 //! Upstream: doctrine/dbal src/Cache/CacheException.php src/Cache/Exception/NoCacheKey.php
 //! Upstream: doctrine/dbal src/Cache/Exception/NoResultDriverConfigured.php
 
-use php_value::Thrown;
+use php2rs_compatibility_tools::value::Thrown;
 
 use super::pool::PSR_INVALID_ARGUMENT_EXCEPTION;
 use crate::Exception;

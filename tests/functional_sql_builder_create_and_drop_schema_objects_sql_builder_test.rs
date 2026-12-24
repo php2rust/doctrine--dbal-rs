@@ -6,10 +6,10 @@
 //!
 //! Upstream: doctrine/dbal tests/Functional/SQL/Builder/CreateAndDropSchemaObjectsSQLBuilderTest.php
 
-use php_value::PhpArray;
-use php2rust_doctrine_dbal::Connection;
-use php2rust_doctrine_dbal::schema::{AbstractSchemaManager, Schema, SchemaManager, Table};
-use php2rust_doctrine_dbal::types::Types;
+use php2rs_compatibility_tools::value::PhpArray;
+use php2rs_doctrine_dbal::Connection;
+use php2rs_doctrine_dbal::schema::{AbstractSchemaManager, Schema, SchemaManager, Table};
+use php2rs_doctrine_dbal::types::Types;
 use schema_manager_support::{column, primary_key, schema_manager};
 
 use crate::{schema_manager_support, test_util};

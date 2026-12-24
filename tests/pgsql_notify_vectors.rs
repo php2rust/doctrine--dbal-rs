@@ -21,12 +21,12 @@ use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::{Duration, Instant};
 
 use connection_support::{no_types, none};
-use php_value::vectors::decode;
-use php_value::{PhpArray, Value};
-use php2rust_doctrine_dbal::driver::pgsql::{
+use php2rs_compatibility_tools::value::vectors::decode;
+use php2rs_compatibility_tools::value::{PhpArray, Value};
+use php2rs_doctrine_dbal::driver::pgsql::{
     PGSQL_ASSOC, PGSQL_BOTH, PGSQL_CONNECTION_OK, PGSQL_NUM, PgSql,
 };
-use php2rust_doctrine_dbal::{Connection, DriverManager, Exception};
+use php2rs_doctrine_dbal::{Connection, DriverManager, Exception};
 
 use crate::{connection_support, pgsql_support};
 

@@ -9,7 +9,7 @@
 //! Upstream: doctrine/dbal tests/Functional/Driver/PDO/PDOSubclassTest.php
 #![cfg(feature = "pdo_pgsql")]
 
-use php2rust_doctrine_dbal::driver::pdo_pgsql;
+use php2rs_doctrine_dbal::driver::pdo_pgsql;
 
 use crate::pgsql_support;
 

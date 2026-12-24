@@ -4,8 +4,8 @@
 //!
 //! Upstream: doctrine/dbal tests/Schema/PrimaryKeyConstraintEditorTest.php
 
-use php2rust_doctrine_dbal::schema::PrimaryKeyConstraint;
-use php2rust_doctrine_dbal::schema::name::UnqualifiedName;
+use php2rs_doctrine_dbal::schema::PrimaryKeyConstraint;
+use php2rs_doctrine_dbal::schema::name::UnqualifiedName;
 use schema_support::expect_exception;
 
 use crate::schema_support;

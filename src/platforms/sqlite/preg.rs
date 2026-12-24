@@ -1,5 +1,5 @@
 //! The `preg_*` calls of the `SQLite` schema introspection, over
-//! php2rust-regex (PHP's patterns translated to fancy-regex).
+//! `php2rs_compatibility_tools::regex` (PHP's patterns translated to fancy-regex).
 //!
 //! The subjects are SQL text that `SQLite` returns as UTF-8; the patterns
 //! have no `/u` modifier, so they match bytes, as in PHP. A pattern that
@@ -9,7 +9,8 @@
 //!
 //! Upstream: none
 
-use php_regex::{Groups, Pcre};
+use php2rs_compatibility_tools::regex as php_regex;
+use php2rs_compatibility_tools::regex::{Groups, Pcre};
 
 use crate::exception::Exception;
 

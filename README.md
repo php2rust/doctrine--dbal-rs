@@ -1,4 +1,4 @@
-# php2rust-doctrine-dbal
+# php2rs-doctrine-dbal
 
 <a href="https://www.php2rust.io/"><img src="php2rust.svg" alt="php2rust — PHP to Rust" width="360" height="88"></a>
 
@@ -53,7 +53,7 @@ records the commit:
 
 ```toml
 [dependencies]
-php2rust-doctrine-dbal = { git = "https://github.com/php2rust/doctrine--dbal-rs", branch = "main" }
+php2rs-doctrine-dbal = { git = "https://github.com/php2rust/doctrine--dbal-rs", branch = "main" }
 ```
 
 To change php2rust/compatibility-tools and see the result here at once,
@@ -61,10 +61,10 @@ add an uncommitted `.cargo/config.toml`:
 
 ```toml
 [patch."https://github.com/php2rust/compatibility-tools"]
-php2rust-value = { path = "../compatibility-tools/crates/php2rust-value" }
+php2rs-compatibility-tools = { path = "../compatibility-tools/crates/php2rs-compatibility-tools" }
 ```
 
-When the change is merged there, run `cargo update php2rust-value` here.
+When the change is merged there, run `cargo update php2rs-compatibility-tools` here.
 
 ## Checks
 
@@ -117,7 +117,7 @@ Then run the tests with the feature and the URL:
 
 ```sh
 DBAL_TEST_MYSQL_URL=mysql://root:root@127.0.0.1:3306/doctrine_tests \
-  cargo test -p php2rust-doctrine-dbal --features pdo_mysql
+  cargo test -p php2rs-doctrine-dbal --features pdo_mysql
 ```
 
 (PowerShell: `$env:DBAL_TEST_MYSQL_URL = "mysql://root:root@127.0.0.1:3306/doctrine_tests"`,
@@ -167,7 +167,7 @@ Then run the tests with the feature and the URL:
 
 ```sh
 DBAL_TEST_PGSQL_URL=postgres://postgres:postgres@127.0.0.1:5432/doctrine_tests \
-  cargo test -p php2rust-doctrine-dbal --features pdo_pgsql
+  cargo test -p php2rs-doctrine-dbal --features pdo_pgsql
 ```
 
 (PowerShell: `$env:DBAL_TEST_PGSQL_URL = "postgres://postgres:postgres@127.0.0.1:5432/doctrine_tests"`,
@@ -214,7 +214,7 @@ Then run the tests with the feature and the URL (`sqlsrv://` for the
 sqlsrv driver, `pdo-sqlsrv://` for pdo_sqlsrv):
 
 ```sh
-DBAL_TEST_SQLSRV_URL=sqlsrv://sa:Doctrine2018@127.0.0.1:1433/doctrine_tests   cargo test -p php2rust-doctrine-dbal --features pdo_sqlsrv
+DBAL_TEST_SQLSRV_URL=sqlsrv://sa:Doctrine2018@127.0.0.1:1433/doctrine_tests   cargo test -p php2rs-doctrine-dbal --features pdo_sqlsrv
 ```
 
 (PowerShell: `$env:DBAL_TEST_SQLSRV_URL = "sqlsrv://sa:Doctrine2018@127.0.0.1:1433/doctrine_tests"`,
@@ -243,7 +243,7 @@ Then run the tests with the feature and the URL (`oci8://` for the oci8
 driver, `pdo-oci://` for pdo_oci; the path is the service name):
 
 ```sh
-DBAL_TEST_OCI_URL=oci8://doctrine:oracle@127.0.0.1:1521/FREEPDB1   cargo test -p php2rust-doctrine-dbal --features oci8,pdo_oci
+DBAL_TEST_OCI_URL=oci8://doctrine:oracle@127.0.0.1:1521/FREEPDB1   cargo test -p php2rs-doctrine-dbal --features oci8,pdo_oci
 ```
 
 (PowerShell: `$env:DBAL_TEST_OCI_URL = "oci8://doctrine:oracle@127.0.0.1:1521/FREEPDB1"`,
@@ -276,7 +276,7 @@ Then run the tests in the container (it sets
 `DBAL_TEST_DB2_URL=ibm-db2://db2inst1:Doctrine2018@db2:50000/doctrine`):
 
 ```sh
-docker compose -f scripts/servers/compose.yaml --profile tests run --rm db2-tests cargo test -p php2rust-doctrine-dbal --features ibm_db2 --test integration db2
+docker compose -f scripts/servers/compose.yaml --profile tests run --rm db2-tests cargo test -p php2rs-doctrine-dbal --features ibm_db2 --test integration db2
 ```
 
 (Git Bash on Windows: set `MSYS_NO_PATHCONV=1` first.) The first test

@@ -6,7 +6,7 @@
 //! Upstream: doctrine/dbal src/Types/StringType.php src/Types/AsciiStringType.php
 //! Upstream: doctrine/dbal src/Types/GuidType.php src/Types/TextType.php
 
-use php_value::{PhpArray, PhpString, Value};
+use php2rs_compatibility_tools::value::{PhpArray, PhpString, Value};
 
 use super::{ConversionError, Type, read_stream};
 use crate::ParameterType;

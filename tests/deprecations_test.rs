@@ -4,11 +4,11 @@
 //!
 //! Upstream: none
 
-use php_value::{PhpArray, Value};
-use php2rust_doctrine_dbal::platforms::keywords::SQLiteKeywords;
-use php2rust_doctrine_dbal::platforms::{AbstractPlatform, PostgreSQLPlatform, SQLitePlatform};
-use php2rust_doctrine_dbal::schema::{Column, Identifier};
-use php2rust_doctrine_dbal::types::Types;
+use php2rs_compatibility_tools::value::{PhpArray, Value};
+use php2rs_doctrine_dbal::platforms::keywords::SQLiteKeywords;
+use php2rs_doctrine_dbal::platforms::{AbstractPlatform, PostgreSQLPlatform, SQLitePlatform};
+use php2rs_doctrine_dbal::schema::{Column, Identifier};
+use php2rs_doctrine_dbal::types::Types;
 
 use crate::schema_support::{expect_deprecation, expect_no_deprecation};
 

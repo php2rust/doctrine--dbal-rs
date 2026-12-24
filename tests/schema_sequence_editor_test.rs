@@ -5,8 +5,8 @@
 //!
 //! Upstream: doctrine/dbal tests/Schema/SequenceEditorTest.php
 
-use php2rust_doctrine_dbal::schema::Sequence;
-use php2rust_doctrine_dbal::schema::name::OptionallyQualifiedName;
+use php2rs_doctrine_dbal::schema::Sequence;
+use php2rs_doctrine_dbal::schema::name::OptionallyQualifiedName;
 use schema_support::expect_exception;
 
 use crate::schema_support;

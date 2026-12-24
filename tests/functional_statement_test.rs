@@ -7,9 +7,10 @@
 //! Upstream: doctrine/dbal tests/Functional/StatementTest.php
 
 use connection_support::{array, drop_and_create_table, i, list, no_types, platform_sql, s};
-use php_value::Value;
-use php_value::vectors::phpunit_equals;
-use php2rust_doctrine_dbal::{Connection, Exception, ParameterType};
+use php2rs_compatibility_tools::value as php_value;
+use php2rs_compatibility_tools::value::Value;
+use php2rs_compatibility_tools::value::vectors::phpunit_equals;
+use php2rs_doctrine_dbal::{Connection, Exception, ParameterType};
 use test_util::TestConnection;
 
 use crate::{connection_support, schema_manager_support, test_util};
@@ -118,10 +119,10 @@ async fn testFetchLongBlob() {
 
     // ini_set('memory_limit', '4G') has no Rust counterpart.
 
-    let table = php2rust_doctrine_dbal::schema::Table::editor()
+    let table = php2rs_doctrine_dbal::schema::Table::editor()
         .set_unquoted_name("stmt_long_blob", None)
         .set_columns(vec![
-            schema_manager_support::column("contents", php2rust_doctrine_dbal::types::Types::BLOB)
+            schema_manager_support::column("contents", php2rs_doctrine_dbal::types::Types::BLOB)
                 .set_length(Some(0xffff_ffff))
                 .create()
                 .unwrap(),
@@ -176,14 +177,13 @@ async fn testFetchLongBlob() {
         .unwrap();
     let mut result = stmt.execute_query().await.unwrap();
 
-    let stream =
-        php2rust_doctrine_dbal::types::get_type(php2rust_doctrine_dbal::types::Types::BLOB)
-            .unwrap()
-            .convert_to_php_value(
-                &result.fetch_one().unwrap().unwrap_or(Value::Bool(false)),
-                schema_manager_support::platform(&connection).await,
-            )
-            .unwrap();
+    let stream = php2rs_doctrine_dbal::types::get_type(php2rs_doctrine_dbal::types::Types::BLOB)
+        .unwrap()
+        .convert_to_php_value(
+            &result.fetch_one().unwrap().unwrap_or(Value::Bool(false)),
+            schema_manager_support::platform(&connection).await,
+        )
+        .unwrap();
 
     let Value::Resource(stream) = stream else {
         panic!("{stream:?} is not a stream resource");

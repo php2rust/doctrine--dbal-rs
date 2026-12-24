@@ -6,9 +6,10 @@
 //! Upstream: doctrine/dbal tests/Types/BinaryTest.php
 
 use common::provider;
-use php_value::{PhpString, Value};
-use php2rust_doctrine_dbal::ParameterType;
-use php2rust_doctrine_dbal::types::{BinaryType, ConversionError, Type};
+use php2rs_compatibility_tools::value as php_value;
+use php2rs_compatibility_tools::value::{PhpString, Value};
+use php2rs_doctrine_dbal::ParameterType;
+use php2rs_doctrine_dbal::types::{BinaryType, ConversionError, Type};
 use types_support::{StubPlatform, provider_value};
 
 use crate::{common, types_support};

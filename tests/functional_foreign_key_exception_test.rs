@@ -9,10 +9,10 @@
 //!
 //! Upstream: doctrine/dbal tests/Functional/ForeignKeyExceptionTest.php
 
-use php_value::{PhpArray, Value};
-use php2rust_doctrine_dbal::schema::{AbstractSchemaManager, Table};
-use php2rust_doctrine_dbal::types::Types;
-use php2rust_doctrine_dbal::{Connection, Exception, ParameterTypes};
+use php2rs_compatibility_tools::value::{PhpArray, Value};
+use php2rs_doctrine_dbal::schema::{AbstractSchemaManager, Table};
+use php2rs_doctrine_dbal::types::Types;
+use php2rs_doctrine_dbal::{Connection, Exception, ParameterTypes};
 use schema_manager_support::{
     column, drop_table_if_exists, foreign_key, platform, primary_key, schema_manager,
 };

@@ -38,7 +38,7 @@ pub use initialize_session::InitializeSession;
 mod driver {
     use std::sync::{Arc, Mutex, MutexGuard, PoisonError, Weak};
 
-    use php_value::{Key, PhpArray, Value};
+    use php2rs_compatibility_tools::value::{Key, PhpArray, Value};
 
     use super::exception::{connection_failed, for_persistent_and_exclusive};
     use super::{ExecutionMode, connection};

@@ -10,7 +10,7 @@
 //! Upstream: doctrine/dbal tests/Platforms/AbstractMySQLPlatformTestCase.php
 //! Upstream: doctrine/dbal tests/Platforms/AbstractPlatformTestCase.php
 
-use php2rust_doctrine_dbal::platforms::MariaDBPlatform;
+use php2rs_doctrine_dbal::platforms::MariaDBPlatform;
 use platforms_mysql_support::MySQLPlatformTestCase;
 
 use crate::{platforms_mariadb_support, platforms_mysql_support, platforms_support};

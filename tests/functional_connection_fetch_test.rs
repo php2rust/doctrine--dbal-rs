@@ -6,9 +6,9 @@
 //! Upstream: doctrine/dbal tests/Functional/Connection/FetchTest.php
 
 use connection_support::{array, i, list, no_types, none, platform_sql, s};
-use php_value::vectors::phpunit_equals;
-use php_value::{Key, PhpArray, Value};
-use php2rust_doctrine_dbal::{Connection, Exception};
+use php2rs_compatibility_tools::value::vectors::phpunit_equals;
+use php2rs_compatibility_tools::value::{Key, PhpArray, Value};
+use php2rs_doctrine_dbal::{Connection, Exception};
 
 use crate::{connection_support, test_util};
 

@@ -9,7 +9,7 @@
 //!
 //! Upstream: doctrine/dbal tests/Functional/Driver/PDO/PDOSubclassTest.php
 
-use php2rust_doctrine_dbal::driver::pdo_sqlite;
+use php2rs_doctrine_dbal::driver::pdo_sqlite;
 
 use crate::test_util;
 
@@ -26,7 +26,7 @@ async fn testMySQLSubclass() {
 
     let native_connection = connection.get_native_connection().await.unwrap();
     #[cfg(feature = "pdo_mysql")]
-    assert!(php2rust_doctrine_dbal::driver::pdo_mysql::is_mysql(
+    assert!(php2rs_doctrine_dbal::driver::pdo_mysql::is_mysql(
         &native_connection
     ));
     #[cfg(not(feature = "pdo_mysql"))]

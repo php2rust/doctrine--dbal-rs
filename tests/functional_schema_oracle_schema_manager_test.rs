@@ -23,13 +23,13 @@
 #![allow(clippy::similar_names, reason = "the names are upstream's")]
 #![allow(clippy::too_many_lines, reason = "upstream's tests")]
 
-use php_value::PhpArray;
-use php2rust_doctrine_dbal::schema::{
+use php2rs_compatibility_tools::value::PhpArray;
+use php2rs_doctrine_dbal::schema::{
     AbstractSchemaManager, Column, ForeignKeyConstraint, Index, IndexType, PrimaryKeyConstraint,
     Sequence, Table,
 };
-use php2rust_doctrine_dbal::types::Types;
-use php2rust_doctrine_dbal::{Configuration, Connection, Exception, ParameterTypes};
+use php2rs_doctrine_dbal::types::Types;
+use php2rs_doctrine_dbal::{Configuration, Connection, Exception, ParameterTypes};
 use schema_manager_functional_support::SchemaManagerFunctionalTestCase;
 use schema_manager_support::{
     drop_and_create_table, drop_table_if_exists, lower, platform, schema_manager,
