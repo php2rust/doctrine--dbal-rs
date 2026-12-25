@@ -472,7 +472,8 @@ async fn quoteInEachCharacterSet() {
     let Some((live, _)) = server("quoteInEachCharacterSet").await else {
         return;
     };
-    mysql_support::assert_quote_holds(live.get_params(), "pdo_mysql").await;
+    mysql_support::assert_quote_holds(live.get_params(), "pdo_mysql", false).await;
+    mysql_support::assert_quote_holds(live.get_params(), "pdo_mysql", true).await;
 }
 
 #[tokio::test]

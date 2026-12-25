@@ -9,7 +9,7 @@
 #![allow(dead_code)]
 
 use php2rs_compatibility_tools::value::{PhpArray, Value};
-use php2rs_doctrine_dbal::{Configuration, DriverManager};
+use php2rs_doctrine_dbal::{Configuration, Connection, DriverManager};
 
 use crate::connection_support::{no_types, none};
 use crate::test_util::{self, SERVERS, Server, TestConnection};
@@ -49,10 +49,6 @@ pub async fn mysql(test: &str) -> Option<Live> {
 /// hold, the server reads it as SQL.
 const ATTACK: &str = "' OR '1'='1";
 
-/// The server's error for a hexadecimal literal whose bytes are no
-/// characters of its character set.
-const INVALID_CHARACTER_STRING: i64 = 1300;
-
 /// The server's error for a character set it does not have (`gb18030` on
 /// `MariaDB`).
 const UNKNOWN_CHARACTER_SET: i64 = 1115;
@@ -61,18 +57,35 @@ fn hex(bytes: &[u8]) -> String {
     bytes.iter().map(|byte| format!("{byte:02X}")).collect()
 }
 
+/// `SELECT HEX(<quoted>), ..` for the values, as an application writes
+/// it: the quoted strings go into SQL, which is `&str`.
+async fn read_quoted(connection: &Connection, values: &[Vec<u8>]) -> Result<Vec<String>, String> {
+    let mut literals = Vec::new();
+    for value in values {
+        let quoted = connection.quote(value).await.unwrap();
+        literals.push(format!("HEX({})", quoted.to_string_lossy()));
+    }
+    let sql = format!("SELECT {}", literals.join(", "));
+    let row = connection
+        .fetch_numeric(&sql, &none(), &no_types())
+        .await
+        .map_err(|error| format!("{error:?}"))?
+        .ok_or("no row")?;
+    Ok(row
+        .values()
+        .map(|read| read.to_php_string().unwrap_or_default().to_string())
+        .collect())
+}
+
 /// `quote()` under the character sets of a connection, as an application
 /// uses it: the quoted string goes into SQL, which is `&str`, and the
 /// server reads it.
 ///
-/// The server must read every quoted string as one string. When the
-/// quoted string is UTF-8, it reaches the server as it is, and the server
-/// must read the value itself, or refuse a hexadecimal literal whose
-/// bytes are no characters of the set. When it is not UTF-8 (possible
-/// only where no ASCII byte is part of a character), the text made from
-/// it has other bytes above ASCII, and the server must read a string that
-/// ends with the attack.
-pub async fn assert_quote_holds(params: &PhpArray, driver: &str) {
+/// A quoted string is UTF-8 under every set, so it reaches the server as
+/// it is, and the server must read the value itself: for attacks, for
+/// every string of one byte, and for the strings of two bytes at the
+/// edges of the sets' characters.
+pub async fn assert_quote_holds(params: &PhpArray, driver: &str, is_async: bool) {
     let starts: [&[u8]; 12] = [
         b"a\\b\"c",
         "\u{4e2d}".as_bytes(),
@@ -92,48 +105,51 @@ pub async fn assert_quote_holds(params: &PhpArray, driver: &str) {
         b"\x8f\xa1",
         b"\xff\0\n",
     ];
+    // The first bytes at the edges of the characters of two bytes.
+    let firsts = [
+        0x7f, 0x80, 0x81, 0x8e, 0x8f, 0x9f, 0xa0, 0xa1, 0xdf, 0xe0, 0xf7, 0xf8, 0xf9, 0xfa, 0xfc,
+        0xfd, 0xfe, 0xff,
+    ];
     let mut wrong = Vec::new();
+    let mut unknown = Vec::new();
     for charset in [
-        "big5", "cp932", "eucjpms", "euckr", "gb18030", "gb2312", "gbk", "latin1", "sjis", "ujis",
-        "utf8mb4",
+        "ascii", "big5", "binary", "cp1251", "cp932", "eucjpms", "euckr", "gb18030", "gb2312",
+        "gbk", "latin1", "sjis", "tis620", "ujis", "utf8", "utf8mb4",
     ] {
         let mut params = params.clone();
         params.insert("driver", Value::string(driver));
         params.insert("charset", Value::string(charset));
+        params.insert("async", Value::Bool(is_async));
         let connection = DriverManager::get_connection(params, None).unwrap();
         match connection.connect().await {
             Ok(_) => {}
-            Err(error) if error.code() == UNKNOWN_CHARACTER_SET => continue,
+            Err(error) if error.code() == UNKNOWN_CHARACTER_SET => {
+                unknown.push(charset);
+                continue;
+            }
             Err(error) => {
                 wrong.push(format!("{charset}: {error:?}"));
                 continue;
             }
         }
-        for start in starts {
+        let attacks = starts.iter().map(|start| {
             let mut value = start.to_vec();
             value.extend_from_slice(ATTACK.as_bytes());
-            let quoted = connection.quote(&value).await.unwrap();
-            let sql = format!("SELECT HEX({})", quoted.to_string_lossy());
-            let read = connection.fetch_one(&sql, &none(), &no_types()).await;
-            let holds = match &read {
-                Ok(Some(Value::String(read))) if str::from_utf8(quoted.as_bytes()).is_ok() => {
-                    read.as_bytes() == hex(&value).as_bytes()
-                }
-                Ok(Some(Value::String(read))) => {
-                    read.as_bytes().ends_with(hex(ATTACK.as_bytes()).as_bytes())
-                }
-                Ok(_) => false,
-                Err(error) => {
-                    error.code() == INVALID_CHARACTER_STRING && quoted.as_bytes().starts_with(b"_")
-                }
-            };
-            if !holds {
-                wrong.push(format!(
-                    "{charset} {}: {quoted} read as {read:?}",
-                    hex(&value)
-                ));
+            vec![value]
+        });
+        let one: Vec<Vec<u8>> = (0..=255).map(|byte| vec![byte]).collect();
+        let two = firsts
+            .iter()
+            .map(|&first| (0..=255).map(|second| vec![first, second]).collect());
+        for values in attacks.chain([one]).chain(two) {
+            let read = read_quoted(&connection, &values).await;
+            if read.as_ref().ok() != Some(&values.iter().map(|value| hex(value)).collect()) {
+                wrong.push(format!("{charset} {}..: read as {read:?}", hex(&values[0])));
             }
         }
     }
-    assert_eq!(Vec::<String>::new(), wrong);
+    assert_eq!(
+        (Vec::<String>::new(), true),
+        (wrong, unknown.iter().all(|name| *name == "gb18030"))
+    );
 }
