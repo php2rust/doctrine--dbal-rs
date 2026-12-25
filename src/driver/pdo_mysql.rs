@@ -43,7 +43,10 @@
 //!   `AUTO_INCREMENT` value of the last statement, and throws
 //!   `NoIdentityValue` when it is `0`.
 //! - `quote()` is `mysql_real_escape_string()` in single quotes, for the
-//!   character set of the connection (`mysql_charset.rs`).
+//!   character set of the connection. Under `big5`, `gbk`, `gb18030`,
+//!   `sjis` and `cp932` a quoted string that is not UTF-8 is a
+//!   hexadecimal literal of the set, because the SQL of this crate is
+//!   `&str` (`mysql_charset.rs`).
 //! - The connection uses `utf8mb4` with the server's default collation
 //!   for it, as mysqlnd's does (`SET NAMES utf8mb4`), or the `charset`
 //!   parameter (`SET NAMES <charset>`). The name ends at a `;`, as the
@@ -688,26 +691,6 @@ impl Visitor for Placeholders {
     }
 }
 
-/// `PDO::quote()`: the value in single quotes, escaped for the character
-/// set of the connection. With the SQL mode `NO_BACKSLASH_ESCAPES` of the
-/// server (`no_backslash_escapes`) only the quotes are doubled: no
-/// character of a set has a quote as one of its bytes.
-pub(crate) fn quote(value: &[u8], charset: Charset, no_backslash_escapes: bool) -> Vec<u8> {
-    let mut quoted = vec![b'\''];
-    if no_backslash_escapes {
-        for &byte in value {
-            if byte == b'\'' {
-                quoted.push(b'\'');
-            }
-            quoted.push(byte);
-        }
-    } else {
-        quoted.extend(charset.escape(value));
-    }
-    quoted.push(b'\'');
-    quoted
-}
-
 /// `(string) $value` as PDO converts a bound value.
 pub(crate) fn bound_string(value: &Value) -> Result<Vec<u8>, Exception> {
     if let Value::Array(_) = value {
@@ -1110,7 +1093,7 @@ impl DriverConnection for PdoConnection {
             .connection
             .as_ref()
             .map_or(inner.no_backslash_escapes, |c| c.no_backslash_escape());
-        PhpString::from(quote(value, inner.charset, no_backslash_escapes))
+        PhpString::from(inner.charset.quote(value, no_backslash_escapes))
     }
 
     fn exec<'a>(&'a self, sql: &'a str) -> BoxFuture<'a, Result<i64, Exception>> {
@@ -1556,8 +1539,8 @@ mod tests {
         let charset = Charset::default();
         assert_eq!(
             b"'a\\'b\\\\c\\0\\n'".to_vec(),
-            quote(b"a'b\\c\0\n", charset, false)
+            charset.quote(b"a'b\\c\0\n", false)
         );
-        assert_eq!(b"'a''b\\c'".to_vec(), quote(b"a'b\\c", charset, true));
+        assert_eq!(b"'a''b\\c'".to_vec(), charset.quote(b"a'b\\c", true));
     }
 }

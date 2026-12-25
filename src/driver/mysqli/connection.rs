@@ -14,7 +14,6 @@ use super::statement::Statement;
 use super::{Mysqli, lock};
 use crate::Exception;
 use crate::driver::blocking::blocking;
-use crate::driver::pdo_mysql::quote;
 use crate::driver::{
     BoxFuture, Connection as DriverConnection, NativeConnection, Result as DriverResult,
     Statement as DriverStatement,
@@ -46,15 +45,19 @@ impl Connection {
             let mut text = b"PREPARE dbal_mysqli_check FROM '".to_vec();
             text.extend(native.charset.escape(sql.as_bytes()));
             text.push(b'\'');
-            let text = String::from_utf8_lossy(&text).into_owned();
-            if let Err(e) = native.connection.query_drop(text) {
-                return Err(exception::connection_error(SqlException::from_mysql(
-                    &e, 2006,
-                )));
+            // Escaped for a character set such as `gbk`, the SQL can stop
+            // being UTF-8. It cannot be sent as it is then, and the server
+            // is not asked.
+            if let Ok(text) = String::from_utf8(text) {
+                if let Err(e) = native.connection.query_drop(text) {
+                    return Err(exception::connection_error(SqlException::from_mysql(
+                        &e, 2006,
+                    )));
+                }
+                let _ = native
+                    .connection
+                    .query_drop("DEALLOCATE PREPARE dbal_mysqli_check");
             }
-            let _ = native
-                .connection
-                .query_drop("DEALLOCATE PREPARE dbal_mysqli_check");
             return Err(Exception::new(
                 Exception::UNSUPPORTED,
                 "SQL with a `:name` outside quotes, which the mysql crate reads as a named parameter",
@@ -192,11 +195,11 @@ impl DriverConnection for Connection {
 
     fn quote(&self, value: &[u8]) -> PhpString {
         let native = lock(&self.connection);
-        PhpString::from(quote(
-            value,
-            native.charset,
-            native.connection.no_backslash_escape(),
-        ))
+        PhpString::from(
+            native
+                .charset
+                .quote(value, native.connection.no_backslash_escape()),
+        )
     }
 
     fn exec<'a>(&'a self, sql: &'a str) -> BoxFuture<'a, Result<i64, Exception>> {
