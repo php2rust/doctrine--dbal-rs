@@ -51,6 +51,8 @@ pub mod pdo_pgsql;
 pub mod pdo_sqlite;
 #[cfg(feature = "pdo_sqlsrv")]
 pub mod pdo_sqlsrv;
+#[cfg(any(feature = "oci8", feature = "ibm_db2"))]
+mod persistent;
 #[cfg(feature = "pgsql")]
 pub mod pgsql;
 mod result;

@@ -31,16 +31,17 @@ pub use driver::*;
 
 #[cfg(feature = "ibm_db2")]
 mod driver {
-    use std::sync::{Arc, Mutex};
+    use std::sync::Arc;
 
     use php2rs_compatibility_tools::value::{Key, PhpArray, Value};
 
-    use super::cli::{CliConnection, lock};
+    use super::cli::CliConnection;
     use super::exception::connection_failed;
     use super::{DataSourceName, connection};
     use crate::driver::abstract_db2_driver::AbstractDB2Driver;
     use crate::driver::api::ExceptionConverter;
     use crate::driver::blocking::blocking;
+    use crate::driver::persistent::PersistentConnections;
     use crate::driver::{
         BoxFuture, Connection as DriverConnection, Driver as DriverInterface, NativeConnection,
         PlatformBox,
@@ -64,7 +65,8 @@ mod driver {
     type ConnectKey = [String; 3];
 
     /// The connections of `db2_pconnect()`: open for the process.
-    static PERSISTENT: Mutex<Vec<(ConnectKey, Arc<CliConnection>)>> = Mutex::new(Vec::new());
+    static PERSISTENT: PersistentConnections<ConnectKey, CliConnection> =
+        PersistentConnections::new();
 
     /// `db2_connect()`.
     fn open(key: &ConnectKey) -> Result<Arc<CliConnection>, Exception> {
@@ -72,18 +74,6 @@ mod driver {
         CliConnection::connect(database, user, password)
             .map(Arc::new)
             .map_err(|error| connection_failed(&error))
-    }
-
-    /// `db2_pconnect()`: the process's connection of the same arguments,
-    /// or a new one kept open.
-    fn persistent(key: &ConnectKey) -> Result<Arc<CliConnection>, Exception> {
-        let mut persistent = lock(&PERSISTENT);
-        if let Some((_, connection)) = persistent.iter().find(|(known, _)| known == key) {
-            return Ok(Arc::clone(connection));
-        }
-        let connection = open(key)?;
-        persistent.push((key.clone(), Arc::clone(&connection)));
-        Ok(connection)
     }
 
     /// `Doctrine\DBAL\Driver\IBMDB2\Driver`.
@@ -123,7 +113,7 @@ mod driver {
                     .get(&Key::from("persistent"))
                     .is_some_and(Value::is_truthy);
                 let connection = if persistent {
-                    self::persistent(&key)?
+                    PERSISTENT.get(&key, open)?
                 } else {
                     open(&key)?
                 };

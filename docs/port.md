@@ -280,8 +280,10 @@ same calls (`tests/parser_vectors.rs`); 4.5.0 refused some long ones.
   - Any `charset` other than none is spoken as UTF-8; without one the
     client speaks `US7ASCII`, as OCI does.
   - oci8's shared connections (`oci_connect()` with the same arguments)
-    are shared within the process while one is open; persistent ones for
-    the life of the process.
+    are shared within a thread while one is open; persistent ones stay
+    open for the life of the process, and another thread gets one when
+    nobody uses it. Two requests on one thread of an asynchronous server
+    still share: give the driver option `exclusive` there.
   - A pdo_oci LOB stream reads the column's locator; the streams of
     earlier rows read the latest row's LOB, as pdo_oci's do.
   - The recorded vectors are taken as a user without `DBA`: oci8 describes
