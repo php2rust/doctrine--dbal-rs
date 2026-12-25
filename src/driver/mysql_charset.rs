@@ -304,6 +304,8 @@ impl Characters {
 
 #[cfg(test)]
 mod tests {
+    use std::fmt::Write as _;
+
     use serde_json::{Map, Value as Json};
     use sha2::{Digest as _, Sha256};
 
@@ -326,7 +328,10 @@ mod tests {
     }
 
     fn hex(bytes: &[u8]) -> String {
-        bytes.iter().map(|byte| format!("{byte:02x}")).collect()
+        bytes.iter().fold(String::new(), |mut hex, byte| {
+            let _ = write!(hex, "{byte:02x}");
+            hex
+        })
     }
 
     /// The bytes that the recorders make their strings of three bytes

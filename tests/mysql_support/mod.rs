@@ -8,6 +8,8 @@
 //! Upstream: none
 #![allow(dead_code)]
 
+use std::fmt::Write as _;
+
 use php2rs_compatibility_tools::value::{PhpArray, Value};
 use php2rs_doctrine_dbal::{Configuration, Connection, DriverManager};
 
@@ -54,7 +56,10 @@ const ATTACK: &str = "' OR '1'='1";
 const UNKNOWN_CHARACTER_SET: i64 = 1115;
 
 fn hex(bytes: &[u8]) -> String {
-    bytes.iter().map(|byte| format!("{byte:02X}")).collect()
+    bytes.iter().fold(String::new(), |mut hex, byte| {
+        let _ = write!(hex, "{byte:02X}");
+        hex
+    })
 }
 
 /// `SELECT HEX(<quoted>), ..` for the values, as an application writes
