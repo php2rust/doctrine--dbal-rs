@@ -57,6 +57,7 @@ pub mod pdo_sqlsrv;
 mod persistent;
 #[cfg(feature = "pgsql")]
 pub mod pgsql;
+mod poll_now;
 mod result;
 #[cfg(feature = "sqlite3")]
 pub mod sqlite3;
@@ -72,6 +73,7 @@ pub use abstract_sqlserver_driver::AbstractSQLServerDriver;
 pub use connection::{Connection, NativeConnection};
 pub use enable_foreign_keys::EnableForeignKeys;
 pub use fetch_utils::FetchUtils;
+pub use poll_now::poll_now;
 pub use result::Result;
 pub use statement::Statement;
 

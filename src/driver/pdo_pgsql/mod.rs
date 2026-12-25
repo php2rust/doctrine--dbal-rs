@@ -672,7 +672,7 @@ impl DriverConnection for PdoConnection {
             if connection.in_transaction() {
                 return Err(pdo_message("There is already an active transaction"));
             }
-            transaction_statement(&mut connection, "BEGIN").await
+            connection.begin().await.map_err(|e| pdo_exception(&e))
         })
     }
 
@@ -699,7 +699,7 @@ impl DriverConnection for PdoConnection {
     /// `PDO::ATTR_SERVER_VERSION`: the server's `server_version`
     /// parameter.
     fn get_server_version(&self) -> BoxFuture<'_, Result<String, Exception>> {
-        self.mode.run(async move {
+        self.mode.run_locally(async move {
             let connection = self.pdo.connection.lock().await;
             Ok(connection
                 .parameter_status("server_version")

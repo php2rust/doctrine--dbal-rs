@@ -6,10 +6,12 @@
 //! Upstream: none
 #![cfg(feature = "pdo_pgsql")]
 
+use std::pin::pin;
 use std::time::{Duration, Instant};
 
 use futures_util::future;
-use php2rs_compatibility_tools::value::{PhpArray, Value};
+use php2rs_compatibility_tools::value::{PhpArray, PhpString, Value};
+use php2rs_doctrine_dbal::driver::poll_now;
 use php2rs_doctrine_dbal::{Connection, DriverManager, Exception, ParameterTypes};
 
 use crate::pgsql_support;
@@ -70,6 +72,63 @@ async fn a_dropped_query_leaves_the_connection_usable() {
             .is_some_and(|value| value.identical(&Value::Int(2))),
         "{next:?}"
     );
+}
+
+/// The transaction ID that the server gave to the open transaction. Each
+/// statement outside a transaction has a new one.
+async fn transaction_id(connection: &Connection) -> PhpString {
+    let id = fetch_one(connection, "SELECT pg_current_xact_id()::text").await;
+    id.unwrap().unwrap().to_php_string().unwrap()
+}
+
+async fn is_in_transaction(connection: &Connection) -> bool {
+    transaction_id(connection).await == transaction_id(connection).await
+}
+
+#[tokio::test]
+async fn a_synchronous_call_sends_nothing() {
+    let Some(params) = async_params("a_synchronous_call_sends_nothing") else {
+        return;
+    };
+    let connection = DriverManager::get_connection(params, None).unwrap();
+    connection.connect().await.unwrap();
+
+    assert!(poll_now(connection.begin_transaction()).is_none());
+
+    assert!(!connection.is_transaction_active());
+    assert!(!is_in_transaction(&connection).await);
+}
+
+#[tokio::test]
+async fn a_dropped_begin_leaves_no_transaction() {
+    let Some(params) = async_params("a_dropped_begin_leaves_no_transaction") else {
+        return;
+    };
+    let connection = DriverManager::get_connection(params, None).unwrap();
+    connection.connect().await.unwrap();
+
+    {
+        let mut begin = pin!(connection.begin_transaction());
+        assert!(futures_util::poll!(begin.as_mut()).is_pending());
+    }
+
+    assert!(!connection.is_transaction_active());
+    assert!(!is_in_transaction(&connection).await);
+}
+
+#[tokio::test]
+async fn a_dropped_roll_back_can_be_done_again() {
+    let Some(params) = async_params("a_dropped_roll_back_can_be_done_again") else {
+        return;
+    };
+    let connection = DriverManager::get_connection(params, None).unwrap();
+    connection.begin_transaction().await.unwrap();
+
+    assert!(poll_now(connection.roll_back()).is_none());
+
+    assert!(connection.is_transaction_active());
+    connection.roll_back().await.unwrap();
+    assert!(!is_in_transaction(&connection).await);
 }
 
 #[test]

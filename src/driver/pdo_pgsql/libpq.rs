@@ -229,6 +229,9 @@ pub(crate) struct PgConn {
     /// The server has not answered the last query to its end
     /// (`ReadyForQuery`).
     unanswered: bool,
+    /// `BEGIN` was started. It stays so when the caller drops the call,
+    /// whose transaction nobody ends then.
+    beginning: bool,
 }
 
 impl std::fmt::Debug for PgConn {
@@ -579,6 +582,7 @@ impl PgConn {
             eof: false,
             sending: false,
             unanswered: false,
+            beginning: false,
         };
         match connection
             .startup(login.user, login.dbname, login.info)
@@ -787,10 +791,26 @@ impl PgConn {
         !self.bad && self.transaction_status != b'I'
     }
 
+    /// Starts a transaction. When the caller drops this call, the next
+    /// query first rolls back the transaction that the server may have
+    /// started.
+    pub async fn begin(&mut self) -> Result<(), PgError> {
+        self.ready().await?;
+        self.beginning = true;
+        let result = self.exec_ready("BEGIN").await;
+        self.beginning = false;
+        result.map(|_| ())
+    }
+
     /// `PQexec()`: the simple query protocol; the result of the last
     /// statement, or the first error.
     pub async fn exec(&mut self, sql: &str) -> Result<PgResult, PgError> {
         self.ready().await?;
+        self.exec_ready(sql).await
+    }
+
+    /// [`Self::exec`] after [`Self::ready`].
+    async fn exec_ready(&mut self, sql: &str) -> Result<PgResult, PgError> {
         let mut buffer = BytesMut::new();
         frontend::query(sql, &mut buffer).map_err(|e| protocol_error(&e))?;
         self.send(&buffer).await?;
@@ -1095,6 +1115,21 @@ impl PgConn {
     /// and while there are results that are not all taken, and reads what
     /// the server still sends for a query whose caller stopped to wait.
     async fn ready(&mut self) -> Result<(), PgError> {
+        self.take_answer().await?;
+        if self.beginning {
+            if self.in_transaction() {
+                self.unanswered = true;
+                self.exec_ready("ROLLBACK").await?;
+            }
+            self.beginning = false;
+        }
+        self.unanswered = true;
+        Ok(())
+    }
+
+    /// Reads the rest of the answer to a query whose caller stopped to
+    /// wait, and fails when the connection cannot take another query.
+    async fn take_answer(&mut self) -> Result<(), PgError> {
         // The rest of a message that was cut off cannot follow any more.
         self.bad |= self.sending;
         if self.bad {
@@ -1114,7 +1149,6 @@ impl PgConn {
                 _ => {}
             }
         }
-        self.unanswered = true;
         Ok(())
     }
 
