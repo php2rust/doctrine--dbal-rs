@@ -16,7 +16,6 @@ use php2rs_compatibility_tools::value::{PhpString, Value};
 use super::statement::Statement;
 use super::{Pdo, pdo_exception};
 use crate::Exception;
-use crate::driver::blocking::blocking;
 use crate::driver::{
     BoxFuture, Connection as DriverConnection, NativeConnection, Result as DriverResult,
     Statement as DriverStatement,
@@ -46,7 +45,7 @@ impl DriverConnection for Connection {
         &'a self,
         sql: &'a str,
     ) -> BoxFuture<'a, Result<Box<dyn DriverStatement>, Exception>> {
-        blocking(move || {
+        self.pdo.handle.mode().run_locally(async move {
             if sql.is_empty() {
                 return Err(empty_statement("prepare", "query"));
             }
@@ -58,12 +57,12 @@ impl DriverConnection for Connection {
         &'a self,
         sql: &'a str,
     ) -> BoxFuture<'a, Result<Box<dyn DriverResult>, Exception>> {
-        blocking(move || {
+        self.pdo.handle.mode().run(async move {
             if sql.is_empty() {
                 return Err(empty_statement("query", "query"));
             }
             let statement = Statement::new(Arc::clone(&self.pdo), sql);
-            Ok(Box::new(statement.execute_now()?) as Box<dyn DriverResult>)
+            Ok(Box::new(statement.execute_now().await?) as Box<dyn DriverResult>)
         })
     }
 
@@ -74,14 +73,17 @@ impl DriverConnection for Connection {
 
     /// `PDO::exec()`: the row count of the last statement.
     fn exec<'a>(&'a self, sql: &'a str) -> BoxFuture<'a, Result<i64, Exception>> {
-        blocking(move || {
+        self.pdo.handle.mode().run(async move {
             if sql.is_empty() {
                 return Err(empty_statement("exec", "statement"));
             }
             let execution = self
                 .pdo
+                .handle
                 .lock()
+                .await
                 .exec_direct(sql)
+                .await
                 .map_err(|diags| pdo_exception(&diags))?;
             // pdo_sqlsrv moves through every result.
             if let Some(diags) = execution.later_error() {
@@ -96,9 +98,10 @@ impl DriverConnection for Connection {
 
     /// `PDO::lastInsertId()`: `SELECT @@IDENTITY`.
     fn last_insert_id(&self) -> BoxFuture<'_, Result<Value, Exception>> {
-        blocking(move || {
-            let mut result =
-                Statement::new(Arc::clone(&self.pdo), "SELECT @@IDENTITY").execute_now()?;
+        self.pdo.handle.mode().run(async move {
+            let mut result = Statement::new(Arc::clone(&self.pdo), "SELECT @@IDENTITY")
+                .execute_now()
+                .await?;
             match DriverResult::fetch_one(&mut result)? {
                 None | Some(Value::Null) => Err(Exception::no_identity_value(None)),
                 Some(value) => Ok(value),
@@ -107,38 +110,50 @@ impl DriverConnection for Connection {
     }
 
     fn begin_transaction(&self) -> BoxFuture<'_, Result<(), Exception>> {
-        blocking(move || {
+        self.pdo.handle.mode().run(async move {
             self.pdo
+                .handle
                 .lock()
+                .await
                 .begin()
+                .await
                 .map_err(|diags| pdo_exception(&diags))
         })
     }
 
     fn commit(&self) -> BoxFuture<'_, Result<(), Exception>> {
-        blocking(move || {
+        self.pdo.handle.mode().run(async move {
             self.pdo
+                .handle
                 .lock()
+                .await
                 .commit()
+                .await
                 .map_err(|diags| pdo_exception(&diags))
         })
     }
 
     fn roll_back(&self) -> BoxFuture<'_, Result<(), Exception>> {
-        blocking(move || {
+        self.pdo.handle.mode().run(async move {
             self.pdo
+                .handle
                 .lock()
+                .await
                 .rollback()
+                .await
                 .map_err(|diags| pdo_exception(&diags))
         })
     }
 
     /// `PDO::ATTR_SERVER_VERSION`.
     fn get_server_version(&self) -> BoxFuture<'_, Result<String, Exception>> {
-        blocking(move || {
+        self.pdo.handle.mode().run(async move {
             self.pdo
+                .handle
                 .lock()
+                .await
                 .server_version()
+                .await
                 .map_err(|diags| pdo_exception(&diags))
         })
     }

@@ -39,7 +39,12 @@ pub fn poll_now<F: Future>(future: F) -> Option<F::Output> {
 
 /// Whether the caller polls once ([`poll_now`]), so that a driver that has
 /// to wait must not start its work.
-#[cfg(any(feature = "pdo_pgsql", feature = "pdo_mysql", feature = "mysqli"))]
+#[cfg(any(
+    feature = "pdo_pgsql",
+    feature = "pdo_mysql",
+    feature = "mysqli",
+    feature = "sqlsrv"
+))]
 pub(crate) fn is_polled_once() -> bool {
     POLLED_ONCE.get()
 }

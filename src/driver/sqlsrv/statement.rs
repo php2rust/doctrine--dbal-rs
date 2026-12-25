@@ -15,18 +15,16 @@
 
 use std::borrow::Cow;
 use std::collections::BTreeMap;
-use std::sync::{Arc, Mutex};
+use std::sync::Arc;
 
 use php2rs_compatibility_tools::value as php_value;
 use php2rs_compatibility_tools::value::{Key, Value};
 use tiberius::ColumnData;
 
 use super::exception::error;
-use super::lock;
 use super::result::Result as SqlSrvResult;
-use crate::driver::abstract_sqlserver_driver::odbc::{Diag, OdbcConnection, Param};
+use crate::driver::abstract_sqlserver_driver::odbc::{Diag, Handle, Param};
 use crate::driver::abstract_sqlserver_driver::placeholders;
-use crate::driver::blocking::blocking;
 use crate::driver::{BoxFuture, Result as DriverResult, Statement as DriverStatement};
 use crate::{Exception, ParameterType};
 
@@ -136,7 +134,7 @@ pub(crate) fn count_field_incorrect() -> Diag {
 
 /// `Doctrine\DBAL\Driver\SQLSrv\Statement`.
 pub(super) struct Statement {
-    conn: Arc<Mutex<OdbcConnection>>,
+    conn: Arc<Handle>,
     sql: String,
     /// The bound values and types, by position.
     variables: BTreeMap<i64, (Value, ParameterType)>,
@@ -144,7 +142,7 @@ pub(super) struct Statement {
 
 impl Statement {
     /// `sqlsrv_prepare()`: an empty SQL fails (`HY090`).
-    pub(super) fn new(conn: Arc<Mutex<OdbcConnection>>, sql: &str) -> Result<Self, Exception> {
+    pub(super) fn new(conn: Arc<Handle>, sql: &str) -> Result<Self, Exception> {
         if sql.is_empty() {
             return Err(error(&[Diag::manager(
                 "HY090",
@@ -166,7 +164,7 @@ impl Statement {
         })
     }
 
-    pub(super) fn execute_now(&self) -> Result<SqlSrvResult, Exception> {
+    pub(super) async fn execute_now(&self) -> Result<SqlSrvResult, Exception> {
         let converted = placeholders::convert(&self.sql, false);
         let mut params = Vec::with_capacity(converted.count);
         for position in 1..=converted.count {
@@ -178,8 +176,12 @@ impl Statement {
             };
             params.push(param(value, *r#type).map_err(|diag| error(&[diag]))?);
         }
-        let execution = lock(&self.conn)
+        let execution = self
+            .conn
+            .lock()
+            .await
             .prep_exec(&converted.sql, params)
+            .await
             .map_err(|diags| error(&diags))?;
         Ok(SqlSrvResult::new(execution.outcome))
     }
@@ -200,6 +202,8 @@ impl DriverStatement for Statement {
     }
 
     fn execute(&mut self) -> BoxFuture<'_, Result<Box<dyn DriverResult>, Exception>> {
-        blocking(move || Ok(Box::new(self.execute_now()?) as Box<dyn DriverResult>))
+        self.conn
+            .mode()
+            .run(async move { Ok(Box::new(self.execute_now().await?) as Box<dyn DriverResult>) })
     }
 }

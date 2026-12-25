@@ -1,8 +1,9 @@
 //! What Microsoft's ODBC Driver 18 for SQL Server gives PHP's sqlsrv and
 //! `pdo_sqlsrv` extensions, on tiberius.
 //!
-//! Tiberius (TDS in Rust) runs over a blocking std socket: each call
-//! finishes when it is first polled. Its streams give the rows and the
+//! Tiberius (TDS in Rust) runs over a blocking std socket, so that each call
+//! finishes when it is first polled, or over one of Tokio
+//! ([`Mode`]). Its streams give the rows and the
 //! server's first error only. [`messages`] takes the other messages from
 //! its `tracing` events, and a batch's row count comes from `@@ROWCOUNT`.
 //!
@@ -39,9 +40,9 @@
 
 use std::borrow::Cow;
 use std::fmt::Write as _;
-use std::net::TcpStream;
+use std::io;
 
-use futures_util::io::AllowStdIo;
+use futures_util::io::{AllowStdIo, AsyncRead, AsyncWrite};
 use futures_util::stream::TryStreamExt as _;
 use messages::Message;
 use tiberius::numeric::Numeric;
@@ -49,6 +50,10 @@ use tiberius::{
     AuthMethod, Client, ColumnData, ColumnType, Command, CommandItem, Config, EncryptionLevel,
     QueryItem, ResultMetadata, Row,
 };
+use tokio::sync::{Mutex, MutexGuard};
+use tokio_util::compat::TokioAsyncReadCompatExt as _;
+
+use crate::driver::mode::Mode;
 
 mod messages;
 
@@ -123,8 +128,27 @@ fn server_state(code: u32, class: u8) -> &'static str {
     }
 }
 
-/// The socket under the TDS client: blocking, read as an async stream.
-type Stream = AllowStdIo<TcpStream>;
+/// The socket under the TDS client: one of the standard library that blocks,
+/// or one of Tokio.
+trait Stream: AsyncRead + AsyncWrite + Send + Unpin {}
+
+impl<S: AsyncRead + AsyncWrite + Send + Unpin> Stream for S {}
+
+/// Connects a socket to `address` (`host:port`).
+async fn open(address: &str, mode: Mode) -> io::Result<Box<dyn Stream>> {
+    Ok(match mode {
+        Mode::Blocking => {
+            let socket = std::net::TcpStream::connect(address)?;
+            let _ = socket.set_nodelay(true);
+            Box::new(AllowStdIo::new(socket))
+        }
+        Mode::Async => {
+            let socket = tokio::net::TcpStream::connect(address).await?;
+            let _ = socket.set_nodelay(true);
+            Box::new(socket.compat())
+        }
+    })
+}
 
 /// What `sqlsrv_connect()` and `new PDO('sqlsrv:...')` pass to ODBC.
 #[derive(Debug, Clone, Default)]
@@ -227,11 +251,11 @@ pub struct Param {
 
 /// A connection (`SQLHDBC`).
 pub struct OdbcConnection {
-    client: Client<Stream>,
+    /// `None` after a call whose future was dropped before the end: its
+    /// answer is incomplete, so the connection to the server is closed.
+    session: Option<Session>,
     /// `Server` as given, for the messages.
     server: String,
-    /// Autocommit is off (`SQL_ATTR_AUTOCOMMIT`): a transaction of the API.
-    api_transaction: bool,
 }
 
 impl std::fmt::Debug for OdbcConnection {
@@ -240,6 +264,39 @@ impl std::fmt::Debug for OdbcConnection {
             .field("server", &self.server)
             .finish_non_exhaustive()
     }
+}
+
+/// The native connection of the two drivers: a connection, used by one call
+/// at a time, and how its calls wait.
+#[derive(Debug)]
+pub struct Handle {
+    connection: Mutex<OdbcConnection>,
+    mode: Mode,
+}
+
+impl Handle {
+    pub(crate) fn new(connection: OdbcConnection, mode: Mode) -> Self {
+        Self {
+            connection: Mutex::new(connection),
+            mode,
+        }
+    }
+
+    /// The connection, for one call.
+    pub async fn lock(&self) -> MutexGuard<'_, OdbcConnection> {
+        self.connection.lock().await
+    }
+
+    pub(crate) const fn mode(&self) -> Mode {
+        self.mode
+    }
+}
+
+/// The session with the server.
+struct Session {
+    client: Client<Box<dyn Stream>>,
+    /// Autocommit is off (`SQL_ATTR_AUTOCOMMIT`): a transaction of the API.
+    api_transaction: bool,
 }
 
 /// The records of a socket that could not connect.
@@ -268,7 +325,7 @@ fn link_failure(error: &tiberius::error::Error) -> Vec<Diag> {
 
 impl OdbcConnection {
     /// `SQLDriverConnect()`.
-    pub fn connect(options: &ConnectOptions) -> Result<Self, Vec<Diag>> {
+    pub(crate) async fn connect(options: &ConnectOptions, mode: Mode) -> Result<Self, Vec<Diag>> {
         let (host, port) = match options.server.split_once(',') {
             Some((host, port)) => (host.trim(), port.trim().parse::<u16>().ok()),
             None => (options.server.trim(), None),
@@ -301,12 +358,10 @@ impl OdbcConnection {
         }
 
         let address = config.get_addr();
-        let Ok(tcp) = TcpStream::connect(address.as_str()) else {
+        let Ok(socket) = open(&address, mode).await else {
             return Err(unreachable(&options.server));
         };
-        let _ = tcp.set_nodelay(true);
-        let client = match futures_executor::block_on(Client::connect(config, AllowStdIo::new(tcp)))
-        {
+        let client = match Client::connect(config, socket).await {
             Ok(client) => client,
             Err(tiberius::error::Error::Server(error)) => {
                 let mut diags = vec![Diag::server(error.code(), error.class(), error.message())];
@@ -338,19 +393,98 @@ impl OdbcConnection {
             }
             Err(_) => return Err(unreachable(&options.server)),
         };
-        let mut connection = Self {
+        let mut session = Session {
             client,
-            server: options.server.clone(),
             api_transaction: false,
         };
         // The session ODBC sets up after the login.
-        connection.exec_direct("SET TEXTSIZE -1")?;
-        Ok(connection)
+        session.exec_direct("SET TEXTSIZE -1").await?;
+        Ok(Self {
+            session: Some(session),
+            server: options.server.clone(),
+        })
+    }
+
+    /// The session, for a call that gives it back at its end.
+    fn take_session(&mut self) -> Result<Session, Vec<Diag>> {
+        self.session
+            .take()
+            .ok_or_else(|| vec![Diag::driver("08S01", 0, "Communication link failure")])
     }
 
     /// `SQLExecDirect()`: the SQL as a batch.
-    pub fn exec_direct(&mut self, sql: &str) -> Result<Execution, Vec<Diag>> {
-        let mut execution = self.batch(sql);
+    pub async fn exec_direct(&mut self, sql: &str) -> Result<Execution, Vec<Diag>> {
+        let mut session = self.take_session()?;
+        let result = session.exec_direct(sql).await;
+        self.session = Some(session);
+        result
+    }
+
+    /// `SQLPrepare()` and `SQLExecute()`.
+    pub async fn prep_exec(
+        &mut self,
+        sql: &str,
+        params: Vec<Param>,
+    ) -> Result<Execution, Vec<Diag>> {
+        let mut session = self.take_session()?;
+        let result = session.prep_exec(sql, params).await;
+        self.session = Some(session);
+        result
+    }
+
+    /// `SQL_ATTR_AUTOCOMMIT` off: `BEGIN TRANSACTION`.
+    pub async fn begin(&mut self) -> Result<(), Vec<Diag>> {
+        let mut session = self.take_session()?;
+        let result = session.client.begin_transaction().await;
+        session.api_transaction |= result.is_ok();
+        self.session = Some(session);
+        result.map_err(|error| server_error(&error))
+    }
+
+    /// `SQLEndTran(SQL_COMMIT)`.
+    pub async fn commit(&mut self) -> Result<(), Vec<Diag>> {
+        let mut session = self.take_session()?;
+        session.api_transaction = false;
+        let result = session.client.commit_transaction().await;
+        self.session = Some(session);
+        result.map_err(|error| server_error(&error))
+    }
+
+    /// `SQLEndTran(SQL_ROLLBACK)`.
+    pub async fn rollback(&mut self) -> Result<(), Vec<Diag>> {
+        let mut session = self.take_session()?;
+        session.api_transaction = false;
+        let result = session.client.rollback_transaction().await;
+        self.session = Some(session);
+        result.map_err(|error| server_error(&error))
+    }
+
+    /// `SQL_DBMS_VER`: the server's version as `major.minor.build` with two,
+    /// two and four digits.
+    pub async fn server_version(&mut self) -> Result<String, Vec<Diag>> {
+        let execution = self
+            .exec_direct("SELECT CAST(SERVERPROPERTY('ProductVersion') AS NVARCHAR(128))")
+            .await?;
+        let text = match execution.outcome {
+            Outcome::Rows(rows) => match rows.rows.first().and_then(|row| row.first()) {
+                Some(ColumnData::String(Some(text))) => text.to_string(),
+                _ => String::new(),
+            },
+            _ => String::new(),
+        };
+        let mut parts = text.split('.').map(|part| part.parse::<u32>().unwrap_or(0));
+        let (major, minor, build) = (
+            parts.next().unwrap_or(0),
+            parts.next().unwrap_or(0),
+            parts.next().unwrap_or(0),
+        );
+        Ok(format!("{major:02}.{minor:02}.{build:04}"))
+    }
+}
+
+impl Session {
+    async fn exec_direct(&mut self, sql: &str) -> Result<Execution, Vec<Diag>> {
+        let mut execution = self.batch(sql).await;
         if let Ok(done) = &mut execution
             && matches!(done.outcome, Outcome::Nothing)
         {
@@ -358,27 +492,27 @@ impl OdbcConnection {
             // the last statement.
             let first = counts_rows(sql);
             if first || changes_rows(sql) {
-                let count = self.session_number("SELECT ROWCOUNT_BIG()")?;
+                let count = self.session_number("SELECT ROWCOUNT_BIG()").await?;
                 if first || count > 0 {
                     done.outcome = Outcome::Count(count);
                     done.counts.push(Some(count));
                 }
             }
         }
-        self.end_of_batch(sql, execution)
+        self.end_of_batch(sql, execution).await
     }
 
     /// Sends a batch and reads its result sets and messages.
-    fn batch(&mut self, sql: &str) -> Result<Execution, Vec<Diag>> {
+    async fn batch(&mut self, sql: &str) -> Result<Execution, Vec<Diag>> {
         let client = &mut self.client;
-        messages::capture(|| {
+        messages::capture(async {
             let mut reading = Reading::default();
-            let mut stream = match futures_executor::block_on(client.simple_query(sql)) {
+            let mut stream = match client.simple_query(sql).await {
                 Ok(stream) => stream,
                 Err(error) => return reading.finish(Some(&error)),
             };
             loop {
-                match futures_executor::block_on(stream.try_next()) {
+                match stream.try_next().await {
                     Ok(Some(QueryItem::Metadata(metadata))) => {
                         // A new result set: the one before it is complete.
                         reading.end_of_set();
@@ -393,11 +527,12 @@ impl OdbcConnection {
                 }
             }
         })
+        .await
     }
 
     /// The number a query of the session's state gives.
-    fn session_number(&mut self, sql: &str) -> Result<u64, Vec<Diag>> {
-        let execution = self.batch(sql)?;
+    async fn session_number(&mut self, sql: &str) -> Result<u64, Vec<Diag>> {
+        let execution = self.batch(sql).await?;
         Ok(match &execution.outcome {
             Outcome::Rows(set) => match set.rows.first().and_then(|row| row.first()) {
                 Some(ColumnData::I64(Some(number))) => u64::try_from(*number).unwrap_or(0),
@@ -413,18 +548,18 @@ impl OdbcConnection {
     /// left open, and fails the batch (`3997`). Only SQL that names a
     /// transaction is checked, so that other statements need no second
     /// request.
-    fn end_of_batch(
+    async fn end_of_batch(
         &mut self,
         sql: &str,
         execution: Result<Execution, Vec<Diag>>,
     ) -> Result<Execution, Vec<Diag>> {
         if self.api_transaction
             || !sql.to_ascii_uppercase().contains("TRAN")
-            || self.session_number("SELECT @@TRANCOUNT").unwrap_or(0) == 0
+            || self.session_number("SELECT @@TRANCOUNT").await.unwrap_or(0) == 0
         {
             return execution;
         }
-        let _ = self.batch("IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION");
+        let _ = self.batch("IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION").await;
         execution?;
         Err(vec![Diag::server(
             3997,
@@ -435,7 +570,7 @@ impl OdbcConnection {
 
     /// `SQLPrepare()` and `SQLExecute()`: `sp_prepexec` of the SQL (with its
     /// placeholders as `@P1`, `@P2`...), then `sp_unprepare` of its handle.
-    pub fn prep_exec(&mut self, sql: &str, params: Vec<Param>) -> Result<Execution, Vec<Diag>> {
+    async fn prep_exec(&mut self, sql: &str, params: Vec<Param>) -> Result<Execution, Vec<Diag>> {
         let declarations = params
             .iter()
             .enumerate()
@@ -454,33 +589,33 @@ impl OdbcConnection {
             command.bind_param(format!("@P{}", i + 1), param.value);
         }
         let mut handle = None;
-        let execution = self.command(command, counts_rows(sql), &mut handle);
+        let execution = self.command(command, counts_rows(sql), &mut handle).await;
         if let Some(handle) = handle {
             let mut command = Command::new("sp_unprepare");
             command.bind_param("@handle", ColumnData::I32(Some(handle)));
-            let _ = self.command(command, false, &mut None);
+            let _ = self.command(command, false, &mut None).await;
         }
-        self.end_of_batch(sql, execution)
+        self.end_of_batch(sql, execution).await
     }
 
     /// Runs a procedure and reads its results in order. `zero` tells
     /// whether a row count of 0 is one: the client also gives 0 for a
     /// statement without a row count.
-    fn command(
+    async fn command(
         &mut self,
         command: Command<'_>,
         zero: bool,
         handle: &mut Option<i32>,
     ) -> Result<Execution, Vec<Diag>> {
         let client = &mut self.client;
-        messages::capture(|| {
+        messages::capture(async {
             let mut reading = Reading::default();
-            let mut stream = match futures_executor::block_on(command.exec(client)) {
+            let mut stream = match command.exec(client).await {
                 Ok(stream) => stream,
                 Err(error) => return reading.finish(Some(&error)),
             };
             loop {
-                match futures_executor::block_on(stream.try_next()) {
+                match stream.try_next().await {
                     Ok(Some(item)) => {
                         reading.messages();
                         match item {
@@ -500,49 +635,7 @@ impl OdbcConnection {
                 }
             }
         })
-    }
-
-    /// `SQLEndTran()`/`SQL_ATTR_AUTOCOMMIT` off: `BEGIN TRANSACTION`.
-    pub fn begin(&mut self) -> Result<(), Vec<Diag>> {
-        futures_executor::block_on(self.client.begin_transaction())
-            .map_err(|error| server_error(&error))?;
-        self.api_transaction = true;
-        Ok(())
-    }
-
-    /// `SQLEndTran(SQL_COMMIT)`.
-    pub fn commit(&mut self) -> Result<(), Vec<Diag>> {
-        self.api_transaction = false;
-        futures_executor::block_on(self.client.commit_transaction())
-            .map_err(|error| server_error(&error))
-    }
-
-    /// `SQLEndTran(SQL_ROLLBACK)`.
-    pub fn rollback(&mut self) -> Result<(), Vec<Diag>> {
-        self.api_transaction = false;
-        futures_executor::block_on(self.client.rollback_transaction())
-            .map_err(|error| server_error(&error))
-    }
-
-    /// `SQL_DBMS_VER`: the server's version as `major.minor.build` with two,
-    /// two and four digits.
-    pub fn server_version(&mut self) -> Result<String, Vec<Diag>> {
-        let execution =
-            self.exec_direct("SELECT CAST(SERVERPROPERTY('ProductVersion') AS NVARCHAR(128))")?;
-        let text = match execution.outcome {
-            Outcome::Rows(rows) => match rows.rows.first().and_then(|row| row.first()) {
-                Some(ColumnData::String(Some(text))) => text.to_string(),
-                _ => String::new(),
-            },
-            _ => String::new(),
-        };
-        let mut parts = text.split('.').map(|part| part.parse::<u32>().unwrap_or(0));
-        let (major, minor, build) = (
-            parts.next().unwrap_or(0),
-            parts.next().unwrap_or(0),
-            parts.next().unwrap_or(0),
-        );
-        Ok(format!("{major:02}.{minor:02}.{build:04}"))
+        .await
     }
 }
 

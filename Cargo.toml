@@ -57,7 +57,7 @@ x509-cert = { version = "0.3.2", default-features = false, features = ["std"], o
 tempfile = { version = "3.27", optional = true }
 # The sqlsrv and pdo_sqlsrv drivers' SQL Server client: TDS in pure Rust,
 # driven on a blocking std socket (each call finishes when it is first
-# polled), TLS by the system (SChannel on Windows).
+# polled) or on Tokio's with the connection parameter `async`, TLS by the system (SChannel on Windows).
 tiberius = { version = "0.13.0", default-features = false, features = ["tds73", "native-tls"], optional = true }
 # The oci8 and pdo_oci drivers' Oracle client: Oracle's pure-Rust thin
 # driver (no Instant Client).
@@ -73,7 +73,8 @@ ouroboros = { version = "0.18.5", optional = true }
 # The messages that tiberius reports as events (abstract_sqlserver_driver/odbc/messages.rs).
 tracing = { version = "0.1", default-features = false, features = ["std"], optional = true }
 futures-util = { version = "0.3", default-features = false, features = ["io", "std"], optional = true }
-futures-executor = { version = "0.3", default-features = false, features = ["std"], optional = true }
+# Tokio's sockets for tiberius, which reads the streams of `futures`.
+tokio-util = { version = "0.7.20", default-features = false, features = ["compat"], optional = true }
 
 [features]
 # SQLite is on by default. A program for another database turns it off with
@@ -128,7 +129,15 @@ pdo_pgsql = [
 # The pgsql driver (Driver\PgSQL\Driver), on the same libpq calls.
 pgsql = ["pdo_pgsql"]
 # The sqlsrv driver (Driver\SQLSrv\Driver), on tiberius.
-sqlsrv = ["blocking", "dep:tiberius", "dep:tracing", "dep:futures-util", "dep:futures-executor"]
+sqlsrv = [
+    "blocking",
+    "dep:tiberius",
+    "dep:tracing",
+    "dep:futures-util",
+    "dep:tokio-util",
+    "tokio/net",
+    "tokio/sync",
+]
 # The pdo_sqlsrv driver (Driver\PDO\SQLSrv\Driver), on the same client.
 pdo_sqlsrv = ["sqlsrv"]
 # The oci8 driver (Driver\OCI8\Driver), on oracledb.

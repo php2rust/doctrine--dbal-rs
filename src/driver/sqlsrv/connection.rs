@@ -4,17 +4,15 @@
 //!
 //! Upstream: doctrine/dbal src/Driver/SQLSrv/Connection.php
 
-use std::sync::{Arc, Mutex};
+use std::sync::Arc;
 
 use php2rs_compatibility_tools::value::{PhpString, Value};
 
 use super::exception::error;
-use super::lock;
 use super::result::Result as SqlSrvResult;
 use super::statement::Statement;
 use crate::Exception;
-use crate::driver::abstract_sqlserver_driver::odbc::{OdbcConnection, Outcome};
-use crate::driver::blocking::blocking;
+use crate::driver::abstract_sqlserver_driver::odbc::{Handle, Outcome};
 use crate::driver::{
     BoxFuture, Connection as DriverConnection, NativeConnection, Result as DriverResult,
     Statement as DriverStatement,
@@ -22,16 +20,18 @@ use crate::driver::{
 
 /// `Doctrine\DBAL\Driver\SQLSrv\Connection`.
 pub(super) struct Connection {
-    connection: Arc<Mutex<OdbcConnection>>,
+    connection: Arc<Handle>,
 }
 
 impl Connection {
-    pub(super) fn new(connection: Arc<Mutex<OdbcConnection>>) -> Self {
+    pub(super) fn new(connection: Arc<Handle>) -> Self {
         Self { connection }
     }
 
-    fn query_now(&self, sql: &str) -> Result<SqlSrvResult, Exception> {
-        Statement::new(Arc::clone(&self.connection), sql)?.execute_now()
+    async fn query_now(&self, sql: &str) -> Result<SqlSrvResult, Exception> {
+        Statement::new(Arc::clone(&self.connection), sql)?
+            .execute_now()
+            .await
     }
 }
 
@@ -54,7 +54,7 @@ impl DriverConnection for Connection {
         &'a self,
         sql: &'a str,
     ) -> BoxFuture<'a, Result<Box<dyn DriverStatement>, Exception>> {
-        blocking(move || {
+        self.connection.mode().run_locally(async move {
             Ok(Box::new(Statement::new(Arc::clone(&self.connection), sql)?)
                 as Box<dyn DriverStatement>)
         })
@@ -64,7 +64,9 @@ impl DriverConnection for Connection {
         &'a self,
         sql: &'a str,
     ) -> BoxFuture<'a, Result<Box<dyn DriverResult>, Exception>> {
-        blocking(move || Ok(Box::new(self.query_now(sql)?) as Box<dyn DriverResult>))
+        self.connection
+            .mode()
+            .run(async move { Ok(Box::new(self.query_now(sql).await?) as Box<dyn DriverResult>) })
     }
 
     fn quote(&self, value: &[u8]) -> PhpString {
@@ -74,9 +76,13 @@ impl DriverConnection for Connection {
     /// `sqlsrv_query()` and `sqlsrv_rows_affected()` of its first result:
     /// `-1` for a result set or a statement without a row count.
     fn exec<'a>(&'a self, sql: &'a str) -> BoxFuture<'a, Result<i64, Exception>> {
-        blocking(move || {
-            let execution = lock(&self.connection)
+        self.connection.mode().run(async move {
+            let execution = self
+                .connection
+                .lock()
+                .await
                 .exec_direct(sql)
+                .await
                 .map_err(|diags| error(&diags))?;
             Ok(match execution.outcome {
                 Outcome::Count(count) => i64::try_from(count).unwrap_or(i64::MAX),
@@ -86,8 +92,8 @@ impl DriverConnection for Connection {
     }
 
     fn last_insert_id(&self) -> BoxFuture<'_, Result<Value, Exception>> {
-        blocking(move || {
-            let mut result = self.query_now("SELECT @@IDENTITY")?;
+        self.connection.mode().run(async move {
+            let mut result = self.query_now("SELECT @@IDENTITY").await?;
             match DriverResult::fetch_one(&mut result)? {
                 None | Some(Value::Null) => Err(Exception::no_identity_value(None)),
                 Some(value) => Ok(value),
@@ -96,39 +102,51 @@ impl DriverConnection for Connection {
     }
 
     fn begin_transaction(&self) -> BoxFuture<'_, Result<(), Exception>> {
-        blocking(move || {
-            lock(&self.connection)
+        self.connection.mode().run(async move {
+            self.connection
+                .lock()
+                .await
                 .begin()
+                .await
                 .map_err(|diags| error(&diags))
         })
     }
 
     fn commit(&self) -> BoxFuture<'_, Result<(), Exception>> {
-        blocking(move || {
-            lock(&self.connection)
+        self.connection.mode().run(async move {
+            self.connection
+                .lock()
+                .await
                 .commit()
+                .await
                 .map_err(|diags| error(&diags))
         })
     }
 
     fn roll_back(&self) -> BoxFuture<'_, Result<(), Exception>> {
-        blocking(move || {
-            lock(&self.connection)
+        self.connection.mode().run(async move {
+            self.connection
+                .lock()
+                .await
                 .rollback()
+                .await
                 .map_err(|diags| error(&diags))
         })
     }
 
     /// `sqlsrv_server_info()['SQLServerVersion']`.
     fn get_server_version(&self) -> BoxFuture<'_, Result<String, Exception>> {
-        blocking(move || {
-            lock(&self.connection)
+        self.connection.mode().run(async move {
+            self.connection
+                .lock()
+                .await
                 .server_version()
+                .await
                 .map_err(|diags| error(&diags))
         })
     }
 
-    /// The sqlsrv connection resource: the mutex that holds the connection.
+    /// The sqlsrv connection resource.
     fn get_native_connection(&self) -> NativeConnection {
         Arc::clone(&self.connection) as NativeConnection
     }

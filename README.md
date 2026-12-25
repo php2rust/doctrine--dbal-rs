@@ -38,8 +38,8 @@ the logging middleware logs to the psr/log port,
 the list of the differences from PHP in [docs/differences.md](docs/differences.md)
 and the test manifest `parity/doctrine/dbal.tsv` (`ported`, `n/a` or
 `pending` for every upstream test). The drivers are synchronous, as
-PHP's are (each call is done when its future is first polled), except `pdo_pgsql`
-and `pdo_mysql` with the connection parameter `async` (Async connections, below): SQLite on
+PHP's are (each call is done when its future is first polled), except `pdo_pgsql`,
+`pdo_mysql`, `sqlsrv` and `pdo_sqlsrv` with the connection parameter `async` (Async connections, below): SQLite on
 rusqlite (`pdo_sqlite` and `sqlite3`, on by default;
 `default-features = false` turns them off), MySQL on the `mysql` crate (`pdo_mysql`, behind the `pdo_mysql`
 cargo feature, so that the default build has no MySQL client) and
@@ -102,8 +102,8 @@ python scripts/classes.py check      # parity/classes/ against parity/sources.ts
 ## Async connections
 
 With the connection parameter `async` (`"async" => true`, or `?async=1` in
-a URL), a `pdo_pgsql` or `pdo_mysql` connection uses Tokio's sockets: a query
-that waits for the server gives its thread back, so one thread can wait for
+a URL), a `pdo_pgsql`, `pdo_mysql`, `sqlsrv` or `pdo_sqlsrv` connection uses
+Tokio's sockets: a query that waits for the server gives its thread back, so one thread can wait for
 many connections. The other drivers ignore the parameter and block; `pgsql`
 and `mysqli` reach the same servers as the two PDO drivers.
 
@@ -119,9 +119,10 @@ and `mysqli` reach the same servers as the two PDO drivers.
   reads the rest of its answer, so it waits until the server has finished that
   query. Do not go on with a transaction in which you dropped a call: the
   server may have executed it. A transaction whose `begin_transaction()` you
-  dropped is rolled back. With `pdo_mysql` the connection is lost: the next
-  call gives `ConnectionLost` (error 2006), and the server rolls back an open
-  transaction.
+  dropped is rolled back. With the other drivers the connection is lost, and
+  the server rolls back an open transaction: the next call fails, with
+  `ConnectionLost` (error 2006) on `pdo_mysql` and `Communication link failure`
+  (`08S01`) on SQL Server. Call `close()` to connect again.
 - `pdo_mysql` uses the `mysql_async` crate here. It always buffers a result,
   and it refuses `PDO::MYSQL_ATTR_SSL_CIPHER`.
 
@@ -259,7 +260,7 @@ docker compose -f scripts/servers/compose.yaml up -d --wait mssql
 ```
 
 Then run the tests with the feature and the URL (`sqlsrv://` for the
-sqlsrv driver, `pdo-sqlsrv://` for pdo_sqlsrv):
+sqlsrv driver, `pdo-sqlsrv://` for pdo_sqlsrv; add `?async=1` for async connections):
 
 ```sh
 DBAL_TEST_SQLSRV_URL=sqlsrv://sa:Doctrine2018@127.0.0.1:1433/doctrine_tests   cargo test -p php2rs-doctrine-dbal --features pdo_sqlsrv
