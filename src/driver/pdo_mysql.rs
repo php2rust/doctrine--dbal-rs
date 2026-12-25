@@ -77,8 +77,11 @@
 //!
 //! Upstream: doctrine/dbal src/Driver/PDO/MySQL/Driver.php
 
+mod async_connection;
+
 use std::collections::{BTreeMap, VecDeque};
 use std::fmt::Write as _;
+use std::future;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use mysql::consts::ColumnType;
@@ -90,7 +93,9 @@ use mysql::{
 use php2rs_compatibility_tools::value as php_value;
 use php2rs_compatibility_tools::value::{Key, PhpArray, PhpString, Value};
 
+pub use self::async_connection::AsyncConnection;
 use super::api::ExceptionConverter;
+use super::mode::Mode;
 use super::mysql_charset::Charset;
 use super::mysql_tls::{self, CANNOT_CONNECT, Files, Tls};
 use super::{
@@ -104,7 +109,7 @@ use crate::{Exception, ParameterType, ServerVersionProvider};
 /// `$nativeConnection instanceof \Pdo\Mysql`: whether a native
 /// connection is the one this driver's connections return.
 pub fn is_mysql(native_connection: &NativeConnection) -> bool {
-    native_connection.is::<Mutex<Inner>>()
+    native_connection.is::<Mutex<Inner>>() || native_connection.is::<AsyncConnection>()
 }
 
 /// `Doctrine\DBAL\Driver\PDO\MySQL\Driver`.
@@ -234,11 +239,9 @@ pub(crate) fn mysql_error(error: &mysql::Error, network_code: i64) -> (String, i
         // connection: its sequence number is that of no command, and the
         // client drops the message (issue 69).
         // The crate does not export the error's type.
-        mysql::Error::CodecError(codec) if codec.to_string() == "Packets out of sync" => (
-            "HY000".to_owned(),
-            4031,
-            "The client was disconnected by the server because of inactivity. See wait_timeout and interactive_timeout for configuring this behavior.".to_owned(),
-        ),
+        mysql::Error::CodecError(codec) if codec.to_string() == "Packets out of sync" => {
+            ("HY000".to_owned(), 4031, INACTIVITY.to_owned())
+        }
         mysql::Error::MySqlError(server) => (
             server.state.clone(),
             i64::from(server.code),
@@ -260,16 +263,22 @@ pub(crate) fn mysql_error(error: &mysql::Error, network_code: i64) -> (String, i
         // An account with a plugin the client does not speak:
         // `sha256_password` (issue 68). The server also names it for some
         // users that do not exist.
-        mysql::Error::DriverError(mysql::DriverError::UnknownAuthPlugin(plugin)) => (
-            "HY000".to_owned(),
-            2054,
-            format!("The server requested authentication method unknown to the client [{plugin}]"),
-        ),
+        mysql::Error::DriverError(mysql::DriverError::UnknownAuthPlugin(plugin)) => {
+            ("HY000".to_owned(), 2054, unknown_auth_plugin(plugin))
+        }
         mysql::Error::DriverError(mysql::DriverError::ConnectTimeout) => {
             ("HY000".to_owned(), 2002, "Connection timed out".to_owned())
         }
         other => ("HY000".to_owned(), 0, other.to_string()),
     }
+}
+
+/// The message of the server's error 4031.
+const INACTIVITY: &str = "The client was disconnected by the server because of inactivity. See wait_timeout and interactive_timeout for configuring this behavior.";
+
+/// The message of mysqlnd's error 2054.
+fn unknown_auth_plugin(plugin: &str) -> String {
+    format!("The server requested authentication method unknown to the client [{plugin}]")
 }
 
 /// `PDO\Exception::new($pdoException)` for an error of a statement.
@@ -358,34 +367,29 @@ impl DriverInterface for Driver {
         &'a self,
         params: &'a PhpArray,
     ) -> BoxFuture<'a, Result<Arc<dyn DriverConnection>, Exception>> {
-        blocking(move || {
-            for key in ["user", "password"] {
-                if let Some(value) = isset(params, key)
-                    && !matches!(value, Value::String(_))
-                {
-                    return Err(not_a_string_or_null(key, value));
-                }
+        for key in ["user", "password"] {
+            if let Some(value) = isset(params, key)
+                && !matches!(value, Value::String(_))
+            {
+                return Box::pin(future::ready(Err(not_a_string_or_null(key, value))));
             }
-            // `constructPdoDsn()`, read into the `mysql` crate's options.
-            let host = param_text(params, "host")
-                .filter(|host| !host.is_empty())
-                .unwrap_or_else(|| "localhost".to_owned());
-            let port = param_text(params, "port").map_or(3306, |port| {
-                // The DSN's `port=` is read with `atoi()`.
-                let digits: String = port
-                    .trim()
-                    .chars()
-                    .take_while(char::is_ascii_digit)
-                    .collect();
-                digits.parse().unwrap_or(3306)
-            });
+        }
+        match Mode::of(params) {
+            Ok(Mode::Blocking) => {}
+            Ok(mode @ Mode::Async) => return mode.run(async_connection::connect(params)),
+            Err(error) => return Box::pin(future::ready(Err(error))),
+        }
+        blocking(move || {
+            let dsn = Dsn::new(params)?;
+            let charset = dsn.charset;
+            let set_names = dsn.set_names();
             let mut options = OptsBuilder::new()
-                .ip_or_hostname(Some(host))
-                .tcp_port(port)
-                .user(Some(param_text(params, "user").unwrap_or_default()))
-                .pass(param_text(params, "password").filter(|p| !p.is_empty()))
-                .db_name(param_text(params, "dbname"))
-                .socket(param_text(params, "unix_socket"))
+                .ip_or_hostname(Some(dsn.host))
+                .tcp_port(dsn.port)
+                .user(Some(dsn.user))
+                .pass(dsn.password)
+                .db_name(dsn.dbname)
+                .socket(dsn.unix_socket)
                 .prefer_socket(false)
                 .stmt_cache_size(0)
                 .max_allowed_packet(Some(MAX_ALLOWED_PACKET))
@@ -394,16 +398,8 @@ impl DriverInterface for Driver {
                         .with_constraints(PoolConstraints::new_const::<1, 1>())
                         .with_reset_connection(false)
                         .with_check_health(false),
-                );
-            // The `mysql` crate asks for `utf8mb4_general_ci` in the
-            // handshake; mysqlnd's `utf8mb4` gets the server's default
-            // collation for it (`utf8mb4_0900_ai_ci` on `MySQL` 8), as
-            // `SET NAMES` does.
-            let charset = match param_text(params, "charset") {
-                Some(name) => dsn_charset(&name)?,
-                None => Charset::default(),
-            };
-            options = options.init(vec![format!("SET NAMES {}", charset.name())]);
+                )
+                .init(vec![set_names]);
             let tls = tls(params)?;
             options = options.ssl_opts(tls.as_ref().map(|tls| tls.options.clone()));
             let failed = |e: mysql::Error| connect_error(&e, tls.as_ref());
@@ -441,6 +437,57 @@ impl DriverInterface for Driver {
 
     fn get_exception_converter(&self) -> Arc<dyn ExceptionConverter> {
         self.mysql_exception_converter()
+    }
+}
+
+/// `constructPdoDsn()`, as the options of the client.
+struct Dsn {
+    host: String,
+    port: u16,
+    user: String,
+    password: Option<String>,
+    dbname: Option<String>,
+    unix_socket: Option<String>,
+    /// The character set of the connection: `utf8mb4`, or the `charset`
+    /// parameter.
+    charset: Charset,
+}
+
+impl Dsn {
+    /// Fails as `new PDO()` does for a `charset` that mysqlnd does not
+    /// know, before the client connects.
+    fn new(params: &PhpArray) -> Result<Self, Exception> {
+        let charset = match param_text(params, "charset") {
+            Some(name) => dsn_charset(&name)?,
+            None => Charset::default(),
+        };
+        Ok(Self {
+            host: param_text(params, "host")
+                .filter(|host| !host.is_empty())
+                .unwrap_or_else(|| "localhost".to_owned()),
+            port: param_text(params, "port").map_or(3306, |port| {
+                // The DSN's `port=` is read with `atoi()`.
+                let digits: String = port
+                    .trim()
+                    .chars()
+                    .take_while(char::is_ascii_digit)
+                    .collect();
+                digits.parse().unwrap_or(3306)
+            }),
+            user: param_text(params, "user").unwrap_or_default(),
+            password: param_text(params, "password").filter(|p| !p.is_empty()),
+            dbname: param_text(params, "dbname"),
+            unix_socket: param_text(params, "unix_socket"),
+            charset,
+        })
+    }
+
+    /// What the client sends after the handshake. The client asks for
+    /// `utf8mb4_general_ci` there; mysqlnd's `utf8mb4` gets the server's
+    /// default collation for it (`utf8mb4_0900_ai_ci` on `MySQL` 8), as
+    /// `SET NAMES` does.
+    fn set_names(&self) -> String {
+        format!("SET NAMES {}", self.charset.name())
     }
 }
 
@@ -733,6 +780,7 @@ fn argument(value: &Value, r#type: ParameterType) -> Result<mysql::Value, Except
 
 /// What running a statement gives: the first result set (or none), the
 /// affected rows, and the columns.
+#[derive(Default)]
 struct Ran {
     columns: Vec<PhpString>,
     rows: VecDeque<Vec<Value>>,
@@ -901,14 +949,7 @@ fn read<T: mysql::prelude::Protocol>(
             });
         }
     }
-    Ok((
-        first.unwrap_or(Ran {
-            columns: Vec::new(),
-            rows: VecDeque::new(),
-            affected_rows: 0,
-        }),
-        last_insert_id,
-    ))
+    Ok((first.unwrap_or_default(), last_insert_id))
 }
 
 /// Runs SQL over the text protocol and reads its first result set.
@@ -928,11 +969,7 @@ fn run_with(inner: &mut Inner, sql: &str, mode: Read) -> Result<Ran, Exception> 
         // The rows are never read: mysqlnd refuses what follows.
         drop(result);
         inner.out_of_sync = true;
-        return Ok(Ran {
-            columns: Vec::new(),
-            rows: VecDeque::new(),
-            affected_rows: 0,
-        });
+        return Ok(Ran::default());
     }
     let (ran, last_insert_id) = read(result, false, mode)?;
     inner.last_insert_id = last_insert_id;
@@ -1037,16 +1074,7 @@ impl DriverConnection for PdoConnection {
         sql: &'a str,
     ) -> BoxFuture<'a, Result<Box<dyn DriverStatement>, Exception>> {
         blocking(move || {
-            if sql.is_empty() {
-                return Err(empty_statement("prepare", "query"));
-            }
-            let mut placeholders = Placeholders::default();
-            let Ok(()) = Parser::new(true).parse(sql.as_bytes(), &mut placeholders);
-            if placeholders.named && placeholders.positional > 0 {
-                return Err(pdo_error("HY093", "mixed named and positional parameters"));
-            }
-            let server_sql = String::from_utf8(placeholders.sql)
-                .map_err(|_| Exception::new(Exception::UNSUPPORTED, "SQL that is not UTF-8"))?;
+            let (server_sql, bindings) = Bindings::parse(sql)?;
             let mut inner = lock(&self.inner);
             // Out of sync, the statement is prepared (or fails) when it
             // executes, as PDO's (which prepares on the client) does.
@@ -1063,9 +1091,7 @@ impl DriverConnection for PdoConnection {
                 inner: Arc::clone(&self.inner),
                 statement,
                 sql: server_sql,
-                placeholders: placeholders.list,
-                bound: BTreeMap::new(),
-                undefined: false,
+                bindings,
             }) as Box<dyn DriverStatement>)
         })
     }
@@ -1172,6 +1198,11 @@ struct PdoStatement {
     statement: Option<mysql::Statement>,
     /// The SQL as the server gets it.
     sql: String,
+    bindings: Bindings,
+}
+
+/// The values bound to the placeholders of a statement.
+struct Bindings {
     placeholders: Vec<Placeholder>,
     /// Bound values by parameter.
     bound: BTreeMap<Key, (Value, ParameterType)>,
@@ -1180,31 +1211,32 @@ struct PdoStatement {
     undefined: bool,
 }
 
-impl Drop for PdoStatement {
-    /// `mysqlnd_stmt_close()`: PHP closes the statement on the server
-    /// when the `PDOStatement` is destroyed.
-    fn drop(&mut self) {
-        if let Some(statement) = self.statement.take() {
-            lock(&self.inner).close(statement);
+impl Bindings {
+    /// The SQL of `PDO::prepare()` as the server gets it, and its
+    /// placeholders.
+    fn parse(sql: &str) -> Result<(String, Self), Exception> {
+        if sql.is_empty() {
+            return Err(empty_statement("prepare", "query"));
         }
+        let mut placeholders = Placeholders::default();
+        let Ok(()) = Parser::new(true).parse(sql.as_bytes(), &mut placeholders);
+        if placeholders.named && placeholders.positional > 0 {
+            return Err(pdo_error("HY093", "mixed named and positional parameters"));
+        }
+        let server_sql = String::from_utf8(placeholders.sql)
+            .map_err(|_| Exception::new(Exception::UNSUPPORTED, "SQL that is not UTF-8"))?;
+        Ok((
+            server_sql,
+            Self {
+                placeholders: placeholders.list,
+                bound: BTreeMap::new(),
+                undefined: false,
+            },
+        ))
     }
-}
 
-/// PDO's error for parameters that do not match the placeholders.
-fn parameter_mismatch() -> Exception {
-    pdo_error(
-        "HY093",
-        "number of bound variables does not match number of tokens",
-    )
-}
-
-impl DriverStatement for PdoStatement {
-    fn bind_value(
-        &mut self,
-        param: &Key,
-        value: Value,
-        r#type: ParameterType,
-    ) -> Result<(), Exception> {
+    /// `PDOStatement::bindValue()`.
+    fn bind(&mut self, param: &Key, value: Value, r#type: ParameterType) -> Result<(), Exception> {
         let key = match param {
             Key::Int(position) => {
                 if *position < 1 {
@@ -1234,48 +1266,82 @@ impl DriverStatement for PdoStatement {
         Ok(())
     }
 
+    /// The parameters to execute the statement with.
+    fn params(&self) -> Result<Params, Exception> {
+        if self.undefined {
+            return Err(pdo_error("HY093", "parameter was not defined"));
+        }
+        let positional = self
+            .placeholders
+            .iter()
+            .filter(|p| matches!(p, Placeholder::Positional(_)))
+            .count();
+        let past_the_end = self.bound.keys().any(|key| {
+            matches!(key, Key::Int(i) if usize::try_from(*i).map_or(true, |i| i > positional))
+        });
+        if past_the_end {
+            // With no placeholder at all PDO counts the parameters.
+            return Err(if self.placeholders.is_empty() {
+                parameter_mismatch()
+            } else {
+                pdo_error("HY093", "parameter was not defined")
+            });
+        }
+        let mut arguments = Vec::with_capacity(self.placeholders.len());
+        for placeholder in &self.placeholders {
+            let key = match placeholder {
+                Placeholder::Positional(position) => Key::Int(*position),
+                Placeholder::Named(name) => Key::from(PhpString::from(name.clone())),
+            };
+            let Some((value, r#type)) = self.bound.get(&key) else {
+                return Err(parameter_mismatch());
+            };
+            arguments.push(argument(value, *r#type)?);
+        }
+        Ok(if arguments.is_empty() {
+            Params::Empty
+        } else {
+            Params::Positional(arguments)
+        })
+    }
+}
+
+impl Drop for PdoStatement {
+    /// `mysqlnd_stmt_close()`: PHP closes the statement on the server
+    /// when the `PDOStatement` is destroyed.
+    fn drop(&mut self) {
+        if let Some(statement) = self.statement.take() {
+            lock(&self.inner).close(statement);
+        }
+    }
+}
+
+/// PDO's error for parameters that do not match the placeholders.
+fn parameter_mismatch() -> Exception {
+    pdo_error(
+        "HY093",
+        "number of bound variables does not match number of tokens",
+    )
+}
+
+impl DriverStatement for PdoStatement {
+    fn bind_value(
+        &mut self,
+        param: &Key,
+        value: Value,
+        r#type: ParameterType,
+    ) -> Result<(), Exception> {
+        self.bindings.bind(param, value, r#type)
+    }
+
     fn execute(&mut self) -> BoxFuture<'_, Result<Box<dyn DriverResult>, Exception>> {
         blocking(move || {
-            if self.undefined {
-                return Err(pdo_error("HY093", "parameter was not defined"));
-            }
-            let positional = self
-                .placeholders
-                .iter()
-                .filter(|p| matches!(p, Placeholder::Positional(_)))
-                .count();
-            let past_the_end = self.bound.keys().any(|key| {
-                matches!(key, Key::Int(i) if usize::try_from(*i).map_or(true, |i| i > positional))
-            });
-            if past_the_end {
-                // With no placeholder at all PDO counts the parameters.
-                return Err(if self.placeholders.is_empty() {
-                    parameter_mismatch()
-                } else {
-                    pdo_error("HY093", "parameter was not defined")
-                });
-            }
-            let mut arguments = Vec::with_capacity(self.placeholders.len());
-            for placeholder in &self.placeholders {
-                let key = match placeholder {
-                    Placeholder::Positional(position) => Key::Int(*position),
-                    Placeholder::Named(name) => Key::from(PhpString::from(name.clone())),
-                };
-                let Some((value, r#type)) = self.bound.get(&key) else {
-                    return Err(parameter_mismatch());
-                };
-                arguments.push(argument(value, *r#type)?);
-            }
+            let params = self.bindings.params()?;
             let mut inner = lock(&self.inner);
             let connection = inner.ready()?;
             let statement = match &mut self.statement {
                 Some(statement) => &*statement,
                 none => none.insert(connection.prep(&self.sql).map_err(|e| pdo_exception(&e))?),
-            };
-            let params = if arguments.is_empty() {
-                Params::Empty
-            } else {
-                Params::Positional(arguments)
             };
             if inner.buffered {
                 return Ok(result(execute(&mut inner, statement, params)?));

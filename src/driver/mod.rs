@@ -36,7 +36,7 @@ pub mod enable_foreign_keys;
 mod fetch_utils;
 pub mod ibm_db2;
 pub mod middleware;
-#[cfg(feature = "pdo_pgsql")]
+#[cfg(any(feature = "pdo_pgsql", feature = "pdo_mysql", feature = "mysqli"))]
 mod mode;
 #[cfg(any(feature = "pdo_mysql", feature = "mysqli"))]
 mod mysql_charset;
@@ -59,6 +59,7 @@ pub mod pdo_sqlsrv;
 mod persistent;
 #[cfg(feature = "pgsql")]
 pub mod pgsql;
+mod poll_now;
 mod result;
 #[cfg(feature = "sqlite3")]
 pub mod sqlite3;
@@ -74,6 +75,7 @@ pub use abstract_sqlserver_driver::AbstractSQLServerDriver;
 pub use connection::{Connection, NativeConnection};
 pub use enable_foreign_keys::EnableForeignKeys;
 pub use fetch_utils::FetchUtils;
+pub use poll_now::poll_now;
 pub use result::Result;
 pub use statement::Statement;
 

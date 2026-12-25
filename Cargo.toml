@@ -29,6 +29,9 @@ symfony-service-contracts = { workspace = true }
 # (rust-mysql-simple), so that a lazy load can run where PHP code reads a
 # property (doctrine--orm-rs PLAN.md, D1 and D4).
 mysql = { version = "28.0.4", default-features = false, features = ["minimal-rust", "rustls-tls"], optional = true }
+# The same for the pdo_mysql driver with the connection parameter `async`,
+# by the author of the mysql crate and on the same mysql_common.
+mysql_async = { version = "0.37.1", default-features = false, features = ["minimal-rust", "rustls-tls", "tls12"], optional = true }
 # The pdo_sqlite driver: a synchronous SQLite connection, so that a lazy
 # load can run where PHP code reads a property (doctrine--orm-rs PLAN.md,
 # D1). SQLite is bundled, as in sqlx.
@@ -88,9 +91,25 @@ sqlite3 = ["pdo_sqlite"]
 console = ["dep:symfony-console", "dep:tokio"]
 # The pdo_mysql driver (the `mysql` crate; it does the RSA exchange of
 # caching_sha2_password without TLS, the default of MySQL 8.4).
-pdo_mysql = ["blocking", "dep:mysql", "dep:rustls", "dep:tempfile"]
+pdo_mysql = [
+    "blocking",
+    "dep:mysql",
+    "dep:mysql_async",
+    "dep:rustls",
+    "dep:tempfile",
+    "tokio/net",
+    "tokio/sync",
+]
 # The mysqli driver (Driver\Mysqli\Driver), on the same `mysql` crate.
-mysqli = ["blocking", "dep:mysql", "dep:rustls", "dep:tempfile"]
+mysqli = [
+    "blocking",
+    "dep:mysql",
+    "dep:mysql_async",
+    "dep:rustls",
+    "dep:tempfile",
+    "tokio/net",
+    "tokio/sync",
+]
 # The pdo_pgsql driver (Driver\PDO\PgSQL\Driver) over TCP or a Unix socket,
 # on Tokio's sockets with the connection parameter `async`, and else on
 # blocking std sockets (each call finishes when it is first polled).

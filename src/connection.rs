@@ -24,17 +24,14 @@
 //!
 //! Upstream: doctrine/dbal src/Connection.php
 
-use std::future::Future;
-use std::pin::pin;
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError};
-use std::task::{Context, Poll, Waker};
 
 use php2rs_compatibility_tools::value::{Key, PhpArray, PhpString, Value};
 
 use crate::cache::{ArrayResult, CachedResult, PoolValue, QueryCacheProfile};
 use crate::driver::api::ExceptionConverter;
 use crate::driver::{
-    BoxFuture, Connection as DriverConnection, Driver, Statement as DriverStatement,
+    BoxFuture, Connection as DriverConnection, Driver, Statement as DriverStatement, poll_now,
 };
 use crate::platforms::{AbstractPlatform, SharedPlatform};
 use crate::sql::Parser;
@@ -167,16 +164,25 @@ fn extract_type_values(columns: &[Key], types: &ParameterTypes) -> ParameterType
         .collect()
 }
 
-/// Polls a future once: what a synchronous caller can get from a future
-/// that does not wait (a `SQLite` platform needs no I/O).
-pub(crate) fn poll_once<F: Future>(future: F) -> Option<F::Output> {
-    let mut future = pin!(future);
-    match future
-        .as_mut()
-        .poll(&mut Context::from_waker(Waker::noop()))
-    {
-        Poll::Ready(output) => Some(output),
-        Poll::Pending => None,
+/// Sets the transaction nesting level back when the caller drops a call
+/// that starts or ends a transaction before it is done.
+struct NestingLevel<'a> {
+    connection: &'a Connection,
+    before: Option<i64>,
+}
+
+impl NestingLevel<'_> {
+    /// The call is done, with or without an error: the level stays.
+    fn keep(mut self) {
+        self.before = None;
+    }
+}
+
+impl Drop for NestingLevel<'_> {
+    fn drop(&mut self) {
+        if let Some(level) = self.before {
+            self.connection.state().transaction_nesting_level = level;
+        }
     }
 }
 
@@ -255,6 +261,15 @@ impl Connection {
     /// Gets the parameters used during instantiation.
     pub fn get_params(&self) -> &PhpArray {
         &self.params
+    }
+
+    /// Whether the connection has the parameter `async`: with a driver
+    /// that has an async mode, its calls wait without blocking the thread,
+    /// and synchronous code cannot use the server.
+    pub fn is_async(&self) -> bool {
+        self.params
+            .get(&Key::from("async"))
+            .is_some_and(Value::is_truthy)
     }
 
     /// Gets the name of the currently selected database (`None` for PHP's
@@ -1016,7 +1031,8 @@ impl Connection {
             state.transaction_nesting_level += 1;
             state.transaction_nesting_level
         };
-        if level == 1 {
+        let nesting = self.nesting_level_before(level - 1);
+        let result = if level == 1 {
             connection
                 .begin_transaction()
                 .await
@@ -1024,6 +1040,16 @@ impl Connection {
         } else {
             self.create_savepoint(&Self::nested_transaction_save_point_name(level))
                 .await
+        };
+        nesting.keep();
+        result
+    }
+
+    /// Guards the change of the nesting level from `level`.
+    fn nesting_level_before(&self, level: i64) -> NestingLevel<'_> {
+        NestingLevel {
+            connection: self,
+            before: Some(level),
         }
     }
 
@@ -1106,10 +1132,12 @@ impl Connection {
         let connection = self.connect().await?;
         if level == 1 {
             self.state().transaction_nesting_level = 0;
+            let nesting = self.nesting_level_before(level);
             let result = connection
                 .roll_back()
                 .await
                 .map_err(|e| self.convert_if_driver(e, None));
+            nesting.keep();
             let begin = {
                 let mut state = self.state();
                 state.is_rollback_only = false;
@@ -1399,7 +1427,7 @@ impl ConnectionStandIn for Connection {
         if let Some(platform) = self.platform.get() {
             return Ok(platform.as_ref());
         }
-        poll_once(Self::get_database_platform(self)).unwrap_or_else(|| {
+        poll_now(Self::get_database_platform(self)).unwrap_or_else(|| {
             Err(Exception::new(
                 Exception::UNSUPPORTED,
                 "the database platform needs the database: await \
@@ -1413,7 +1441,7 @@ impl ConnectionStandIn for Connection {
     /// waits (an overridden `connect()`) refuses: await
     /// `Connection::connect()` first.
     fn quote(&self, value: &str) -> StdResult<String> {
-        poll_once(Self::quote(self, value.as_bytes()))
+        poll_now(Self::quote(self, value.as_bytes()))
             .unwrap_or_else(|| {
                 Err(Exception::new(
                     Exception::UNSUPPORTED,

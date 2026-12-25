@@ -39,7 +39,7 @@ the list of the differences from PHP in [docs/differences.md](docs/differences.m
 and the test manifest `parity/doctrine/dbal.tsv` (`ported`, `n/a` or
 `pending` for every upstream test). The drivers are synchronous, as
 PHP's are (each call is done when its future is first polled), except `pdo_pgsql`
-with the connection parameter `async` (Async connections, below): SQLite on
+and `pdo_mysql` with the connection parameter `async` (Async connections, below): SQLite on
 rusqlite (`pdo_sqlite` and `sqlite3`, on by default;
 `default-features = false` turns them off), MySQL on the `mysql` crate (`pdo_mysql`, behind the `pdo_mysql`
 cargo feature, so that the default build has no MySQL client) and
@@ -102,21 +102,28 @@ python scripts/classes.py check      # parity/classes/ against parity/sources.ts
 ## Async connections
 
 With the connection parameter `async` (`"async" => true`, or `?async=1` in
-a URL), a `pdo_pgsql` connection uses Tokio's sockets: a query that waits
-for the server gives its thread back, so one thread can wait for many
-connections. The other drivers ignore the parameter and block.
+a URL), a `pdo_pgsql` or `pdo_mysql` connection uses Tokio's sockets: a query
+that waits for the server gives its thread back, so one thread can wait for
+many connections. The other drivers ignore the parameter and block; `pgsql`
+and `mysqli` reach the same servers as the two PDO drivers.
 
 - The connection needs a Tokio runtime with its I/O and time drivers
   (`enable_all()`), and must be used on the runtime that opened it.
-- Code that polls a call once gets no result, such as a lazy load of the ORM
-  where a property is read. Use a blocking connection there.
+- Synchronous code can poll a call once with `driver::poll_now()`, as the ORM
+  does where a property is read. It gets `None` for a call that has to wait,
+  and the connection sends nothing to the server for it.
 - `QueryBuilder::get_sql()` of a `SELECT` needs the platform: await
   `Connection::get_database_platform()` first. The methods that execute the
   query do that.
-- A caller can drop a call that waits. The next call first reads the rest of
-  its answer, so it waits until the server has finished that query. Do not
-  go on with a transaction in which you dropped a call: the server may have
-  executed it.
+- A caller can drop a call that waits. With `pdo_pgsql` the next call first
+  reads the rest of its answer, so it waits until the server has finished that
+  query. Do not go on with a transaction in which you dropped a call: the
+  server may have executed it. A transaction whose `begin_transaction()` you
+  dropped is rolled back. With `pdo_mysql` the connection is lost: the next
+  call gives `ConnectionLost` (error 2006), and the server rolls back an open
+  transaction.
+- `pdo_mysql` uses the `mysql_async` crate here. It always buffers a result,
+  and it refuses `PDO::MYSQL_ATTR_SSL_CIPHER`.
 
 Very short queries on a server on the same computer are faster on blocking
 connections, because the threads of the kernel do the waiting. The async
@@ -137,7 +144,8 @@ docker run -d --name dbal-mysql -p 3306:3306 \
 until docker exec dbal-mysql mysql -h127.0.0.1 -uroot -proot -e 'SELECT 1' >/dev/null 2>&1; do sleep 1; done
 ```
 
-Then run the tests with the feature and the URL:
+Then run the tests with the feature and the URL (add `?async=1` to run them
+on async connections):
 
 ```sh
 DBAL_TEST_MYSQL_URL=mysql://root:root@127.0.0.1:3306/doctrine_tests \

@@ -33,10 +33,11 @@ use super::schema::Schema;
 use super::view::View;
 use crate::exception::Exception;
 use crate::platforms::mysql::{
-    CachingCharsetMetadataProvider, CachingCollationMetadataProvider,
-    Comparator as MySQLComparator, ConnectionCharsetMetadataProvider,
-    ConnectionCollationMetadataProvider, DefaultTableOptions, MARIADB_ESCAPE_SEQUENCES,
-    MySQLMetadataProvider, parse_create_options, parse_enum_expression, strtr,
+    CachingCharsetMetadataProvider, CachingCollationMetadataProvider, CharsetMetadataProvider,
+    CollationMetadataProvider, Comparator as MySQLComparator, ConnectionCharsetMetadataProvider,
+    ConnectionCollationMetadataProvider, DefaultTableOptions, LoadedMetadataProvider,
+    MARIADB_ESCAPE_SEQUENCES, MySQLMetadataProvider, parse_create_options, parse_enum_expression,
+    strtr,
 };
 use crate::platforms::sqlite::preg::{group, preg_match};
 use crate::platforms::sqlite::{assertion_error, nullable_text, text_value};
@@ -143,6 +144,11 @@ fn parse_mariadb_column_default(column_default: &str) -> R<Value> {
     })
 }
 
+type MetadataProviders<'c> = (
+    Box<dyn CharsetMetadataProvider + 'c>,
+    Box<dyn CollationMetadataProvider + 'c>,
+);
+
 impl<'c> MySQLSchemaManager<'c> {
     /// `new MySQLSchemaManager($connection, $platform)`.
     pub fn new(connection: &'c Connection, platform: &'c dyn AbstractMySQLPlatform) -> Self {
@@ -162,16 +168,32 @@ impl<'c> MySQLSchemaManager<'c> {
     /// `createComparator($config)`.
     pub async fn create_comparator_with(&self, config: ComparatorConfig) -> R<MySQLComparator<'c>> {
         let platform: &'c dyn AbstractPlatform = self.platform;
+        let (charsets, collations) = self.metadata_providers().await?;
         Ok(MySQLComparator::new(
             platform,
+            charsets,
+            collations,
+            self.get_default_table_options().await?,
+            config,
+        ))
+    }
+
+    /// What the comparator asks the server for. An async connection reads
+    /// all of it now, because the comparator cannot wait.
+    async fn metadata_providers(&self) -> R<MetadataProviders<'c>> {
+        if self.connection.is_async() {
+            return Ok((
+                Box::new(LoadedMetadataProvider::charsets(self.connection).await?),
+                Box::new(LoadedMetadataProvider::collations(self.connection).await?),
+            ));
+        }
+        Ok((
             Box::new(CachingCharsetMetadataProvider::new(Box::new(
                 ConnectionCharsetMetadataProvider::new(self.connection),
             ))),
             Box::new(CachingCollationMetadataProvider::new(Box::new(
                 ConnectionCollationMetadataProvider::new(self.connection),
             ))),
-            self.get_default_table_options().await?,
-            config,
         ))
     }
 
