@@ -14,6 +14,7 @@ use super::statement::Statement;
 use super::{PgSql, exception, lock, uniqid};
 use crate::Exception;
 use crate::driver::blocking::blocking;
+use crate::driver::mode::complete;
 use crate::driver::pdo_pgsql::libpq::{PGRES_EMPTY_QUERY, PgError, PgResult};
 use crate::driver::{
     BoxFuture, Connection as DriverConnection, NativeConnection, Result as DriverResult,
@@ -79,9 +80,7 @@ impl Connection {
     fn query_now(&self, sql: &str) -> Result<PgSqlResult, Exception> {
         let mut native = lock(&self.connection);
         native.start_send()?;
-        let results = native
-            .connection
-            .exec_all(sql)
+        let results = complete(native.connection.exec_all(sql))
             .map_err(|e| exception::last_error(&e.message))?;
         let mut results = results.into_iter();
         let first = results.next().unwrap_or_else(|| Ok(PgResult::default()));
@@ -109,9 +108,7 @@ impl DriverConnection for Connection {
 
             let mut native = lock(&self.connection);
             native.start_send()?;
-            native
-                .connection
-                .prepare(&name, &converted)
+            complete(native.connection.prepare(&name, &converted))
                 .map_err(|e| exception::from_error(&e))?;
             drop(native);
 

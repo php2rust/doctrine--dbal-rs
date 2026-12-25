@@ -10,11 +10,14 @@
 //!
 //! Upstream: none
 
-use std::io;
+use std::io::{Read as _, Write as _};
 use std::net::IpAddr;
 use std::path::{Path, PathBuf};
+use std::pin::Pin;
 use std::sync::Arc;
+use std::task::{Context, Poll};
 use std::time::Duration;
+use std::{future, io};
 
 use rustls::client::WebPkiServerVerifier;
 use rustls::client::danger::{HandshakeSignatureValid, ServerCertVerified, ServerCertVerifier};
@@ -28,15 +31,17 @@ use rustls::pki_types::{
 };
 use rustls::{
     AlertDescription, CertificateError, ClientConfig, ClientConnection, DigitallySignedStruct,
-    RootCertStore, SignatureScheme, StreamOwned,
+    RootCertStore, SignatureScheme,
 };
 use sha2::{Digest as _, Sha256, Sha384, Sha512};
+use tokio::io::{AsyncRead, AsyncWrite, ReadBuf};
 use x509_cert::Certificate;
 use x509_cert::der::{Decode as _, Encode as _};
 use x509_cert::ext::pkix::SubjectAltName;
 use x509_cert::ext::pkix::name::GeneralName;
 
-use super::libpq::{ConnInfo, PgError, Stream, strerror};
+use super::libpq::{ConnInfo, PgError, strerror};
+use super::socket::{Stream, timed_out};
 
 /// `sslmode`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -459,13 +464,127 @@ pub(super) fn of_io(error: &io::Error) -> Option<PgError> {
         .map(tls_error)
 }
 
-impl Stream for StreamOwned<ClientConnection, Box<dyn Stream>> {
-    fn set_timeout(&self, timeout: Option<Duration>) -> io::Result<()> {
-        self.sock.set_timeout(timeout)
+/// An encrypted stream: rustls on a stream of either mode. It reads no
+/// more than rustls needs, as a blocking stream would wait for what the
+/// server never sends.
+struct Encryption {
+    connection: ClientConnection,
+    stream: Box<dyn Stream>,
+}
+
+impl Encryption {
+    /// Runs `operation` of rustls until the stream is pending.
+    fn poll<T>(
+        &mut self,
+        context: &mut Context<'_>,
+        mut operation: impl FnMut(&mut ClientConnection, &mut Polled<'_, '_>) -> io::Result<T>,
+    ) -> Poll<io::Result<T>> {
+        loop {
+            let mut polled = Polled {
+                stream: Pin::new(&mut *self.stream),
+                context,
+                pending: false,
+            };
+            match operation(&mut self.connection, &mut polled) {
+                Err(e) if e.kind() == io::ErrorKind::WouldBlock => {
+                    // rustls also stops after a write of its own. Only the
+                    // stream wakes the caller.
+                    if polled.pending {
+                        return Poll::Pending;
+                    }
+                }
+                outcome => return Poll::Ready(outcome),
+            }
+        }
+    }
+}
+
+/// One poll of a stream as the reads and writes that rustls calls.
+struct Polled<'a, 'b> {
+    stream: Pin<&'a mut dyn Stream>,
+    context: &'a mut Context<'b>,
+    /// A read or a write was pending.
+    pending: bool,
+}
+
+impl Polled<'_, '_> {
+    fn outcome<T>(&mut self, outcome: Poll<io::Result<T>>) -> io::Result<T> {
+        match outcome {
+            Poll::Ready(outcome) => outcome,
+            Poll::Pending => {
+                self.pending = true;
+                Err(io::ErrorKind::WouldBlock.into())
+            }
+        }
+    }
+}
+
+impl io::Read for Polled<'_, '_> {
+    fn read(&mut self, bytes: &mut [u8]) -> io::Result<usize> {
+        let mut buffer = ReadBuf::new(bytes);
+        let read = self.stream.as_mut().poll_read(self.context, &mut buffer);
+        self.outcome(read)?;
+        Ok(buffer.filled().len())
+    }
+}
+
+impl io::Write for Polled<'_, '_> {
+    fn write(&mut self, bytes: &[u8]) -> io::Result<usize> {
+        let written = self.stream.as_mut().poll_write(self.context, bytes);
+        self.outcome(written)
     }
 
-    fn set_nonblocking(&self, nonblocking: bool) -> io::Result<()> {
-        self.sock.set_nonblocking(nonblocking)
+    fn flush(&mut self) -> io::Result<()> {
+        let flushed = self.stream.as_mut().poll_flush(self.context);
+        self.outcome(flushed)
+    }
+}
+
+impl AsyncRead for Encryption {
+    fn poll_read(
+        mut self: Pin<&mut Self>,
+        context: &mut Context<'_>,
+        buffer: &mut ReadBuf<'_>,
+    ) -> Poll<io::Result<()>> {
+        self.poll(context, |connection, stream| {
+            let read =
+                rustls::Stream::new(connection, stream).read(buffer.initialize_unfilled())?;
+            buffer.advance(read);
+            Ok(())
+        })
+    }
+}
+
+impl AsyncWrite for Encryption {
+    fn poll_write(
+        mut self: Pin<&mut Self>,
+        context: &mut Context<'_>,
+        bytes: &[u8],
+    ) -> Poll<io::Result<usize>> {
+        self.poll(context, |connection, stream| {
+            rustls::Stream::new(connection, stream).write(bytes)
+        })
+    }
+
+    fn poll_flush(mut self: Pin<&mut Self>, context: &mut Context<'_>) -> Poll<io::Result<()>> {
+        self.poll(context, |connection, stream| {
+            rustls::Stream::new(connection, stream).flush()
+        })
+    }
+
+    /// The socket closes when it is dropped.
+    fn poll_shutdown(self: Pin<&mut Self>, context: &mut Context<'_>) -> Poll<io::Result<()>> {
+        self.poll_flush(context)
+    }
+}
+
+impl Stream for Encryption {
+    fn set_timeout(&self, timeout: Option<Duration>) -> io::Result<()> {
+        self.stream.set_timeout(timeout)
+    }
+
+    fn set_polling(&mut self, wait: Option<Duration>) -> io::Result<()> {
+        self.stream.set_polling(wait)
     }
 }
 
@@ -482,8 +601,8 @@ pub(super) type Encrypted = (Box<dyn Stream>, Option<Vec<u8>>);
 
 /// `pqsecure_open_client()`: the TLS handshake on `stream`, whose server
 /// agreed to TLS. `host` is the parameter `host`, not `hostaddr`.
-pub(super) fn open_client(
-    mut stream: Box<dyn Stream>,
+pub(super) async fn open_client(
+    stream: Box<dyn Stream>,
     settings: &Settings,
     host: Option<&str>,
 ) -> Result<Encrypted, HandshakeError> {
@@ -493,11 +612,16 @@ pub(super) fn open_client(
     let name = host
         .and_then(|host| ServerName::try_from(host.to_owned()).ok())
         .unwrap_or_else(|| ServerName::from(IpAddr::from([0, 0, 0, 0])));
-    let mut connection = ClientConnection::new(Arc::new(config), name)
+    let connection = ClientConnection::new(Arc::new(config), name)
         .map_err(|e| HandshakeError::Failed(tls_error(&e)))?;
-    while connection.is_handshaking() {
-        connection.complete_io(&mut stream).map_err(|e| {
-            if super::libpq::timed_out(&e) {
+    let mut encryption = Encryption { connection, stream };
+    while encryption.connection.is_handshaking() {
+        future::poll_fn(|context| {
+            encryption.poll(context, |connection, stream| connection.complete_io(stream))
+        })
+        .await
+        .map_err(|e| {
+            if timed_out(&e) {
                 return HandshakeError::TimedOut;
             }
             HandshakeError::Failed(of_io(&e).unwrap_or_else(|| {
@@ -511,7 +635,8 @@ pub(super) fn open_client(
         })?;
     }
 
-    let certificate = connection
+    let certificate = encryption
+        .connection
         .peer_certificates()
         .and_then(<[CertificateDer<'_>]>::first)
         .cloned();
@@ -525,7 +650,7 @@ pub(super) fn open_client(
     let binding = certificate
         .zip(parsed)
         .and_then(|(der, parsed)| end_point(&der, &parsed));
-    Ok((Box::new(StreamOwned::new(connection, stream)), binding))
+    Ok((Box::new(encryption), binding))
 }
 
 /// `pgtls_get_peer_certificate_hash()`: the hash of the certificate, by

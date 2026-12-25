@@ -36,6 +36,8 @@ pub mod enable_foreign_keys;
 mod fetch_utils;
 pub mod ibm_db2;
 pub mod middleware;
+#[cfg(feature = "pdo_pgsql")]
+mod mode;
 #[cfg(any(feature = "pdo_mysql", feature = "mysqli"))]
 mod mysql_tls;
 #[cfg(feature = "mysqli")]

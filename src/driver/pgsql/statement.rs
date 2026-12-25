@@ -16,6 +16,7 @@ use super::connection::{escape_identifier, result_of};
 use super::result::Result as PgSqlResult;
 use super::{PgSql, exception, lock};
 use crate::driver::blocking::blocking;
+use crate::driver::mode::complete;
 use crate::driver::{BoxFuture, Result as DriverResult, Statement as DriverStatement};
 use crate::{Exception, ParameterType};
 
@@ -154,7 +155,7 @@ impl DriverStatement for Statement {
 
             let mut native = lock(&self.connection);
             native.start_send()?;
-            let outcome = native.connection.exec_prepared(&self.name, &escaped);
+            let outcome = complete(native.connection.exec_prepared(&self.name, &escaped));
             drop(native);
 
             Ok(Box::new(PgSqlResult::new(result_of(outcome)?)) as Box<dyn DriverResult>)
