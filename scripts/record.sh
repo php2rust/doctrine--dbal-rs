@@ -9,6 +9,8 @@
 #   scripts/record.sh dbal-sqlite3     tests/data/sqlite3.json (the sqlite3 driver: the connection cases and the SQLite3 extension)
 #   scripts/record.sh dbal-pdo-mysql   tests/data/pdo_mysql.json (pdo_mysql on live MySQL 8.4 and MariaDB 11.4, keyed "mysql"/"mariadb")
 #   scripts/record.sh dbal-mysqli      tests/data/mysqli.json (mysqli on the same servers, keyed the same way)
+#   scripts/record.sh dbal-mysql-charset tests/data/mysql_charset.json (mysqlnd's character sets on live MySQL 8.4: their names and quote() in each)
+#   scripts/record.sh dbal-mysql-charset-c-api tests/data/mysql_charset_c_api.json (gb18030 in the MySQL C library; needs Python's mysqlclient on this computer, see the recorder; not part of "all")
 #   scripts/record.sh dbal-pgsql       tests/data/pgsql.json (the pgsql extension on live PostgreSQL 17)
 #   scripts/record.sh dbal-pgsql-notify tests/data/pgsql_notify.json (LISTEN/NOTIFY and pg_send_query() on the same server)
 #   scripts/record.sh dbal-sqlsrv      tests/data/sqlsrv.json (sqlsrv and pdo_sqlsrv on live SQL Server 2022, keyed by driver)
@@ -151,6 +153,30 @@ record() {
     echo "written to $out"
 }
 
+# record_mysql_charset OUT: the character set recorder, on the MySQL
+# server of the pdo_mysql vectors.
+record_mysql_charset() {
+    oracle_env=(-e "DBAL_TEST_MYSQL_URL=$DBAL_RECORD_MYSQL_URL")
+    record doctrine_dbal_mysql_charset.php "$1"
+    oracle_env=()
+}
+
+# The MySQL server of the C library's vectors, as this computer reaches
+# it (the recorder does not run in the oracle container).
+DBAL_RECORD_MYSQL_HOST_URL=${DBAL_RECORD_MYSQL_HOST_URL:-mysql://root:root@127.0.0.1:3306/doctrine_tests}
+
+# record_mysql_charset_c_api OUT: the recorder of the MySQL C library, on
+# this computer.
+record_mysql_charset_c_api() {
+    local out=$1 tmp
+    mkdir -p oracle/out "$(dirname "$out")"
+    tmp=$(mktemp -p oracle/out)
+    DBAL_TEST_MYSQL_URL=$DBAL_RECORD_MYSQL_HOST_URL python oracle/recorders/mysql_charset_c_api.py > "$tmp"
+    python -c 'import json,sys; json.load(open(sys.argv[1], encoding="utf-8"))' "$tmp"
+    mv "$tmp" "$out"
+    echo "written to $out"
+}
+
 data=tests/data
 
 case "${1:-}" in
@@ -161,12 +187,14 @@ case "${1:-}" in
     dbal-sqlite3) record doctrine_dbal_sqlite3.php "$data/sqlite3.json" ;;
     dbal-pdo-mysql) record_pdo_mysql "$data/pdo_mysql.json" ;;
     dbal-mysqli) record_pdo_mysql "$data/mysqli.json" doctrine_dbal_mysqli.php ;;
+    dbal-mysql-charset) record_mysql_charset "$data/mysql_charset.json" ;;
+    dbal-mysql-charset-c-api) record_mysql_charset_c_api "$data/mysql_charset_c_api.json" ;;
     dbal-pgsql) oracle_env=(-e "DBAL_TEST_PGSQL_URL=$DBAL_RECORD_PGSQL_URL"); record doctrine_dbal_pgsql.php "$data/pgsql.json" ;;
     dbal-pgsql-notify) oracle_env=(-e "DBAL_TEST_PGSQL_URL=$DBAL_RECORD_PGSQL_URL"); record doctrine_dbal_pgsql_notify.php "$data/pgsql_notify.json" ;;
     dbal-sqlsrv) record_sqlsrv "$data/sqlsrv.json" ;;
     dbal-oci) record_oci "$data/oci.json" ;;
     dbal-db2) oracle_env=(-e "DBAL_TEST_DB2_URL=$DBAL_RECORD_DB2_URL"); record doctrine_dbal_db2.php "$data/db2.json" ;;
     dbal-tls) record_tls "$data/tls.json" ;;
-    all) record_tls "$data/tls.json"; record_sqlsrv "$data/sqlsrv.json"; record_oci "$data/oci.json"; oracle_env=(-e "DBAL_TEST_DB2_URL=$DBAL_RECORD_DB2_URL"); record doctrine_dbal_db2.php "$data/db2.json"; oracle_env=(); record doctrine_dbal.php "$data/php.json"; record doctrine_dbal_connection.php "$data/connection.json"; record doctrine_dbal_mysql_schema.php "$data/mysql_schema.json"; record doctrine_dbal_postgresql_schema.php "$data/postgresql_schema.json"; record doctrine_dbal_sqlite3.php "$data/sqlite3.json"; record_pdo_mysql "$data/pdo_mysql.json"; record_pdo_mysql "$data/mysqli.json" doctrine_dbal_mysqli.php; oracle_env=(-e "DBAL_TEST_PGSQL_URL=$DBAL_RECORD_PGSQL_URL"); record doctrine_dbal_pgsql.php "$data/pgsql.json"; record doctrine_dbal_pgsql_notify.php "$data/pgsql_notify.json" ;;
-    *) echo "usage: scripts/record.sh dbal|dbal-connection|dbal-mysql-schema|dbal-pgsql-schema|dbal-sqlite3|dbal-pdo-mysql|dbal-mysqli|dbal-pgsql|dbal-pgsql-notify|dbal-sqlsrv|dbal-oci|dbal-db2|dbal-tls|all" >&2; exit 2 ;;
+    all) record_tls "$data/tls.json"; record_sqlsrv "$data/sqlsrv.json"; record_oci "$data/oci.json"; oracle_env=(-e "DBAL_TEST_DB2_URL=$DBAL_RECORD_DB2_URL"); record doctrine_dbal_db2.php "$data/db2.json"; oracle_env=(); record doctrine_dbal.php "$data/php.json"; record doctrine_dbal_connection.php "$data/connection.json"; record doctrine_dbal_mysql_schema.php "$data/mysql_schema.json"; record doctrine_dbal_postgresql_schema.php "$data/postgresql_schema.json"; record doctrine_dbal_sqlite3.php "$data/sqlite3.json"; record_pdo_mysql "$data/pdo_mysql.json"; record_pdo_mysql "$data/mysqli.json" doctrine_dbal_mysqli.php; record_mysql_charset "$data/mysql_charset.json"; oracle_env=(-e "DBAL_TEST_PGSQL_URL=$DBAL_RECORD_PGSQL_URL"); record doctrine_dbal_pgsql.php "$data/pgsql.json"; record doctrine_dbal_pgsql_notify.php "$data/pgsql_notify.json" ;;
+    *) echo "usage: scripts/record.sh dbal|dbal-connection|dbal-mysql-schema|dbal-pgsql-schema|dbal-sqlite3|dbal-pdo-mysql|dbal-mysqli|dbal-mysql-charset|dbal-mysql-charset-c-api|dbal-pgsql|dbal-pgsql-notify|dbal-sqlsrv|dbal-oci|dbal-db2|dbal-tls|all" >&2; exit 2 ;;
 esac

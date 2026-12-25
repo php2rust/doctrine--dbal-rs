@@ -465,6 +465,17 @@ async fn unbuffered_step<'a>(
     })
 }
 
+/// `quote()` under each character set of a connection, read by the
+/// server (no vectors: `mysql_support::assert_quote_holds`).
+#[tokio::test]
+async fn quoteInEachCharacterSet() {
+    let Some((live, _)) = server("quoteInEachCharacterSet").await else {
+        return;
+    };
+    mysql_support::assert_quote_holds(live.get_params(), "pdo_mysql", false).await;
+    mysql_support::assert_quote_holds(live.get_params(), "pdo_mysql", true).await;
+}
+
 #[tokio::test]
 async fn connectErrors() {
     let Some((live, data)) = server("connectErrors").await else {
@@ -517,6 +528,40 @@ async fn connectErrors() {
             fresh(live.get_params()),
             "SELECT @@character_set_client, @@collation_connection, @@sql_mode = @@GLOBAL.sql_mode, @@time_zone",
         )
+        .await,
+    );
+    assert_outcome(
+        "unknown charset",
+        &cases[5],
+        one(with("charset", Value::string("no_such_charset"))).await,
+    );
+    assert_outcome(
+        "charset with SQL",
+        &cases[6],
+        row(
+            with("charset", Value::string("utf8mb4; SET @x = 1")),
+            "SELECT @@character_set_client, @x",
+        )
+        .await,
+    );
+    let gbk = with("charset", Value::string("GBK"));
+    let quoted = gbk.quote(b"\xbf' OR 1=1 -- ").await.unwrap();
+    assert_outcome(
+        "quote under gbk",
+        &cases[7],
+        async {
+            gbk.execute_query(
+                &format!(
+                    "SELECT @@character_set_client, HEX({})",
+                    quoted.to_string_lossy()
+                ),
+                &none(),
+                &no_types(),
+            )
+            .await?
+            .fetch_numeric()
+            .map(|row| row.map_or(Value::Bool(false), Value::Array))
+        }
         .await,
     );
     report();

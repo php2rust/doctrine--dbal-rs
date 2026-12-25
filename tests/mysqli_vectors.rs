@@ -416,6 +416,16 @@ async fn sequence() {
     report();
 }
 
+/// `quote()` under each character set of a connection, read by the
+/// server (no vectors: `mysql_support::assert_quote_holds`).
+#[tokio::test]
+async fn quoteInEachCharacterSet() {
+    let Some((live, _)) = server("quoteInEachCharacterSet").await else {
+        return;
+    };
+    mysql_support::assert_quote_holds(live.get_params(), "mysqli", false).await;
+}
+
 #[tokio::test]
 async fn connectErrors() {
     let Some((live, data)) = server("connectErrors").await else {

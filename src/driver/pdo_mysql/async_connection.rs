@@ -30,10 +30,11 @@ use tokio::sync::{MappedMutexGuard, Mutex};
 
 use super::{
     Bindings, ColumnInfo, Dsn, MAX_ALLOWED_PACKET, Ran, Read, commands_out_of_sync,
-    empty_statement, new_pdo_error, os_message, pdo_message, quote, result, row_values,
-    statement_error, tls, tls_error,
+    empty_statement, new_pdo_error, os_message, pdo_message, result, row_values, statement_error,
+    tls, tls_error,
 };
 use crate::driver::mode::Mode;
+use crate::driver::mysql_charset::Charset;
 use crate::driver::mysql_tls::async_connect_problem;
 use crate::driver::{
     BoxFuture, Connection as DriverConnection, NativeConnection, Result as DriverResult,
@@ -49,6 +50,8 @@ pub struct AsyncConnection {
     unclosed: std::sync::Mutex<Vec<Statement>>,
     /// The SQL mode `NO_BACKSLASH_ESCAPES`, as last seen.
     no_backslash_escapes: AtomicBool,
+    /// The character set of the connection, for `quote()`.
+    charset: Charset,
 }
 
 /// What a call needs for itself.
@@ -71,7 +74,9 @@ struct State {
 
 /// `new PDO()`.
 pub(super) async fn connect(params: &PhpArray) -> Result<Arc<dyn DriverConnection>, Exception> {
-    let dsn = Dsn::new(params);
+    let dsn = Dsn::new(params)?;
+    let charset = dsn.charset;
+    let set_names = dsn.set_names();
     let mut options = OptsBuilder::default()
         .ip_or_hostname(dsn.host)
         .tcp_port(dsn.port)
@@ -85,7 +90,7 @@ pub(super) async fn connect(params: &PhpArray) -> Result<Arc<dyn DriverConnectio
         // Only the crate's pool reads it; without a value the crate asks
         // the server.
         .wait_timeout(Some(0))
-        .init(vec![dsn.set_names]);
+        .init(vec![set_names]);
     // Until the connection is made: `tls` keeps the file of the authorities.
     let tls = tls(params)?;
     if let Some(tls) = &tls {
@@ -113,6 +118,7 @@ pub(super) async fn connect(params: &PhpArray) -> Result<Arc<dyn DriverConnectio
         .unwrap_or_default();
     let native = AsyncConnection {
         no_backslash_escapes: AtomicBool::new(no_backslash_escapes(&connection)),
+        charset,
         state: Mutex::new(State {
             connection,
             busy: false,
@@ -370,7 +376,7 @@ impl DriverConnection for Connection {
     }
 
     fn quote(&self, value: &[u8]) -> PhpString {
-        PhpString::from(quote(
+        PhpString::from(self.native.charset.quote(
             value,
             self.native.no_backslash_escapes.load(Ordering::Relaxed),
         ))
