@@ -42,10 +42,15 @@
 //!   unbuffered one), and otherwise the affected rows. `lastInsertId()` is the
 //!   `AUTO_INCREMENT` value of the last statement, and throws
 //!   `NoIdentityValue` when it is `0`.
-//! - `quote()` is `mysql_real_escape_string()` in single quotes.
+//! - `quote()` is `mysql_real_escape_string()` in single quotes, for the
+//!   character set of the connection (`mysql_charset.rs`).
 //! - The connection uses `utf8mb4` with the server's default collation
 //!   for it, as mysqlnd's does (`SET NAMES utf8mb4`), or the `charset`
-//!   parameter (`SET NAMES <charset>`).
+//!   parameter (`SET NAMES <charset>`). The name ends at a `;`, as the
+//!   value of the DSN does, and a name mysqlnd does not know fails with
+//!   its error 2019 before a connection is made. `filename`, which
+//!   mysqlnd knows and the server refuses, fails with the server's error
+//!   (PDO connects with the server's default set).
 //!
 //! The connection is synchronous, as PHP's: every method does its work
 //! when its future is first polled and is then ready. A caller may so run
@@ -83,6 +88,7 @@ use php2rs_compatibility_tools::value as php_value;
 use php2rs_compatibility_tools::value::{Key, PhpArray, PhpString, Value};
 
 use super::api::ExceptionConverter;
+use super::mysql_charset::Charset;
 use super::mysql_tls::{self, CANNOT_CONNECT, Files, Tls};
 use super::{
     AbstractMySQLDriver, BoxFuture, Connection as DriverConnection, Driver as DriverInterface,
@@ -137,6 +143,20 @@ pub(crate) fn param_text(params: &PhpArray, key: &str) -> Option<String> {
             .to_php_string()
             .map_or_default(|s| s.to_string_lossy().into_owned())
     })
+}
+
+/// The `charset` of the DSN (`charset=<name>;`), which PDO gives to
+/// mysqlnd before it connects: the name ends at a `;` or at a NUL byte.
+/// PDO reads `;;` as a `;` of the name, and no name has one. A name
+/// mysqlnd does not know is its error 2019.
+fn dsn_charset(text: &str) -> Result<Charset, Exception> {
+    let end = text.find([';', '\0']).unwrap_or(text.len());
+    let name = if text[end..].starts_with(";;") {
+        text
+    } else {
+        &text[..end]
+    };
+    Charset::find(name).ok_or_else(|| new_pdo_error(2019, "Unknown character set"))
 }
 
 /// The `SQLSTATE` descriptions of `pdo_sqlstate_state_to_description()`.
@@ -376,8 +396,11 @@ impl DriverInterface for Driver {
             // handshake; mysqlnd's `utf8mb4` gets the server's default
             // collation for it (`utf8mb4_0900_ai_ci` on `MySQL` 8), as
             // `SET NAMES` does.
-            let charset = param_text(params, "charset").unwrap_or_else(|| "utf8mb4".to_owned());
-            options = options.init(vec![format!("SET NAMES {charset}")]);
+            let charset = match param_text(params, "charset") {
+                Some(name) => dsn_charset(&name)?,
+                None => Charset::default(),
+            };
+            options = options.init(vec![format!("SET NAMES {}", charset.name())]);
             let tls = tls(params)?;
             options = options.ssl_opts(tls.as_ref().map(|tls| tls.options.clone()));
             let failed = |e: mysql::Error| connect_error(&e, tls.as_ref());
@@ -389,6 +412,7 @@ impl DriverInterface for Driver {
                 .unwrap_or_default();
             Ok(Arc::new(PdoConnection {
                 inner: Arc::new(Mutex::new(Inner {
+                    charset,
                     no_backslash_escapes: connection.no_backslash_escape(),
                     pool,
                     connection: Some(connection),
@@ -476,6 +500,9 @@ pub struct Inner {
     /// Statements dropped while the connection was away, to close on the
     /// server.
     unclosed: Vec<mysql::Statement>,
+    /// The character set the connection was made with: `quote()` escapes
+    /// for it.
+    charset: Charset,
     /// The SQL mode `NO_BACKSLASH_ESCAPES`, as last seen: `quote()` works
     /// while the connection is away.
     no_backslash_escapes: bool,
@@ -661,28 +688,11 @@ impl Visitor for Placeholders {
     }
 }
 
-/// `mysql_real_escape_string()`.
-pub(crate) fn escape(value: &[u8]) -> Vec<u8> {
-    let mut escaped = Vec::with_capacity(value.len() + 2);
-    for &byte in value {
-        match byte {
-            0 => escaped.extend_from_slice(b"\\0"),
-            b'\n' => escaped.extend_from_slice(b"\\n"),
-            b'\r' => escaped.extend_from_slice(b"\\r"),
-            b'\\' => escaped.extend_from_slice(b"\\\\"),
-            b'\'' => escaped.extend_from_slice(b"\\'"),
-            b'"' => escaped.extend_from_slice(b"\\\""),
-            0x1a => escaped.extend_from_slice(b"\\Z"),
-            other => escaped.push(other),
-        }
-    }
-    escaped
-}
-
-/// `PDO::quote()`: the escaped value in single quotes. With the SQL mode
-/// `NO_BACKSLASH_ESCAPES` of the server (`no_backslash_escapes`) only the
-/// quotes are doubled.
-pub(crate) fn quote(value: &[u8], no_backslash_escapes: bool) -> Vec<u8> {
+/// `PDO::quote()`: the value in single quotes, escaped for the character
+/// set of the connection. With the SQL mode `NO_BACKSLASH_ESCAPES` of the
+/// server (`no_backslash_escapes`) only the quotes are doubled: no
+/// character of a set has a quote as one of its bytes.
+pub(crate) fn quote(value: &[u8], charset: Charset, no_backslash_escapes: bool) -> Vec<u8> {
     let mut quoted = vec![b'\''];
     if no_backslash_escapes {
         for &byte in value {
@@ -692,7 +702,7 @@ pub(crate) fn quote(value: &[u8], no_backslash_escapes: bool) -> Vec<u8> {
             quoted.push(byte);
         }
     } else {
-        quoted.extend(escape(value));
+        quoted.extend(charset.escape(value));
     }
     quoted.push(b'\'');
     quoted
@@ -1100,7 +1110,7 @@ impl DriverConnection for PdoConnection {
             .connection
             .as_ref()
             .map_or(inner.no_backslash_escapes, |c| c.no_backslash_escape());
-        PhpString::from(quote(value, no_backslash_escapes))
+        PhpString::from(quote(value, inner.charset, no_backslash_escapes))
     }
 
     fn exec<'a>(&'a self, sql: &'a str) -> BoxFuture<'a, Result<i64, Exception>> {
@@ -1513,9 +1523,41 @@ mod tests {
         );
     }
 
+    /// The values of the DSN's `charset` that PHP recorded
+    /// (`tests/data/mysql_charset.json`, `dsn`): the character set the
+    /// server reports, or mysqlnd's error 2019.
+    #[test]
+    fn reads_the_charset_as_the_dsn_of_pdo() {
+        let recording: serde_json::Value =
+            serde_json::from_str(include_str!("../../tests/data/mysql_charset.json")).unwrap();
+        let wrong: Vec<String> = recording["dsn"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter_map(|case| {
+                let hex = case[0].as_str().unwrap();
+                let text: String = (0..hex.len())
+                    .step_by(2)
+                    .map(|at| char::from(u8::from_str_radix(&hex[at..at + 2], 16).unwrap()))
+                    .collect();
+                let read = match dsn_charset(&text) {
+                    Ok(charset) => serde_json::json!(["ok", charset.name()]),
+                    Err(error) => serde_json::json!([error.code(), null]),
+                };
+                let recorded = serde_json::json!([case[1], case[2]]);
+                (read != recorded).then(|| format!("{text:?}: {read}, PHP {recorded}"))
+            })
+            .collect();
+        assert_eq!(Vec::<String>::new(), wrong);
+    }
+
     #[test]
     fn quotes_as_mysql_real_escape_string() {
-        assert_eq!(b"'a\\'b\\\\c\\0\\n'".to_vec(), quote(b"a'b\\c\0\n", false));
-        assert_eq!(b"'a''b\\c'".to_vec(), quote(b"a'b\\c", true));
+        let charset = Charset::default();
+        assert_eq!(
+            b"'a\\'b\\\\c\\0\\n'".to_vec(),
+            quote(b"a'b\\c\0\n", charset, false)
+        );
+        assert_eq!(b"'a''b\\c'".to_vec(), quote(b"a'b\\c", charset, true));
     }
 }

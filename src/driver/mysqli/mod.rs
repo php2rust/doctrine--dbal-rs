@@ -63,6 +63,7 @@ use php2rs_compatibility_tools::value::{Key, PhpArray, Value};
 
 use self::exception::SqlException;
 use super::api::ExceptionConverter;
+use super::mysql_charset::Charset;
 use super::mysql_tls::{self, CANNOT_CONNECT, Files, Tls};
 use super::pdo_mysql::{MAX_ALLOWED_PACKET, isset};
 use super::{
@@ -85,6 +86,9 @@ pub struct Mysqli {
     /// `mysqli::$insert_id`: the `AUTO_INCREMENT` value of the last
     /// statement.
     insert_id: u64,
+    /// The character set of the connection (`mysqli::set_charset()`):
+    /// `mysqli::real_escape_string()` escapes for it.
+    charset: Charset,
 }
 
 impl Mysqli {
@@ -135,16 +139,6 @@ const MYSQLI_CLIENT_SSL: i64 = 2048;
 
 /// The other options mysqlnd knows (`mysqli_options()` sets them).
 const KNOWN_OPTIONS: &[i64] = &[1, 2, 4, 5, 6, 7, 8, 9, 10, 35, 202, 203, 204, 205, 206];
-
-/// The character sets mysqlnd knows (`set_charset()` refuses others with
-/// its error 2019).
-const CHARSETS: &[&str] = &[
-    "armscii8", "ascii", "big5", "binary", "cp1250", "cp1251", "cp1256", "cp1257", "cp850",
-    "cp852", "cp866", "cp932", "dec8", "eucjpms", "euckr", "gb18030", "gb2312", "gbk", "geostd8",
-    "greek", "hebrew", "hp8", "keybcs2", "koi8r", "koi8u", "latin1", "latin2", "latin5", "latin7",
-    "macce", "macroman", "sjis", "swe7", "tis620", "ucs2", "ujis", "utf16", "utf16le", "utf32",
-    "utf8", "utf8mb3", "utf8mb4",
-];
 
 /// A `TypeError` of an argument of a PHP function under
 /// `strict_types=1`.
@@ -303,21 +297,23 @@ fn set_charset(native: &mut Mysqli, charset: &Value) -> Result<(), Exception> {
             ),
         ));
     };
-    let charset = charset.to_string_lossy().into_owned();
-    if !CHARSETS.contains(&charset.to_ascii_lowercase().as_str()) {
+    let name = charset.to_string_lossy().into_owned();
+    let Some(charset) = Charset::find(&name) else {
         return Err(exception::invalid_charset(
             SqlException {
                 message: "Invalid character set was provided".to_owned(),
                 sqlstate: "HY000".to_owned(),
                 code: 2019,
             },
-            &charset,
+            &name,
         ));
-    }
+    };
     native
         .connection
-        .query_drop(format!("SET NAMES {charset}"))
-        .map_err(|e| exception::invalid_charset(SqlException::from_mysql(&e, 2006), &charset))
+        .query_drop(format!("SET NAMES {}", charset.name()))
+        .map_err(|e| exception::invalid_charset(SqlException::from_mysql(&e, 2006), &name))?;
+    native.charset = charset;
+    Ok(())
 }
 
 /// `mysqli::real_connect()` and its errors (`ConnectionFailed`), with
@@ -435,6 +431,7 @@ impl DriverInterface for Driver {
             let mut native = Mysqli {
                 connection,
                 insert_id: 0,
+                charset: Charset::default(),
             };
             // `compilePostInitializers()`.
             if let Some(charset) = isset(params, "charset") {

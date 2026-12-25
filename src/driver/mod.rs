@@ -39,6 +39,8 @@ pub mod middleware;
 #[cfg(feature = "pdo_pgsql")]
 mod mode;
 #[cfg(any(feature = "pdo_mysql", feature = "mysqli"))]
+mod mysql_charset;
+#[cfg(any(feature = "pdo_mysql", feature = "mysqli"))]
 mod mysql_tls;
 #[cfg(feature = "mysqli")]
 pub mod mysqli;

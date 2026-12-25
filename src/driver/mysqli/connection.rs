@@ -14,7 +14,7 @@ use super::statement::Statement;
 use super::{Mysqli, lock};
 use crate::Exception;
 use crate::driver::blocking::blocking;
-use crate::driver::pdo_mysql::{escape, quote};
+use crate::driver::pdo_mysql::quote;
 use crate::driver::{
     BoxFuture, Connection as DriverConnection, NativeConnection, Result as DriverResult,
     Statement as DriverStatement,
@@ -44,7 +44,7 @@ impl Connection {
             // it as `?`. Its own prepare gives the server's error.
             native.insert_id = 0;
             let mut text = b"PREPARE dbal_mysqli_check FROM '".to_vec();
-            text.extend(escape(sql.as_bytes()));
+            text.extend(native.charset.escape(sql.as_bytes()));
             text.push(b'\'');
             let text = String::from_utf8_lossy(&text).into_owned();
             if let Err(e) = native.connection.query_drop(text) {
@@ -191,9 +191,11 @@ impl DriverConnection for Connection {
     }
 
     fn quote(&self, value: &[u8]) -> PhpString {
+        let native = lock(&self.connection);
         PhpString::from(quote(
             value,
-            lock(&self.connection).connection.no_backslash_escape(),
+            native.charset,
+            native.connection.no_backslash_escape(),
         ))
     }
 
