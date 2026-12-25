@@ -70,6 +70,7 @@ use crate::driver::blocking::blocking;
 use crate::sql::{Parser, Visitor};
 use crate::{Exception, ParameterType, ServerVersionProvider};
 
+pub(crate) mod column_names;
 pub(crate) mod math_functions;
 
 /// `$nativeConnection instanceof \Pdo\Sqlite`: whether a native
@@ -398,7 +399,10 @@ fn prepare(connection: &rusqlite::Connection, sql: &str) -> Result<Prepared, Exc
     let (parameter_count, columns) = match first_statement(connection, &sql)? {
         Some(statement) => (
             statement.parameter_count(),
-            statement.column_names().map(PhpString::from).collect(),
+            match statement.column_count() {
+                0 => Vec::new(),
+                _ => column_names::column_names(connection, &sql).map_err(|e| pdo_exception(&e))?,
+            },
         ),
         None => (0, Vec::new()),
     };

@@ -391,3 +391,68 @@ async fn extra() {
         assert_outcome(&format!("{step:?}"), &case[1], outcome);
     }
 }
+
+/// A column name that is not UTF-8. SQL is UTF-8 here, so the test writes
+/// the bytes into the database file, as another program can. PHP 8.4.27
+/// gives the same bytes with both drivers.
+#[tokio::test]
+async fn columnNameThatIsNotUtf8() {
+    for driver in ["pdo_sqlite", "sqlite3"] {
+        let path = std::env::temp_dir().join(format!(
+            "doctrine_dbal_column_name_{driver}_{}.sqlite",
+            std::process::id()
+        ));
+        let _ = std::fs::remove_file(&path);
+        let connect = || {
+            let params = connection_support::array([
+                ("driver", connection_support::s(driver)),
+                ("path", connection_support::s(path.to_str().unwrap())),
+            ]);
+            DriverManager::get_connection(params, None).unwrap()
+        };
+
+        let connection = connect();
+        for sql in [
+            "CREATE TABLE t (id INTEGER, n_ame TEXT)",
+            "INSERT INTO t VALUES (1, 'a')",
+        ] {
+            connection
+                .execute_statement(sql, &none(), &no_types())
+                .await
+                .unwrap();
+        }
+        connection.close();
+        drop(connection);
+
+        let mut file = std::fs::read(&path).unwrap();
+        let at = file.windows(5).position(|w| w == b"n_ame").unwrap();
+        file[at + 1] = 0xe9;
+        std::fs::write(&path, file).unwrap();
+
+        let connection = connect();
+        // The comment is a statement of its own to SQLite.
+        for sql in ["SELECT * FROM t", "/* t */; SELECT * FROM t"] {
+            let row = connection
+                .fetch_associative(sql, &none(), &no_types())
+                .await
+                .unwrap()
+                .unwrap();
+            let names: Vec<_> = row.keys().map(|key| key.bytes().into_owned()).collect();
+            assert_eq!(
+                vec![b"id".to_vec(), b"n\xe9ame".to_vec()],
+                names,
+                "{driver}"
+            );
+        }
+        let result = connection
+            .execute_query("SELECT * FROM t", &none(), &no_types())
+            .await
+            .unwrap();
+        let name = result.get_column_name(1).unwrap();
+        assert_eq!(b"n\xe9ame", name.as_bytes(), "{driver}");
+        drop(result);
+        connection.close();
+        drop(connection);
+        std::fs::remove_file(&path).unwrap();
+    }
+}
