@@ -208,9 +208,6 @@ same calls (`tests/parser_vectors.rs`); 4.5.0 refused some long ones.
 - `driverOptions` (PDO attributes) are ignored; `persistent` is not
   supported (upstream skips its test on `SQLite`). On `pdo_mysql` and
   `pdo_pgsql` it shows only in `PDO::getAttribute()`.
-- A column name that is not UTF-8 (only a database file written by
-  another program can have one: SQL here is a Rust string) panics in
-  rusqlite, which gives column names as Rust strings.
 - `getColumnName()` past the last column: PDO answers `100 another row
   available` when nothing was fetched yet and rows remain; that rule is
   kept, but after every row was fetched the port throws

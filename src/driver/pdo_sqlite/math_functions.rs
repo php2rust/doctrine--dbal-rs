@@ -15,7 +15,7 @@
 //!
 //! `tests/pdo_sqlite_vectors.rs` checks them against PHP's answers.
 //!
-//! This is the crate's only `unsafe` code: the `SQLite` C API through
+//! This is `unsafe` code (as is `column_names`): the `SQLite` C API through
 //! `rusqlite::ffi`, the bindings that rusqlite itself uses. (rusqlite's
 //! safe function API reads an argument's storage class; these functions
 //! need `sqlite3_value_numeric_type()`, which reads text that looks like a

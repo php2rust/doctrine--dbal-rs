@@ -25,7 +25,8 @@ This repository ports doctrine/dbal to Rust, behaviour for behaviour.
 - SQL through the driver crates (rusqlite, sqlx) with bound parameters
   only. No `unsafe`, except in `driver/pdo_sqlite/math_functions.rs` (the
   `SQLite` math functions that PHP's `pdo_sqlite` has, registered through
-  the C API). No `unwrap`/`expect` on anything from a database, a file or
+  the C API) and `driver/pdo_sqlite/column_names.rs` (column names as
+  bytes, which rusqlite does not give). No `unwrap`/`expect` on anything from a database, a file or
   the network.
 - Keep `publish = false` until the owner decides to publish.
 - Run `python scripts/port_check.py` before a push: `cargo +nightly fmt
