@@ -2,10 +2,10 @@
 //! it waits for the server (`src/driver/mode.rs`). PHP has no such test:
 //! each of its processes waits for one query at a time. Each test runs on
 //! every driver that has the mode and whose server is given
-//! (`DBAL_TEST_PGSQL_URL`, `DBAL_TEST_MYSQL_URL`).
+//! (`DBAL_TEST_PGSQL_URL`, `DBAL_TEST_MYSQL_URL`, `DBAL_TEST_SQLSRV_URL`).
 //!
 //! Upstream: none
-#![cfg(any(feature = "pdo_pgsql", feature = "pdo_mysql"))]
+#![cfg(any(feature = "pdo_pgsql", feature = "pdo_mysql", feature = "sqlsrv"))]
 
 use std::pin::pin;
 use std::time::{Duration, Instant};
@@ -15,8 +15,8 @@ use php2rs_compatibility_tools::value::{Key, PhpArray, Value};
 use php2rs_doctrine_dbal::driver::poll_now;
 use php2rs_doctrine_dbal::{Connection, DriverManager, Exception, ParameterTypes};
 
-use crate::pgsql_support;
 use crate::test_util::{SERVERS, server_params};
+use crate::{pgsql_support, sqlsrv_support};
 
 /// The SQL of a driver with an async mode.
 struct Sql {
@@ -27,7 +27,7 @@ struct Sql {
     sleep: fn(f32) -> String,
 }
 
-const DRIVERS: [Sql; 2] = [
+const DRIVERS: [Sql; 4] = [
     Sql {
         driver: "pdo_pgsql",
         database: "postgres",
@@ -37,6 +37,16 @@ const DRIVERS: [Sql; 2] = [
         driver: "pdo_mysql",
         database: "mysql",
         sleep: |seconds| format!("SELECT SLEEP({seconds})"),
+    },
+    Sql {
+        driver: "sqlsrv",
+        database: "master",
+        sleep: |seconds| format!("WAITFOR DELAY '00:00:0{seconds:.3}'; SELECT 1"),
+    },
+    Sql {
+        driver: "pdo_sqlsrv",
+        database: "master",
+        sleep: |seconds| format!("WAITFOR DELAY '00:00:0{seconds:.3}'; SELECT 1"),
     },
 ];
 
@@ -48,6 +58,7 @@ fn servers(test: &str) -> Vec<(&'static Sql, PhpArray)> {
         .iter()
         .chain([&pgsql_support::SERVER])
         .filter_map(server_params)
+        .chain(sqlsrv_support::params(test))
     {
         let Some(sql) = DRIVERS.iter().find(|sql| {
             params
@@ -84,6 +95,10 @@ async fn is_in_transaction(connection: &Connection, sql: &Sql) -> bool {
             .await
             .is_err_and(|error| error.code() == 1568);
     }
+    if sql.driver.ends_with("sqlsrv") {
+        let count = fetch_one(connection, "SELECT @@TRANCOUNT").await.unwrap();
+        return !matches!(count.unwrap().to_php_string(), Some(count) if count.as_bytes() == b"0");
+    }
     // Each statement outside a transaction has a transaction of its own.
     let id = "SELECT pg_current_xact_id()::text";
     let first = fetch_one(connection, id).await.unwrap().unwrap();
@@ -106,8 +121,8 @@ async fn one_thread_waits_for_many_queries() {
     }
 }
 
-/// `pdo_pgsql` skips the rest of the answer. The MySQL client cannot, so
-/// that connection is lost, and says so.
+/// `pdo_pgsql` skips the rest of the answer. The clients for MySQL and SQL
+/// Server cannot, so that connection is lost, and says so.
 #[tokio::test]
 async fn a_dropped_query_does_not_give_its_answer_to_the_next_one() {
     for (sql, params) in servers("a_dropped_query_does_not_give_its_answer_to_the_next_one") {
@@ -120,13 +135,16 @@ async fn a_dropped_query_does_not_give_its_answer_to_the_next_one() {
         assert!(dropped.is_err());
 
         let next = fetch_one(&connection, "SELECT 2").await;
-        if sql.driver == "pdo_mysql" {
+        if sql.driver == "pdo_pgsql" {
+            assert!(next.unwrap().unwrap().identical(&Value::Int(2)));
+        } else if sql.driver == "pdo_mysql" {
             assert_eq!(
                 next.unwrap_err().class(),
                 "Doctrine\\DBAL\\Exception\\ConnectionLost"
             );
         } else {
-            assert!(next.unwrap().unwrap().identical(&Value::Int(2)));
+            let error = next.unwrap_err().to_string();
+            assert!(error.contains("Communication link failure"), "{error}");
         }
     }
 }
@@ -148,15 +166,18 @@ async fn a_synchronous_call_sends_nothing() {
 async fn a_dropped_begin_leaves_no_transaction() {
     for (sql, params) in servers("a_dropped_begin_leaves_no_transaction") {
         let connection = connection(&params);
-        connection.connect().await.unwrap();
-
-        {
+        // A quick server can answer before the first poll ends: again.
+        loop {
+            connection.connect().await.unwrap();
             let mut begin = pin!(connection.begin_transaction());
-            assert!(futures_util::poll!(begin.as_mut()).is_pending());
+            if futures_util::poll!(begin.as_mut()).is_pending() {
+                break;
+            }
+            connection.close();
         }
 
         assert!(!connection.is_transaction_active());
-        if sql.driver == "pdo_mysql" {
+        if sql.driver != "pdo_pgsql" {
             fetch_one(&connection, "SELECT 1").await.unwrap_err();
             connection.close();
         }
