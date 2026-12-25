@@ -407,7 +407,8 @@ same calls (`tests/parser_vectors.rs`); 4.5.0 refused some long ones.
   multi-thread runtime `block_in_place()` panics. `pdo_pgsql` has an
   async mode too (`src/driver/mode.rs`, README.md, Async connections): the
   same code on Tokio's sockets. So has `pdo_mysql`, on the `mysql_async`
-  crate (`src/driver/pdo_mysql/async_connection.rs`).
+  crate (`src/driver/pdo_mysql/async_connection.rs`), and `sqlsrv` and
+  `pdo_sqlsrv`, on tiberius in both modes.
 - `executeQuery()`'s optional `$qcp` is a separate method,
   `execute_query_with_profile()`. ConnectionTest's cache test mocks
   `QueryCacheProfile` (a value here): it gives the profile the key

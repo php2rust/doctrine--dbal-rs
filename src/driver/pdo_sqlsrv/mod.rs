@@ -20,26 +20,26 @@ mod result;
 mod statement;
 
 use std::collections::BTreeMap;
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::sync::Arc;
 
 use php2rs_compatibility_tools::value as php_value;
 use php2rs_compatibility_tools::value::{Key, PhpArray, Value};
 
 use super::abstract_sqlserver_driver::AbstractSQLServerDriver;
-use super::abstract_sqlserver_driver::odbc::{Diag, OdbcConnection};
+use super::abstract_sqlserver_driver::odbc::{Diag, Handle, OdbcConnection};
 use super::api::ExceptionConverter;
 use super::sqlsrv::{connect_options, isset, server_name, text};
 use super::{
     BoxFuture, Connection as DriverConnection, Driver as DriverInterface, NativeConnection,
     PlatformBox,
 };
-use crate::driver::blocking::blocking;
+use crate::driver::mode::Mode;
 use crate::{Exception, ServerVersionProvider};
 
 /// PHP's `PDO` object on a SQL Server connection.
 #[derive(Debug)]
 pub struct Pdo {
-    connection: Mutex<OdbcConnection>,
+    handle: Handle,
     /// The attributes set by the int keys of `driverOptions`.
     attributes: BTreeMap<i64, Value>,
 }
@@ -69,17 +69,6 @@ impl Pdo {
     pub(crate) fn case(&self) -> i64 {
         self.get_attribute(Self::ATTR_CASE)
             .map_or(Self::CASE_NATURAL, |value| php_value::ops::to_int(&value))
-    }
-
-    /// The connection, for one call. No lock is held across an await.
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "keeps the state of a lock poisoned by a panic elsewhere: PHP has no locks to poison"
-    )]
-    pub(crate) fn lock(&self) -> MutexGuard<'_, OdbcConnection> {
-        self.connection
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
     }
 }
 
@@ -153,7 +142,11 @@ impl DriverInterface for Driver {
         &'a self,
         params: &'a PhpArray,
     ) -> BoxFuture<'a, Result<Arc<dyn DriverConnection>, Exception>> {
-        blocking(move || {
+        let mode = match Mode::of(params) {
+            Ok(mode) => mode,
+            Err(error) => return Box::pin(async { Err(error) }),
+        };
+        mode.run(async move {
             // The int keys are PDO attributes; the string keys go to the DSN.
             let mut dsn_options: Vec<(String, String)> = Vec::new();
             let mut attributes = BTreeMap::new();
@@ -194,10 +187,11 @@ impl DriverInterface for Driver {
             options.user = Some(isset(params, "user").map_or_default(text));
             options.password = Some(isset(params, "password").map_or_default(text));
 
-            let connection =
-                OdbcConnection::connect(&options).map_err(|diags| pdo_exception(&diags))?;
+            let connection = OdbcConnection::connect(&options, mode)
+                .await
+                .map_err(|diags| pdo_exception(&diags))?;
             Ok(Arc::new(connection::Connection::new(Arc::new(Pdo {
-                connection: Mutex::new(connection),
+                handle: Handle::new(connection, mode),
                 attributes,
             }))) as Arc<dyn DriverConnection>)
         })

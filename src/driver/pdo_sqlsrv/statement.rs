@@ -23,7 +23,6 @@ use super::result::Result as PdoResult;
 use super::{Pdo, imssp, pdo_exception};
 use crate::driver::abstract_sqlserver_driver::odbc::Param;
 use crate::driver::abstract_sqlserver_driver::placeholders::{self, Converted};
-use crate::driver::blocking::blocking;
 use crate::driver::sqlsrv::statement::{count_field_incorrect, text_param, typed_param};
 use crate::driver::{BoxFuture, Result as DriverResult, Statement as DriverStatement};
 use crate::{Exception, ParameterType};
@@ -125,7 +124,7 @@ impl Statement {
         }
     }
 
-    pub(super) fn execute_now(&self) -> Result<PdoResult, Exception> {
+    pub(super) async fn execute_now(&self) -> Result<PdoResult, Exception> {
         let mut params = Vec::with_capacity(self.converted.count);
         for position in 1..=self.converted.count {
             let Some(param) = self.bound.get(&position) else {
@@ -135,8 +134,11 @@ impl Statement {
         }
         let execution = self
             .pdo
+            .handle
             .lock()
+            .await
             .prep_exec(&self.converted.sql, params)
+            .await
             .map_err(|diags| pdo_exception(&diags))?;
         Ok(PdoResult::new(execution.outcome, self.pdo.case()))
     }
@@ -191,6 +193,9 @@ impl DriverStatement for Statement {
     }
 
     fn execute(&mut self) -> BoxFuture<'_, Result<Box<dyn DriverResult>, Exception>> {
-        blocking(move || Ok(Box::new(self.execute_now()?) as Box<dyn DriverResult>))
+        self.pdo
+            .handle
+            .mode()
+            .run(async move { Ok(Box::new(self.execute_now().await?) as Box<dyn DriverResult>) })
     }
 }

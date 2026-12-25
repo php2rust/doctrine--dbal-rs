@@ -13,8 +13,9 @@
 
 use std::cell::RefCell;
 use std::fmt::Debug;
-use std::mem;
+use std::pin::pin;
 use std::sync::OnceLock;
+use std::{future, mem};
 
 use tracing::field::{Field, Visit};
 use tracing::level_filters::LevelFilter;
@@ -41,16 +42,25 @@ pub(super) enum Message {
     Terminated,
 }
 
-/// Runs a call and collects the messages it reads, for [`take`].
-pub(super) fn capture<T>(call: impl FnOnce() -> T) -> T {
+/// Runs a call and collects the messages it reads, for [`take`]. The thread
+/// can poll other calls while this one waits, so the call keeps its messages
+/// between two polls.
+pub(super) async fn capture<T>(call: impl Future<Output = T>) -> T {
     // With a single dispatcher `tracing` asks only the reading thread's
     // default whether an event is wanted, and keeps the answer: an event
     // first met outside a call would stay off. With two it asks them all.
     static COLLECTORS: OnceLock<[Dispatch; 2]> = OnceLock::new();
     let [collector, _] =
         COLLECTORS.get_or_init(|| [Dispatch::new(Collector), Dispatch::new(Collector)]);
-    take();
-    dispatcher::with_default(collector, call)
+    let mut call = pin!(call);
+    let mut own = Vec::new();
+    future::poll_fn(|context| {
+        MESSAGES.with(|current| mem::swap(&mut *current.borrow_mut(), &mut own));
+        let result = dispatcher::with_default(collector, || call.as_mut().poll(context));
+        MESSAGES.with(|current| mem::swap(&mut *current.borrow_mut(), &mut own));
+        result
+    })
+    .await
 }
 
 /// The messages since the last call.

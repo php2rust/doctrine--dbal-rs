@@ -18,32 +18,25 @@ pub(crate) mod exception;
 mod result;
 pub(crate) mod statement;
 
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::sync::Arc;
 
 use php2rs_compatibility_tools::value::{Key, PhpArray, Value};
 
-use super::abstract_sqlserver_driver::odbc::{ConnectOptions, OdbcConnection, truthy_option};
+use super::abstract_sqlserver_driver::odbc::{
+    ConnectOptions, Handle, OdbcConnection, truthy_option,
+};
 use super::abstract_sqlserver_driver::{AbstractSQLServerDriver, port_without_host};
 use super::api::ExceptionConverter;
 use super::{
     BoxFuture, Connection as DriverConnection, Driver as DriverInterface, NativeConnection,
     PlatformBox,
 };
-use crate::driver::blocking::blocking;
+use crate::driver::mode::Mode;
 use crate::{Exception, ServerVersionProvider};
 
 /// `$nativeConnection` is a sqlsrv connection resource.
 pub fn is_sqlsrv(native_connection: &NativeConnection) -> bool {
-    native_connection.is::<Mutex<OdbcConnection>>()
-}
-
-/// The connection, for one call. No lock is held across an await.
-#[expect(
-    clippy::disallowed_methods,
-    reason = "keeps the state of a lock poisoned by a panic elsewhere: PHP has no locks to poison"
-)]
-pub(crate) fn lock(native: &Mutex<OdbcConnection>) -> MutexGuard<'_, OdbcConnection> {
-    native.lock().unwrap_or_else(PoisonError::into_inner)
+    native_connection.is::<Handle>()
 }
 
 /// `isset($params[$key])`.
@@ -112,7 +105,11 @@ impl DriverInterface for Driver {
         &'a self,
         params: &'a PhpArray,
     ) -> BoxFuture<'a, Result<Arc<dyn DriverConnection>, Exception>> {
-        blocking(move || {
+        let mode = match Mode::of(params) {
+            Ok(mode) => mode,
+            Err(error) => return Box::pin(async { Err(error) }),
+        };
+        mode.run(async move {
             let server_name = server_name(params)?;
 
             let mut driver_options: Vec<(String, String)> = Vec::new();
@@ -134,10 +131,11 @@ impl DriverInterface for Driver {
             }
 
             let connection =
-                OdbcConnection::connect(&connect_options(server_name, &driver_options))
+                OdbcConnection::connect(&connect_options(server_name, &driver_options), mode)
+                    .await
                     .map_err(|diags| exception::error(&diags))?;
-            Ok(Arc::new(connection::Connection::new(Arc::new(Mutex::new(
-                connection,
+            Ok(Arc::new(connection::Connection::new(Arc::new(Handle::new(
+                connection, mode,
             )))) as Arc<dyn DriverConnection>)
         })
     }
