@@ -1133,9 +1133,19 @@ impl<'c> QueryBuilder<'c, crate::Connection> {
         self.types.iter().cloned().collect()
     }
 
+    /// [`Self::get_sql`], once the connection knows the platform that a
+    /// `SELECT` or a `UNION` asks it for: an async connection reads the
+    /// version of the server first.
+    async fn connected_sql(&self) -> Result<String, Exception> {
+        if matches!(self.r#type, QueryType::Select | QueryType::Union) {
+            self.connection.get_database_platform().await?;
+        }
+        self.get_sql()
+    }
+
     /// Executes an SQL query (SELECT) and returns its result.
     pub async fn execute_query(&self) -> Result<crate::Result<'c>, Exception> {
-        let sql = self.get_sql()?;
+        let sql = self.connected_sql().await?;
         self.connection
             .execute_query_with_profile(
                 &sql,
@@ -1148,7 +1158,7 @@ impl<'c> QueryBuilder<'c, crate::Connection> {
 
     /// Executes an SQL statement and returns the number of affected rows.
     pub async fn execute_statement(&self) -> Result<i64, Exception> {
-        let sql = self.get_sql()?;
+        let sql = self.connected_sql().await?;
         self.connection
             .execute_statement(&sql, &self.params, &self.connection_types())
             .await
