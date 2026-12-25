@@ -8,7 +8,8 @@ Review: tests and source compared with the PHP source on 2026-12-24
 (`parity/ported-test-audit.tsv`). A program compared the number of
 assertions and the texts of every ported test with the PHP test, and Claude
 read those that it reported. Approved by the owner on 2026-12-25,
-with Nos. 32 and 52 to 55, which came with TLS.
+with Nos. 32 and 52 to 55, which came with TLS. Nos. 56 and 57 came with
+the character sets of MySQL on the same day, after that approval.
 
 | No. | In PHP | In this port | Reason | Test |
 |---|---|---|---|---|
@@ -66,6 +67,8 @@ with Nos. 32 and 52 to 55, which came with TLS.
 | 53 | The certificate of a MySQL server may be signed by itself, with itself as `ssl_ca`, and may name the host in its common name | It needs an authority and an alternative name (SAN), or the check turned off. PostgreSQL takes both, as PHP does | The check is inside the `mysql` crate | `tls_vectors.rs` |
 | 54 | PostgreSQL and MySQL can use TLS 1.0 and 1.1, and ciphers without forward secrecy, when OpenSSL allows them | TLS 1.2 and 1.3 with ECDHE ciphers only | rustls leaves out what is not safe | `mysql_tls.rs` (the ciphers) |
 | 55 | MySQL on `localhost` with TLS fails: PHP uses the Unix socket, which has none | It connects over TCP (No. 34), with TLS. With `unix_socket` it fails as PHP does | The same reason as No. 34 | `tls_vectors.rs` (`unix_socket`) |
+| 56 | On MySQL under `gb18030`, `quote()` gives no backslash to a byte that only looks like the start of a character. For 126 strings of two bytes the server then reads the end of the quoted string too early, and what follows as SQL | The byte gets its backslash, as under the other character sets and in the MySQL C library. A string that is valid `gb18030` is quoted as in PHP | PHP's result lets a value change the SQL | `src/driver/mysql_charset.rs` (`quotes_as_the_c_library_under_gb18030`) |
+| 57 | On MySQL `quote()` always gives the escaped string in single quotes | When that string is not UTF-8, it gives a hexadecimal literal with the same bytes: a string of the character set (`_latin1 X'E9'`) when the server takes the bytes as text of the set, and else a string of bytes (`X'E4B8AD27'`). Under `euckr`, `gb2312`, `ujis` and `eucjpms` it is always a string of bytes. The server reads the same value. It compares a string of bytes byte by byte, and does not convert it to the character set of a column | SQL is UTF-8 text (No. 7). As text the escaped string would have other bytes, and under `big5`, `cp932`, `gb18030`, `gbk` and `sjis` the server could read its end too early | `mysql_support/mod.rs` (`assert_quote_holds`), `src/driver/mysql_charset.rs` |
 
 ## Limits of the published client crates
 
