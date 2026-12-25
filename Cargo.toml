@@ -163,8 +163,8 @@ psr-container = { package = "php2rs-php-fig-container", version = "0.1.0", git =
 # #when-and-how-to-write-documentation
 # missing_docs = "warn"  # TODO: 835 warnings in this repo, not enabled yet (see PR)
 # #unsafe-code: "deny", not "forbid": driver/pdo_sqlite/math_functions.rs
-# needs the SQLite C API and allows unsafe code for that module only
-# (AGENTS.md).
+# and column_names.rs need the SQLite C API and allow unsafe code for those
+# modules only (AGENTS.md).
 unsafe_code = "deny"
 # #no-unstable-features
 unstable_features = "deny"

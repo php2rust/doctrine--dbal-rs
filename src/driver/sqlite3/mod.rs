@@ -45,7 +45,7 @@ use rusqlite::types::ValueRef;
 use rusqlite::{Batch, OpenFlags};
 
 use super::api::ExceptionConverter;
-use super::pdo_sqlite::{Bound, math_functions};
+use super::pdo_sqlite::{Bound, column_names, math_functions};
 use super::{
     AbstractSQLiteDriver, BoxFuture, Connection as DriverConnection, Driver as DriverInterface,
     NativeConnection, PlatformBox,
@@ -236,7 +236,11 @@ fn prepare(connection: &rusqlite::Connection, sql: &str) -> Result<Option<Prepar
                 sql: sql.to_owned(),
                 parameter_count,
                 names,
-                columns: statement.column_names().map(PhpString::from).collect(),
+                columns: match statement.column_count() {
+                    0 => Vec::new(),
+                    _ => column_names::column_names(connection, sql)
+                        .map_err(|e| exception::failed(Some("Unable to prepare statement"), &e))?,
+                },
             }
         }
         None => Prepared {
