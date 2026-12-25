@@ -8,7 +8,7 @@ Review: tests and source compared with the PHP source on 2026-12-24
 (`parity/ported-test-audit.tsv`). A program compared the number of
 assertions and the texts of every ported test with the PHP test, and Claude
 read those that it reported. Approved by the owner on 2026-12-25,
-except Nos. 32 and 52 to 55, which came later with TLS and wait for a decision.
+with Nos. 32 and 52 to 55, which came with TLS.
 
 | No. | In PHP | In this port | Reason | Test |
 |---|---|---|---|---|
