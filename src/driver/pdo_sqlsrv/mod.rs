@@ -33,6 +33,7 @@ use super::{
     BoxFuture, Connection as DriverConnection, Driver as DriverInterface, NativeConnection,
     PlatformBox,
 };
+use crate::driver::blocking::blocking;
 use crate::{Exception, ServerVersionProvider};
 
 /// PHP's `PDO` object on a SQL Server connection.
@@ -152,7 +153,7 @@ impl DriverInterface for Driver {
         &'a self,
         params: &'a PhpArray,
     ) -> BoxFuture<'a, Result<Arc<dyn DriverConnection>, Exception>> {
-        Box::pin(async move {
+        blocking(move || {
             // The int keys are PDO attributes; the string keys go to the DSN.
             let mut dsn_options: Vec<(String, String)> = Vec::new();
             let mut attributes = BTreeMap::new();

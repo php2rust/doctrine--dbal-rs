@@ -66,6 +66,7 @@ use super::{
     AbstractSQLiteDriver, BoxFuture, Connection as DriverConnection, Driver as DriverInterface,
     NativeConnection, PlatformBox, Result as DriverResult, Statement as DriverStatement,
 };
+use crate::driver::blocking::blocking;
 use crate::sql::{Parser, Visitor};
 use crate::{Exception, ParameterType, ServerVersionProvider};
 
@@ -274,7 +275,7 @@ impl DriverInterface for Driver {
         &'a self,
         params: &'a PhpArray,
     ) -> BoxFuture<'a, Result<Arc<dyn DriverConnection>, Exception>> {
-        Box::pin(async move {
+        blocking(move || {
             let connection = open(params)?;
             Ok(Arc::new(PdoConnection {
                 inner: Arc::new(Mutex::new(Inner { connection })),
@@ -486,7 +487,7 @@ impl DriverConnection for PdoConnection {
         &'a self,
         sql: &'a str,
     ) -> BoxFuture<'a, Result<Box<dyn DriverStatement>, Exception>> {
-        Box::pin(async move {
+        blocking(move || {
             if sql.is_empty() {
                 return Err(empty_statement("prepare", "query"));
             }
@@ -504,7 +505,7 @@ impl DriverConnection for PdoConnection {
         &'a self,
         sql: &'a str,
     ) -> BoxFuture<'a, Result<Box<dyn DriverResult>, Exception>> {
-        Box::pin(async move {
+        blocking(move || {
             if sql.is_empty() {
                 return Err(empty_statement("query", "query"));
             }
@@ -529,7 +530,7 @@ impl DriverConnection for PdoConnection {
     }
 
     fn exec<'a>(&'a self, sql: &'a str) -> BoxFuture<'a, Result<i64, Exception>> {
-        Box::pin(async move {
+        blocking(move || {
             if sql.is_empty() {
                 return Err(empty_statement("exec", "statement"));
             }
@@ -544,7 +545,7 @@ impl DriverConnection for PdoConnection {
     }
 
     fn last_insert_id(&self) -> BoxFuture<'_, Result<Value, Exception>> {
-        Box::pin(async move {
+        blocking(move || {
             let id = lock(&self.inner).connection.last_insert_rowid();
             // pdo_sqlite returns '0' when there is none.
             if id == 0 {
@@ -555,7 +556,7 @@ impl DriverConnection for PdoConnection {
     }
 
     fn begin_transaction(&self) -> BoxFuture<'_, Result<(), Exception>> {
-        Box::pin(async move {
+        blocking(move || {
             let inner = lock(&self.inner);
             if inner.in_transaction() {
                 return Err(pdo_message("There is already an active transaction"));
@@ -565,7 +566,7 @@ impl DriverConnection for PdoConnection {
     }
 
     fn commit(&self) -> BoxFuture<'_, Result<(), Exception>> {
-        Box::pin(async move {
+        blocking(move || {
             let inner = lock(&self.inner);
             if !inner.in_transaction() {
                 return Err(pdo_message("There is no active transaction"));
@@ -575,7 +576,7 @@ impl DriverConnection for PdoConnection {
     }
 
     fn roll_back(&self) -> BoxFuture<'_, Result<(), Exception>> {
-        Box::pin(async move {
+        blocking(move || {
             let inner = lock(&self.inner);
             if !inner.in_transaction() {
                 return Err(pdo_message("There is no active transaction"));
@@ -706,7 +707,7 @@ impl DriverStatement for PdoStatement {
     }
 
     fn execute(&mut self) -> BoxFuture<'_, Result<Box<dyn DriverResult>, Exception>> {
-        Box::pin(async move {
+        blocking(move || {
             if self.out_of_range {
                 return Err(statement_error(25, "column index out of range"));
             }

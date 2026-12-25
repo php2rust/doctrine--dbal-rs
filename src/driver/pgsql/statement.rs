@@ -15,6 +15,7 @@ use php2rs_compatibility_tools::value::{Key, Value};
 use super::connection::{escape_identifier, result_of};
 use super::result::Result as PgSqlResult;
 use super::{PgSql, exception, lock};
+use crate::driver::blocking::blocking;
 use crate::driver::{BoxFuture, Result as DriverResult, Statement as DriverStatement};
 use crate::{Exception, ParameterType};
 
@@ -138,7 +139,7 @@ impl DriverStatement for Statement {
     }
 
     fn execute(&mut self) -> BoxFuture<'_, Result<Box<dyn DriverResult>, Exception>> {
-        Box::pin(async move {
+        blocking(move || {
             let mut escaped = Vec::with_capacity(self.parameters.len());
             for (value, r#type) in self.parameters.values() {
                 escaped.push(match r#type {

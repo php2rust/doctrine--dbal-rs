@@ -23,6 +23,7 @@ use super::result::Result as PdoResult;
 use super::{Pdo, imssp, pdo_exception};
 use crate::driver::abstract_sqlserver_driver::odbc::Param;
 use crate::driver::abstract_sqlserver_driver::placeholders::{self, Converted};
+use crate::driver::blocking::blocking;
 use crate::driver::sqlsrv::statement::{count_field_incorrect, text_param, typed_param};
 use crate::driver::{BoxFuture, Result as DriverResult, Statement as DriverStatement};
 use crate::{Exception, ParameterType};
@@ -190,6 +191,6 @@ impl DriverStatement for Statement {
     }
 
     fn execute(&mut self) -> BoxFuture<'_, Result<Box<dyn DriverResult>, Exception>> {
-        Box::pin(async move { Ok(Box::new(self.execute_now()?) as Box<dyn DriverResult>) })
+        blocking(move || Ok(Box::new(self.execute_now()?) as Box<dyn DriverResult>))
     }
 }

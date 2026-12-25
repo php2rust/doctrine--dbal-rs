@@ -45,6 +45,7 @@ mod driver {
     use crate::driver::abstract_oracle_driver::AbstractOracleDriver;
     use crate::driver::abstract_oracle_driver::oci_client::{ConnectOptions, OciConnection};
     use crate::driver::api::ExceptionConverter;
+    use crate::driver::blocking::blocking;
     use crate::driver::{
         BoxFuture, Connection as DriverConnection, Driver as DriverInterface, NativeConnection,
         PlatformBox,
@@ -183,7 +184,7 @@ mod driver {
             &'a self,
             params: &'a PhpArray,
         ) -> BoxFuture<'a, Result<Arc<dyn DriverConnection>, Exception>> {
-            Box::pin(async move {
+            blocking(move || {
                 let connect_string = self.get_easy_connect_string(params)?;
 
                 let persistent = params
