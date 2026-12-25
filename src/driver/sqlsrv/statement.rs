@@ -26,6 +26,7 @@ use super::lock;
 use super::result::Result as SqlSrvResult;
 use crate::driver::abstract_sqlserver_driver::odbc::{Diag, OdbcConnection, Param};
 use crate::driver::abstract_sqlserver_driver::placeholders;
+use crate::driver::blocking::blocking;
 use crate::driver::{BoxFuture, Result as DriverResult, Statement as DriverStatement};
 use crate::{Exception, ParameterType};
 
@@ -199,6 +200,6 @@ impl DriverStatement for Statement {
     }
 
     fn execute(&mut self) -> BoxFuture<'_, Result<Box<dyn DriverResult>, Exception>> {
-        Box::pin(async move { Ok(Box::new(self.execute_now()?) as Box<dyn DriverResult>) })
+        blocking(move || Ok(Box::new(self.execute_now()?) as Box<dyn DriverResult>))
     }
 }

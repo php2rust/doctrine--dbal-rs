@@ -13,6 +13,7 @@ use super::result::Result as Oci8Result;
 use super::statement::Statement;
 use super::{Handle, lock};
 use crate::Exception;
+use crate::driver::blocking::blocking;
 use crate::driver::{
     BoxFuture, Connection as DriverConnection, NativeConnection, Result as DriverResult,
     Statement as DriverStatement,
@@ -57,7 +58,7 @@ impl DriverConnection for Connection {
         &'a self,
         sql: &'a str,
     ) -> BoxFuture<'a, Result<Box<dyn DriverStatement>, Exception>> {
-        Box::pin(async move {
+        blocking(move || {
             Ok(Box::new(Statement::new(self.handle.clone(), sql)?) as Box<dyn DriverStatement>)
         })
     }
@@ -66,7 +67,7 @@ impl DriverConnection for Connection {
         &'a self,
         sql: &'a str,
     ) -> BoxFuture<'a, Result<Box<dyn DriverResult>, Exception>> {
-        Box::pin(async move { Ok(Box::new(self.query_now(sql)?) as Box<dyn DriverResult>) })
+        blocking(move || Ok(Box::new(self.query_now(sql)?) as Box<dyn DriverResult>))
     }
 
     fn quote(&self, value: &[u8]) -> PhpString {
@@ -74,22 +75,22 @@ impl DriverConnection for Connection {
     }
 
     fn exec<'a>(&'a self, sql: &'a str) -> BoxFuture<'a, Result<i64, Exception>> {
-        Box::pin(async move { DriverResult::row_count(&self.query_now(sql)?) })
+        blocking(move || DriverResult::row_count(&self.query_now(sql)?))
     }
 
     fn last_insert_id(&self) -> BoxFuture<'_, Result<Value, Exception>> {
-        Box::pin(async move { Err(Exception::identity_columns_not_supported(None)) })
+        blocking(move || Err(Exception::identity_columns_not_supported(None)))
     }
 
     fn begin_transaction(&self) -> BoxFuture<'_, Result<(), Exception>> {
-        Box::pin(async move {
+        blocking(move || {
             self.handle.mode().disable_auto_commit();
             Ok(())
         })
     }
 
     fn commit(&self) -> BoxFuture<'_, Result<(), Exception>> {
-        Box::pin(async move {
+        blocking(move || {
             let committed = lock(&self.handle.resource)
                 .client
                 .commit()
@@ -100,7 +101,7 @@ impl DriverConnection for Connection {
     }
 
     fn roll_back(&self) -> BoxFuture<'_, Result<(), Exception>> {
-        Box::pin(async move {
+        blocking(move || {
             lock(&self.handle.resource)
                 .client
                 .rollback()
@@ -112,7 +113,7 @@ impl DriverConnection for Connection {
 
     /// The release of `oci_server_version()`'s banner.
     fn get_server_version(&self) -> BoxFuture<'_, Result<String, Exception>> {
-        Box::pin(async move {
+        blocking(move || {
             lock(&self.handle.resource)
                 .client
                 .server_version()

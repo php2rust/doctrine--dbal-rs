@@ -12,7 +12,7 @@ with Nos. 32 and 52 to 55, which came with TLS.
 
 | No. | In PHP | In this port | Reason | Test |
 |---|---|---|---|---|
-| 1 | Every method that reaches the database returns when the work is done | Those methods are `async`. The drivers of this port finish at the first poll, as PHP blocks; a driver of your own may wait | A program can also use a driver that waits | `functional_connection_test.rs` |
+| 1 | Every method that reaches the database returns when the work is done | Those methods are `async`. The drivers of this port finish at the first poll, as PHP blocks; a driver of your own may wait. On tokio's multi-thread runtime they block in `block_in_place()`, so the other tasks go on; in a `LocalSet` there, that panics | A program can also use a driver that waits, and a server can answer other requests during a query | `functional_connection_test.rs`, `driver_blocking.rs` |
 | 2 | A result reads its rows while you fetch | The driver has read the result when `execute` ends, so `fetch*()` and `iterate*()` are ordinary functions. sqlite3 reads the rows of a run at its first fetch, so an error in a later row comes at that fetch | A Rust result cannot borrow the connection for as long as PHP does | `functional_result_test.rs`, `sqlite3_vectors.rs` |
 | 3 | Every driver is there when its PHP extension is installed | Each driver is a Cargo feature; only SQLite is on by default. Without its feature a connection can be built, and connecting gives an "unsupported" exception | A program compiles only what it uses | `driver_manager_test.rs` |
 | 4 | `Tools\Console` works when symfony/console is installed | It is the Cargo feature `console`; the command runs the asynchronous calls itself | Same reason | `tools_console_run_sql_command_test.rs` |

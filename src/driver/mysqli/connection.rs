@@ -13,6 +13,7 @@ use super::exception::{self, SqlException};
 use super::statement::Statement;
 use super::{Mysqli, lock};
 use crate::Exception;
+use crate::driver::blocking::blocking;
 use crate::driver::pdo_mysql::{escape, quote};
 use crate::driver::{
     BoxFuture, Connection as DriverConnection, NativeConnection, Result as DriverResult,
@@ -179,14 +180,14 @@ impl DriverConnection for Connection {
         &'a self,
         sql: &'a str,
     ) -> BoxFuture<'a, Result<Box<dyn DriverStatement>, Exception>> {
-        Box::pin(async move { Ok(Box::new(self.prepare_now(sql)?) as Box<dyn DriverStatement>) })
+        blocking(move || Ok(Box::new(self.prepare_now(sql)?) as Box<dyn DriverStatement>))
     }
 
     fn query<'a>(
         &'a self,
         sql: &'a str,
     ) -> BoxFuture<'a, Result<Box<dyn DriverResult>, Exception>> {
-        Box::pin(async move { self.prepare_now(sql)?.execute_now() })
+        blocking(move || self.prepare_now(sql)?.execute_now())
     }
 
     fn quote(&self, value: &[u8]) -> PhpString {
@@ -197,7 +198,7 @@ impl DriverConnection for Connection {
     }
 
     fn exec<'a>(&'a self, sql: &'a str) -> BoxFuture<'a, Result<i64, Exception>> {
-        Box::pin(async move {
+        blocking(move || {
             if sql.is_empty() {
                 return Err(Exception::new(
                     Exception::VALUE_ERROR,
@@ -209,7 +210,7 @@ impl DriverConnection for Connection {
     }
 
     fn last_insert_id(&self) -> BoxFuture<'_, Result<Value, Exception>> {
-        Box::pin(async move {
+        blocking(move || {
             let insert_id = lock(&self.connection).insert_id;
             if insert_id == 0 {
                 return Err(Exception::no_identity_value(None));
@@ -222,7 +223,7 @@ impl DriverConnection for Connection {
     }
 
     fn begin_transaction(&self) -> BoxFuture<'_, Result<(), Exception>> {
-        Box::pin(async move {
+        blocking(move || {
             query(&mut lock(&self.connection), "START TRANSACTION")
                 .map(drop)
                 .map_err(exception::connection_error)
@@ -230,7 +231,7 @@ impl DriverConnection for Connection {
     }
 
     fn commit(&self) -> BoxFuture<'_, Result<(), Exception>> {
-        Box::pin(async move {
+        blocking(move || {
             query(&mut lock(&self.connection), "COMMIT")
                 .map(drop)
                 .map_err(exception::connection_error)
@@ -238,7 +239,7 @@ impl DriverConnection for Connection {
     }
 
     fn roll_back(&self) -> BoxFuture<'_, Result<(), Exception>> {
-        Box::pin(async move {
+        blocking(move || {
             query(&mut lock(&self.connection), "ROLLBACK")
                 .map(drop)
                 .map_err(exception::connection_error)

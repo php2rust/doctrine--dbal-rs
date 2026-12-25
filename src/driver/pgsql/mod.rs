@@ -59,6 +59,7 @@ use super::{
     AbstractPostgreSQLDriver, BoxFuture, Connection as DriverConnection, Driver as DriverInterface,
     NativeConnection, PlatformBox, Result as DriverResult,
 };
+use crate::driver::blocking::blocking;
 use crate::{Exception, ServerVersionProvider};
 
 /// `$nativeConnection instanceof \PgSql\Connection`: whether a native
@@ -376,7 +377,7 @@ impl DriverInterface for Driver {
         &'a self,
         params: &'a PhpArray,
     ) -> BoxFuture<'a, Result<Arc<dyn DriverConnection>, Exception>> {
-        Box::pin(async move {
+        blocking(move || {
             let info = conn_info(params)?;
             let connection = PgConn::connect(&info).map_err(|e| exception::connect_failed(&e))?;
             let connection =

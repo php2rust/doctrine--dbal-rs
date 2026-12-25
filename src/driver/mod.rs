@@ -29,6 +29,8 @@ pub mod abstract_postgresql_driver;
 mod abstract_sqlite_driver;
 pub mod abstract_sqlserver_driver;
 pub mod api;
+#[cfg(feature = "blocking")]
+mod blocking;
 mod connection;
 pub mod enable_foreign_keys;
 mod fetch_utils;

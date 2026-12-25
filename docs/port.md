@@ -399,6 +399,13 @@ same calls (`tests/parser_vectors.rs`); 4.5.0 refused some long ones.
   platform connect when needed, as in PHP, by polling once. The drivers
   here do not wait; a connection or a driver that does gives
   `Unsupported` until `connect()` is awaited.
+- The clients behind the drivers block their thread. On tokio's
+  multi-thread runtime each call runs in `block_in_place()`
+  (`src/driver/blocking.rs`), so the worker first gives its other tasks to
+  another thread and a slow query, or one that waits for a lock, holds up
+  its own request only. The call still finishes at the first poll. On a
+  current-thread runtime it blocks the runtime; in a `LocalSet` on a
+  multi-thread runtime `block_in_place()` panics.
 - `executeQuery()`'s optional `$qcp` is a separate method,
   `execute_query_with_profile()`. ConnectionTest's cache test mocks
   `QueryCacheProfile` (a value here): it gives the profile the key

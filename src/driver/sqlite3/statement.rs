@@ -15,6 +15,7 @@ use php2rs_compatibility_tools::value::{Key, Value};
 
 use super::result::Result as Sqlite3Result;
 use super::{Prepared, Sqlite3, exception, lock, step_once};
+use crate::driver::blocking::blocking;
 use crate::driver::pdo_sqlite::{Bound, bound_string, changes};
 use crate::driver::{BoxFuture, Result as DriverResult, Statement as DriverStatement};
 use crate::{Exception, ParameterType};
@@ -112,7 +113,7 @@ impl DriverStatement for Statement {
     }
 
     fn execute(&mut self) -> BoxFuture<'_, Result<Box<dyn DriverResult>, Exception>> {
-        Box::pin(async move {
+        blocking(move || {
             let mut arguments = Vec::with_capacity(self.bound.len());
             for (number, value, r#type) in &self.bound {
                 let index = usize::try_from(*number)

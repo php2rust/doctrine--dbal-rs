@@ -16,6 +16,7 @@ use php2rs_compatibility_tools::value::{PhpString, Value};
 use super::statement::Statement;
 use super::{Pdo, pdo_exception};
 use crate::Exception;
+use crate::driver::blocking::blocking;
 use crate::driver::{
     BoxFuture, Connection as DriverConnection, NativeConnection, Result as DriverResult,
     Statement as DriverStatement,
@@ -45,7 +46,7 @@ impl DriverConnection for Connection {
         &'a self,
         sql: &'a str,
     ) -> BoxFuture<'a, Result<Box<dyn DriverStatement>, Exception>> {
-        Box::pin(async move {
+        blocking(move || {
             if sql.is_empty() {
                 return Err(empty_statement("prepare", "query"));
             }
@@ -57,7 +58,7 @@ impl DriverConnection for Connection {
         &'a self,
         sql: &'a str,
     ) -> BoxFuture<'a, Result<Box<dyn DriverResult>, Exception>> {
-        Box::pin(async move {
+        blocking(move || {
             if sql.is_empty() {
                 return Err(empty_statement("query", "query"));
             }
@@ -73,7 +74,7 @@ impl DriverConnection for Connection {
 
     /// `PDO::exec()`: the row count of the last statement.
     fn exec<'a>(&'a self, sql: &'a str) -> BoxFuture<'a, Result<i64, Exception>> {
-        Box::pin(async move {
+        blocking(move || {
             if sql.is_empty() {
                 return Err(empty_statement("exec", "statement"));
             }
@@ -95,7 +96,7 @@ impl DriverConnection for Connection {
 
     /// `PDO::lastInsertId()`: `SELECT @@IDENTITY`.
     fn last_insert_id(&self) -> BoxFuture<'_, Result<Value, Exception>> {
-        Box::pin(async move {
+        blocking(move || {
             let mut result =
                 Statement::new(Arc::clone(&self.pdo), "SELECT @@IDENTITY").execute_now()?;
             match DriverResult::fetch_one(&mut result)? {
@@ -106,7 +107,7 @@ impl DriverConnection for Connection {
     }
 
     fn begin_transaction(&self) -> BoxFuture<'_, Result<(), Exception>> {
-        Box::pin(async move {
+        blocking(move || {
             self.pdo
                 .lock()
                 .begin()
@@ -115,7 +116,7 @@ impl DriverConnection for Connection {
     }
 
     fn commit(&self) -> BoxFuture<'_, Result<(), Exception>> {
-        Box::pin(async move {
+        blocking(move || {
             self.pdo
                 .lock()
                 .commit()
@@ -124,7 +125,7 @@ impl DriverConnection for Connection {
     }
 
     fn roll_back(&self) -> BoxFuture<'_, Result<(), Exception>> {
-        Box::pin(async move {
+        blocking(move || {
             self.pdo
                 .lock()
                 .rollback()
@@ -134,7 +135,7 @@ impl DriverConnection for Connection {
 
     /// `PDO::ATTR_SERVER_VERSION`.
     fn get_server_version(&self) -> BoxFuture<'_, Result<String, Exception>> {
-        Box::pin(async move {
+        blocking(move || {
             self.pdo
                 .lock()
                 .server_version()

@@ -88,6 +88,7 @@ use super::{
     AbstractMySQLDriver, BoxFuture, Connection as DriverConnection, Driver as DriverInterface,
     NativeConnection, PlatformBox, Result as DriverResult, Statement as DriverStatement,
 };
+use crate::driver::blocking::blocking;
 use crate::sql::{Parser, Visitor};
 use crate::{Exception, ParameterType, ServerVersionProvider};
 
@@ -334,7 +335,7 @@ impl DriverInterface for Driver {
         &'a self,
         params: &'a PhpArray,
     ) -> BoxFuture<'a, Result<Arc<dyn DriverConnection>, Exception>> {
-        Box::pin(async move {
+        blocking(move || {
             for key in ["user", "password"] {
                 if let Some(value) = isset(params, key)
                     && !matches!(value, Value::String(_))
@@ -1042,7 +1043,7 @@ impl DriverConnection for PdoConnection {
         &'a self,
         sql: &'a str,
     ) -> BoxFuture<'a, Result<Box<dyn DriverStatement>, Exception>> {
-        Box::pin(async move {
+        blocking(move || {
             if sql.is_empty() {
                 return Err(empty_statement("prepare", "query"));
             }
@@ -1080,7 +1081,7 @@ impl DriverConnection for PdoConnection {
         &'a self,
         sql: &'a str,
     ) -> BoxFuture<'a, Result<Box<dyn DriverResult>, Exception>> {
-        Box::pin(async move {
+        blocking(move || {
             if sql.is_empty() {
                 return Err(empty_statement("query", "query"));
             }
@@ -1103,7 +1104,7 @@ impl DriverConnection for PdoConnection {
     }
 
     fn exec<'a>(&'a self, sql: &'a str) -> BoxFuture<'a, Result<i64, Exception>> {
-        Box::pin(async move {
+        blocking(move || {
             if sql.is_empty() {
                 return Err(empty_statement("exec", "statement"));
             }
@@ -1113,7 +1114,7 @@ impl DriverConnection for PdoConnection {
     }
 
     fn last_insert_id(&self) -> BoxFuture<'_, Result<Value, Exception>> {
-        Box::pin(async move {
+        blocking(move || {
             let last_insert_id = lock(&self.inner).last_insert_id;
             // pdo_mysql returns '0' when there is none.
             if last_insert_id == 0 {
@@ -1124,7 +1125,7 @@ impl DriverConnection for PdoConnection {
     }
 
     fn begin_transaction(&self) -> BoxFuture<'_, Result<(), Exception>> {
-        Box::pin(async move {
+        blocking(move || {
             let mut inner = lock(&self.inner);
             if inner.in_transaction {
                 return Err(pdo_message("There is already an active transaction"));
@@ -1136,7 +1137,7 @@ impl DriverConnection for PdoConnection {
     }
 
     fn commit(&self) -> BoxFuture<'_, Result<(), Exception>> {
-        Box::pin(async move {
+        blocking(move || {
             let mut inner = lock(&self.inner);
             if !inner.in_transaction {
                 return Err(pdo_message("There is no active transaction"));
@@ -1148,7 +1149,7 @@ impl DriverConnection for PdoConnection {
     }
 
     fn roll_back(&self) -> BoxFuture<'_, Result<(), Exception>> {
-        Box::pin(async move {
+        blocking(move || {
             let mut inner = lock(&self.inner);
             if !inner.in_transaction {
                 return Err(pdo_message("There is no active transaction"));
@@ -1241,7 +1242,7 @@ impl DriverStatement for PdoStatement {
     }
 
     fn execute(&mut self) -> BoxFuture<'_, Result<Box<dyn DriverResult>, Exception>> {
-        Box::pin(async move {
+        blocking(move || {
             if self.undefined {
                 return Err(pdo_error("HY093", "parameter was not defined"));
             }

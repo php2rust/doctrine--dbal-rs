@@ -38,6 +38,7 @@ use super::{
     BoxFuture, Connection as DriverConnection, Driver as DriverInterface, NativeConnection,
     PlatformBox,
 };
+use crate::driver::blocking::blocking;
 use crate::{Exception, ServerVersionProvider};
 
 /// Where the `pdo_oci` extension of the recordings was built: its error
@@ -198,7 +199,7 @@ impl DriverInterface for Driver {
         &'a self,
         params: &'a PhpArray,
     ) -> BoxFuture<'a, Result<Arc<dyn DriverConnection>, Exception>> {
-        Box::pin(async move {
+        blocking(move || {
             let mut attributes = BTreeMap::new();
             if let Some(Value::Array(options)) = params.get(&Key::from("driverOptions")) {
                 for (key, value) in options.iter() {

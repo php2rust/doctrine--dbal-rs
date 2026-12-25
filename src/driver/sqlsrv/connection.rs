@@ -14,6 +14,7 @@ use super::result::Result as SqlSrvResult;
 use super::statement::Statement;
 use crate::Exception;
 use crate::driver::abstract_sqlserver_driver::odbc::{OdbcConnection, Outcome};
+use crate::driver::blocking::blocking;
 use crate::driver::{
     BoxFuture, Connection as DriverConnection, NativeConnection, Result as DriverResult,
     Statement as DriverStatement,
@@ -53,7 +54,7 @@ impl DriverConnection for Connection {
         &'a self,
         sql: &'a str,
     ) -> BoxFuture<'a, Result<Box<dyn DriverStatement>, Exception>> {
-        Box::pin(async move {
+        blocking(move || {
             Ok(Box::new(Statement::new(Arc::clone(&self.connection), sql)?)
                 as Box<dyn DriverStatement>)
         })
@@ -63,7 +64,7 @@ impl DriverConnection for Connection {
         &'a self,
         sql: &'a str,
     ) -> BoxFuture<'a, Result<Box<dyn DriverResult>, Exception>> {
-        Box::pin(async move { Ok(Box::new(self.query_now(sql)?) as Box<dyn DriverResult>) })
+        blocking(move || Ok(Box::new(self.query_now(sql)?) as Box<dyn DriverResult>))
     }
 
     fn quote(&self, value: &[u8]) -> PhpString {
@@ -73,7 +74,7 @@ impl DriverConnection for Connection {
     /// `sqlsrv_query()` and `sqlsrv_rows_affected()` of its first result:
     /// `-1` for a result set or a statement without a row count.
     fn exec<'a>(&'a self, sql: &'a str) -> BoxFuture<'a, Result<i64, Exception>> {
-        Box::pin(async move {
+        blocking(move || {
             let execution = lock(&self.connection)
                 .exec_direct(sql)
                 .map_err(|diags| error(&diags))?;
@@ -85,7 +86,7 @@ impl DriverConnection for Connection {
     }
 
     fn last_insert_id(&self) -> BoxFuture<'_, Result<Value, Exception>> {
-        Box::pin(async move {
+        blocking(move || {
             let mut result = self.query_now("SELECT @@IDENTITY")?;
             match DriverResult::fetch_one(&mut result)? {
                 None | Some(Value::Null) => Err(Exception::no_identity_value(None)),
@@ -95,7 +96,7 @@ impl DriverConnection for Connection {
     }
 
     fn begin_transaction(&self) -> BoxFuture<'_, Result<(), Exception>> {
-        Box::pin(async move {
+        blocking(move || {
             lock(&self.connection)
                 .begin()
                 .map_err(|diags| error(&diags))
@@ -103,7 +104,7 @@ impl DriverConnection for Connection {
     }
 
     fn commit(&self) -> BoxFuture<'_, Result<(), Exception>> {
-        Box::pin(async move {
+        blocking(move || {
             lock(&self.connection)
                 .commit()
                 .map_err(|diags| error(&diags))
@@ -111,7 +112,7 @@ impl DriverConnection for Connection {
     }
 
     fn roll_back(&self) -> BoxFuture<'_, Result<(), Exception>> {
-        Box::pin(async move {
+        blocking(move || {
             lock(&self.connection)
                 .rollback()
                 .map_err(|diags| error(&diags))
@@ -120,7 +121,7 @@ impl DriverConnection for Connection {
 
     /// `sqlsrv_server_info()['SQLServerVersion']`.
     fn get_server_version(&self) -> BoxFuture<'_, Result<String, Exception>> {
-        Box::pin(async move {
+        blocking(move || {
             lock(&self.connection)
                 .server_version()
                 .map_err(|diags| error(&diags))

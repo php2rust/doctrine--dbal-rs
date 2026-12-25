@@ -12,6 +12,7 @@ use super::result::Result as Sqlite3Result;
 use super::statement::Statement;
 use super::{Sqlite3, assertion_error, exception, lock, prepare, step_once};
 use crate::Exception;
+use crate::driver::blocking::blocking;
 use crate::driver::pdo_sqlite::changes;
 use crate::driver::{
     BoxFuture, Connection as DriverConnection, NativeConnection, Result as DriverResult,
@@ -46,7 +47,7 @@ impl DriverConnection for Connection {
         &'a self,
         sql: &'a str,
     ) -> BoxFuture<'a, Result<Box<dyn DriverStatement>, Exception>> {
-        Box::pin(async move {
+        blocking(move || {
             let statement =
                 prepare(&lock(&self.connection).connection, sql).map_err(exception::new)?;
 
@@ -65,7 +66,7 @@ impl DriverConnection for Connection {
         &'a self,
         sql: &'a str,
     ) -> BoxFuture<'a, Result<Box<dyn DriverResult>, Exception>> {
-        Box::pin(async move {
+        blocking(move || {
             let native = lock(&self.connection);
             let result = prepare(&native.connection, sql).map_err(exception::new)?;
 
@@ -102,11 +103,11 @@ impl DriverConnection for Connection {
     }
 
     fn exec<'a>(&'a self, sql: &'a str) -> BoxFuture<'a, Result<i64, Exception>> {
-        Box::pin(async move { self.exec_now(sql) })
+        blocking(move || self.exec_now(sql))
     }
 
     fn last_insert_id(&self) -> BoxFuture<'_, Result<Value, Exception>> {
-        Box::pin(async move {
+        blocking(move || {
             let value = lock(&self.connection).connection.last_insert_rowid();
 
             if value == 0 {
@@ -118,15 +119,15 @@ impl DriverConnection for Connection {
     }
 
     fn begin_transaction(&self) -> BoxFuture<'_, Result<(), Exception>> {
-        Box::pin(async move { self.exec_now("BEGIN").map(|_| ()) })
+        blocking(move || self.exec_now("BEGIN").map(|_| ()))
     }
 
     fn commit(&self) -> BoxFuture<'_, Result<(), Exception>> {
-        Box::pin(async move { self.exec_now("COMMIT").map(|_| ()) })
+        blocking(move || self.exec_now("COMMIT").map(|_| ()))
     }
 
     fn roll_back(&self) -> BoxFuture<'_, Result<(), Exception>> {
-        Box::pin(async move { self.exec_now("ROLLBACK").map(|_| ()) })
+        blocking(move || self.exec_now("ROLLBACK").map(|_| ()))
     }
 
     fn get_native_connection(&self) -> NativeConnection {

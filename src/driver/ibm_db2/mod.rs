@@ -40,6 +40,7 @@ mod driver {
     use super::{DataSourceName, connection};
     use crate::driver::abstract_db2_driver::AbstractDB2Driver;
     use crate::driver::api::ExceptionConverter;
+    use crate::driver::blocking::blocking;
     use crate::driver::{
         BoxFuture, Connection as DriverConnection, Driver as DriverInterface, NativeConnection,
         PlatformBox,
@@ -108,7 +109,7 @@ mod driver {
             &'a self,
             params: &'a PhpArray,
         ) -> BoxFuture<'a, Result<Arc<dyn DriverConnection>, Exception>> {
-            Box::pin(async move {
+            blocking(move || {
                 let data_source_name = DataSourceName::from_connection_parameters(params)?;
                 let key: ConnectKey = [
                     data_source_name

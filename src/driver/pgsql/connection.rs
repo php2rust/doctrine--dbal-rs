@@ -13,6 +13,7 @@ use super::result::Result as PgSqlResult;
 use super::statement::Statement;
 use super::{PgSql, exception, lock, uniqid};
 use crate::Exception;
+use crate::driver::blocking::blocking;
 use crate::driver::pdo_pgsql::libpq::{PGRES_EMPTY_QUERY, PgError, PgResult};
 use crate::driver::{
     BoxFuture, Connection as DriverConnection, NativeConnection, Result as DriverResult,
@@ -100,7 +101,7 @@ impl DriverConnection for Connection {
         &'a self,
         sql: &'a str,
     ) -> BoxFuture<'a, Result<Box<dyn DriverStatement>, Exception>> {
-        Box::pin(async move {
+        blocking(move || {
             let mut visitor = ConvertParameters::new();
             let Ok(()) = Parser::new(false).parse(sql.as_bytes(), &mut visitor);
             let name = uniqid();
@@ -126,7 +127,7 @@ impl DriverConnection for Connection {
         &'a self,
         sql: &'a str,
     ) -> BoxFuture<'a, Result<Box<dyn DriverResult>, Exception>> {
-        Box::pin(async move { Ok(Box::new(self.query_now(sql)?) as Box<dyn DriverResult>) })
+        blocking(move || Ok(Box::new(self.query_now(sql)?) as Box<dyn DriverResult>))
     }
 
     fn quote(&self, value: &[u8]) -> PhpString {
@@ -134,37 +135,33 @@ impl DriverConnection for Connection {
     }
 
     fn exec<'a>(&'a self, sql: &'a str) -> BoxFuture<'a, Result<i64, Exception>> {
-        Box::pin(async move { self.exec_now(sql) })
+        blocking(move || self.exec_now(sql))
     }
 
     fn last_insert_id(&self) -> BoxFuture<'_, Result<Value, Exception>> {
-        Box::pin(async move {
-            match self.query_now("SELECT LASTVAL()") {
-                Ok(mut result) => {
-                    Ok(DriverResult::fetch_one(&mut result)?.unwrap_or(Value::Bool(false)))
-                }
-                Err(e) if e.sql_state() == Some("55000") => {
-                    Err(Exception::no_identity_value(Some(e)))
-                }
-                Err(e) => Err(e),
+        blocking(move || match self.query_now("SELECT LASTVAL()") {
+            Ok(mut result) => {
+                Ok(DriverResult::fetch_one(&mut result)?.unwrap_or(Value::Bool(false)))
             }
+            Err(e) if e.sql_state() == Some("55000") => Err(Exception::no_identity_value(Some(e))),
+            Err(e) => Err(e),
         })
     }
 
     fn begin_transaction(&self) -> BoxFuture<'_, Result<(), Exception>> {
-        Box::pin(async move { self.exec_now("BEGIN").map(drop) })
+        blocking(move || self.exec_now("BEGIN").map(drop))
     }
 
     fn commit(&self) -> BoxFuture<'_, Result<(), Exception>> {
-        Box::pin(async move { self.exec_now("COMMIT").map(drop) })
+        blocking(move || self.exec_now("COMMIT").map(drop))
     }
 
     fn roll_back(&self) -> BoxFuture<'_, Result<(), Exception>> {
-        Box::pin(async move { self.exec_now("ROLLBACK").map(drop) })
+        blocking(move || self.exec_now("ROLLBACK").map(drop))
     }
 
     fn get_server_version(&self) -> BoxFuture<'_, Result<String, Exception>> {
-        Box::pin(async move {
+        blocking(move || {
             Ok(lock(&self.connection)
                 .connection
                 .parameter_status("server_version")

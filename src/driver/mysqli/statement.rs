@@ -15,6 +15,7 @@ use php2rs_compatibility_tools::value::{Key, Value};
 use super::exception::{self, SqlException};
 use super::result::Result;
 use super::{Mysqli, lock};
+use crate::driver::blocking::blocking;
 use crate::driver::pdo_mysql::{ColumnInfo, bound_string, row_values};
 use crate::driver::{BoxFuture, Result as DriverResult, Statement as DriverStatement};
 use crate::{Exception, ParameterType};
@@ -236,6 +237,6 @@ impl DriverStatement for Statement {
     }
 
     fn execute(&mut self) -> BoxFuture<'_, std::result::Result<Box<dyn DriverResult>, Exception>> {
-        Box::pin(async move { self.execute_now() })
+        blocking(move || self.execute_now())
     }
 }
