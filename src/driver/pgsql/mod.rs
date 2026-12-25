@@ -60,6 +60,7 @@ use super::{
     NativeConnection, PlatformBox, Result as DriverResult,
 };
 use crate::driver::blocking::blocking;
+use crate::driver::mode::{Mode, complete};
 use crate::{Exception, ServerVersionProvider};
 
 /// `$nativeConnection instanceof \PgSql\Connection`: whether a native
@@ -123,7 +124,7 @@ impl PgSql {
         let left = if self.pending.pop_front().is_some() {
             true
         } else if self.connection.is_busy() {
-            let _ = self.connection.get_result();
+            let _ = complete(self.connection.get_result());
             true
         } else {
             false
@@ -145,9 +146,9 @@ impl PgSql {
             return;
         }
         self.pending.clear();
-        while let Ok(Some(_)) = self.connection.get_result() {}
+        while let Ok(Some(_)) = complete(self.connection.get_result()) {}
         self.error.clear();
-        let _ = self.connection.exec(sql);
+        let _ = complete(self.connection.exec(sql));
     }
 
     /// `pg_get_notify($connection, $mode)`: the oldest notification not
@@ -256,7 +257,7 @@ impl PgSql {
         if self.start_send().is_err() {
             return Ok(false);
         }
-        match self.connection.send_query(sql) {
+        match complete(self.connection.send_query(sql)) {
             Ok(()) => Ok(true),
             Err(error) => {
                 self.error.push_str(&error.message);
@@ -276,7 +277,7 @@ impl PgSql {
         self.check_open()?;
         let next = match self.pending.pop_front() {
             Some(result) => Some(result),
-            None => self.connection.get_result().unwrap_or(None),
+            None => complete(self.connection.get_result()).unwrap_or(None),
         };
         Ok(next.map(|result| {
             Box::new(result::Result::new(result.unwrap_or_default())) as Box<dyn DriverResult>
@@ -293,7 +294,7 @@ impl PgSql {
         self.check_open()?;
         self.closed = true;
         self.pending.clear();
-        self.connection.finish();
+        complete(self.connection.finish());
         Ok(true)
     }
 }
@@ -379,7 +380,8 @@ impl DriverInterface for Driver {
     ) -> BoxFuture<'a, Result<Arc<dyn DriverConnection>, Exception>> {
         blocking(move || {
             let info = conn_info(params)?;
-            let connection = PgConn::connect(&info).map_err(|e| exception::connect_failed(&e))?;
+            let connection = complete(PgConn::connect(&info, Mode::Blocking))
+                .map_err(|e| exception::connect_failed(&e))?;
             let connection =
                 connection::Connection::new(Arc::new(Mutex::new(PgSql::new(connection))));
 

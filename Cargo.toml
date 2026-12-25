@@ -92,7 +92,8 @@ pdo_mysql = ["blocking", "dep:mysql", "dep:rustls", "dep:tempfile"]
 # The mysqli driver (Driver\Mysqli\Driver), on the same `mysql` crate.
 mysqli = ["blocking", "dep:mysql", "dep:rustls", "dep:tempfile"]
 # The pdo_pgsql driver (Driver\PDO\PgSQL\Driver) over TCP or a Unix socket,
-# on blocking std sockets (each call finishes when it is first polled).
+# on Tokio's sockets with the connection parameter `async`, and else on
+# blocking std sockets (each call finishes when it is first polled).
 pdo_pgsql = [
     "blocking",
     "dep:postgres-protocol",
@@ -100,6 +101,10 @@ pdo_pgsql = [
     "dep:fallible-iterator",
     "dep:rustls",
     "dep:x509-cert",
+    "tokio/io-util",
+    "tokio/net",
+    "tokio/sync",
+    "tokio/time",
 ]
 # The pgsql driver (Driver\PgSQL\Driver), on the same libpq calls.
 pgsql = ["pdo_pgsql"]
@@ -116,13 +121,15 @@ pdo_oci = ["oci8"]
 ibm_db2 = ["blocking", "dep:odbc-api", "dep:ouroboros"]
 
 [dev-dependencies]
+futures-executor = "0.3"
+futures-util = "0.3"
 # Certificates for the TLS server in the tests of the PostgreSQL protocol.
 rcgen = { version = "0.14", default-features = false, features = ["aws_lc_rs", "pem"] }
 tempfile = "3.27"
 psr-container = { workspace = true }
 php2rs-compatibility-tools = { workspace = true, features = ["value", "vectors"] }
 serde_json = "1.0.154"
-tokio = { version = "1.54.1", features = ["macros", "rt", "rt-multi-thread", "sync"] }
+tokio = { version = "1.54.1", features = ["macros", "rt", "rt-multi-thread", "sync", "time"] }
 
 [lints]
 workspace = true
