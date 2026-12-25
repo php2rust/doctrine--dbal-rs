@@ -81,7 +81,7 @@ src/Driver/OCI8/ExecutionMode.php	ExecutionMode	18	ported	src/driver/oci8/execut
 src/Driver/OCI8/Middleware/InitializeSession.php	InitializeSession	30	ported	src/driver/oci8/initialize_session.rs
 src/Driver/OCI8/Result.php	Result	93	ported	src/driver/oci8/result.rs
 src/Driver/OCI8/Statement.php	Statement	77	ported	src/driver/oci8/statement.rs
-src/Driver/PDO/Connection.php	Connection	102	ported	src/driver/pdo_oci/connection.rs src/driver/pdo_sqlite.rs
+src/Driver/PDO/Connection.php	Connection	102	ported	src/driver/pdo_mysql/async_connection.rs src/driver/pdo_oci/connection.rs src/driver/pdo_sqlite.rs
 src/Driver/PDO/Exception.php	Exception	18	ported	src/driver/pdo_sqlite.rs
 src/Driver/PDO/Exception/InvalidConfiguration.php	InvalidConfiguration	16	ported	src/driver/pdo_sqlite.rs
 src/Driver/PDO/MySQL/Driver.php	Driver	62	ported	src/driver/pdo_mysql.rs
