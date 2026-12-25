@@ -263,6 +263,15 @@ impl Connection {
         &self.params
     }
 
+    /// Whether the connection has the parameter `async`: with a driver
+    /// that has an async mode, its calls wait without blocking the thread,
+    /// and synchronous code cannot use the server.
+    pub fn is_async(&self) -> bool {
+        self.params
+            .get(&Key::from("async"))
+            .is_some_and(Value::is_truthy)
+    }
+
     /// Gets the name of the currently selected database (`None` for PHP's
     /// `false`, no row).
     pub async fn get_database(&self) -> StdResult<Option<Value>> {

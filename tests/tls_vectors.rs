@@ -61,6 +61,10 @@ fn value(json: &Json, certificates: &str) -> Value {
 
 /// The recorder's `DEFAULTS`, with the parameters of a case.
 fn connection(driver: &str, params: &Json, certificates: &str) -> Connection {
+    DriverManager::get_connection(all_params(driver, params, certificates), None).unwrap()
+}
+
+fn all_params(driver: &str, params: &Json, certificates: &str) -> PhpArray {
     let (host, port, user) = if driver.contains("pgsql") {
         ("localhost", 5441, "postgres")
     } else {
@@ -78,7 +82,7 @@ fn connection(driver: &str, params: &Json, certificates: &str) -> Connection {
             merged.insert(key.clone(), value.clone());
         }
     }
-    DriverManager::get_connection(merged, None).unwrap()
+    merged
 }
 
 /// Whether the connection is encrypted, and its user.
@@ -113,9 +117,11 @@ async fn state(driver: &str, connection: &Connection) -> Result<(bool, String), 
 }
 
 /// The result of a case, as the recorder writes it.
-async fn outcome(case: &Json, certificates: &str) -> Json {
+async fn outcome(case: &Json, certificates: &str, is_async: bool) -> Json {
     let driver = case["driver"].as_str().unwrap();
-    let connection = connection(driver, &case["params"], certificates);
+    let mut params = all_params(driver, &case["params"], certificates);
+    params.insert("async", Value::Bool(is_async));
+    let connection = DriverManager::get_connection(params, None).unwrap();
     match state(driver, &connection).await {
         Ok((encrypted, user)) => json!(["ok", encrypted, user]),
         Err(e) => json!([
@@ -176,13 +182,69 @@ fn known_difference(case: &Json) -> Option<Json> {
     }
 }
 
+/// What the `mysql_async` crate cannot do: a list of ciphers, and a
+/// certificate of X.509 version 1 even when it is not checked.
+fn known_async_difference(case: &Json) -> Option<Json> {
+    if case["driver"] != "pdo_mysql" {
+        return None;
+    }
+    let options = &case["params"]["driverOptions"];
+    // Without a cipher that OpenSSL knows, the error is PHP's.
+    if options["1011"]
+        .as_str()
+        .is_some_and(|list| list.contains("SHA") || list.contains("HIGH"))
+        && options["1011"] != "TLS_AES_128_GCM_SHA256"
+    {
+        return Some(json!([
+            "throws",
+            "(unsupported by this port)",
+            "MYSQL_ATTR_SSL_CIPHER on a connection with the parameter \"async\"",
+            0,
+            null,
+        ]));
+    }
+    (case["params"]["port"] == 3346 && case["result"][1] == true).then(|| {
+        json!([
+            "throws",
+            "Doctrine\\DBAL\\Exception\\ConnectionException",
+            "An exception occurred in the driver: SQLSTATE[HY000] [2002] Cannot connect to MySQL using SSL",
+            2002,
+            "HY000",
+        ])
+    })
+}
+
 /// The problem with a case, or `None` when the result is PHP's.
 async fn check(index: usize, case: &Json, certificates: &str) -> Option<String> {
-    let expected = known_difference(case).unwrap_or_else(|| case["result"].clone());
-    let actual = outcome(case, certificates).await;
+    let blocking = check_mode(index, case, certificates, false).await;
+    // The PDO drivers of these servers have an async mode.
+    let is_pdo = case["driver"]
+        .as_str()
+        .is_some_and(|driver| driver.starts_with("pdo_"));
+    let waiting = if is_pdo {
+        check_mode(index, case, certificates, true).await
+    } else {
+        None
+    };
+    let problems: Vec<String> = blocking.into_iter().chain(waiting).collect();
+    (!problems.is_empty()).then(|| problems.join("\n"))
+}
+
+async fn check_mode(
+    index: usize,
+    case: &Json,
+    certificates: &str,
+    is_async: bool,
+) -> Option<String> {
+    let expected = is_async
+        .then(|| known_async_difference(case))
+        .flatten()
+        .or_else(|| known_difference(case))
+        .unwrap_or_else(|| case["result"].clone());
+    let actual = outcome(case, certificates, is_async).await;
     (actual != expected).then(|| {
         format!(
-            "{index} {} {} {}\n  expected {expected}\n  actual   {actual}",
+            "{index} {} {} {} async: {is_async}\n  expected {expected}\n  actual   {actual}",
             case["driver"], case["params"], case["env"]
         )
     })
@@ -257,6 +319,16 @@ async fn large_values_pass_an_encrypted_connection() {
     };
     let size = 3_000_000;
     for (driver, params, sql) in [
+        (
+            "pdo_pgsql",
+            json!({"async": true, "sslmode": "verify-full", "sslrootcert": "{certs}/ca.crt"}),
+            "SELECT ?::text, length(?)",
+        ),
+        (
+            "pdo_mysql",
+            json!({"async": true, "driverOptions": {"1009": "{certs}/ca.crt"}}),
+            "SELECT ?, LENGTH(?)",
+        ),
         (
             "pdo_pgsql",
             json!({"sslmode": "verify-full", "sslrootcert": "{certs}/ca.crt"}),

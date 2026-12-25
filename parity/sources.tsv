@@ -77,6 +77,7 @@ src/driver/oci8/mod.rs	doctrine/dbal	src/Driver/OCI8/Driver.php	1b56fbfb22704712
 src/driver/oci8/result.rs	doctrine/dbal	src/Driver/OCI8/Result.php	1b56fbfb22704712786fea81ff4bb156fcc6427e
 src/driver/oci8/statement.rs	doctrine/dbal	src/Driver/OCI8/Statement.php	1b56fbfb22704712786fea81ff4bb156fcc6427e
 src/driver/pdo_mysql.rs	doctrine/dbal	src/Driver/PDO/MySQL/Driver.php	1b56fbfb22704712786fea81ff4bb156fcc6427e
+src/driver/pdo_mysql/async_connection.rs	doctrine/dbal	src/Driver/PDO/Connection.php	1b56fbfb22704712786fea81ff4bb156fcc6427e
 src/driver/pdo_oci/connection.rs	doctrine/dbal	src/Driver/PDO/Connection.php	1b56fbfb22704712786fea81ff4bb156fcc6427e
 src/driver/pdo_oci/mod.rs	doctrine/dbal	src/Driver/PDO/OCI/Driver.php	1b56fbfb22704712786fea81ff4bb156fcc6427e
 src/driver/pdo_oci/result.rs	doctrine/dbal	src/Driver/PDO/Result.php	1b56fbfb22704712786fea81ff4bb156fcc6427e

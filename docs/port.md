@@ -406,7 +406,8 @@ same calls (`tests/parser_vectors.rs`); 4.5.0 refused some long ones.
   current-thread runtime it blocks the runtime; in a `LocalSet` on a
   multi-thread runtime `block_in_place()` panics. `pdo_pgsql` has an
   async mode too (`src/driver/mode.rs`, README.md, Async connections): the
-  same code on Tokio's sockets.
+  same code on Tokio's sockets. So has `pdo_mysql`, on the `mysql_async`
+  crate (`src/driver/pdo_mysql/async_connection.rs`).
 - `executeQuery()`'s optional `$qcp` is a separate method,
   `execute_query_with_profile()`. ConnectionTest's cache test mocks
   `QueryCacheProfile` (a value here): it gives the profile the key
@@ -475,7 +476,9 @@ same calls (`tests/parser_vectors.rs`); 4.5.0 refused some long ones.
   database's default character set and collation). The comparator calls
   its charset and collation providers synchronously, so the
   connection-backed providers poll their query once: a driver whose query
-  has to wait refuses with an "unsupported" exception. The caching
+  has to wait refuses with an "unsupported" exception. On an async
+  connection `create_comparator()` reads both lists of the server first
+  (`LoadedMetadataProvider`). The caching
   providers do not cache a failed lookup, as PHP's exception leaves the
   cache unset.
 - `PostgreSQLSchemaManager` keeps the current schema it reads (`SELECT
