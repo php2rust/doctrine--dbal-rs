@@ -108,8 +108,9 @@ connections. The other drivers ignore the parameter and block.
 
 - The connection needs a Tokio runtime with its I/O and time drivers
   (`enable_all()`), and must be used on the runtime that opened it.
-- Code that polls a call once gets no result, such as a lazy load of the ORM
-  where a property is read. Use a blocking connection there.
+- Synchronous code can poll a call once with `driver::poll_now()`, as the ORM
+  does where a property is read. It gets `None` for a call that has to wait,
+  and the connection sends nothing to the server for it.
 - `QueryBuilder::get_sql()` of a `SELECT` needs the platform: await
   `Connection::get_database_platform()` first. The methods that execute the
   query do that.
@@ -117,6 +118,7 @@ connections. The other drivers ignore the parameter and block.
   its answer, so it waits until the server has finished that query. Do not
   go on with a transaction in which you dropped a call: the server may have
   executed it.
+  A transaction whose `begin_transaction()` you dropped is rolled back.
 
 Very short queries on a server on the same computer are faster on blocking
 connections, because the threads of the kernel do the waiting. The async

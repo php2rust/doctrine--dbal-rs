@@ -11,14 +11,15 @@
 use std::pin::pin;
 use std::sync::Arc;
 use std::task::{Context, Poll, Wake, Waker};
-use std::thread;
 use std::thread::Thread;
+use std::{future, thread};
 
 use php2rs_compatibility_tools::value::{Key, PhpArray, Value};
 use tokio::runtime::Handle;
 
 use super::BoxFuture;
 use super::blocking::blocking;
+use super::poll_now::is_polled_once;
 use crate::Exception;
 
 /// How a connection waits for its server.
@@ -53,10 +54,34 @@ impl Mode {
         Ok(Self::Async)
     }
 
-    /// The future of a driver call that does `work` in this mode.
+    /// The future of a driver call that does `work` in this mode. In the
+    /// async mode it does not start while a synchronous caller polls it
+    /// ([`super::poll_now`]).
     pub fn run<'a, T: 'a>(self, work: impl Future<Output = T> + Send + 'a) -> BoxFuture<'a, T> {
         match self {
             Self::Blocking => blocking(move || complete(work)),
+            Self::Async => Box::pin(async move {
+                future::poll_fn(|context| {
+                    if is_polled_once() {
+                        context.waker().wake_by_ref();
+                        return Poll::Pending;
+                    }
+                    Poll::Ready(())
+                })
+                .await;
+                work.await
+            }),
+        }
+    }
+
+    /// As [`Self::run`], for `work` that sends nothing to the server: a
+    /// synchronous caller gets its result too.
+    pub fn run_locally<'a, T: 'a>(
+        self,
+        work: impl Future<Output = T> + Send + 'a,
+    ) -> BoxFuture<'a, T> {
+        match self {
+            Self::Blocking => self.run(work),
             Self::Async => Box::pin(work),
         }
     }

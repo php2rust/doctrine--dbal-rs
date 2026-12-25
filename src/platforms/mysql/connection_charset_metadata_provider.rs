@@ -49,8 +49,7 @@ pub(crate) fn fetch_one(
 ) -> Result<Option<String>, Exception> {
     let params = PhpArray::list([Value::string(parameter)]);
     let types = ParameterTypes::new();
-    let Some(result) = crate::connection::poll_once(connection.fetch_one(sql, &params, &types))
-    else {
+    let Some(result) = crate::driver::poll_now(connection.fetch_one(sql, &params, &types)) else {
         return Err(Exception::new(
             Exception::UNSUPPORTED,
             "the MySQL metadata providers query the database synchronously, and the driver's \
