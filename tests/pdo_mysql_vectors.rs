@@ -338,7 +338,10 @@ async fn unbuffered() {
     let Some((live, data)) = server("unbuffered").await else {
         return;
     };
-    let connection = fresh(live.get_params());
+    // An async connection buffers each result.
+    let mut params = live.get_params().clone();
+    params.insert("async", Value::Bool(false));
+    let connection = fresh(&params);
     let mut open: Option<DbalResult> = None;
     let mut statement: Option<Statement> = None;
     for case in data["unbuffered"].as_array().unwrap() {

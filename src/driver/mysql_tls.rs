@@ -42,6 +42,9 @@ impl Files {
 #[derive(Debug)]
 pub(crate) struct Tls {
     pub options: SslOpts,
+    /// The same for the `mysql_async` crate, or `None` for a list of
+    /// ciphers, which that crate cannot take.
+    pub async_options: Option<mysql_async::SslOpts>,
     /// The certificates of `ssl_capath`, as one file: read while the
     /// connection is made.
     _authorities: Option<NamedTempFile>,
@@ -66,6 +69,8 @@ impl Tls {
         let _ = aws_lc_rs::default_provider().install_default();
 
         let mut options = SslOpts::default().with_danger_accept_invalid_certs(!verify);
+        let mut async_options =
+            mysql_async::SslOpts::default().with_danger_accept_invalid_certs(!verify);
         let mut authorities = None;
         if verify {
             let path = match &files.capath {
@@ -76,11 +81,18 @@ impl Tls {
                     Some(authorities.insert(file).path().to_owned())
                 }
             };
+            async_options =
+                async_options.with_root_certs(path.clone().map(Into::into).into_iter().collect());
             options = options.with_root_cert_path(path);
         }
         if let Some(cert) = &files.cert {
             // The key may be in the file of the certificate.
             let key = files.key.as_ref().unwrap_or(cert);
+            async_options =
+                async_options.with_client_identity(Some(mysql_async::ClientIdentity::new(
+                    PathBuf::from(cert).into(),
+                    PathBuf::from(key).into(),
+                )));
             options = options.with_client_identity(Some(ClientIdentity::new(
                 PathBuf::from(cert),
                 PathBuf::from(key),
@@ -92,6 +104,7 @@ impl Tls {
         }
         Ok(Self {
             options,
+            async_options: files.cipher.is_none().then_some(async_options),
             _authorities: authorities,
         })
     }
@@ -269,42 +282,73 @@ pub(crate) fn connect_problem(error: &mysql::Error) -> Option<Problem> {
     ) {
         return Some(GONE_AWAY);
     }
-    if let Some(error) = rustls_error(error) {
-        // The server's refusal of the client's certificate comes after the
-        // handshake (TLS 1.3), as the end of the connection.
-        return Some(match error {
-            rustls::Error::AlertReceived(_) => GONE_AWAY,
-            _ => CANNOT_CONNECT,
-        });
-    }
-    match error {
-        mysql::Error::TlsError(_) => Some(CANNOT_CONNECT),
-        // A file of the options.
-        mysql::Error::IoError(e)
-            if matches!(
-                e.kind(),
-                io::ErrorKind::NotFound
-                    | io::ErrorKind::PermissionDenied
-                    | io::ErrorKind::IsADirectory
-                    | io::ErrorKind::InvalidData
-                    | io::ErrorKind::InvalidInput
-            ) =>
-        {
-            Some(CANNOT_CONNECT)
-        }
-        _ => None,
-    }
-}
-
-/// The error of rustls among the causes of `error`.
-fn rustls_error(error: &mysql::Error) -> Option<&rustls::Error> {
     // The crate's error does not give its cause as `source()`.
-    let mut cause: Option<&(dyn std::error::Error + 'static)> = match error {
+    let cause: Option<&(dyn std::error::Error + 'static)> = match error {
         mysql::Error::IoError(error) => Some(error),
         mysql::Error::CodecError(error) => Some(error),
         mysql::Error::TlsError(error) => Some(error),
         _ => None,
     };
+    if let Some(error) = rustls_error(cause) {
+        return Some(handshake_problem(error));
+    }
+    match error {
+        mysql::Error::TlsError(_) => Some(CANNOT_CONNECT),
+        mysql::Error::IoError(e) if is_file_error(e) => Some(CANNOT_CONNECT),
+        _ => None,
+    }
+}
+
+/// [`connect_problem`] for an error of the `mysql_async` crate.
+pub(crate) fn async_connect_problem(error: &mysql_async::Error) -> Option<Problem> {
+    use mysql_async::{DriverError, Error, IoError};
+
+    let error = match error {
+        Error::Driver(DriverError::NoClientSslFlagFromServer) => return Some(GONE_AWAY),
+        Error::Driver(DriverError::NoKeyFound) => return Some(CANNOT_CONNECT),
+        Error::Io(error) => error,
+        _ => return None,
+    };
+    let cause: &(dyn std::error::Error + 'static) = match error {
+        IoError::Io(error) => error,
+        IoError::Tls(mysql_async::TlsError::Tls(error)) => error,
+        IoError::Tls(_) => return Some(CANNOT_CONNECT),
+    };
+    if let Some(error) = rustls_error(Some(cause)) {
+        return Some(handshake_problem(error));
+    }
+    match error {
+        IoError::Io(error) if is_file_error(error) => Some(CANNOT_CONNECT),
+        _ => None,
+    }
+}
+
+/// mysqlnd's error for rustls's. The server's refusal of the client's
+/// certificate comes after the handshake (TLS 1.3), as the end of the
+/// connection.
+const fn handshake_problem(error: &rustls::Error) -> Problem {
+    match error {
+        rustls::Error::AlertReceived(_) => GONE_AWAY,
+        _ => CANNOT_CONNECT,
+    }
+}
+
+/// Whether a file of the options gave this error.
+fn is_file_error(error: &io::Error) -> bool {
+    matches!(
+        error.kind(),
+        io::ErrorKind::NotFound
+            | io::ErrorKind::PermissionDenied
+            | io::ErrorKind::IsADirectory
+            | io::ErrorKind::InvalidData
+            | io::ErrorKind::InvalidInput
+    )
+}
+
+/// The error of rustls that is `cause` or one of its causes.
+fn rustls_error<'a>(
+    mut cause: Option<&'a (dyn std::error::Error + 'static)>,
+) -> Option<&'a rustls::Error> {
     while let Some(error) = cause {
         if let Some(error) = error.downcast_ref::<rustls::Error>() {
             return Some(error);

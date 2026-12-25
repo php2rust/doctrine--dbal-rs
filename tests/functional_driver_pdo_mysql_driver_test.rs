@@ -75,9 +75,7 @@ async fn testProvidesAccessToTheNativeConnection() {
     let native_connection = connection.get_native_connection().await.unwrap();
 
     // An object: the driver's connection (PHP's PDO).
-    assert!(
-        native_connection
-            .downcast_ref::<std::sync::Mutex<php2rs_doctrine_dbal::driver::pdo_mysql::Inner>>()
-            .is_some()
-    );
+    assert!(php2rs_doctrine_dbal::driver::pdo_mysql::is_mysql(
+        &native_connection
+    ));
 }
