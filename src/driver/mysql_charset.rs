@@ -37,19 +37,30 @@
 //! A second difference comes from the SQL of this crate, which is `&str`:
 //! it reaches the server as UTF-8, where PHP sends the bytes of its
 //! string. A quoted string that is not UTF-8 cannot be put into SQL as it
-//! is; made into text first (`to_string_lossy()`), its bytes change, and
-//! under the five sets above the changed bytes can take the backslash of
-//! an escape as the second byte of a character. `0xE4 0xB8 0xAD 0x27`
-//! (UTF-8 for a character and a quote) under `gbk` is escaped as
-//! `0xE4 0xB8 0x5C 0xAD 0x5C 0x27`, which is not UTF-8, and as text the
-//! server reads it as four characters and a quote that ends the string.
-//! So under these sets [`Charset::quote`] gives mysqlnd's quoted string
-//! only when it is UTF-8, and it then reaches the server as it is.
-//! Otherwise it gives the same string as a hexadecimal literal of the
-//! set (`_gbk X'E4B8AD27'`), which is ASCII. The server refuses such a
-//! literal when its bytes are not characters of the set. Under the other
-//! sets no ASCII byte is part of a character, so text made from a quoted
-//! string keeps its escapes, and the string is always mysqlnd's.
+//! is; made into text first (`to_string_lossy()`), its bytes change. The
+//! value is then another one, and under the five sets above the changed
+//! bytes can take the backslash of an escape as the second byte of a
+//! character: `0xE4 0xB8 0xAD 0x27` (UTF-8 for a character and a quote)
+//! under `gbk` is escaped as `0xE4 0xB8 0x5C 0xAD 0x5C 0x27`, which is
+//! not UTF-8, and as text the server reads it as four characters and a
+//! quote that ends the string.
+//!
+//! So [`Charset::quote`] gives mysqlnd's quoted string only when it is
+//! UTF-8, and it then reaches the server as it is. Otherwise it gives the
+//! same bytes as a hexadecimal literal, which is ASCII:
+//!
+//! - a string of the set when the server takes the bytes as text of the
+//!   set (`_latin1 X'E9'`, `_gbk X'D6D027'`), as the quoted string is in
+//!   PHP, and
+//! - else a string of bytes (`X'E4B8AD27'`): the server refuses bytes
+//!   that are no characters in a literal of the set (error 1300), and
+//!   takes them in a quoted string.
+//!
+//! What the server takes as text of each set is recorded with the rest
+//! (`text` in the recording). The sets of one byte for each character
+//! take every byte. For `euckr`, `gb2312`, `ujis` and `eucjpms` this
+//! module does not say what text is (the two servers differ), so a string
+//! that is not UTF-8 is a string of bytes there.
 //!
 //! Upstream: none
 
@@ -65,10 +76,12 @@ pub(crate) struct Charset {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Characters {
     /// The escape looks at single bytes: a set of one byte for each
-    /// character, `binary`, and the sets mysqlnd treats so (`utf8`,
-    /// `utf8mb4`; `ucs2`, `utf16`, `utf16le` and `utf32`, which the server
-    /// refuses for a connection).
+    /// character, `binary`, and the sets mysqlnd treats so (`ucs2`,
+    /// `utf16`, `utf16le` and `utf32`, which the server refuses for a
+    /// connection).
     Bytes,
+    /// `utf8` and `utf8mb4`: the escape looks at single bytes too.
+    Utf8,
     Big5,
     Gbk,
     Gb18030,
@@ -124,8 +137,8 @@ const NAMES: [(&str, Characters); 42] = [
     ("utf16", Characters::Bytes),
     ("utf16le", Characters::Bytes),
     ("utf32", Characters::Bytes),
-    ("utf8", Characters::Bytes),
-    ("utf8mb4", Characters::Bytes),
+    ("utf8", Characters::Utf8),
+    ("utf8mb4", Characters::Utf8),
 ];
 
 impl Default for Charset {
@@ -133,7 +146,7 @@ impl Default for Charset {
     fn default() -> Self {
         Self {
             name: "utf8mb4",
-            characters: Characters::Bytes,
+            characters: Characters::Utf8,
         }
     }
 }
@@ -156,15 +169,19 @@ impl Charset {
     /// The value as a string literal in SQL that is `&str`.
     ///
     /// It is `PDO::quote()` (mysqlnd's escape in single quotes) when that
-    /// can reach the server as it is. Under a set in which a `\` can be
-    /// the second byte of a character, a quoted string that is not UTF-8
-    /// is written as a hexadecimal literal of the set (see the module).
+    /// can reach the server as it is. A quoted string that is not UTF-8
+    /// is written as a hexadecimal literal: of the set when the value is
+    /// text of the set, and else of bytes (see the module).
     pub(crate) fn quote(self, value: &[u8], no_backslash_escapes: bool) -> Vec<u8> {
         let quoted = self.quote_as_mysqlnd(value, no_backslash_escapes);
-        if !self.characters.have_ascii_bytes() || str::from_utf8(&quoted).is_ok() {
+        if str::from_utf8(&quoted).is_ok() {
             return quoted;
         }
-        let mut literal = format!("_{} X'", self.name).into_bytes();
+        let mut literal = if self.characters.is_text(value) {
+            format!("_{} X'", self.name).into_bytes()
+        } else {
+            b"X'".to_vec()
+        };
         for byte in value {
             literal.extend_from_slice(format!("{byte:02X}").as_bytes());
         }
@@ -243,16 +260,38 @@ impl Characters {
         }
     }
 
-    /// Whether an ASCII byte can be the second byte of a character: a `\`
-    /// is one in each of these sets.
-    const fn have_ascii_bytes(self) -> bool {
-        matches!(self, Self::Big5 | Self::Gbk | Self::Gb18030 | Self::Sjis)
+    /// Whether the server takes the bytes as text of the set
+    /// (`_gbk X'..'`): each byte is ASCII, a character of one byte, or
+    /// part of a character of several bytes. `false` for all other text
+    /// than ASCII in the sets of which this module does not say it.
+    fn is_text(self, mut bytes: &[u8]) -> bool {
+        match self {
+            Self::Bytes => return true,
+            Self::Utf8 => return str::from_utf8(bytes).is_ok(),
+            Self::Euckr | Self::Gb2312 | Self::Ujis => return bytes.is_ascii(),
+            Self::Big5 | Self::Gbk | Self::Gb18030 | Self::Sjis => {}
+        }
+        while let Some(&byte) = bytes.first() {
+            let length = match self.length(bytes) {
+                0 if byte.is_ascii() || self.is_character(byte) => 1,
+                0 => return false,
+                length => length,
+            };
+            bytes = &bytes[length..];
+        }
+        true
+    }
+
+    /// Whether the byte above ASCII is a character by itself: the
+    /// half-width katakana of `sjis` and `cp932`.
+    const fn is_character(self, byte: u8) -> bool {
+        matches!((self, byte), (Self::Sjis, 0xa1..=0xdf))
     }
 
     /// Whether a multi-byte character can start with this byte.
     const fn starts_character(self, byte: u8) -> bool {
         match self {
-            Self::Bytes => false,
+            Self::Bytes | Self::Utf8 => false,
             Self::Big5 => matches!(byte, 0xa1..=0xf9),
             Self::Gbk | Self::Gb18030 => matches!(byte, 0x81..=0xfe),
             Self::Gb2312 => matches!(byte, 0xa1..=0xf7),
@@ -268,7 +307,7 @@ mod tests {
     use serde_json::{Map, Value as Json};
     use sha2::{Digest as _, Sha256};
 
-    use super::Charset;
+    use super::{Characters, Charset};
 
     /// `PDO::quote()`, which the recordings hold.
     fn quote(value: &[u8], charset: Charset, no_backslash_escapes: bool) -> Vec<u8> {
@@ -288,6 +327,17 @@ mod tests {
 
     fn hex(bytes: &[u8]) -> String {
         bytes.iter().map(|byte| format!("{byte:02x}")).collect()
+    }
+
+    /// The bytes that the recorders make their strings of three bytes
+    /// (`three`) and of four bytes (`four`) from.
+    fn alphabet(key: &str) -> Vec<u8> {
+        mysqlnd()[key]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|byte| u8::try_from(byte.as_u64().unwrap()).unwrap())
+            .collect()
     }
 
     fn bytes(hex: &Json) -> Vec<u8> {
@@ -321,15 +371,6 @@ mod tests {
     /// string of one byte and of two bytes, and of the strings of three
     /// and four bytes of the alphabets `three` and `four` of the recording.
     fn digests(charset: Charset, no_backslash_escapes: bool) -> Json {
-        let recording = mysqlnd();
-        let alphabet = |key: &str| -> Vec<u8> {
-            recording[key]
-                .as_array()
-                .unwrap()
-                .iter()
-                .map(|byte| u8::try_from(byte.as_u64().unwrap()).unwrap())
-                .collect()
-        };
         let every: Vec<u8> = (0..=255).collect();
         let alphabets = [every.clone(), every, alphabet("three"), alphabet("four")];
         let mut digests = Map::new();
@@ -366,12 +407,12 @@ mod tests {
             .collect()
     }
 
-    /// SQL is `&str`: under a set with a `\` as the second byte of a
-    /// character, a quoted string reaches the server only if it is UTF-8.
+    /// SQL is `&str`: a quoted string reaches the server only if it is
+    /// UTF-8.
     #[test]
     fn a_quoted_string_that_is_not_utf8_is_a_hexadecimal_literal() {
-        let gbk = Charset::find("gbk").unwrap();
-        let literal = |charset: Charset, value: &[u8]| {
+        let literal = |name: &str, value: &[u8]| {
+            let charset = Charset::find(name).unwrap();
             String::from_utf8_lossy(&charset.quote(value, false)).into_owned()
         };
         assert_eq!(
@@ -383,72 +424,141 @@ mod tests {
                 "'\u{4e2d}\\'",
                 // UTF-8 whose last byte only looks like the start of a
                 // character of `gbk`: the escape puts a backslash between
-                // the bytes of the UTF-8 character.
-                "_gbk X'E4B8AD'",
-                "_gbk X'E4B8AD27204F5220313D31'",
-                // The same text in `gbk`, and bytes that are no character.
+                // the bytes of the UTF-8 character. The bytes are no text
+                // of `gbk`.
+                "X'E4B8AD'",
+                "X'E4B8AD27204F5220313D31'",
+                // The same text in `gbk`, and a byte that is no character.
                 "_gbk X'D6D027'",
-                "_gbk X'BF27'",
+                "X'BF27'",
+                // Every byte is a character of `latin1`.
+                "_latin1 X'E927'",
+                // Bytes that are not UTF-8 are no text of `utf8mb4`.
+                "'\u{e9}\\''",
+                "X'E927'",
+                // What text is under `euckr` is not known here.
+                "X'B0A127'",
             ],
             [
-                literal(gbk, b"a'b"),
-                literal(gbk, "\u{4e2d}\\".as_bytes()),
-                literal(gbk, "\u{4e2d}".as_bytes()),
-                literal(gbk, "\u{4e2d}' OR 1=1".as_bytes()),
-                literal(gbk, b"\xd6\xd0'"),
-                literal(gbk, b"\xbf'"),
+                literal("gbk", b"a'b"),
+                literal("gbk", "\u{4e2d}\\".as_bytes()),
+                literal("gbk", "\u{4e2d}".as_bytes()),
+                literal("gbk", "\u{4e2d}' OR 1=1".as_bytes()),
+                literal("gbk", b"\xd6\xd0'"),
+                literal("gbk", b"\xbf'"),
+                literal("latin1", b"\xe9'"),
+                literal("utf8mb4", "\u{e9}'".as_bytes()),
+                literal("utf8mb4", b"\xe9'"),
+                literal("euckr", b"\xb0\xa1'"),
             ]
         );
         assert_eq!(
             b"_cp932 X'955C27'".to_vec(),
             Charset::find("cp932").unwrap().quote(b"\x95\\'", true)
         );
-        // No ASCII byte is part of a character of these sets: the string
-        // is mysqlnd's, UTF-8 or not.
-        assert_eq!(
-            [b"'\xbf\\''".to_vec(), b"'\\\xbf\\''".to_vec()],
-            [
-                Charset::default().quote(b"\xbf'", false),
-                Charset::find("euckr").unwrap().quote(b"\xbf'", false)
-            ]
-        );
     }
 
-    /// Every literal of the sets with a `\` in a character is UTF-8, so
-    /// text made from it has its bytes.
+    /// Every literal is mysqlnd's quoted string or the hexadecimal digits
+    /// of the value, and it is UTF-8, so text made from it has its bytes.
     #[test]
-    fn a_literal_of_a_set_with_ascii_bytes_is_utf8() {
-        let recording = mysqlnd();
-        let alphabet: Vec<u8> = recording["three"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .map(|byte| u8::try_from(byte.as_u64().unwrap()).unwrap())
-            .collect();
+    fn every_literal_is_utf8() {
         let every: Vec<u8> = (0..=255).collect();
         let mut values = strings(1, &every);
         values.extend(strings(2, &every));
-        values.extend(strings(3, &alphabet));
+        values.extend(strings(3, &alphabet("three")));
         let mut wrong = Vec::new();
-        for name in ["big5", "cp932", "gb18030", "gbk", "sjis"] {
+        for (name, _) in mysqlnd()["quote"].as_object().unwrap() {
             let charset = Charset::find(name).unwrap();
             for value in &values {
                 for no_backslash_escapes in [false, true] {
                     let literal = charset.quote(value, no_backslash_escapes);
                     let as_mysqlnd = charset.quote_as_mysqlnd(value, no_backslash_escapes);
-                    let hexadecimal = format!("_{name} X'{}'", hex(value).to_uppercase());
+                    let digits = hex(value).to_uppercase();
                     let expected = if str::from_utf8(&as_mysqlnd).is_ok() {
-                        as_mysqlnd
+                        vec![as_mysqlnd]
                     } else {
-                        hexadecimal.into_bytes()
+                        vec![
+                            format!("_{name} X'{digits}'").into_bytes(),
+                            format!("X'{digits}'").into_bytes(),
+                        ]
                     };
-                    if literal != expected || str::from_utf8(&literal).is_err() {
+                    if !expected.contains(&literal) || str::from_utf8(&literal).is_err() {
                         wrong.push(format!("{name} {}", hex(value)));
                     }
                 }
             }
         }
         assert_eq!(Vec::<String>::new(), wrong);
+    }
+
+    /// The verdicts of the strings of two bytes as the recording has
+    /// them: the verdicts of the second bytes, and the first bytes that
+    /// have them.
+    fn rows(two: &str) -> Vec<(&str, String)> {
+        let mut rows: Vec<(&str, String)> = Vec::new();
+        for first in 0..256 {
+            let seconds = &two[first * 256..(first + 1) * 256];
+            if !rows.iter().any(|(known, _)| *known == seconds) {
+                rows.push((seconds, "0".repeat(256)));
+            }
+            for (known, firsts) in &mut rows {
+                if *known == seconds {
+                    firsts.replace_range(first..=first, "1");
+                }
+            }
+        }
+        rows
+    }
+
+    /// The strings that the server takes as a hexadecimal literal of a
+    /// set (`text` in the recording): every string of one and of two
+    /// bytes, and the samples of three and four.
+    #[test]
+    fn knows_the_text_of_a_set_as_the_server() {
+        let recording = mysqlnd();
+        let every: Vec<u8> = (0..=255).collect();
+        let mut read = Map::new();
+        let mut recorded = Map::new();
+        for (name, verdicts) in recording["text"].as_object().unwrap() {
+            let characters = Charset::find(name).unwrap().characters;
+            if matches!(
+                characters,
+                Characters::Euckr | Characters::Gb2312 | Characters::Ujis
+            ) {
+                // Not said here. The module takes ASCII as text, and so
+                // must the server.
+                let ascii = "1".repeat(128);
+                assert_eq!(
+                    [ascii.as_str(), ascii.as_str(), ascii.as_str()],
+                    [
+                        &verdicts["one"].as_str().unwrap()[..128],
+                        &verdicts["two"][0][0].as_str().unwrap()[..128],
+                        &verdicts["two"][0][1].as_str().unwrap()[..128],
+                    ],
+                    "{name}"
+                );
+                continue;
+            }
+            let verdicts_of = |values: Vec<Vec<u8>>| -> String {
+                values
+                    .iter()
+                    .map(|value| if characters.is_text(value) { '1' } else { '0' })
+                    .collect()
+            };
+            let digest = |verdicts: String| hex(&Sha256::digest(verdicts.as_bytes()));
+            read.insert(
+                name.clone(),
+                serde_json::json!({
+                    "one": verdicts_of(strings(1, &every)),
+                    "two": rows(&verdicts_of(strings(2, &every))),
+                    "three": digest(verdicts_of(strings(3, &alphabet("three")))),
+                    "four": digest(verdicts_of(strings(4, &alphabet("four")))),
+                }),
+            );
+            recorded.insert(name.clone(), verdicts.clone());
+        }
+        assert_eq!(31, read.len());
+        assert_eq!(Json::Object(recorded), Json::Object(read));
     }
 
     #[test]

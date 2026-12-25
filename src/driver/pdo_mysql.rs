@@ -43,10 +43,9 @@
 //!   `AUTO_INCREMENT` value of the last statement, and throws
 //!   `NoIdentityValue` when it is `0`.
 //! - `quote()` is `mysql_real_escape_string()` in single quotes, for the
-//!   character set of the connection. Under `big5`, `gbk`, `gb18030`,
-//!   `sjis` and `cp932` a quoted string that is not UTF-8 is a
-//!   hexadecimal literal of the set, because the SQL of this crate is
-//!   `&str` (`mysql_charset.rs`).
+//!   character set of the connection. A quoted string that is not UTF-8
+//!   is a hexadecimal literal with the same bytes, because the SQL of
+//!   this crate is `&str` (`mysql_charset.rs`).
 //! - The connection uses `utf8mb4` with the server's default collation
 //!   for it, as mysqlnd's does (`SET NAMES utf8mb4`), or the `charset`
 //!   parameter (`SET NAMES <charset>`). The name ends at a `;`, as the

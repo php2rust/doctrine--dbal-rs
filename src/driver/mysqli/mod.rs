@@ -25,6 +25,10 @@
 //! - The connection uses `utf8mb4` with the server's default collation
 //!   for it, or the `charset` parameter (`set_charset()`; a name mysqlnd
 //!   does not know fails with its error 2019).
+//! - `quote()` is `mysqli::real_escape_string()` in single quotes, for
+//!   that character set. A quoted string that is not UTF-8 is a
+//!   hexadecimal literal with the same bytes, because the SQL of this
+//!   crate is `&str` (`mysql_charset.rs`).
 //!
 //! What the port does not do (README.md, Differences): `persistent`
 //! connections are not kept between connections (the `host` check is
