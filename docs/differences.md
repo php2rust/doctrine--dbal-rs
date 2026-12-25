@@ -9,7 +9,8 @@ Review: tests and source compared with the PHP source on 2026-12-24
 assertions and the texts of every ported test with the PHP test, and Claude
 read those that it reported. Approved by the owner on 2026-12-25,
 with Nos. 32 and 52 to 55, which came with TLS. Nos. 56 and 57 came with
-the character sets of MySQL on the same day, after that approval.
+the character sets of MySQL on the same day, after that approval. The owner
+approved them on 2026-12-25 at 23:27 UTC.
 
 | No. | In PHP | In this port | Reason | Test |
 |---|---|---|---|---|
