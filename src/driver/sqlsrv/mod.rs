@@ -29,6 +29,7 @@ use super::{
     BoxFuture, Connection as DriverConnection, Driver as DriverInterface, NativeConnection,
     PlatformBox,
 };
+use crate::driver::blocking::blocking;
 use crate::{Exception, ServerVersionProvider};
 
 /// `$nativeConnection` is a sqlsrv connection resource.
@@ -111,7 +112,7 @@ impl DriverInterface for Driver {
         &'a self,
         params: &'a PhpArray,
     ) -> BoxFuture<'a, Result<Arc<dyn DriverConnection>, Exception>> {
-        Box::pin(async move {
+        blocking(move || {
             let server_name = server_name(params)?;
 
             let mut driver_options: Vec<(String, String)> = Vec::new();

@@ -20,6 +20,7 @@ use super::exception::{error, unknown_parameter_index};
 use super::result::Result as Oci8Result;
 use super::{ConvertPositionalToNamedPlaceholders, Handle, lock};
 use crate::driver::abstract_oracle_driver::oci_client::{Bind, OciCall, OciError};
+use crate::driver::blocking::blocking;
 use crate::driver::{BoxFuture, Result as DriverResult, Statement as DriverStatement};
 use crate::sql::Parser;
 use crate::{Exception, ParameterType};
@@ -151,6 +152,6 @@ impl DriverStatement for Statement {
     }
 
     fn execute(&mut self) -> BoxFuture<'_, Result<Box<dyn DriverResult>, Exception>> {
-        Box::pin(async move { Ok(Box::new(self.execute_now()?) as Box<dyn DriverResult>) })
+        blocking(move || Ok(Box::new(self.execute_now()?) as Box<dyn DriverResult>))
     }
 }

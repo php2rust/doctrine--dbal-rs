@@ -29,6 +29,8 @@ pub mod abstract_postgresql_driver;
 mod abstract_sqlite_driver;
 pub mod abstract_sqlserver_driver;
 pub mod api;
+#[cfg(feature = "blocking")]
+mod blocking;
 mod connection;
 pub mod enable_foreign_keys;
 mod fetch_utils;
@@ -49,6 +51,8 @@ pub mod pdo_pgsql;
 pub mod pdo_sqlite;
 #[cfg(feature = "pdo_sqlsrv")]
 pub mod pdo_sqlsrv;
+#[cfg(any(feature = "oci8", feature = "ibm_db2"))]
+mod persistent;
 #[cfg(feature = "pgsql")]
 pub mod pgsql;
 mod result;

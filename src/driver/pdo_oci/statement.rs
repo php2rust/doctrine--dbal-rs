@@ -21,6 +21,7 @@ use php2rs_compatibility_tools::value::{Key, Value};
 use super::result::Result as PdoResult;
 use super::{Pdo, pdo_error, statement_error};
 use crate::driver::abstract_oracle_driver::oci_client::{Bind, OciCall, OciError, Prepared};
+use crate::driver::blocking::blocking;
 use crate::driver::{BoxFuture, Result as DriverResult, Statement as DriverStatement};
 use crate::sql::{Parser, Visitor};
 use crate::{Exception, ParameterType};
@@ -249,6 +250,6 @@ impl DriverStatement for Statement {
     }
 
     fn execute(&mut self) -> BoxFuture<'_, Result<Box<dyn DriverResult>, Exception>> {
-        Box::pin(async move { Ok(Box::new(self.execute_now()?) as Box<dyn DriverResult>) })
+        blocking(move || Ok(Box::new(self.execute_now()?) as Box<dyn DriverResult>))
     }
 }

@@ -19,6 +19,7 @@ use php2rs_compatibility_tools::value::{Key, Value};
 use super::cli::{CliStatement, Param, SharedStatement, lock};
 use super::exception::{cannot_copy_stream_to_stream, statement_error};
 use super::result::Result as Db2Result;
+use crate::driver::blocking::blocking;
 use crate::driver::{BoxFuture, Result as DriverResult, Statement as DriverStatement};
 use crate::{Exception, ParameterType};
 
@@ -144,6 +145,6 @@ impl DriverStatement for Statement {
     }
 
     fn execute(&mut self) -> BoxFuture<'_, Result<Box<dyn DriverResult>, Exception>> {
-        Box::pin(async move { Ok(Box::new(self.execute_now()?) as Box<dyn DriverResult>) })
+        blocking(move || Ok(Box::new(self.execute_now()?) as Box<dyn DriverResult>))
     }
 }

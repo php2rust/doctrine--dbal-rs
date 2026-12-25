@@ -69,6 +69,7 @@ use super::{
     AbstractMySQLDriver, BoxFuture, Connection as DriverConnection, Driver as DriverInterface,
     NativeConnection, PlatformBox,
 };
+use crate::driver::blocking::blocking;
 use crate::{Exception, ServerVersionProvider};
 
 /// `$nativeConnection instanceof \mysqli`: whether a native connection
@@ -360,7 +361,7 @@ impl DriverInterface for Driver {
         &'a self,
         params: &'a PhpArray,
     ) -> BoxFuture<'a, Result<Arc<dyn DriverConnection>, Exception>> {
-        Box::pin(async move {
+        blocking(move || {
             let persistent = params
                 .get(&Key::from("persistent"))
                 .is_some_and(Value::is_truthy);

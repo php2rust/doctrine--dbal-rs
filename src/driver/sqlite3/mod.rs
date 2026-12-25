@@ -50,6 +50,7 @@ use super::{
     AbstractSQLiteDriver, BoxFuture, Connection as DriverConnection, Driver as DriverInterface,
     NativeConnection, PlatformBox,
 };
+use crate::driver::blocking::blocking;
 use crate::{Exception, ServerVersionProvider};
 
 /// `$nativeConnection instanceof \SQLite3`: whether a native connection
@@ -150,7 +151,7 @@ impl DriverInterface for Driver {
         &'a self,
         params: &'a PhpArray,
     ) -> BoxFuture<'a, Result<Arc<dyn DriverConnection>, Exception>> {
-        Box::pin(async move {
+        blocking(move || {
             let is_memory = isset(params, "memory").is_some_and(Value::is_truthy);
 
             let filename: Vec<u8> = if let Some(path) = isset(params, "path") {

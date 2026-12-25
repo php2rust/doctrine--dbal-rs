@@ -63,6 +63,7 @@ use super::{
     AbstractPostgreSQLDriver, BoxFuture, Connection as DriverConnection, Driver as DriverInterface,
     NativeConnection, PlatformBox, Result as DriverResult, Statement as DriverStatement,
 };
+use crate::driver::blocking::blocking;
 use crate::sql::{Parser, Visitor};
 use crate::{Exception, ParameterType, ServerVersionProvider};
 
@@ -261,7 +262,7 @@ impl DriverInterface for Driver {
         &'a self,
         params: &'a PhpArray,
     ) -> BoxFuture<'a, Result<Arc<dyn DriverConnection>, Exception>> {
-        Box::pin(async move {
+        blocking(move || {
             for key in ["user", "password"] {
                 if let Some(value) = isset(params, key)
                     && !matches!(value, Value::String(_))
@@ -307,7 +308,7 @@ impl DriverInterface for Driver {
             // DSN support (passing client_encoding via the 'options'
             // param breaks pgbouncer support).
             if let Some(charset) = dsn_value(params, "charset") {
-                connection.exec(&format!("SET NAMES '{charset}'")).await?;
+                connection.exec_now(&format!("SET NAMES '{charset}'"))?;
             }
 
             Ok(Arc::new(connection) as Arc<dyn DriverConnection>)
@@ -543,12 +544,29 @@ fn transaction_statement(connection: &mut PgConn, sql: &str) -> Result<(), Excep
         .map_err(|e| pdo_exception(&e))
 }
 
+impl PdoConnection {
+    /// `PDO::exec()`.
+    fn exec_now(&self, sql: &str) -> Result<i64, Exception> {
+        if sql.is_empty() {
+            return Err(empty_statement("exec", "statement"));
+        }
+        let outcome = lock(&self.pdo.connection)
+            .exec(sql)
+            .map_err(|e| pdo_exception(&e))?;
+        Ok(if outcome.tuples {
+            0
+        } else {
+            atol(outcome.cmd_tuples().as_bytes())
+        })
+    }
+}
+
 impl DriverConnection for PdoConnection {
     fn prepare<'a>(
         &'a self,
         sql: &'a str,
     ) -> BoxFuture<'a, Result<Box<dyn DriverStatement>, Exception>> {
-        Box::pin(async move {
+        blocking(move || {
             if sql.is_empty() {
                 return Err(empty_statement("prepare", "query"));
             }
@@ -564,7 +582,7 @@ impl DriverConnection for PdoConnection {
         &'a self,
         sql: &'a str,
     ) -> BoxFuture<'a, Result<Box<dyn DriverResult>, Exception>> {
-        Box::pin(async move {
+        blocking(move || {
             if sql.is_empty() {
                 return Err(empty_statement("query", "query"));
             }
@@ -595,22 +613,11 @@ impl DriverConnection for PdoConnection {
     }
 
     fn exec<'a>(&'a self, sql: &'a str) -> BoxFuture<'a, Result<i64, Exception>> {
-        Box::pin(async move {
-            if sql.is_empty() {
-                return Err(empty_statement("exec", "statement"));
-            }
-            let mut connection = lock(&self.pdo.connection);
-            let outcome = connection.exec(sql).map_err(|e| pdo_exception(&e))?;
-            Ok(if outcome.tuples {
-                0
-            } else {
-                atol(outcome.cmd_tuples().as_bytes())
-            })
-        })
+        blocking(move || self.exec_now(sql))
     }
 
     fn last_insert_id(&self) -> BoxFuture<'_, Result<Value, Exception>> {
-        Box::pin(async move {
+        blocking(move || {
             let mut connection = lock(&self.pdo.connection);
             match connection.exec("SELECT LASTVAL()") {
                 Ok(outcome) if outcome.tuples => {
@@ -648,7 +655,7 @@ impl DriverConnection for PdoConnection {
     }
 
     fn begin_transaction(&self) -> BoxFuture<'_, Result<(), Exception>> {
-        Box::pin(async move {
+        blocking(move || {
             let mut connection = lock(&self.pdo.connection);
             if connection.in_transaction() {
                 return Err(pdo_message("There is already an active transaction"));
@@ -658,7 +665,7 @@ impl DriverConnection for PdoConnection {
     }
 
     fn commit(&self) -> BoxFuture<'_, Result<(), Exception>> {
-        Box::pin(async move {
+        blocking(move || {
             let mut connection = lock(&self.pdo.connection);
             if !connection.in_transaction() {
                 return Err(pdo_message("There is no active transaction"));
@@ -668,7 +675,7 @@ impl DriverConnection for PdoConnection {
     }
 
     fn roll_back(&self) -> BoxFuture<'_, Result<(), Exception>> {
-        Box::pin(async move {
+        blocking(move || {
             let mut connection = lock(&self.pdo.connection);
             if !connection.in_transaction() {
                 return Err(pdo_message("There is no active transaction"));
@@ -680,7 +687,7 @@ impl DriverConnection for PdoConnection {
     /// `PDO::ATTR_SERVER_VERSION`: the server's `server_version`
     /// parameter.
     fn get_server_version(&self) -> BoxFuture<'_, Result<String, Exception>> {
-        Box::pin(async move {
+        blocking(move || {
             let connection = lock(&self.pdo.connection);
             Ok(connection
                 .parameter_status("server_version")
@@ -791,7 +798,7 @@ impl DriverStatement for PdoStatement {
     }
 
     fn execute(&mut self) -> BoxFuture<'_, Result<Box<dyn DriverResult>, Exception>> {
-        Box::pin(async move {
+        blocking(move || {
             // `PQexecParams()` gets as many parameters as were bound.
             let params: Vec<Param> = (0..self.bound.len())
                 .map(|index| {

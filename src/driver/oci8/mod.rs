@@ -7,8 +7,8 @@
 //! `connect()` passes `user`, `password` and the Easy Connect string of
 //! the parameters to `oci_connect()` (`oci_pconnect()` when `persistent`,
 //! `oci_new_connect()` with the `exclusive` driver option; not both):
-//! `oci_connect()` gives the open connection of the same arguments again,
-//! `oci_pconnect()` the process's. Without `charset` the client speaks
+//! `oci_connect()` gives the thread's open connection of the same arguments
+//! again, `oci_pconnect()` a free one that the process keeps. Without `charset` the client speaks
 //! `US7ASCII` (a character outside ASCII is `?`); any `charset` is spoken
 //! as UTF-8. `sessionMode` only tells connections apart.
 //!
@@ -36,6 +36,7 @@ pub use initialize_session::InitializeSession;
 
 #[cfg(feature = "oci8")]
 mod driver {
+    use std::cell::RefCell;
     use std::sync::{Arc, Mutex, MutexGuard, PoisonError, Weak};
 
     use php2rs_compatibility_tools::value::{Key, PhpArray, Value};
@@ -45,6 +46,8 @@ mod driver {
     use crate::driver::abstract_oracle_driver::AbstractOracleDriver;
     use crate::driver::abstract_oracle_driver::oci_client::{ConnectOptions, OciConnection};
     use crate::driver::api::ExceptionConverter;
+    use crate::driver::blocking::blocking;
+    use crate::driver::persistent::PersistentConnections;
     use crate::driver::{
         BoxFuture, Connection as DriverConnection, Driver as DriverInterface, NativeConnection,
         PlatformBox,
@@ -102,21 +105,17 @@ mod driver {
     /// string, charset and session mode.
     type ConnectKey = [String; 5];
 
-    /// The connections `oci_connect()` gives again for the same arguments
-    /// while they are open.
-    static SHARED: Mutex<Vec<(ConnectKey, Weak<Mutex<Oci8Connection>>)>> = Mutex::new(Vec::new());
+    thread_local! {
+        /// The connections `oci_connect()` gives again for the same
+        /// arguments while they are open. PHP shares them in one request, so
+        /// a request on another thread has connections of its own.
+        static SHARED: RefCell<Vec<(ConnectKey, Weak<Mutex<Oci8Connection>>)>> =
+            const { RefCell::new(Vec::new()) };
+    }
 
     /// The connections of `oci_pconnect()`: open for the process.
-    static PERSISTENT: Mutex<Vec<(ConnectKey, Arc<Mutex<Oci8Connection>>)>> =
-        Mutex::new(Vec::new());
-
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "keeps the state of a lock poisoned by a panic elsewhere: PHP has no locks to poison"
-    )]
-    fn registry<T>(registry: &Mutex<T>) -> MutexGuard<'_, T> {
-        registry.lock().unwrap_or_else(PoisonError::into_inner)
-    }
+    static PERSISTENT: PersistentConnections<ConnectKey, Mutex<Oci8Connection>> =
+        PersistentConnections::new();
 
     /// A new session (`oci_new_connect()`).
     fn open(key: &ConnectKey) -> Result<Arc<Mutex<Oci8Connection>>, Exception> {
@@ -134,29 +133,18 @@ mod driver {
     /// `oci_connect()`: the open connection of the same arguments, or a
     /// new one.
     fn shared(key: &ConnectKey) -> Result<Arc<Mutex<Oci8Connection>>, Exception> {
-        let mut shared = registry(&SHARED);
-        shared.retain(|(_, connection)| connection.strong_count() > 0);
-        if let Some(connection) = shared
-            .iter()
-            .find(|(known, _)| known == key)
-            .and_then(|(_, connection)| connection.upgrade())
-        {
+        let known = SHARED.with_borrow_mut(|shared| {
+            shared.retain(|(_, connection)| connection.strong_count() > 0);
+            shared
+                .iter()
+                .find(|(known, _)| known == key)
+                .and_then(|(_, connection)| connection.upgrade())
+        });
+        if let Some(connection) = known {
             return Ok(connection);
         }
         let connection = open(key)?;
-        shared.push((key.clone(), Arc::downgrade(&connection)));
-        Ok(connection)
-    }
-
-    /// `oci_pconnect()`: the process's connection of the same arguments,
-    /// or a new one kept open.
-    fn persistent(key: &ConnectKey) -> Result<Arc<Mutex<Oci8Connection>>, Exception> {
-        let mut persistent = registry(&PERSISTENT);
-        if let Some((_, connection)) = persistent.iter().find(|(known, _)| known == key) {
-            return Ok(Arc::clone(connection));
-        }
-        let connection = open(key)?;
-        persistent.push((key.clone(), Arc::clone(&connection)));
+        SHARED.with_borrow_mut(|shared| shared.push((key.clone(), Arc::downgrade(&connection))));
         Ok(connection)
     }
 
@@ -183,7 +171,7 @@ mod driver {
             &'a self,
             params: &'a PhpArray,
         ) -> BoxFuture<'a, Result<Arc<dyn DriverConnection>, Exception>> {
-            Box::pin(async move {
+            blocking(move || {
                 let connect_string = self.get_easy_connect_string(params)?;
 
                 let persistent = params
@@ -215,7 +203,7 @@ mod driver {
                     session_mode,
                 ];
                 let resource = if persistent {
-                    self::persistent(&key)?
+                    PERSISTENT.get(&key, open)?
                 } else if exclusive {
                     open(&key)?
                 } else {

@@ -33,7 +33,8 @@ mysql = { version = "28.0.4", default-features = false, features = ["minimal-rus
 # load can run where PHP code reads a property (doctrine--orm-rs PLAN.md,
 # D1). SQLite is bundled, as in sqlx.
 rusqlite = { version = "0.43.0", default-features = false, features = ["bundled"], optional = true }
-# The console's runtime.
+# The console's runtime, and what the drivers tell the runtime of the
+# program when they block (src/driver/blocking.rs).
 tokio = { version = "1.54.1", features = ["rt", "rt-multi-thread"], optional = true }
 sha1 = "0.11"
 sha2 = "0.11"
@@ -75,8 +76,11 @@ futures-executor = { version = "0.3", default-features = false, features = ["std
 # SQLite is on by default. A program for another database turns it off with
 # `default-features = false`, and then does not build SQLite.
 default = ["pdo_sqlite", "sqlite3"]
+# What the drivers below have in common: their clients block. Each of them
+# turns it on.
+blocking = ["dep:tokio"]
 # The pdo_sqlite driver (Driver\PDO\SQLite\Driver).
-pdo_sqlite = ["dep:rusqlite"]
+pdo_sqlite = ["blocking", "dep:rusqlite"]
 # The sqlite3 driver (Driver\SQLite3\Driver), on the same `rusqlite` crate.
 sqlite3 = ["pdo_sqlite"]
 # The `Tools\Console` commands, on symfony-console (upstream suggests
@@ -84,12 +88,13 @@ sqlite3 = ["pdo_sqlite"]
 console = ["dep:symfony-console", "dep:tokio"]
 # The pdo_mysql driver (the `mysql` crate; it does the RSA exchange of
 # caching_sha2_password without TLS, the default of MySQL 8.4).
-pdo_mysql = ["dep:mysql", "dep:rustls", "dep:tempfile"]
+pdo_mysql = ["blocking", "dep:mysql", "dep:rustls", "dep:tempfile"]
 # The mysqli driver (Driver\Mysqli\Driver), on the same `mysql` crate.
-mysqli = ["dep:mysql", "dep:rustls", "dep:tempfile"]
+mysqli = ["blocking", "dep:mysql", "dep:rustls", "dep:tempfile"]
 # The pdo_pgsql driver (Driver\PDO\PgSQL\Driver) over TCP or a Unix socket,
 # on blocking std sockets (each call finishes when it is first polled).
 pdo_pgsql = [
+    "blocking",
     "dep:postgres-protocol",
     "dep:bytes",
     "dep:fallible-iterator",
@@ -99,16 +104,16 @@ pdo_pgsql = [
 # The pgsql driver (Driver\PgSQL\Driver), on the same libpq calls.
 pgsql = ["pdo_pgsql"]
 # The sqlsrv driver (Driver\SQLSrv\Driver), on tiberius.
-sqlsrv = ["dep:tiberius", "dep:tracing", "dep:futures-util", "dep:futures-executor"]
+sqlsrv = ["blocking", "dep:tiberius", "dep:tracing", "dep:futures-util", "dep:futures-executor"]
 # The pdo_sqlsrv driver (Driver\PDO\SQLSrv\Driver), on the same client.
 pdo_sqlsrv = ["sqlsrv"]
 # The oci8 driver (Driver\OCI8\Driver), on oracledb.
-oci8 = ["dep:oracledb"]
+oci8 = ["blocking", "dep:oracledb"]
 # The pdo_oci driver (Driver\PDO\OCI\Driver), on the same client.
 pdo_oci = ["oci8"]
 # The ibm_db2 driver (Driver\IBMDB2\Driver), on odbc-api over IBM's CLI
 # driver (libodbc linked to Db2's libdb2o, see README.md).
-ibm_db2 = ["dep:odbc-api", "dep:ouroboros"]
+ibm_db2 = ["blocking", "dep:odbc-api", "dep:ouroboros"]
 
 [dev-dependencies]
 # Certificates for the TLS server in the tests of the PostgreSQL protocol.
@@ -117,7 +122,7 @@ tempfile = "3.27"
 psr-container = { workspace = true }
 php2rs-compatibility-tools = { workspace = true, features = ["value", "vectors"] }
 serde_json = "1.0.154"
-tokio = { version = "1.54.1", features = ["macros", "rt", "sync"] }
+tokio = { version = "1.54.1", features = ["macros", "rt", "rt-multi-thread", "sync"] }
 
 [lints]
 workspace = true

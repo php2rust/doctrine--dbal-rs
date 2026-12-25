@@ -12,6 +12,7 @@ use super::cli::CliConnection;
 use super::exception::{connection_error, last_statement_error, prepare_failed};
 use super::statement::Statement;
 use crate::Exception;
+use crate::driver::blocking::blocking;
 use crate::driver::{
     BoxFuture, Connection as DriverConnection, NativeConnection, Result as DriverResult,
     Statement as DriverStatement,
@@ -54,14 +55,14 @@ impl DriverConnection for Connection {
         &'a self,
         sql: &'a str,
     ) -> BoxFuture<'a, Result<Box<dyn DriverStatement>, Exception>> {
-        Box::pin(async move { Ok(Box::new(self.prepare_now(sql)?) as Box<dyn DriverStatement>) })
+        blocking(move || Ok(Box::new(self.prepare_now(sql)?) as Box<dyn DriverStatement>))
     }
 
     fn query<'a>(
         &'a self,
         sql: &'a str,
     ) -> BoxFuture<'a, Result<Box<dyn DriverResult>, Exception>> {
-        Box::pin(async move {
+        blocking(move || {
             let mut statement = self.prepare_now(sql)?;
             Ok(Box::new(statement.execute_now()?) as Box<dyn DriverResult>)
         })
@@ -73,7 +74,7 @@ impl DriverConnection for Connection {
 
     /// `db2_exec()` and `db2_num_rows()`.
     fn exec<'a>(&'a self, sql: &'a str) -> BoxFuture<'a, Result<i64, Exception>> {
-        Box::pin(async move {
+        blocking(move || {
             self.connection
                 .exec(sql)
                 .map_err(|error| last_statement_error(&error))
@@ -82,16 +83,14 @@ impl DriverConnection for Connection {
 
     /// `db2_last_insert_id()`.
     fn last_insert_id(&self) -> BoxFuture<'_, Result<Value, Exception>> {
-        Box::pin(async move {
-            match self.connection.last_insert_id() {
-                Ok(Some(id)) => Ok(Value::String(PhpString::from(id))),
-                Ok(None) | Err(_) => Err(Exception::no_identity_value(None)),
-            }
+        blocking(move || match self.connection.last_insert_id() {
+            Ok(Some(id)) => Ok(Value::String(PhpString::from(id))),
+            Ok(None) | Err(_) => Err(Exception::no_identity_value(None)),
         })
     }
 
     fn begin_transaction(&self) -> BoxFuture<'_, Result<(), Exception>> {
-        Box::pin(async move {
+        blocking(move || {
             self.connection
                 .set_autocommit(false)
                 .map_err(|error| connection_error(&error))
@@ -99,7 +98,7 @@ impl DriverConnection for Connection {
     }
 
     fn commit(&self) -> BoxFuture<'_, Result<(), Exception>> {
-        Box::pin(async move {
+        blocking(move || {
             self.connection
                 .commit()
                 .map_err(|error| connection_error(&error))?;
@@ -110,7 +109,7 @@ impl DriverConnection for Connection {
     }
 
     fn roll_back(&self) -> BoxFuture<'_, Result<(), Exception>> {
-        Box::pin(async move {
+        blocking(move || {
             self.connection
                 .rollback()
                 .map_err(|error| connection_error(&error))?;
@@ -122,7 +121,7 @@ impl DriverConnection for Connection {
 
     /// `db2_server_info()->DBMS_VER`.
     fn get_server_version(&self) -> BoxFuture<'_, Result<String, Exception>> {
-        Box::pin(async move {
+        blocking(move || {
             self.connection
                 .server_version()
                 .map_err(|error| connection_error(&error))

@@ -277,8 +277,10 @@ same calls (`tests/parser_vectors.rs`); 4.5.0 refused some long ones.
   - Any `charset` other than none is spoken as UTF-8; without one the
     client speaks `US7ASCII`, as OCI does.
   - oci8's shared connections (`oci_connect()` with the same arguments)
-    are shared within the process while one is open; persistent ones for
-    the life of the process.
+    are shared within a thread while one is open; persistent ones stay
+    open for the life of the process, and another thread gets one when
+    nobody uses it. Two requests on one thread of an asynchronous server
+    still share: give the driver option `exclusive` there.
   - A pdo_oci LOB stream reads the column's locator; the streams of
     earlier rows read the latest row's LOB, as pdo_oci's do.
   - The recorded vectors are taken as a user without `DBA`: oci8 describes
@@ -396,6 +398,13 @@ same calls (`tests/parser_vectors.rs`); 4.5.0 refused some long ones.
   platform connect when needed, as in PHP, by polling once. The drivers
   here do not wait; a connection or a driver that does gives
   `Unsupported` until `connect()` is awaited.
+- The clients behind the drivers block their thread. On tokio's
+  multi-thread runtime each call runs in `block_in_place()`
+  (`src/driver/blocking.rs`), so the worker first gives its other tasks to
+  another thread and a slow query, or one that waits for a lock, holds up
+  its own request only. The call still finishes at the first poll. On a
+  current-thread runtime it blocks the runtime; in a `LocalSet` on a
+  multi-thread runtime `block_in_place()` panics.
 - `executeQuery()`'s optional `$qcp` is a separate method,
   `execute_query_with_profile()`. ConnectionTest's cache test mocks
   `QueryCacheProfile` (a value here): it gives the profile the key
