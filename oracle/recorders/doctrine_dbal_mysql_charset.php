@@ -25,6 +25,18 @@
 //                      many it reads as the same string ("same"), as
 //                      another string ("changed") and as SQL with a syntax
 //                      error ("broken": the quote does not hold).
+//   text    for each set but utf8 and utf8mb4, whose text is UTF-8: the
+//           strings that the server takes as a hexadecimal literal of the
+//           set (SELECT HEX(_gbk X'..')); it refuses the others with the
+//           error 1300. A verdict is "1" (taken) or "0".
+//           one    the verdicts of every string of one byte.
+//           two    the strings of two bytes, as pairs of [the verdicts of
+//                  the 256 second bytes, the first bytes that have these
+//                  verdicts ("1")], in the order of the first bytes.
+//           three  SHA-256 of the verdicts of every string of three bytes
+//                  of $three.
+//           four   SHA-256 of the verdicts of every string of four bytes
+//                  of $four.
 //
 // mysqli::real_escape_string() must give what PDO::quote() gives for
 // every string; the recorder stops if it does not.
@@ -210,6 +222,56 @@ foreach ($names as $name => $outcome) {
     $quote[$name] = $entry;
 }
 
+// ---- text -------------------------------------------------------------------
+/** Whether the server takes the string as a hexadecimal literal of the set. */
+function is_text(mysqli $mysqli, string $name, string $string): bool
+{
+    // The alias: mysqlnd keeps every column name it has seen until the
+    // script ends.
+    $result = $mysqli->query("SELECT HEX(_$name X'" . bin2hex($string) . "') AS h");
+    if ($result === false) {
+        if ($mysqli->errno !== 1300) {
+            fwrite(STDERR, "_$name X'" . bin2hex($string) . "': $mysqli->error\n");
+            exit(1);
+        }
+
+        return false;
+    }
+    $read = $result->fetch_row()[0];
+    $result->free();
+    if (strtolower((string) $read) !== bin2hex($string)) {
+        fwrite(STDERR, "the server reads _$name X'" . bin2hex($string) . "' as $read\n");
+        exit(1);
+    }
+
+    return true;
+}
+
+$text = [];
+foreach (array_keys($quote) as $name) {
+    $name = (string) $name;
+    if ($name === 'utf8' || $name === 'utf8mb4') {
+        continue;
+    }
+    $mysqli = native();
+    $mysqli->set_charset($name);
+    $verdicts = ['1' => '', '2' => '', '3' => '', '4' => ''];
+    foreach (strings($three, $four) as $key => $string) {
+        $verdicts[$key] .= is_text($mysqli, $name, $string) ? '1' : '0';
+    }
+    $two = [];
+    foreach (str_split($verdicts['2'], 256) as $first => $seconds) {
+        $two[$seconds] ??= str_repeat('0', 256);
+        $two[$seconds][$first] = '1';
+    }
+    $text[$name] = [
+        'one' => $verdicts['1'],
+        'two' => array_map(null, array_keys($two), array_values($two)),
+        'three' => hash('sha256', $verdicts['3']),
+        'four' => hash('sha256', $verdicts['4']),
+    ];
+}
+
 echo json_encode([
     'php' => PHP_VERSION,
     'server' => pdo('utf8mb4')->query('SELECT VERSION()')->fetchColumn(),
@@ -218,4 +280,5 @@ echo json_encode([
     'names' => $names,
     'dsn' => $dsn,
     'quote' => $quote,
+    'text' => $text,
 ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR), "\n";
