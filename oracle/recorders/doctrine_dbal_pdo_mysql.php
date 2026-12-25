@@ -420,6 +420,16 @@ namespace {
         outcome(static fn () => mysql(['password' => 2])->executeQuery('SELECT 1')->fetchOne()),
         outcome(static fn () => mysql(['charset' => 'latin1'])->executeQuery("SELECT @@character_set_client, @@character_set_results, 'é'")->fetchNumeric()),
         outcome(static fn () => mysql()->executeQuery('SELECT @@character_set_client, @@collation_connection, @@sql_mode = @@GLOBAL.sql_mode, @@time_zone')->fetchNumeric()),
+        outcome(static fn () => mysql(['charset' => 'no_such_charset'])->executeQuery('SELECT 1')->fetchOne()),
+        // The DSN's value ends at the `;`: the rest is not SQL.
+        outcome(static fn () => mysql(['charset' => 'utf8mb4; SET @x = 1'])->executeQuery('SELECT @@character_set_client, @x')->fetchNumeric()),
+        // quote() for the character set of the connection: the server
+        // reads the string back.
+        outcome(static function () {
+            $conn = mysql(['charset' => 'GBK']);
+
+            return $conn->executeQuery('SELECT @@character_set_client, HEX(' . $conn->quote("\xbf' OR 1=1 -- ") . ')')->fetchNumeric();
+        }),
     ];
 
     echo json_encode([
