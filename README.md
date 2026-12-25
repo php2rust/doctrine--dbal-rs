@@ -38,7 +38,8 @@ the logging middleware logs to the psr/log port,
 the list of the differences from PHP in [docs/differences.md](docs/differences.md)
 and the test manifest `parity/doctrine/dbal.tsv` (`ported`, `n/a` or
 `pending` for every upstream test). The drivers are synchronous, as
-PHP's are (each call is done when its future is first polled): SQLite on
+PHP's are (each call is done when its future is first polled), except `pdo_pgsql`
+with the connection parameter `async` (Async connections, below): SQLite on
 rusqlite (`pdo_sqlite` and `sqlite3`, on by default;
 `default-features = false` turns them off), MySQL on the `mysql` crate (`pdo_mysql`, behind the `pdo_mysql`
 cargo feature, so that the default build has no MySQL client) and
@@ -97,6 +98,29 @@ python scripts/classes.py check      # parity/classes/ against parity/sources.ts
 `full` and `port_check.py` also run clippy and the tests with
 `--all-features` (the `console` commands and the `pdo_mysql` and
 `pdo_pgsql` drivers and their tests).
+
+## Async connections
+
+With the connection parameter `async` (`"async" => true`, or `?async=1` in
+a URL), a `pdo_pgsql` connection uses Tokio's sockets: a query that waits
+for the server gives its thread back, so one thread can wait for many
+connections. The other drivers ignore the parameter and block.
+
+- The connection needs a Tokio runtime with its I/O and time drivers
+  (`enable_all()`), and must be used on the runtime that opened it.
+- Code that polls a call once gets no result, such as a lazy load of the ORM
+  where a property is read. Use a blocking connection there.
+- `QueryBuilder::get_sql()` of a `SELECT` needs the platform: await
+  `Connection::get_database_platform()` first. The methods that execute the
+  query do that.
+- A caller can drop a call that waits. The next call first reads the rest of
+  its answer, so it waits until the server has finished that query. Do not
+  go on with a transaction in which you dropped a call: the server may have
+  executed it.
+
+Very short queries on a server on the same computer are faster on blocking
+connections, because the threads of the kernel do the waiting. The async
+mode needs few threads: 6 in the place of 518 for 500 connections.
 
 ## Live MySQL tests
 
@@ -182,6 +206,7 @@ process-wide lock.
 A `pgsql://` URL (`pgsql://postgres:postgres@127.0.0.1:5432/doctrine_tests`)
 runs the same tests on the pgsql driver, with the Functional/Driver/PgSQL
 tests; build them with `--features pgsql` (or `--all-features`).
+Add `?async=1` to a `postgres://` URL to run them on an async connection.
 `DBAL_TEST_PGSQL_URL` is not in `test_util::SERVERS`: the general
 functional suite does not run on PostgreSQL yet. Stop the server with `docker rm -f dbal-pgsql`.
 
