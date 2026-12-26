@@ -15,7 +15,8 @@
 //! - A bound value is converted as PDO does for its type: `null` and
 //!   `NULL` bind SQL NULL; a bool binds `t` or `f` (`BOOLEAN` makes an int
 //!   a bool, `INTEGER` makes a bool an int); everything else binds
-//!   `(string) $value`. A parameter the statement does not have fails at
+//!   `(string) $value`, to its first NUL byte unless it is sent as bytes. A
+//!   parameter the statement does not have fails at
 //!   bind time with `SQLSTATE[HY093]`.
 //! - Values come back as `pdo_pgsql` converts the text of their type:
 //!   `bool` as a bool, `int2`, `int4`, `int8` and `oid` as an int, `float4`
@@ -765,7 +766,15 @@ fn bind_param(value: &Value, r#type: ParameterType) -> Result<Param, Exception> 
         (_, ParameterType::Null) | (Value::Null, _) => None,
         (Value::Bool(b), _) => Some(if *b { b"t".to_vec() } else { b"f".to_vec() }),
         (other, _) => Some(bound_string(other)?),
-    };
+    }
+    .map(|mut text| {
+        // A text parameter has no length in `PQexecParams()`: libpq reads it
+        // as a C string.
+        if !binary && let Some(end) = text.iter().position(|&byte| byte == 0) {
+            text.truncate(end);
+        }
+        text
+    });
     Ok(Param {
         binary: binary && text.is_some(),
         value: text,
@@ -953,6 +962,13 @@ mod tests {
             Some(b"0".to_vec())
         );
         assert_eq!(text(&Value::Int(5), ParameterType::Null), None);
+        let with_nul = Value::string("a\0b");
+        assert_eq!(text(&with_nul, ParameterType::String), Some(b"a".to_vec()));
+        assert_eq!(text(&with_nul, ParameterType::Integer), Some(b"a".to_vec()));
+        assert_eq!(
+            text(&with_nul, ParameterType::LargeObject),
+            Some(b"a\0b".to_vec())
+        );
         assert!(
             bind_param(&Value::string("x"), ParameterType::LargeObject)
                 .unwrap()
