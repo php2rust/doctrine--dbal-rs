@@ -39,6 +39,24 @@ async fn platform_and_server_version() {
     );
 }
 
+/// PHP 8.4.27 gives `a` for each text parameter here: libpq reads it as a C
+/// string.
+#[tokio::test]
+async fn a_text_parameter_ends_at_its_first_nul_byte() {
+    let Some(connection) = pgsql_support::pdo_pgsql("a_text_parameter_ends_at_nul").await else {
+        return;
+    };
+    let value = connection
+        .fetch_one(
+            "SELECT ?::text",
+            &PhpArray::list([Value::string("a\0b")]),
+            &ParameterTypes::new(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(value, Some(Value::string("a")));
+}
+
 #[tokio::test]
 async fn values_and_parameters() {
     let Some(connection) = pgsql_support::pdo_pgsql("values_and_parameters").await else {
