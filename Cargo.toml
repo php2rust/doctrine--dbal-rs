@@ -35,7 +35,7 @@ mysql_async = { version = "0.37.1", default-features = false, features = ["minim
 # The pdo_sqlite driver: a synchronous SQLite connection, so that a lazy
 # load can run where PHP code reads a property (doctrine--orm-rs PLAN.md,
 # D1). SQLite is bundled, as in sqlx.
-rusqlite = { version = "0.43.0", default-features = false, features = ["bundled"], optional = true }
+rusqlite = { version = "0.43.0", default-features = false, features = ["bundled", "cache"], optional = true }
 # The console's runtime, and what the drivers tell the runtime of the
 # program when they block (src/driver/blocking.rs).
 tokio = { version = "1.54.1", features = ["rt", "rt-multi-thread"], optional = true }

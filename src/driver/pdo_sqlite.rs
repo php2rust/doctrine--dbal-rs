@@ -385,6 +385,22 @@ fn first_statement<'c>(
         .map_err(|e| pdo_exception(&e))
 }
 
+/// The only statement of `sql`, which the connection keeps when it is
+/// dropped: [`run`] then takes the statement that [`prepare`] made, as PDO
+/// prepares a statement one time. `None` when `sql` is not exactly one
+/// correct statement; [`first_statement`] tells what it is.
+fn kept_statement<'c>(
+    connection: &'c rusqlite::Connection,
+    sql: &str,
+) -> Option<rusqlite::CachedStatement<'c>> {
+    // The cache trims the SQL as Rust does. SQLite refuses the white space
+    // that is not ASCII.
+    if sql.trim().len() != sql.trim_ascii().len() {
+        return None;
+    }
+    connection.prepare_cached(sql).ok()
+}
+
 fn prepare(connection: &rusqlite::Connection, sql: &str) -> Result<Prepared, Exception> {
     let mut placeholders = Placeholders::default();
     let Ok(()) = Parser::new(false).parse(sql.as_bytes(), &mut placeholders);
@@ -396,15 +412,21 @@ fn prepare(connection: &rusqlite::Connection, sql: &str) -> Result<Prepared, Exc
             .map_err(|_| Exception::new(Exception::UNSUPPORTED, "SQL that is not UTF-8"))?;
         (rewritten, placeholders.names)
     };
-    let (parameter_count, columns) = match first_statement(connection, &sql)? {
-        Some(statement) => (
-            statement.parameter_count(),
-            match statement.column_count() {
-                0 => Vec::new(),
-                _ => column_names::column_names(connection, &sql).map_err(|e| pdo_exception(&e))?,
-            },
-        ),
-        None => (0, Vec::new()),
+    let describe = |statement: &rusqlite::Statement<'_>| -> Result<_, Exception> {
+        let columns = match statement.column_count() {
+            0 => Vec::new(),
+            _ => column_names::column_names(connection, &sql).map_err(|e| pdo_exception(&e))?,
+        };
+        Ok((statement.parameter_count(), columns))
+    };
+    // A kept statement of an earlier call can know an old schema.
+    connection.flush_prepared_statement_cache();
+    let (parameter_count, columns) = if let Some(statement) = kept_statement(connection, &sql) {
+        describe(&statement)?
+    } else if let Some(statement) = first_statement(connection, &sql)? {
+        describe(&statement)?
+    } else {
+        (0, Vec::new())
     };
     Ok(Prepared {
         sql,
@@ -429,6 +451,33 @@ pub(crate) fn changes(connection: &rusqlite::Connection) -> i64 {
     i64::try_from(connection.changes()).unwrap_or(i64::MAX)
 }
 
+/// Binds the arguments, runs the statement and reads its rows.
+fn rows(
+    statement: &mut rusqlite::Statement<'_>,
+    arguments: &[Bound],
+) -> Result<VecDeque<Vec<Value>>, Exception> {
+    for (index, argument) in arguments.iter().enumerate() {
+        statement
+            .raw_bind_parameter(index + 1, argument)
+            .map_err(|e| pdo_exception(&e))?;
+    }
+    let mut values = VecDeque::new();
+    let mut rows = statement.raw_query();
+    while let Some(row) = rows.next().map_err(|e| pdo_exception(&e))? {
+        // The first step prepares the statement again after a change of the
+        // schema, so the count is known only here.
+        let count = row.as_ref().column_count();
+        let mut row_values = Vec::with_capacity(count);
+        for index in 0..count {
+            row_values.push(column_value(
+                row.get_ref(index).map_err(|e| pdo_exception(&e))?,
+            ));
+        }
+        values.push_back(row_values);
+    }
+    Ok(values)
+}
+
 /// Runs the first statement of `sql` with its arguments and reads its rows
 /// into a result.
 fn run(
@@ -437,25 +486,13 @@ fn run(
     arguments: &[Bound],
     columns: Vec<PhpString>,
 ) -> Result<Box<dyn DriverResult>, Exception> {
-    let mut values = VecDeque::new();
-    if let Some(mut statement) = first_statement(connection, sql)? {
-        for (index, argument) in arguments.iter().enumerate() {
-            statement
-                .raw_bind_parameter(index + 1, argument)
-                .map_err(|e| pdo_exception(&e))?;
-        }
-        let count = statement.column_count();
-        let mut rows = statement.raw_query();
-        while let Some(row) = rows.next().map_err(|e| pdo_exception(&e))? {
-            let mut row_values = Vec::with_capacity(count);
-            for index in 0..count {
-                row_values.push(column_value(
-                    row.get_ref(index).map_err(|e| pdo_exception(&e))?,
-                ));
-            }
-            values.push_back(row_values);
-        }
-    }
+    let values = if let Some(mut statement) = kept_statement(connection, sql) {
+        rows(&mut statement, arguments)?
+    } else if let Some(mut statement) = first_statement(connection, sql)? {
+        rows(&mut statement, arguments)?
+    } else {
+        VecDeque::new()
+    };
     let row_count = if values.is_empty() {
         changes(connection)
     } else {
@@ -759,7 +796,7 @@ impl DriverResult for PdoResult {
     fn fetch_associative(&mut self) -> Result<Option<PhpArray>, Exception> {
         self.fetched = true;
         Ok(self.rows.pop_front().map(|row| {
-            let mut array = PhpArray::new();
+            let mut array = PhpArray::with_capacity(row.len());
             for (name, value) in self.columns.iter().zip(row) {
                 array.insert(Key::from(name.clone()), value);
             }

@@ -187,6 +187,7 @@ mod parser_test;
 mod parser_vectors;
 mod pdo_mysql_vectors;
 mod pdo_pgsql_live_test;
+mod pdo_sqlite_statements;
 mod pdo_sqlite_vectors;
 mod pgsql_notify_vectors;
 mod pgsql_vectors;
