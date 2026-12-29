@@ -13,7 +13,7 @@ ENV RUSTUP_HOME=/home/dbcli/.rustup CARGO_HOME=/home/dbcli/.cargo PATH=/home/dbc
     RUSTFLAGS="-L /usr/local/lib" LD_LIBRARY_PATH=/home/dbcli/sqllib/lib64 DB2INSTANCE=dbcli \
     CARGO_TARGET_DIR=/target
 # The toolchain of rust-toolchain.toml.
-RUN curl -fsSL https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain 1.100.1 \
+RUN curl -fsSL https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain 1.101.0 \
     && mkdir -p /home/dbcli/.cargo/registry /home/dbcli/.cargo/git
 WORKDIR /work
 ENTRYPOINT []
