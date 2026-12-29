@@ -1,0 +1,3358 @@
+{
+    "cases": [
+        {
+            "name": "variables",
+            "driver": "pdo_pgsql",
+            "params": [],
+            "variables": {
+                "PGHOST": "127.0.0.1",
+                "PGPORT": "%PORT%",
+                "PGUSER": "eu",
+                "PGPASSWORD": "ep",
+                "PGDATABASE": "ed"
+            },
+            "files": [],
+            "result": {
+                "connections": [
+                    {
+                        "startup": [
+                            [
+                                "user",
+                                "root"
+                            ],
+                            [
+                                "database",
+                                "ed"
+                            ]
+                        ],
+                        "password": null
+                    }
+                ],
+                "message": "SQLSTATE[08006] [7] connection to server at \"127.0.0.1\", port %PORT% failed: fe_sendauth: no password supplied",
+                "stderr": ""
+            }
+        },
+        {
+            "name": "variables",
+            "driver": "pgsql",
+            "params": [],
+            "variables": {
+                "PGHOST": "127.0.0.1",
+                "PGPORT": "%PORT%",
+                "PGUSER": "eu",
+                "PGPASSWORD": "ep",
+                "PGDATABASE": "ed"
+            },
+            "files": [],
+            "result": {
+                "connections": [
+                    {
+                        "startup": [
+                            [
+                                "user",
+                                "eu"
+                            ],
+                            [
+                                "database",
+                                "postgres"
+                            ]
+                        ],
+                        "password": "ep"
+                    }
+                ],
+                "message": "pg_connect(): Unable to connect to PostgreSQL server: connection to server at \"127.0.0.1\", port %PORT% failed: FATAL:  no",
+                "stderr": ""
+            }
+        },
+        {
+            "name": "variables and a user",
+            "driver": "pdo_pgsql",
+            "params": {
+                "user": "u",
+                "password": "p"
+            },
+            "variables": {
+                "PGHOST": "127.0.0.1",
+                "PGPORT": "%PORT%",
+                "PGUSER": "eu",
+                "PGPASSWORD": "ep",
+                "PGDATABASE": "ed"
+            },
+            "files": [],
+            "result": {
+                "connections": [
+                    {
+                        "startup": [
+                            [
+                                "user",
+                                "u"
+                            ],
+                            [
+                                "database",
+                                "ed"
+                            ]
+                        ],
+                        "password": "p"
+                    }
+                ],
+                "message": "SQLSTATE[08006] [7] connection to server at \"127.0.0.1\", port %PORT% failed: FATAL:  no",
+                "stderr": ""
+            }
+        },
+        {
+            "name": "variables and a user",
+            "driver": "pgsql",
+            "params": {
+                "user": "u",
+                "password": "p"
+            },
+            "variables": {
+                "PGHOST": "127.0.0.1",
+                "PGPORT": "%PORT%",
+                "PGUSER": "eu",
+                "PGPASSWORD": "ep",
+                "PGDATABASE": "ed"
+            },
+            "files": [],
+            "result": {
+                "connections": [
+                    {
+                        "startup": [
+                            [
+                                "user",
+                                "u"
+                            ],
+                            [
+                                "database",
+                                "postgres"
+                            ]
+                        ],
+                        "password": "p"
+                    }
+                ],
+                "message": "pg_connect(): Unable to connect to PostgreSQL server: connection to server at \"127.0.0.1\", port %PORT% failed: FATAL:  no",
+                "stderr": ""
+            }
+        },
+        {
+            "name": "variables and a database",
+            "driver": "pdo_pgsql",
+            "params": {
+                "user": "u",
+                "password": "p",
+                "dbname": "d"
+            },
+            "variables": {
+                "PGHOST": "127.0.0.1",
+                "PGPORT": "%PORT%",
+                "PGUSER": "eu",
+                "PGPASSWORD": "ep",
+                "PGDATABASE": "ed"
+            },
+            "files": [],
+            "result": {
+                "connections": [
+                    {
+                        "startup": [
+                            [
+                                "user",
+                                "u"
+                            ],
+                            [
+                                "database",
+                                "d"
+                            ]
+                        ],
+                        "password": "p"
+                    }
+                ],
+                "message": "SQLSTATE[08006] [7] connection to server at \"127.0.0.1\", port %PORT% failed: FATAL:  no",
+                "stderr": ""
+            }
+        },
+        {
+            "name": "variables and a database",
+            "driver": "pgsql",
+            "params": {
+                "user": "u",
+                "password": "p",
+                "dbname": "d"
+            },
+            "variables": {
+                "PGHOST": "127.0.0.1",
+                "PGPORT": "%PORT%",
+                "PGUSER": "eu",
+                "PGPASSWORD": "ep",
+                "PGDATABASE": "ed"
+            },
+            "files": [],
+            "result": {
+                "connections": [
+                    {
+                        "startup": [
+                            [
+                                "user",
+                                "u"
+                            ],
+                            [
+                                "database",
+                                "d"
+                            ]
+                        ],
+                        "password": "p"
+                    }
+                ],
+                "message": "pg_connect(): Unable to connect to PostgreSQL server: connection to server at \"127.0.0.1\", port %PORT% failed: FATAL:  no",
+                "stderr": ""
+            }
+        },
+        {
+            "name": "empty variables",
+            "driver": "pdo_pgsql",
+            "params": [],
+            "variables": {
+                "PGPORT": "%PORT%",
+                "PGHOST": "127.0.0.1",
+                "PGUSER": "",
+                "PGPASSWORD": "",
+                "PGDATABASE": "",
+                "PGOPTIONS": "",
+                "PGAPPNAME": "",
+                "PGTZ": "",
+                "PGGEQO": "",
+                "PGCONNECT_TIMEOUT": "",
+                "PGHOSTADDR": ""
+            },
+            "files": [],
+            "result": {
+                "connections": [
+                    {
+                        "startup": [
+                            [
+                                "user",
+                                "root"
+                            ],
+                            [
+                                "database",
+                                "root"
+                            ],
+                            [
+                                "timezone",
+                                ""
+                            ],
+                            [
+                                "geqo",
+                                ""
+                            ]
+                        ],
+                        "password": null
+                    }
+                ],
+                "message": "SQLSTATE[08006] [7] connection to server at \"127.0.0.1\", port %PORT% failed: fe_sendauth: no password supplied",
+                "stderr": ""
+            }
+        },
+        {
+            "name": "empty variables",
+            "driver": "pgsql",
+            "params": [],
+            "variables": {
+                "PGPORT": "%PORT%",
+                "PGHOST": "127.0.0.1",
+                "PGUSER": "",
+                "PGPASSWORD": "",
+                "PGDATABASE": "",
+                "PGOPTIONS": "",
+                "PGAPPNAME": "",
+                "PGTZ": "",
+                "PGGEQO": "",
+                "PGCONNECT_TIMEOUT": "",
+                "PGHOSTADDR": ""
+            },
+            "files": [],
+            "result": {
+                "connections": [
+                    {
+                        "startup": null,
+                        "password": null
+                    }
+                ],
+                "message": "pg_connect(): Unable to connect to PostgreSQL server: connection to server at \"127.0.0.1\", port %PORT% failed: invalid integer value \"\" for connection option \"connect_timeout\"",
+                "stderr": ""
+            }
+        },
+        {
+            "name": "session variables",
+            "driver": "pdo_pgsql",
+            "params": {
+                "user": "u",
+                "dbname": "d",
+                "password": "p"
+            },
+            "variables": {
+                "PGHOST": "127.0.0.1",
+                "PGPORT": "%PORT%",
+                "PGOPTIONS": "-c geqo=off",
+                "PGAPPNAME": "app",
+                "PGCLIENTENCODING": "LATIN1",
+                "PGTZ": "UTC",
+                "PGDATESTYLE": "ISO",
+                "PGGEQO": "on"
+            },
+            "files": [],
+            "result": {
+                "connections": [
+                    {
+                        "startup": [
+                            [
+                                "user",
+                                "u"
+                            ],
+                            [
+                                "database",
+                                "d"
+                            ],
+                            [
+                                "options",
+                                "-c geqo=off"
+                            ],
+                            [
+                                "application_name",
+                                "app"
+                            ],
+                            [
+                                "client_encoding",
+                                "LATIN1"
+                            ],
+                            [
+                                "datestyle",
+                                "ISO"
+                            ],
+                            [
+                                "timezone",
+                                "UTC"
+                            ],
+                            [
+                                "geqo",
+                                "on"
+                            ]
+                        ],
+                        "password": "p"
+                    }
+                ],
+                "message": "SQLSTATE[08006] [7] connection to server at \"127.0.0.1\", port %PORT% failed: FATAL:  no",
+                "stderr": ""
+            }
+        },
+        {
+            "name": "session variables",
+            "driver": "pgsql",
+            "params": {
+                "user": "u",
+                "dbname": "d",
+                "password": "p"
+            },
+            "variables": {
+                "PGHOST": "127.0.0.1",
+                "PGPORT": "%PORT%",
+                "PGOPTIONS": "-c geqo=off",
+                "PGAPPNAME": "app",
+                "PGCLIENTENCODING": "LATIN1",
+                "PGTZ": "UTC",
+                "PGDATESTYLE": "ISO",
+                "PGGEQO": "on"
+            },
+            "files": [],
+            "result": {
+                "connections": [
+                    {
+                        "startup": [
+                            [
+                                "user",
+                                "u"
+                            ],
+                            [
+                                "database",
+                                "d"
+                            ],
+                            [
+                                "options",
+                                "-c geqo=off"
+                            ],
+                            [
+                                "application_name",
+                                "app"
+                            ],
+                            [
+                                "client_encoding",
+                                "LATIN1"
+                            ],
+                            [
+                                "datestyle",
+                                "ISO"
+                            ],
+                            [
+                                "timezone",
+                                "UTC"
+                            ],
+                            [
+                                "geqo",
+                                "on"
+                            ]
+                        ],
+                        "password": "p"
+                    }
+                ],
+                "message": "pg_connect(): Unable to connect to PostgreSQL server: connection to server at \"127.0.0.1\", port %PORT% failed: FATAL:  no",
+                "stderr": ""
+            }
+        },
+        {
+            "name": "default session variables",
+            "driver": "pdo_pgsql",
+            "params": {
+                "user": "u",
+                "dbname": "d",
+                "password": "p"
+            },
+            "variables": {
+                "PGHOST": "127.0.0.1",
+                "PGPORT": "%PORT%",
+                "PGTZ": "Default",
+                "PGDATESTYLE": "default",
+                "PGGEQO": "DEFAULT"
+            },
+            "files": [],
+            "result": {
+                "connections": [
+                    {
+                        "startup": [
+                            [
+                                "user",
+                                "u"
+                            ],
+                            [
+                                "database",
+                                "d"
+                            ]
+                        ],
+                        "password": "p"
+                    }
+                ],
+                "message": "SQLSTATE[08006] [7] connection to server at \"127.0.0.1\", port %PORT% failed: FATAL:  no",
+                "stderr": ""
+            }
+        },
+        {
+            "name": "default session variables",
+            "driver": "pgsql",
+            "params": {
+                "user": "u",
+                "dbname": "d",
+                "password": "p"
+            },
+            "variables": {
+                "PGHOST": "127.0.0.1",
+                "PGPORT": "%PORT%",
+                "PGTZ": "Default",
+                "PGDATESTYLE": "default",
+                "PGGEQO": "DEFAULT"
+            },
+            "files": [],
+            "result": {
+                "connections": [
+                    {
+                        "startup": [
+                            [
+                                "user",
+                                "u"
+                            ],
+                            [
+                                "database",
+                                "d"
+                            ]
+                        ],
+                        "password": "p"
+                    }
+                ],
+                "message": "pg_connect(): Unable to connect to PostgreSQL server: connection to server at \"127.0.0.1\", port %PORT% failed: FATAL:  no",
+                "stderr": ""
+            }
+        },
+        {
+            "name": "application name",
+            "driver": "pdo_pgsql",
+            "params": {
+                "user": "u",
+                "dbname": "d",
+                "password": "p",
+                "application_name": "mine"
+            },
+            "variables": {
+                "PGHOST": "127.0.0.1",
+                "PGPORT": "%PORT%",
+                "PGAPPNAME": "app"
+            },
+            "files": [],
+            "result": {
+                "connections": [
+                    {
+                        "startup": [
+                            [
+                                "user",
+                                "u"
+                            ],
+                            [
+                                "database",
+                                "d"
+                            ],
+                            [
+                                "application_name",
+                                "mine"
+                            ]
+                        ],
+                        "password": "p"
+                    }
+                ],
+                "message": "SQLSTATE[08006] [7] connection to server at \"127.0.0.1\", port %PORT% failed: FATAL:  no",
+                "stderr": ""
+            }
+        },
+        {
+            "name": "application name",
+            "driver": "pgsql",
+            "params": {
+                "user": "u",
+                "dbname": "d",
+                "password": "p",
+                "application_name": "mine"
+            },
+            "variables": {
+                "PGHOST": "127.0.0.1",
+                "PGPORT": "%PORT%",
+                "PGAPPNAME": "app"
+            },
+            "files": [],
+            "result": {
+                "connections": [
+                    {
+                        "startup": [
+                            [
+                                "user",
+                                "u"
+                            ],
+                            [
+                                "database",
+                                "d"
+                            ],
+                            [
+                                "application_name",
+                                "app"
+                            ]
+                        ],
+                        "password": "p"
+                    }
+                ],
+                "message": "pg_connect(): Unable to connect to PostgreSQL server: connection to server at \"127.0.0.1\", port %PORT% failed: FATAL:  no",
+                "stderr": ""
+            }
+        },
+        {
+            "name": "host address",
+            "driver": "pdo_pgsql",
+            "params": {
+                "user": "u",
+                "dbname": "d",
+                "password": "p",
+                "host": "nohost.invalid"
+            },
+            "variables": {
+                "PGHOSTADDR": "127.0.0.1",
+                "PGPORT": "%PORT%"
+            },
+            "files": [],
+            "result": {
+                "connections": [
+                    {
+                        "startup": [
+                            [
+                                "user",
+                                "u"
+                            ],
+                            [
+                                "database",
+                                "d"
+                            ]
+                        ],
+                        "password": "p"
+                    }
+                ],
+                "message": "SQLSTATE[08006] [7] connection to server at \"127.0.0.1\", port %PORT% failed: FATAL:  no",
+                "stderr": ""
+            }
+        },
+        {
+            "name": "host address",
+            "driver": "pgsql",
+            "params": {
+                "user": "u",
+                "dbname": "d",
+                "password": "p",
+                "host": "nohost.invalid"
+            },
+            "variables": {
+                "PGHOSTADDR": "127.0.0.1",
+                "PGPORT": "%PORT%"
+            },
+            "files": [],
+            "result": {
+                "connections": [
+                    {
+                        "startup": [
+                            [
+                                "user",
+                                "u"
+                            ],
+                            [
+                                "database",
+                                "d"
+                            ]
+                        ],
+                        "password": "p"
+                    }
+                ],
+                "message": "pg_connect(): Unable to connect to PostgreSQL server: connection to server at \"127.0.0.1\", port %PORT% failed: FATAL:  no",
+                "stderr": ""
+            }
+        },
+        {
+            "name": "port is a text",
+            "driver": "pdo_pgsql",
+            "params": {
+                "user": "u",
+                "dbname": "d"
+            },
+            "variables": {
+                "PGHOST": "127.0.0.1",
+                "PGPORT": "abc"
+            },
+            "files": [],
+            "result": {
+                "connections": [],
+                "message": "SQLSTATE[08006] [7] invalid integer value \"abc\" for connection option \"port\"",
+                "stderr": ""
+            }
+        },
+        {
+            "name": "port is a text",
+            "driver": "pgsql",
+            "params": {
+                "user": "u",
+                "dbname": "d"
+            },
+            "variables": {
+                "PGHOST": "127.0.0.1",
+                "PGPORT": "abc"
+            },
+            "files": [],
+            "result": {
+                "connections": [],
+                "message": "pg_connect(): Unable to connect to PostgreSQL server: invalid integer value \"abc\" for connection option \"port\"",
+                "stderr": ""
+            }
+        },
+        {
+            "name": "port is too large",
+            "driver": "pdo_pgsql",
+            "params": {
+                "user": "u",
+                "dbname": "d"
+            },
+            "variables": {
+                "PGHOST": "127.0.0.1",
+                "PGPORT": "70000"
+            },
+            "files": [],
+            "result": {
+                "connections": [],
+                "message": "SQLSTATE[08006] [7] invalid port number: \"70000\"",
+                "stderr": ""
+            }
+        },
+        {
+            "name": "port is too large",
+            "driver": "pgsql",
+            "params": {
+                "user": "u",
+                "dbname": "d"
+            },
+            "variables": {
+                "PGHOST": "127.0.0.1",
+                "PGPORT": "70000"
+            },
+            "files": [],
+            "result": {
+                "connections": [],
+                "message": "pg_connect(): Unable to connect to PostgreSQL server: invalid port number: \"70000\"",
+                "stderr": ""
+            }
+        },
+        {
+            "name": "port is 0",
+            "driver": "pdo_pgsql",
+            "params": {
+                "user": "u",
+                "dbname": "d"
+            },
+            "variables": {
+                "PGHOST": "127.0.0.1",
+                "PGPORT": "0"
+            },
+            "files": [],
+            "result": {
+                "connections": [],
+                "message": "SQLSTATE[08006] [7] invalid port number: \"0\"",
+                "stderr": ""
+            }
+        },
+        {
+            "name": "port is 0",
+            "driver": "pgsql",
+            "params": {
+                "user": "u",
+                "dbname": "d"
+            },
+            "variables": {
+                "PGHOST": "127.0.0.1",
+                "PGPORT": "0"
+            },
+            "files": [],
+            "result": {
+                "connections": [],
+                "message": "pg_connect(): Unable to connect to PostgreSQL server: invalid port number: \"0\"",
+                "stderr": ""
+            }
+        },
+        {
+            "name": "port with spaces",
+            "driver": "pdo_pgsql",
+            "params": {
+                "user": "u",
+                "dbname": "d",
+                "password": "p"
+            },
+            "variables": {
+                "PGHOST": "127.0.0.1",
+                "PGPORT": " %PORT% "
+            },
+            "files": [],
+            "result": {
+                "connections": [
+                    {
+                        "startup": [
+                            [
+                                "user",
+                                "u"
+                            ],
+                            [
+                                "database",
+                                "d"
+                            ]
+                        ],
+                        "password": "p"
+                    }
+                ],
+                "message": "SQLSTATE[08006] [7] connection to server at \"127.0.0.1\", port  %PORT%  failed: FATAL:  no",
+                "stderr": ""
+            }
+        },
+        {
+            "name": "port with spaces",
+            "driver": "pgsql",
+            "params": {
+                "user": "u",
+                "dbname": "d",
+                "password": "p"
+            },
+            "variables": {
+                "PGHOST": "127.0.0.1",
+                "PGPORT": " %PORT% "
+            },
+            "files": [],
+            "result": {
+                "connections": [
+                    {
+                        "startup": [
+                            [
+                                "user",
+                                "u"
+                            ],
+                            [
+                                "database",
+                                "d"
+                            ]
+                        ],
+                        "password": "p"
+                    }
+                ],
+                "message": "pg_connect(): Unable to connect to PostgreSQL server: connection to server at \"127.0.0.1\", port  %PORT%  failed: FATAL:  no",
+                "stderr": ""
+            }
+        },
+        {
+            "name": "timeout is a text",
+            "driver": "pdo_pgsql",
+            "params": {
+                "user": "u",
+                "dbname": "d"
+            },
+            "variables": {
+                "PGHOST": "127.0.0.1",
+                "PGPORT": "%PORT%",
+                "PGCONNECT_TIMEOUT": "1x"
+            },
+            "files": [],
+            "result": {
+                "connections": [
+                    {
+                        "startup": [
+                            [
+                                "user",
+                                "u"
+                            ],
+                            [
+                                "database",
+                                "d"
+                            ]
+                        ],
+                        "password": null
+                    }
+                ],
+                "message": "SQLSTATE[08006] [7] connection to server at \"127.0.0.1\", port %PORT% failed: fe_sendauth: no password supplied",
+                "stderr": ""
+            }
+        },
+        {
+            "name": "timeout is a text",
+            "driver": "pgsql",
+            "params": {
+                "user": "u",
+                "dbname": "d"
+            },
+            "variables": {
+                "PGHOST": "127.0.0.1",
+                "PGPORT": "%PORT%",
+                "PGCONNECT_TIMEOUT": "1x"
+            },
+            "files": [],
+            "result": {
+                "connections": [
+                    {
+                        "startup": null,
+                        "password": null
+                    }
+                ],
+                "message": "pg_connect(): Unable to connect to PostgreSQL server: connection to server at \"127.0.0.1\", port %PORT% failed: invalid integer value \"1x\" for connection option \"connect_timeout\"",
+                "stderr": ""
+            }
+        },
+        {
+            "name": "timeout",
+            "driver": "pdo_pgsql",
+            "params": {
+                "user": "u",
+                "dbname": "d",
+                "password": "p"
+            },
+            "variables": {
+                "PGHOST": "127.0.0.1",
+                "PGPORT": "%PORT%",
+                "PGCONNECT_TIMEOUT": " 10 "
+            },
+            "files": [],
+            "result": {
+                "connections": [
+                    {
+                        "startup": [
+                            [
+                                "user",
+                                "u"
+                            ],
+                            [
+                                "database",
+                                "d"
+                            ]
+                        ],
+                        "password": "p"
+                    }
+                ],
+                "message": "SQLSTATE[08006] [7] connection to server at \"127.0.0.1\", port %PORT% failed: FATAL:  no",
+                "stderr": ""
+            }
+        },
+        {
+            "name": "timeout",
+            "driver": "pgsql",
+            "params": {
+                "user": "u",
+                "dbname": "d",
+                "password": "p"
+            },
+            "variables": {
+                "PGHOST": "127.0.0.1",
+                "PGPORT": "%PORT%",
+                "PGCONNECT_TIMEOUT": " 10 "
+            },
+            "files": [],
+            "result": {
+                "connections": [
+                    {
+                        "startup": [
+                            [
+                                "user",
+                                "u"
+                            ],
+                            [
+                                "database",
+                                "d"
+                            ]
+                        ],
+                        "password": "p"
+                    }
+                ],
+                "message": "pg_connect(): Unable to connect to PostgreSQL server: connection to server at \"127.0.0.1\", port %PORT% failed: FATAL:  no",
+                "stderr": ""
+            }
+        },
+        {
+            "name": "channel binding required",
+            "driver": "pdo_pgsql",
+            "params": {
+                "user": "u",
+                "dbname": "d",
+                "password": "p"
+            },
+            "variables": {
+                "PGHOST": "127.0.0.1",
+                "PGPORT": "%PORT%",
+                "PGCHANNELBINDING": "require"
+            },
+            "files": [],
+            "result": {
+                "connections": [
+                    {
+                        "startup": [
+                            [
+                                "user",
+                                "u"
+                            ],
+                            [
+                                "database",
+                                "d"
+                            ]
+                        ],
+                        "password": null
+                    }
+                ],
+                "message": "SQLSTATE[08006] [7] connection to server at \"127.0.0.1\", port %PORT% failed: channel binding required but not supported by server's authentication request",
+                "stderr": ""
+            }
+        },
+        {
+            "name": "channel binding required",
+            "driver": "pgsql",
+            "params": {
+                "user": "u",
+                "dbname": "d",
+                "password": "p"
+            },
+            "variables": {
+                "PGHOST": "127.0.0.1",
+                "PGPORT": "%PORT%",
+                "PGCHANNELBINDING": "require"
+            },
+            "files": [],
+            "result": {
+                "connections": [
+                    {
+                        "startup": [
+                            [
+                                "user",
+                                "u"
+                            ],
+                            [
+                                "database",
+                                "d"
+                            ]
+                        ],
+                        "password": null
+                    }
+                ],
+                "message": "pg_connect(): Unable to connect to PostgreSQL server: connection to server at \"127.0.0.1\", port %PORT% failed: channel binding required but not supported by server's authentication request",
+                "stderr": ""
+            }
+        },
+        {
+            "name": "channel binding unknown",
+            "driver": "pdo_pgsql",
+            "params": {
+                "user": "u",
+                "dbname": "d",
+                "password": "p"
+            },
+            "variables": {
+                "PGHOST": "127.0.0.1",
+                "PGPORT": "%PORT%",
+                "PGCHANNELBINDING": "other"
+            },
+            "files": [],
+            "result": {
+                "connections": [],
+                "message": "SQLSTATE[08006] [7] invalid channel_binding value: \"other\"",
+                "stderr": ""
+            }
+        },
+        {
+            "name": "channel binding unknown",
+            "driver": "pgsql",
+            "params": {
+                "user": "u",
+                "dbname": "d",
+                "password": "p"
+            },
+            "variables": {
+                "PGHOST": "127.0.0.1",
+                "PGPORT": "%PORT%",
+                "PGCHANNELBINDING": "other"
+            },
+            "files": [],
+            "result": {
+                "connections": [],
+                "message": "pg_connect(): Unable to connect to PostgreSQL server: invalid channel_binding value: \"other\"",
+                "stderr": ""
+            }
+        },
+        {
+            "name": "channel binding disabled",
+            "driver": "pdo_pgsql",
+            "params": {
+                "user": "u",
+                "dbname": "d",
+                "password": "p"
+            },
+            "variables": {
+                "PGHOST": "127.0.0.1",
+                "PGPORT": "%PORT%",
+                "PGCHANNELBINDING": "disable"
+            },
+            "files": [],
+            "result": {
+                "connections": [
+                    {
+                        "startup": [
+                            [
+                                "user",
+                                "u"
+                            ],
+                            [
+                                "database",
+                                "d"
+                            ]
+                        ],
+                        "password": "p"
+                    }
+                ],
+                "message": "SQLSTATE[08006] [7] connection to server at \"127.0.0.1\", port %PORT% failed: FATAL:  no",
+                "stderr": ""
+            }
+        },
+        {
+            "name": "channel binding disabled",
+            "driver": "pgsql",
+            "params": {
+                "user": "u",
+                "dbname": "d",
+                "password": "p"
+            },
+            "variables": {
+                "PGHOST": "127.0.0.1",
+                "PGPORT": "%PORT%",
+                "PGCHANNELBINDING": "disable"
+            },
+            "files": [],
+            "result": {
+                "connections": [
+                    {
+                        "startup": [
+                            [
+                                "user",
+                                "u"
+                            ],
+                            [
+                                "database",
+                                "d"
+                            ]
+                        ],
+                        "password": "p"
+                    }
+                ],
+                "message": "pg_connect(): Unable to connect to PostgreSQL server: connection to server at \"127.0.0.1\", port %PORT% failed: FATAL:  no",
+                "stderr": ""
+            }
+        },
+        {
+            "name": "two hosts",
+            "driver": "pdo_pgsql",
+            "params": {
+                "user": "u",
+                "dbname": "d",
+                "password": "p"
+            },
+            "variables": {
+                "PGHOST": "127.0.0.1,127.0.0.1",
+                "PGPORT": "1,%PORT%"
+            },
+            "files": [],
+            "result": {
+                "connections": [
+                    {
+                        "startup": [
+                            [
+                                "user",
+                                "u"
+                            ],
+                            [
+                                "database",
+                                "d"
+                            ]
+                        ],
+                        "password": "p"
+                    }
+                ],
+                "message": "SQLSTATE[08006] [7] connection to server at \"127.0.0.1\", port 1 failed: Connection refused\n\tIs the server running on that host and accepting TCP/IP connections?\nconnection to server at \"127.0.0.1\", port %PORT% failed: FATAL:  no",
+                "stderr": ""
+            }
+        },
+        {
+            "name": "two hosts",
+            "driver": "pgsql",
+            "params": {
+                "user": "u",
+                "dbname": "d",
+                "password": "p"
+            },
+            "variables": {
+                "PGHOST": "127.0.0.1,127.0.0.1",
+                "PGPORT": "1,%PORT%"
+            },
+            "files": [],
+            "result": {
+                "connections": [
+                    {
+                        "startup": [
+                            [
+                                "user",
+                                "u"
+                            ],
+                            [
+                                "database",
+                                "d"
+                            ]
+                        ],
+                        "password": "p"
+                    }
+                ],
+                "message": "pg_connect(): Unable to connect to PostgreSQL server: connection to server at \"127.0.0.1\", port 1 failed: Connection refused\n\tIs the server running on that host and accepting TCP/IP connections?\nconnection to server at \"127.0.0.1\", port %PORT% failed: FATAL:  no",
+                "stderr": ""
+            }
+        },
+        {
+            "name": "two hosts, one port",
+            "driver": "pdo_pgsql",
+            "params": {
+                "user": "u",
+                "dbname": "d",
+                "password": "p",
+                "host": "nohost.invalid,127.0.0.1"
+            },
+            "variables": {
+                "PGPORT": "%PORT%"
+            },
+            "files": [],
+            "result": {
+                "connections": [
+                    {
+                        "startup": [
+                            [
+                                "user",
+                                "u"
+                            ],
+                            [
+                                "database",
+                                "d"
+                            ]
+                        ],
+                        "password": "p"
+                    }
+                ],
+                "message": "SQLSTATE[08006] [7] could not translate host name \"nohost.invalid\" to address: Name or service not known\nconnection to server at \"127.0.0.1\", port %PORT% failed: FATAL:  no",
+                "stderr": ""
+            }
+        },
+        {
+            "name": "two hosts, one port",
+            "driver": "pgsql",
+            "params": {
+                "user": "u",
+                "dbname": "d",
+                "password": "p",
+                "host": "nohost.invalid,127.0.0.1"
+            },
+            "variables": {
+                "PGPORT": "%PORT%"
+            },
+            "files": [],
+            "result": {
+                "connections": [
+                    {
+                        "startup": [
+                            [
+                                "user",
+                                "u"
+                            ],
+                            [
+                                "database",
+                                "d"
+                            ]
+                        ],
+                        "password": "p"
+                    }
+                ],
+                "message": "pg_connect(): Unable to connect to PostgreSQL server: could not translate host name \"nohost.invalid\" to address: Name or service not known\nconnection to server at \"127.0.0.1\", port %PORT% failed: FATAL:  no",
+                "stderr": ""
+            }
+        },
+        {
+            "name": "two hosts, two addresses",
+            "driver": "pdo_pgsql",
+            "params": {
+                "user": "u",
+                "dbname": "d",
+                "password": "p",
+                "host": "a.invalid,b.invalid"
+            },
+            "variables": {
+                "PGHOSTADDR": ",127.0.0.1",
+                "PGPORT": "%PORT%"
+            },
+            "files": [],
+            "result": {
+                "connections": [
+                    {
+                        "startup": [
+                            [
+                                "user",
+                                "u"
+                            ],
+                            [
+                                "database",
+                                "d"
+                            ]
+                        ],
+                        "password": "p"
+                    }
+                ],
+                "message": "SQLSTATE[08006] [7] could not translate host name \"a.invalid\" to address: Name or service not known\nconnection to server at \"127.0.0.1\", port %PORT% failed: FATAL:  no",
+                "stderr": ""
+            }
+        },
+        {
+            "name": "two hosts, two addresses",
+            "driver": "pgsql",
+            "params": {
+                "user": "u",
+                "dbname": "d",
+                "password": "p",
+                "host": "a.invalid,b.invalid"
+            },
+            "variables": {
+                "PGHOSTADDR": ",127.0.0.1",
+                "PGPORT": "%PORT%"
+            },
+            "files": [],
+            "result": {
+                "connections": [
+                    {
+                        "startup": [
+                            [
+                                "user",
+                                "u"
+                            ],
+                            [
+                                "database",
+                                "d"
+                            ]
+                        ],
+                        "password": "p"
+                    }
+                ],
+                "message": "pg_connect(): Unable to connect to PostgreSQL server: could not translate host name \"a.invalid\" to address: Name or service not known\nconnection to server at \"127.0.0.1\", port %PORT% failed: FATAL:  no",
+                "stderr": ""
+            }
+        },
+        {
+            "name": "one host, two addresses",
+            "driver": "pdo_pgsql",
+            "params": {
+                "user": "u",
+                "dbname": "d",
+                "host": "a.invalid"
+            },
+            "variables": {
+                "PGHOSTADDR": "127.0.0.1,127.0.0.1",
+                "PGPORT": "%PORT%"
+            },
+            "files": [],
+            "result": {
+                "connections": [],
+                "message": "SQLSTATE[08006] [7] could not match 1 host names to 2 hostaddr values",
+                "stderr": ""
+            }
+        },
+        {
+            "name": "one host, two addresses",
+            "driver": "pgsql",
+            "params": {
+                "user": "u",
+                "dbname": "d",
+                "host": "a.invalid"
+            },
+            "variables": {
+                "PGHOSTADDR": "127.0.0.1,127.0.0.1",
+                "PGPORT": "%PORT%"
+            },
+            "files": [],
+            "result": {
+                "connections": [],
+                "message": "pg_connect(): Unable to connect to PostgreSQL server: could not match 1 host names to 2 hostaddr values",
+                "stderr": ""
+            }
+        },
+        {
+            "name": "encoding of the system",
+            "driver": "pdo_pgsql",
+            "params": {
+                "user": "u",
+                "dbname": "d",
+                "password": "p"
+            },
+            "variables": {
+                "PGHOST": "127.0.0.1",
+                "PGPORT": "%PORT%",
+                "PGCLIENTENCODING": "auto"
+            },
+            "files": [],
+            "result": {
+                "connections": [
+                    {
+                        "startup": [
+                            [
+                                "user",
+                                "u"
+                            ],
+                            [
+                                "database",
+                                "d"
+                            ],
+                            [
+                                "client_encoding",
+                                "SQL_ASCII"
+                            ]
+                        ],
+                        "password": "p"
+                    }
+                ],
+                "message": "SQLSTATE[08006] [7] connection to server at \"127.0.0.1\", port %PORT% failed: FATAL:  no",
+                "stderr": ""
+            }
+        },
+        {
+            "name": "encoding of the system",
+            "driver": "pgsql",
+            "params": {
+                "user": "u",
+                "dbname": "d",
+                "password": "p"
+            },
+            "variables": {
+                "PGHOST": "127.0.0.1",
+                "PGPORT": "%PORT%",
+                "PGCLIENTENCODING": "auto"
+            },
+            "files": [],
+            "result": {
+                "connections": [
+                    {
+                        "startup": [
+                            [
+                                "user",
+                                "u"
+                            ],
+                            [
+                                "database",
+                                "d"
+                            ],
+                            [
+                                "client_encoding",
+                                "SQL_ASCII"
+                            ]
+                        ],
+                        "password": "p"
+                    }
+                ],
+                "message": "pg_connect(): Unable to connect to PostgreSQL server: connection to server at \"127.0.0.1\", port %PORT% failed: FATAL:  no",
+                "stderr": ""
+            }
+        },
+        {
+            "name": "two hosts, three ports",
+            "driver": "pdo_pgsql",
+            "params": {
+                "user": "u",
+                "dbname": "d"
+            },
+            "variables": {
+                "PGHOST": "127.0.0.1,127.0.0.1",
+                "PGPORT": "1,2,3"
+            },
+            "files": [],
+            "result": {
+                "connections": [],
+                "message": "SQLSTATE[08006] [7] could not match 3 port numbers to 2 hosts",
+                "stderr": ""
+            }
+        },
+        {
+            "name": "two hosts, three ports",
+            "driver": "pgsql",
+            "params": {
+                "user": "u",
+                "dbname": "d"
+            },
+            "variables": {
+                "PGHOST": "127.0.0.1,127.0.0.1",
+                "PGPORT": "1,2,3"
+            },
+            "files": [],
+            "result": {
+                "connections": [],
+                "message": "pg_connect(): Unable to connect to PostgreSQL server: could not match 3 port numbers to 2 hosts",
+                "stderr": ""
+            }
+        },
+        {
+            "name": "password file",
+            "driver": "pdo_pgsql",
+            "params": {
+                "user": "u",
+                "dbname": "d"
+            },
+            "variables": {
+                "PGHOST": "127.0.0.1",
+                "PGPORT": "%PORT%"
+            },
+            "files": {
+                ".pgpass": {
+                    "text": "# text\nlocalhost:*:*:u:no\n127.0.0.1:%PORT%:d:u:a\\:b\\\\c\n*:*:*:*:last\n",
+                    "mode": "0600"
+                }
+            },
+            "result": {
+                "connections": [
+                    {
+                        "startup": [
+                            [
+                                "user",
+                                "u"
+                            ],
+                            [
+                                "database",
+                                "d"
+                            ]
+                        ],
+                        "password": "a:b\\c"
+                    }
+                ],
+                "message": "SQLSTATE[08006] [7] connection to server at \"127.0.0.1\", port %PORT% failed: FATAL:  no\npassword retrieved from file \"%HOME%/.pgpass\"",
+                "stderr": ""
+            }
+        },
+        {
+            "name": "password file",
+            "driver": "pgsql",
+            "params": {
+                "user": "u",
+                "dbname": "d"
+            },
+            "variables": {
+                "PGHOST": "127.0.0.1",
+                "PGPORT": "%PORT%"
+            },
+            "files": {
+                ".pgpass": {
+                    "text": "# text\nlocalhost:*:*:u:no\n127.0.0.1:%PORT%:d:u:a\\:b\\\\c\n*:*:*:*:last\n",
+                    "mode": "0600"
+                }
+            },
+            "result": {
+                "connections": [
+                    {
+                        "startup": [
+                            [
+                                "user",
+                                "u"
+                            ],
+                            [
+                                "database",
+                                "d"
+                            ]
+                        ],
+                        "password": "a:b\\c"
+                    }
+                ],
+                "message": "pg_connect(): Unable to connect to PostgreSQL server: connection to server at \"127.0.0.1\", port %PORT% failed: FATAL:  no\npassword retrieved from file \"%HOME%/.pgpass\"",
+                "stderr": ""
+            }
+        },
+        {
+            "name": "password file, wildcards",
+            "driver": "pdo_pgsql",
+            "params": {
+                "user": "u",
+                "dbname": "d"
+            },
+            "variables": {
+                "PGHOST": "127.0.0.1",
+                "PGPORT": "%PORT%"
+            },
+            "files": {
+                ".pgpass": {
+                    "text": "*:*:*:*:any:rest\n",
+                    "mode": "0600"
+                }
+            },
+            "result": {
+                "connections": [
+                    {
+                        "startup": [
+                            [
+                                "user",
+                                "u"
+                            ],
+                            [
+                                "database",
+                                "d"
+                            ]
+                        ],
+                        "password": "any"
+                    }
+                ],
+                "message": "SQLSTATE[08006] [7] connection to server at \"127.0.0.1\", port %PORT% failed: FATAL:  no\npassword retrieved from file \"%HOME%/.pgpass\"",
+                "stderr": ""
+            }
+        },
+        {
+            "name": "password file, wildcards",
+            "driver": "pgsql",
+            "params": {
+                "user": "u",
+                "dbname": "d"
+            },
+            "variables": {
+                "PGHOST": "127.0.0.1",
+                "PGPORT": "%PORT%"
+            },
+            "files": {
+                ".pgpass": {
+                    "text": "*:*:*:*:any:rest\n",
+                    "mode": "0600"
+                }
+            },
+            "result": {
+                "connections": [
+                    {
+                        "startup": [
+                            [
+                                "user",
+                                "u"
+                            ],
+                            [
+                                "database",
+                                "d"
+                            ]
+                        ],
+                        "password": "any"
+                    }
+                ],
+                "message": "pg_connect(): Unable to connect to PostgreSQL server: connection to server at \"127.0.0.1\", port %PORT% failed: FATAL:  no\npassword retrieved from file \"%HOME%/.pgpass\"",
+                "stderr": ""
+            }
+        },
+        {
+            "name": "password file, no line",
+            "driver": "pdo_pgsql",
+            "params": {
+                "user": "u",
+                "dbname": "d"
+            },
+            "variables": {
+                "PGHOST": "127.0.0.1",
+                "PGPORT": "%PORT%"
+            },
+            "files": {
+                ".pgpass": {
+                    "text": "*:*:other:u:no\n*:*:*:v:no\nshort\n",
+                    "mode": "0600"
+                }
+            },
+            "result": {
+                "connections": [
+                    {
+                        "startup": [
+                            [
+                                "user",
+                                "u"
+                            ],
+                            [
+                                "database",
+                                "d"
+                            ]
+                        ],
+                        "password": null
+                    }
+                ],
+                "message": "SQLSTATE[08006] [7] connection to server at \"127.0.0.1\", port %PORT% failed: fe_sendauth: no password supplied",
+                "stderr": ""
+            }
+        },
+        {
+            "name": "password file, no line",
+            "driver": "pgsql",
+            "params": {
+                "user": "u",
+                "dbname": "d"
+            },
+            "variables": {
+                "PGHOST": "127.0.0.1",
+                "PGPORT": "%PORT%"
+            },
+            "files": {
+                ".pgpass": {
+                    "text": "*:*:other:u:no\n*:*:*:v:no\nshort\n",
+                    "mode": "0600"
+                }
+            },
+            "result": {
+                "connections": [
+                    {
+                        "startup": [
+                            [
+                                "user",
+                                "u"
+                            ],
+                            [
+                                "database",
+                                "d"
+                            ]
+                        ],
+                        "password": null
+                    }
+                ],
+                "message": "pg_connect(): Unable to connect to PostgreSQL server: connection to server at \"127.0.0.1\", port %PORT% failed: fe_sendauth: no password supplied",
+                "stderr": ""
+            }
+        },
+        {
+            "name": "password file, escapes in a name",
+            "driver": "pdo_pgsql",
+            "params": {
+                "user": "a:b\\c",
+                "dbname": "d"
+            },
+            "variables": {
+                "PGHOST": "127.0.0.1",
+                "PGPORT": "%PORT%"
+            },
+            "files": {
+                ".pgpass": {
+                    "text": "*:*:*:a\\:b\\\\c:yes\n",
+                    "mode": "0600"
+                }
+            },
+            "result": {
+                "connections": [
+                    {
+                        "startup": [
+                            [
+                                "user",
+                                "a:b\\c"
+                            ],
+                            [
+                                "database",
+                                "d"
+                            ]
+                        ],
+                        "password": "yes"
+                    }
+                ],
+                "message": "SQLSTATE[08006] [7] connection to server at \"127.0.0.1\", port %PORT% failed: FATAL:  no\npassword retrieved from file \"%HOME%/.pgpass\"",
+                "stderr": ""
+            }
+        },
+        {
+            "name": "password file, escapes in a name",
+            "driver": "pgsql",
+            "params": {
+                "user": "a:b\\c",
+                "dbname": "d"
+            },
+            "variables": {
+                "PGHOST": "127.0.0.1",
+                "PGPORT": "%PORT%"
+            },
+            "files": {
+                ".pgpass": {
+                    "text": "*:*:*:a\\:b\\\\c:yes\n",
+                    "mode": "0600"
+                }
+            },
+            "result": {
+                "connections": [
+                    {
+                        "startup": [
+                            [
+                                "user",
+                                "a:b\\c"
+                            ],
+                            [
+                                "database",
+                                "d"
+                            ]
+                        ],
+                        "password": "yes"
+                    }
+                ],
+                "message": "pg_connect(): Unable to connect to PostgreSQL server: connection to server at \"127.0.0.1\", port %PORT% failed: FATAL:  no\npassword retrieved from file \"%HOME%/.pgpass\"",
+                "stderr": ""
+            }
+        },
+        {
+            "name": "password file, line ends",
+            "driver": "pdo_pgsql",
+            "params": {
+                "user": "u",
+                "dbname": "d"
+            },
+            "variables": {
+                "PGHOST": "127.0.0.1",
+                "PGPORT": "%PORT%"
+            },
+            "files": {
+                ".pgpass": {
+                    "text": "*:*:*:x:no\r\n*:*:*:u:yes\r\n",
+                    "mode": "0600"
+                }
+            },
+            "result": {
+                "connections": [
+                    {
+                        "startup": [
+                            [
+                                "user",
+                                "u"
+                            ],
+                            [
+                                "database",
+                                "d"
+                            ]
+                        ],
+                        "password": "yes"
+                    }
+                ],
+                "message": "SQLSTATE[08006] [7] connection to server at \"127.0.0.1\", port %PORT% failed: FATAL:  no\npassword retrieved from file \"%HOME%/.pgpass\"",
+                "stderr": ""
+            }
+        },
+        {
+            "name": "password file, line ends",
+            "driver": "pgsql",
+            "params": {
+                "user": "u",
+                "dbname": "d"
+            },
+            "variables": {
+                "PGHOST": "127.0.0.1",
+                "PGPORT": "%PORT%"
+            },
+            "files": {
+                ".pgpass": {
+                    "text": "*:*:*:x:no\r\n*:*:*:u:yes\r\n",
+                    "mode": "0600"
+                }
+            },
+            "result": {
+                "connections": [
+                    {
+                        "startup": [
+                            [
+                                "user",
+                                "u"
+                            ],
+                            [
+                                "database",
+                                "d"
+                            ]
+                        ],
+                        "password": "yes"
+                    }
+                ],
+                "message": "pg_connect(): Unable to connect to PostgreSQL server: connection to server at \"127.0.0.1\", port %PORT% failed: FATAL:  no\npassword retrieved from file \"%HOME%/.pgpass\"",
+                "stderr": ""
+            }
+        },
+        {
+            "name": "password file, empty password",
+            "driver": "pdo_pgsql",
+            "params": {
+                "user": "u",
+                "dbname": "d"
+            },
+            "variables": {
+                "PGHOST": "127.0.0.1",
+                "PGPORT": "%PORT%"
+            },
+            "files": {
+                ".pgpass": {
+                    "text": "*:*:*:u:\n*:*:*:u:later\n",
+                    "mode": "0600"
+                }
+            },
+            "result": {
+                "connections": [
+                    {
+                        "startup": [
+                            [
+                                "user",
+                                "u"
+                            ],
+                            [
+                                "database",
+                                "d"
+                            ]
+                        ],
+                        "password": null
+                    }
+                ],
+                "message": "SQLSTATE[08006] [7] connection to server at \"127.0.0.1\", port %PORT% failed: fe_sendauth: no password supplied",
+                "stderr": ""
+            }
+        },
+        {
+            "name": "password file, empty password",
+            "driver": "pgsql",
+            "params": {
+                "user": "u",
+                "dbname": "d"
+            },
+            "variables": {
+                "PGHOST": "127.0.0.1",
+                "PGPORT": "%PORT%"
+            },
+            "files": {
+                ".pgpass": {
+                    "text": "*:*:*:u:\n*:*:*:u:later\n",
+                    "mode": "0600"
+                }
+            },
+            "result": {
+                "connections": [
+                    {
+                        "startup": [
+                            [
+                                "user",
+                                "u"
+                            ],
+                            [
+                                "database",
+                                "d"
+                            ]
+                        ],
+                        "password": null
+                    }
+                ],
+                "message": "pg_connect(): Unable to connect to PostgreSQL server: connection to server at \"127.0.0.1\", port %PORT% failed: fe_sendauth: no password supplied",
+                "stderr": ""
+            }
+        },
+        {
+            "name": "password file and PGPASSWORD",
+            "driver": "pdo_pgsql",
+            "params": {
+                "user": "u",
+                "dbname": "d"
+            },
+            "variables": {
+                "PGHOST": "127.0.0.1",
+                "PGPORT": "%PORT%",
+                "PGPASSWORD": "ep"
+            },
+            "files": {
+                ".pgpass": {
+                    "text": "*:*:*:u:file\n",
+                    "mode": "0600"
+                }
+            },
+            "result": {
+                "connections": [
+                    {
+                        "startup": [
+                            [
+                                "user",
+                                "u"
+                            ],
+                            [
+                                "database",
+                                "d"
+                            ]
+                        ],
+                        "password": "file"
+                    }
+                ],
+                "message": "SQLSTATE[08006] [7] connection to server at \"127.0.0.1\", port %PORT% failed: FATAL:  no\npassword retrieved from file \"%HOME%/.pgpass\"",
+                "stderr": ""
+            }
+        },
+        {
+            "name": "password file and PGPASSWORD",
+            "driver": "pgsql",
+            "params": {
+                "user": "u",
+                "dbname": "d"
+            },
+            "variables": {
+                "PGHOST": "127.0.0.1",
+                "PGPORT": "%PORT%",
+                "PGPASSWORD": "ep"
+            },
+            "files": {
+                ".pgpass": {
+                    "text": "*:*:*:u:file\n",
+                    "mode": "0600"
+                }
+            },
+            "result": {
+                "connections": [
+                    {
+                        "startup": [
+                            [
+                                "user",
+                                "u"
+                            ],
+                            [
+                                "database",
+                                "d"
+                            ]
+                        ],
+                        "password": "ep"
+                    }
+                ],
+                "message": "pg_connect(): Unable to connect to PostgreSQL server: connection to server at \"127.0.0.1\", port %PORT% failed: FATAL:  no",
+                "stderr": ""
+            }
+        },
+        {
+            "name": "password file and a password",
+            "driver": "pdo_pgsql",
+            "params": {
+                "user": "u",
+                "dbname": "d",
+                "password": "p"
+            },
+            "variables": {
+                "PGHOST": "127.0.0.1",
+                "PGPORT": "%PORT%"
+            },
+            "files": {
+                ".pgpass": {
+                    "text": "*:*:*:u:file\n",
+                    "mode": "0600"
+                }
+            },
+            "result": {
+                "connections": [
+                    {
+                        "startup": [
+                            [
+                                "user",
+                                "u"
+                            ],
+                            [
+                                "database",
+                                "d"
+                            ]
+                        ],
+                        "password": "p"
+                    }
+                ],
+                "message": "SQLSTATE[08006] [7] connection to server at \"127.0.0.1\", port %PORT% failed: FATAL:  no",
+                "stderr": ""
+            }
+        },
+        {
+            "name": "password file and a password",
+            "driver": "pgsql",
+            "params": {
+                "user": "u",
+                "dbname": "d",
+                "password": "p"
+            },
+            "variables": {
+                "PGHOST": "127.0.0.1",
+                "PGPORT": "%PORT%"
+            },
+            "files": {
+                ".pgpass": {
+                    "text": "*:*:*:u:file\n",
+                    "mode": "0600"
+                }
+            },
+            "result": {
+                "connections": [
+                    {
+                        "startup": [
+                            [
+                                "user",
+                                "u"
+                            ],
+                            [
+                                "database",
+                                "d"
+                            ]
+                        ],
+                        "password": "p"
+                    }
+                ],
+                "message": "pg_connect(): Unable to connect to PostgreSQL server: connection to server at \"127.0.0.1\", port %PORT% failed: FATAL:  no",
+                "stderr": ""
+            }
+        },
+        {
+            "name": "password file that others can read",
+            "driver": "pdo_pgsql",
+            "params": {
+                "user": "u",
+                "dbname": "d"
+            },
+            "variables": {
+                "PGHOST": "127.0.0.1",
+                "PGPORT": "%PORT%"
+            },
+            "files": {
+                ".pgpass": {
+                    "text": "*:*:*:u:file\n",
+                    "mode": "0644"
+                }
+            },
+            "result": {
+                "connections": [
+                    {
+                        "startup": [
+                            [
+                                "user",
+                                "u"
+                            ],
+                            [
+                                "database",
+                                "d"
+                            ]
+                        ],
+                        "password": null
+                    }
+                ],
+                "message": "SQLSTATE[08006] [7] connection to server at \"127.0.0.1\", port %PORT% failed: fe_sendauth: no password supplied",
+                "stderr": "WARNING: password file \"%HOME%/.pgpass\" has group or world access; permissions should be u=rw (0600) or less\n"
+            }
+        },
+        {
+            "name": "password file that others can read",
+            "driver": "pgsql",
+            "params": {
+                "user": "u",
+                "dbname": "d"
+            },
+            "variables": {
+                "PGHOST": "127.0.0.1",
+                "PGPORT": "%PORT%"
+            },
+            "files": {
+                ".pgpass": {
+                    "text": "*:*:*:u:file\n",
+                    "mode": "0644"
+                }
+            },
+            "result": {
+                "connections": [
+                    {
+                        "startup": [
+                            [
+                                "user",
+                                "u"
+                            ],
+                            [
+                                "database",
+                                "d"
+                            ]
+                        ],
+                        "password": null
+                    }
+                ],
+                "message": "pg_connect(): Unable to connect to PostgreSQL server: connection to server at \"127.0.0.1\", port %PORT% failed: fe_sendauth: no password supplied",
+                "stderr": "WARNING: password file \"%HOME%/.pgpass\" has group or world access; permissions should be u=rw (0600) or less\n"
+            }
+        },
+        {
+            "name": "PGPASSFILE",
+            "driver": "pdo_pgsql",
+            "params": {
+                "user": "u",
+                "dbname": "d"
+            },
+            "variables": {
+                "PGHOST": "127.0.0.1",
+                "PGPORT": "%PORT%",
+                "PGPASSFILE": "%HOME%/pass"
+            },
+            "files": {
+                "pass": {
+                    "text": "*:*:*:u:file",
+                    "mode": "0600"
+                },
+                ".pgpass": {
+                    "text": "*:*:*:u:no\n",
+                    "mode": "0600"
+                }
+            },
+            "result": {
+                "connections": [
+                    {
+                        "startup": [
+                            [
+                                "user",
+                                "u"
+                            ],
+                            [
+                                "database",
+                                "d"
+                            ]
+                        ],
+                        "password": "file"
+                    }
+                ],
+                "message": "SQLSTATE[08006] [7] connection to server at \"127.0.0.1\", port %PORT% failed: FATAL:  no\npassword retrieved from file \"%HOME%/pass\"",
+                "stderr": ""
+            }
+        },
+        {
+            "name": "PGPASSFILE",
+            "driver": "pgsql",
+            "params": {
+                "user": "u",
+                "dbname": "d"
+            },
+            "variables": {
+                "PGHOST": "127.0.0.1",
+                "PGPORT": "%PORT%",
+                "PGPASSFILE": "%HOME%/pass"
+            },
+            "files": {
+                "pass": {
+                    "text": "*:*:*:u:file",
+                    "mode": "0600"
+                },
+                ".pgpass": {
+                    "text": "*:*:*:u:no\n",
+                    "mode": "0600"
+                }
+            },
+            "result": {
+                "connections": [
+                    {
+                        "startup": [
+                            [
+                                "user",
+                                "u"
+                            ],
+                            [
+                                "database",
+                                "d"
+                            ]
+                        ],
+                        "password": "file"
+                    }
+                ],
+                "message": "pg_connect(): Unable to connect to PostgreSQL server: connection to server at \"127.0.0.1\", port %PORT% failed: FATAL:  no\npassword retrieved from file \"%HOME%/pass\"",
+                "stderr": ""
+            }
+        },
+        {
+            "name": "PGPASSFILE is missing",
+            "driver": "pdo_pgsql",
+            "params": {
+                "user": "u",
+                "dbname": "d"
+            },
+            "variables": {
+                "PGHOST": "127.0.0.1",
+                "PGPORT": "%PORT%",
+                "PGPASSFILE": "%HOME%/pass"
+            },
+            "files": {
+                ".pgpass": {
+                    "text": "*:*:*:u:no\n",
+                    "mode": "0600"
+                }
+            },
+            "result": {
+                "connections": [
+                    {
+                        "startup": [
+                            [
+                                "user",
+                                "u"
+                            ],
+                            [
+                                "database",
+                                "d"
+                            ]
+                        ],
+                        "password": null
+                    }
+                ],
+                "message": "SQLSTATE[08006] [7] connection to server at \"127.0.0.1\", port %PORT% failed: fe_sendauth: no password supplied",
+                "stderr": ""
+            }
+        },
+        {
+            "name": "PGPASSFILE is missing",
+            "driver": "pgsql",
+            "params": {
+                "user": "u",
+                "dbname": "d"
+            },
+            "variables": {
+                "PGHOST": "127.0.0.1",
+                "PGPORT": "%PORT%",
+                "PGPASSFILE": "%HOME%/pass"
+            },
+            "files": {
+                ".pgpass": {
+                    "text": "*:*:*:u:no\n",
+                    "mode": "0600"
+                }
+            },
+            "result": {
+                "connections": [
+                    {
+                        "startup": [
+                            [
+                                "user",
+                                "u"
+                            ],
+                            [
+                                "database",
+                                "d"
+                            ]
+                        ],
+                        "password": null
+                    }
+                ],
+                "message": "pg_connect(): Unable to connect to PostgreSQL server: connection to server at \"127.0.0.1\", port %PORT% failed: fe_sendauth: no password supplied",
+                "stderr": ""
+            }
+        },
+        {
+            "name": "password file, host name before address",
+            "driver": "pdo_pgsql",
+            "params": {
+                "user": "u",
+                "dbname": "d",
+                "host": "nohost.invalid"
+            },
+            "variables": {
+                "PGHOSTADDR": "127.0.0.1",
+                "PGPORT": "%PORT%"
+            },
+            "files": {
+                ".pgpass": {
+                    "text": "127.0.0.1:*:*:u:address\nnohost.invalid:*:*:u:name\n",
+                    "mode": "0600"
+                }
+            },
+            "result": {
+                "connections": [
+                    {
+                        "startup": [
+                            [
+                                "user",
+                                "u"
+                            ],
+                            [
+                                "database",
+                                "d"
+                            ]
+                        ],
+                        "password": "name"
+                    }
+                ],
+                "message": "SQLSTATE[08006] [7] connection to server at \"127.0.0.1\", port %PORT% failed: FATAL:  no\npassword retrieved from file \"%HOME%/.pgpass\"",
+                "stderr": ""
+            }
+        },
+        {
+            "name": "password file, host name before address",
+            "driver": "pgsql",
+            "params": {
+                "user": "u",
+                "dbname": "d",
+                "host": "nohost.invalid"
+            },
+            "variables": {
+                "PGHOSTADDR": "127.0.0.1",
+                "PGPORT": "%PORT%"
+            },
+            "files": {
+                ".pgpass": {
+                    "text": "127.0.0.1:*:*:u:address\nnohost.invalid:*:*:u:name\n",
+                    "mode": "0600"
+                }
+            },
+            "result": {
+                "connections": [
+                    {
+                        "startup": [
+                            [
+                                "user",
+                                "u"
+                            ],
+                            [
+                                "database",
+                                "d"
+                            ]
+                        ],
+                        "password": "name"
+                    }
+                ],
+                "message": "pg_connect(): Unable to connect to PostgreSQL server: connection to server at \"127.0.0.1\", port %PORT% failed: FATAL:  no\npassword retrieved from file \"%HOME%/.pgpass\"",
+                "stderr": ""
+            }
+        },
+        {
+            "name": "password file, address",
+            "driver": "pdo_pgsql",
+            "params": {
+                "user": "u",
+                "dbname": "d"
+            },
+            "variables": {
+                "PGHOSTADDR": "127.0.0.1",
+                "PGPORT": "%PORT%"
+            },
+            "files": {
+                ".pgpass": {
+                    "text": "localhost:*:*:u:local\n127.0.0.1:*:*:u:address\n",
+                    "mode": "0600"
+                }
+            },
+            "result": {
+                "connections": [
+                    {
+                        "startup": [
+                            [
+                                "user",
+                                "u"
+                            ],
+                            [
+                                "database",
+                                "d"
+                            ]
+                        ],
+                        "password": "address"
+                    }
+                ],
+                "message": "SQLSTATE[08006] [7] connection to server at \"127.0.0.1\", port %PORT% failed: FATAL:  no\npassword retrieved from file \"%HOME%/.pgpass\"",
+                "stderr": ""
+            }
+        },
+        {
+            "name": "password file, address",
+            "driver": "pgsql",
+            "params": {
+                "user": "u",
+                "dbname": "d"
+            },
+            "variables": {
+                "PGHOSTADDR": "127.0.0.1",
+                "PGPORT": "%PORT%"
+            },
+            "files": {
+                ".pgpass": {
+                    "text": "localhost:*:*:u:local\n127.0.0.1:*:*:u:address\n",
+                    "mode": "0600"
+                }
+            },
+            "result": {
+                "connections": [
+                    {
+                        "startup": [
+                            [
+                                "user",
+                                "u"
+                            ],
+                            [
+                                "database",
+                                "d"
+                            ]
+                        ],
+                        "password": "address"
+                    }
+                ],
+                "message": "pg_connect(): Unable to connect to PostgreSQL server: connection to server at \"127.0.0.1\", port %PORT% failed: FATAL:  no\npassword retrieved from file \"%HOME%/.pgpass\"",
+                "stderr": ""
+            }
+        },
+        {
+            "name": "service",
+            "driver": "pdo_pgsql",
+            "params": [],
+            "variables": {
+                "PGSERVICE": "my",
+                "PGUSER": "eu",
+                "PGPASSWORD": "ep"
+            },
+            "files": {
+                ".pg_service.conf": {
+                    "text": "# text\n\n[other]\nhost=x\n[my]\nhost=127.0.0.1\nport=%PORT%\nuser=su\npassword=sp\ndbname=sd\napplication_name=sa\noptions=-c a=b\nuser=second\n\n[z]\nuser=zz\n",
+                    "mode": "0644"
+                }
+            },
+            "result": {
+                "connections": [
+                    {
+                        "startup": [
+                            [
+                                "user",
+                                "root"
+                            ],
+                            [
+                                "database",
+                                "sd"
+                            ],
+                            [
+                                "options",
+                                "-c a=b"
+                            ],
+                            [
+                                "application_name",
+                                "sa"
+                            ]
+                        ],
+                        "password": null
+                    }
+                ],
+                "message": "SQLSTATE[08006] [7] connection to server at \"127.0.0.1\", port %PORT% failed: fe_sendauth: no password supplied",
+                "stderr": ""
+            }
+        },
+        {
+            "name": "service",
+            "driver": "pgsql",
+            "params": [],
+            "variables": {
+                "PGSERVICE": "my",
+                "PGUSER": "eu",
+                "PGPASSWORD": "ep"
+            },
+            "files": {
+                ".pg_service.conf": {
+                    "text": "# text\n\n[other]\nhost=x\n[my]\nhost=127.0.0.1\nport=%PORT%\nuser=su\npassword=sp\ndbname=sd\napplication_name=sa\noptions=-c a=b\nuser=second\n\n[z]\nuser=zz\n",
+                    "mode": "0644"
+                }
+            },
+            "result": {
+                "connections": [
+                    {
+                        "startup": [
+                            [
+                                "user",
+                                "su"
+                            ],
+                            [
+                                "database",
+                                "postgres"
+                            ],
+                            [
+                                "options",
+                                "-c a=b"
+                            ],
+                            [
+                                "application_name",
+                                "sa"
+                            ]
+                        ],
+                        "password": "sp"
+                    }
+                ],
+                "message": "pg_connect(): Unable to connect to PostgreSQL server: connection to server at \"127.0.0.1\", port %PORT% failed: FATAL:  no",
+                "stderr": ""
+            }
+        },
+        {
+            "name": "service and parameters",
+            "driver": "pdo_pgsql",
+            "params": {
+                "user": "u",
+                "dbname": "d",
+                "password": "p"
+            },
+            "variables": {
+                "PGSERVICE": "my"
+            },
+            "files": {
+                ".pg_service.conf": {
+                    "text": "[my]\nhost=127.0.0.1\nport=%PORT%\nuser=su\npassword=sp\ndbname=sd\n",
+                    "mode": "0644"
+                }
+            },
+            "result": {
+                "connections": [
+                    {
+                        "startup": [
+                            [
+                                "user",
+                                "u"
+                            ],
+                            [
+                                "database",
+                                "d"
+                            ]
+                        ],
+                        "password": "p"
+                    }
+                ],
+                "message": "SQLSTATE[08006] [7] connection to server at \"127.0.0.1\", port %PORT% failed: FATAL:  no",
+                "stderr": ""
+            }
+        },
+        {
+            "name": "service and parameters",
+            "driver": "pgsql",
+            "params": {
+                "user": "u",
+                "dbname": "d",
+                "password": "p"
+            },
+            "variables": {
+                "PGSERVICE": "my"
+            },
+            "files": {
+                ".pg_service.conf": {
+                    "text": "[my]\nhost=127.0.0.1\nport=%PORT%\nuser=su\npassword=sp\ndbname=sd\n",
+                    "mode": "0644"
+                }
+            },
+            "result": {
+                "connections": [
+                    {
+                        "startup": [
+                            [
+                                "user",
+                                "u"
+                            ],
+                            [
+                                "database",
+                                "d"
+                            ]
+                        ],
+                        "password": "p"
+                    }
+                ],
+                "message": "pg_connect(): Unable to connect to PostgreSQL server: connection to server at \"127.0.0.1\", port %PORT% failed: FATAL:  no",
+                "stderr": ""
+            }
+        },
+        {
+            "name": "service, spaces",
+            "driver": "pdo_pgsql",
+            "params": {
+                "user": "u",
+                "dbname": "d",
+                "password": "p"
+            },
+            "variables": {
+                "PGSERVICE": "my"
+            },
+            "files": {
+                ".pg_service.conf": {
+                    "text": "  [my]  \n  host=127.0.0.1  \n\tport=%PORT%\t\napplication_name= a b \n",
+                    "mode": "0644"
+                }
+            },
+            "result": {
+                "connections": [
+                    {
+                        "startup": [
+                            [
+                                "user",
+                                "u"
+                            ],
+                            [
+                                "database",
+                                "d"
+                            ],
+                            [
+                                "application_name",
+                                " a b"
+                            ]
+                        ],
+                        "password": "p"
+                    }
+                ],
+                "message": "SQLSTATE[08006] [7] connection to server at \"127.0.0.1\", port %PORT% failed: FATAL:  no",
+                "stderr": ""
+            }
+        },
+        {
+            "name": "service, spaces",
+            "driver": "pgsql",
+            "params": {
+                "user": "u",
+                "dbname": "d",
+                "password": "p"
+            },
+            "variables": {
+                "PGSERVICE": "my"
+            },
+            "files": {
+                ".pg_service.conf": {
+                    "text": "  [my]  \n  host=127.0.0.1  \n\tport=%PORT%\t\napplication_name= a b \n",
+                    "mode": "0644"
+                }
+            },
+            "result": {
+                "connections": [
+                    {
+                        "startup": [
+                            [
+                                "user",
+                                "u"
+                            ],
+                            [
+                                "database",
+                                "d"
+                            ],
+                            [
+                                "application_name",
+                                " a b"
+                            ]
+                        ],
+                        "password": "p"
+                    }
+                ],
+                "message": "pg_connect(): Unable to connect to PostgreSQL server: connection to server at \"127.0.0.1\", port %PORT% failed: FATAL:  no",
+                "stderr": ""
+            }
+        },
+        {
+            "name": "service, space before the sign",
+            "driver": "pdo_pgsql",
+            "params": {
+                "user": "u",
+                "dbname": "d"
+            },
+            "variables": {
+                "PGHOST": "127.0.0.1",
+                "PGPORT": "%PORT%",
+                "PGSERVICE": "my"
+            },
+            "files": {
+                ".pg_service.conf": {
+                    "text": "[my]\nhost = x\n",
+                    "mode": "0644"
+                }
+            },
+            "result": {
+                "connections": [],
+                "message": "SQLSTATE[08006] [7] syntax error in service file \"%HOME%/.pg_service.conf\", line 2",
+                "stderr": ""
+            }
+        },
+        {
+            "name": "service, space before the sign",
+            "driver": "pgsql",
+            "params": {
+                "user": "u",
+                "dbname": "d"
+            },
+            "variables": {
+                "PGHOST": "127.0.0.1",
+                "PGPORT": "%PORT%",
+                "PGSERVICE": "my"
+            },
+            "files": {
+                ".pg_service.conf": {
+                    "text": "[my]\nhost = x\n",
+                    "mode": "0644"
+                }
+            },
+            "result": {
+                "connections": [],
+                "message": "pg_connect(): Unable to connect to PostgreSQL server: syntax error in service file \"%HOME%/.pg_service.conf\", line 2",
+                "stderr": ""
+            }
+        },
+        {
+            "name": "service, all options",
+            "driver": "pdo_pgsql",
+            "params": {
+                "user": "u",
+                "dbname": "d",
+                "password": "p"
+            },
+            "variables": {
+                "PGSERVICE": "my"
+            },
+            "files": {
+                ".pg_service.conf": {
+                    "text": "[my]\nhost=127.0.0.1\nport=%PORT%\nkeepalives=1\nsslsni=0\ntarget_session_attrs=any\ngssencmode=prefer\nkrbsrvname=x\nsslmode=disable\n",
+                    "mode": "0644"
+                }
+            },
+            "result": {
+                "connections": [
+                    {
+                        "startup": [
+                            [
+                                "user",
+                                "u"
+                            ],
+                            [
+                                "database",
+                                "d"
+                            ]
+                        ],
+                        "password": "p"
+                    }
+                ],
+                "message": "SQLSTATE[08006] [7] connection to server at \"127.0.0.1\", port %PORT% failed: FATAL:  no",
+                "stderr": ""
+            }
+        },
+        {
+            "name": "service, all options",
+            "driver": "pgsql",
+            "params": {
+                "user": "u",
+                "dbname": "d",
+                "password": "p"
+            },
+            "variables": {
+                "PGSERVICE": "my"
+            },
+            "files": {
+                ".pg_service.conf": {
+                    "text": "[my]\nhost=127.0.0.1\nport=%PORT%\nkeepalives=1\nsslsni=0\ntarget_session_attrs=any\ngssencmode=prefer\nkrbsrvname=x\nsslmode=disable\n",
+                    "mode": "0644"
+                }
+            },
+            "result": {
+                "connections": [
+                    {
+                        "startup": [
+                            [
+                                "user",
+                                "u"
+                            ],
+                            [
+                                "database",
+                                "d"
+                            ]
+                        ],
+                        "password": "p"
+                    }
+                ],
+                "message": "pg_connect(): Unable to connect to PostgreSQL server: connection to server at \"127.0.0.1\", port %PORT% failed: FATAL:  no",
+                "stderr": ""
+            }
+        },
+        {
+            "name": "service, empty value",
+            "driver": "pdo_pgsql",
+            "params": {
+                "user": "u",
+                "dbname": "d",
+                "password": "p"
+            },
+            "variables": {
+                "PGHOST": "127.0.0.1",
+                "PGPORT": "%PORT%",
+                "PGSERVICE": "my",
+                "PGAPPNAME": "app"
+            },
+            "files": {
+                ".pg_service.conf": {
+                    "text": "[my]\napplication_name=\n",
+                    "mode": "0644"
+                }
+            },
+            "result": {
+                "connections": [
+                    {
+                        "startup": [
+                            [
+                                "user",
+                                "u"
+                            ],
+                            [
+                                "database",
+                                "d"
+                            ]
+                        ],
+                        "password": "p"
+                    }
+                ],
+                "message": "SQLSTATE[08006] [7] connection to server at \"127.0.0.1\", port %PORT% failed: FATAL:  no",
+                "stderr": ""
+            }
+        },
+        {
+            "name": "service, empty value",
+            "driver": "pgsql",
+            "params": {
+                "user": "u",
+                "dbname": "d",
+                "password": "p"
+            },
+            "variables": {
+                "PGHOST": "127.0.0.1",
+                "PGPORT": "%PORT%",
+                "PGSERVICE": "my",
+                "PGAPPNAME": "app"
+            },
+            "files": {
+                ".pg_service.conf": {
+                    "text": "[my]\napplication_name=\n",
+                    "mode": "0644"
+                }
+            },
+            "result": {
+                "connections": [
+                    {
+                        "startup": [
+                            [
+                                "user",
+                                "u"
+                            ],
+                            [
+                                "database",
+                                "d"
+                            ]
+                        ],
+                        "password": "p"
+                    }
+                ],
+                "message": "pg_connect(): Unable to connect to PostgreSQL server: connection to server at \"127.0.0.1\", port %PORT% failed: FATAL:  no",
+                "stderr": ""
+            }
+        },
+        {
+            "name": "service is missing",
+            "driver": "pdo_pgsql",
+            "params": {
+                "user": "u",
+                "dbname": "d"
+            },
+            "variables": {
+                "PGHOST": "127.0.0.1",
+                "PGPORT": "%PORT%",
+                "PGSERVICE": "no"
+            },
+            "files": {
+                ".pg_service.conf": {
+                    "text": "[my]\nhost=x\n",
+                    "mode": "0644"
+                }
+            },
+            "result": {
+                "connections": [],
+                "message": "SQLSTATE[08006] [7] definition of service \"no\" not found",
+                "stderr": ""
+            }
+        },
+        {
+            "name": "service is missing",
+            "driver": "pgsql",
+            "params": {
+                "user": "u",
+                "dbname": "d"
+            },
+            "variables": {
+                "PGHOST": "127.0.0.1",
+                "PGPORT": "%PORT%",
+                "PGSERVICE": "no"
+            },
+            "files": {
+                ".pg_service.conf": {
+                    "text": "[my]\nhost=x\n",
+                    "mode": "0644"
+                }
+            },
+            "result": {
+                "connections": [],
+                "message": "pg_connect(): Unable to connect to PostgreSQL server: definition of service \"no\" not found",
+                "stderr": ""
+            }
+        },
+        {
+            "name": "service name is empty",
+            "driver": "pdo_pgsql",
+            "params": {
+                "user": "u",
+                "dbname": "d",
+                "password": "p"
+            },
+            "variables": {
+                "PGHOST": "127.0.0.1",
+                "PGPORT": "%PORT%",
+                "PGSERVICE": ""
+            },
+            "files": {
+                ".pg_service.conf": {
+                    "text": "[my]\nhost=x\n",
+                    "mode": "0644"
+                }
+            },
+            "result": {
+                "connections": [],
+                "message": "SQLSTATE[08006] [7] definition of service \"\" not found",
+                "stderr": ""
+            }
+        },
+        {
+            "name": "service name is empty",
+            "driver": "pgsql",
+            "params": {
+                "user": "u",
+                "dbname": "d",
+                "password": "p"
+            },
+            "variables": {
+                "PGHOST": "127.0.0.1",
+                "PGPORT": "%PORT%",
+                "PGSERVICE": ""
+            },
+            "files": {
+                ".pg_service.conf": {
+                    "text": "[my]\nhost=x\n",
+                    "mode": "0644"
+                }
+            },
+            "result": {
+                "connections": [],
+                "message": "pg_connect(): Unable to connect to PostgreSQL server: definition of service \"\" not found",
+                "stderr": ""
+            }
+        },
+        {
+            "name": "service without a file",
+            "driver": "pdo_pgsql",
+            "params": {
+                "user": "u",
+                "dbname": "d"
+            },
+            "variables": {
+                "PGHOST": "127.0.0.1",
+                "PGPORT": "%PORT%",
+                "PGSERVICE": "no"
+            },
+            "files": [],
+            "result": {
+                "connections": [],
+                "message": "SQLSTATE[08006] [7] definition of service \"no\" not found",
+                "stderr": ""
+            }
+        },
+        {
+            "name": "service without a file",
+            "driver": "pgsql",
+            "params": {
+                "user": "u",
+                "dbname": "d"
+            },
+            "variables": {
+                "PGHOST": "127.0.0.1",
+                "PGPORT": "%PORT%",
+                "PGSERVICE": "no"
+            },
+            "files": [],
+            "result": {
+                "connections": [],
+                "message": "pg_connect(): Unable to connect to PostgreSQL server: definition of service \"no\" not found",
+                "stderr": ""
+            }
+        },
+        {
+            "name": "PGSERVICEFILE",
+            "driver": "pdo_pgsql",
+            "params": {
+                "user": "u",
+                "dbname": "d",
+                "password": "p"
+            },
+            "variables": {
+                "PGSERVICE": "my",
+                "PGSERVICEFILE": "%HOME%/services"
+            },
+            "files": {
+                "services": {
+                    "text": "[my]\nhost=127.0.0.1\nport=%PORT%\n",
+                    "mode": "0600"
+                }
+            },
+            "result": {
+                "connections": [
+                    {
+                        "startup": [
+                            [
+                                "user",
+                                "u"
+                            ],
+                            [
+                                "database",
+                                "d"
+                            ]
+                        ],
+                        "password": "p"
+                    }
+                ],
+                "message": "SQLSTATE[08006] [7] connection to server at \"127.0.0.1\", port %PORT% failed: FATAL:  no",
+                "stderr": ""
+            }
+        },
+        {
+            "name": "PGSERVICEFILE",
+            "driver": "pgsql",
+            "params": {
+                "user": "u",
+                "dbname": "d",
+                "password": "p"
+            },
+            "variables": {
+                "PGSERVICE": "my",
+                "PGSERVICEFILE": "%HOME%/services"
+            },
+            "files": {
+                "services": {
+                    "text": "[my]\nhost=127.0.0.1\nport=%PORT%\n",
+                    "mode": "0600"
+                }
+            },
+            "result": {
+                "connections": [
+                    {
+                        "startup": [
+                            [
+                                "user",
+                                "u"
+                            ],
+                            [
+                                "database",
+                                "d"
+                            ]
+                        ],
+                        "password": "p"
+                    }
+                ],
+                "message": "pg_connect(): Unable to connect to PostgreSQL server: connection to server at \"127.0.0.1\", port %PORT% failed: FATAL:  no",
+                "stderr": ""
+            }
+        },
+        {
+            "name": "PGSERVICEFILE is missing",
+            "driver": "pdo_pgsql",
+            "params": {
+                "user": "u",
+                "dbname": "d"
+            },
+            "variables": {
+                "PGHOST": "127.0.0.1",
+                "PGPORT": "%PORT%",
+                "PGSERVICE": "my",
+                "PGSERVICEFILE": "%HOME%/services"
+            },
+            "files": [],
+            "result": {
+                "connections": [],
+                "message": "SQLSTATE[08006] [7] service file \"%HOME%/services\" not found",
+                "stderr": ""
+            }
+        },
+        {
+            "name": "PGSERVICEFILE is missing",
+            "driver": "pgsql",
+            "params": {
+                "user": "u",
+                "dbname": "d"
+            },
+            "variables": {
+                "PGHOST": "127.0.0.1",
+                "PGPORT": "%PORT%",
+                "PGSERVICE": "my",
+                "PGSERVICEFILE": "%HOME%/services"
+            },
+            "files": [],
+            "result": {
+                "connections": [],
+                "message": "pg_connect(): Unable to connect to PostgreSQL server: service file \"%HOME%/services\" not found",
+                "stderr": ""
+            }
+        },
+        {
+            "name": "PGSYSCONFDIR",
+            "driver": "pdo_pgsql",
+            "params": {
+                "user": "u",
+                "dbname": "d",
+                "password": "p"
+            },
+            "variables": {
+                "PGSERVICE": "my",
+                "PGSYSCONFDIR": "%HOME%"
+            },
+            "files": {
+                "pg_service.conf": {
+                    "text": "[my]\nhost=127.0.0.1\nport=%PORT%\n",
+                    "mode": "0600"
+                },
+                ".pg_service.conf": {
+                    "text": "[other]\nhost=x\n",
+                    "mode": "0644"
+                }
+            },
+            "result": {
+                "connections": [
+                    {
+                        "startup": [
+                            [
+                                "user",
+                                "u"
+                            ],
+                            [
+                                "database",
+                                "d"
+                            ]
+                        ],
+                        "password": "p"
+                    }
+                ],
+                "message": "SQLSTATE[08006] [7] connection to server at \"127.0.0.1\", port %PORT% failed: FATAL:  no",
+                "stderr": ""
+            }
+        },
+        {
+            "name": "PGSYSCONFDIR",
+            "driver": "pgsql",
+            "params": {
+                "user": "u",
+                "dbname": "d",
+                "password": "p"
+            },
+            "variables": {
+                "PGSERVICE": "my",
+                "PGSYSCONFDIR": "%HOME%"
+            },
+            "files": {
+                "pg_service.conf": {
+                    "text": "[my]\nhost=127.0.0.1\nport=%PORT%\n",
+                    "mode": "0600"
+                },
+                ".pg_service.conf": {
+                    "text": "[other]\nhost=x\n",
+                    "mode": "0644"
+                }
+            },
+            "result": {
+                "connections": [
+                    {
+                        "startup": [
+                            [
+                                "user",
+                                "u"
+                            ],
+                            [
+                                "database",
+                                "d"
+                            ]
+                        ],
+                        "password": "p"
+                    }
+                ],
+                "message": "pg_connect(): Unable to connect to PostgreSQL server: connection to server at \"127.0.0.1\", port %PORT% failed: FATAL:  no",
+                "stderr": ""
+            }
+        },
+        {
+            "name": "service, no sign",
+            "driver": "pdo_pgsql",
+            "params": {
+                "user": "u",
+                "dbname": "d"
+            },
+            "variables": {
+                "PGHOST": "127.0.0.1",
+                "PGPORT": "%PORT%",
+                "PGSERVICE": "my"
+            },
+            "files": {
+                ".pg_service.conf": {
+                    "text": "[other]\nhost\n[my]\nhost\n",
+                    "mode": "0644"
+                }
+            },
+            "result": {
+                "connections": [],
+                "message": "SQLSTATE[08006] [7] syntax error in service file \"%HOME%/.pg_service.conf\", line 4",
+                "stderr": ""
+            }
+        },
+        {
+            "name": "service, no sign",
+            "driver": "pgsql",
+            "params": {
+                "user": "u",
+                "dbname": "d"
+            },
+            "variables": {
+                "PGHOST": "127.0.0.1",
+                "PGPORT": "%PORT%",
+                "PGSERVICE": "my"
+            },
+            "files": {
+                ".pg_service.conf": {
+                    "text": "[other]\nhost\n[my]\nhost\n",
+                    "mode": "0644"
+                }
+            },
+            "result": {
+                "connections": [],
+                "message": "pg_connect(): Unable to connect to PostgreSQL server: syntax error in service file \"%HOME%/.pg_service.conf\", line 4",
+                "stderr": ""
+            }
+        },
+        {
+            "name": "service, unknown option",
+            "driver": "pdo_pgsql",
+            "params": {
+                "user": "u",
+                "dbname": "d"
+            },
+            "variables": {
+                "PGHOST": "127.0.0.1",
+                "PGPORT": "%PORT%",
+                "PGSERVICE": "my"
+            },
+            "files": {
+                ".pg_service.conf": {
+                    "text": "[my]\nother=1\n",
+                    "mode": "0644"
+                }
+            },
+            "result": {
+                "connections": [],
+                "message": "SQLSTATE[08006] [7] syntax error in service file \"%HOME%/.pg_service.conf\", line 2",
+                "stderr": ""
+            }
+        },
+        {
+            "name": "service, unknown option",
+            "driver": "pgsql",
+            "params": {
+                "user": "u",
+                "dbname": "d"
+            },
+            "variables": {
+                "PGHOST": "127.0.0.1",
+                "PGPORT": "%PORT%",
+                "PGSERVICE": "my"
+            },
+            "files": {
+                ".pg_service.conf": {
+                    "text": "[my]\nother=1\n",
+                    "mode": "0644"
+                }
+            },
+            "result": {
+                "connections": [],
+                "message": "pg_connect(): Unable to connect to PostgreSQL server: syntax error in service file \"%HOME%/.pg_service.conf\", line 2",
+                "stderr": ""
+            }
+        },
+        {
+            "name": "service in a service",
+            "driver": "pdo_pgsql",
+            "params": {
+                "user": "u",
+                "dbname": "d"
+            },
+            "variables": {
+                "PGHOST": "127.0.0.1",
+                "PGPORT": "%PORT%",
+                "PGSERVICE": "my"
+            },
+            "files": {
+                ".pg_service.conf": {
+                    "text": "[my]\nservice=x\n",
+                    "mode": "0644"
+                }
+            },
+            "result": {
+                "connections": [],
+                "message": "SQLSTATE[08006] [7] nested service specifications not supported in service file \"%HOME%/.pg_service.conf\", line 2",
+                "stderr": ""
+            }
+        },
+        {
+            "name": "service in a service",
+            "driver": "pgsql",
+            "params": {
+                "user": "u",
+                "dbname": "d"
+            },
+            "variables": {
+                "PGHOST": "127.0.0.1",
+                "PGPORT": "%PORT%",
+                "PGSERVICE": "my"
+            },
+            "files": {
+                ".pg_service.conf": {
+                    "text": "[my]\nservice=x\n",
+                    "mode": "0644"
+                }
+            },
+            "result": {
+                "connections": [],
+                "message": "pg_connect(): Unable to connect to PostgreSQL server: nested service specifications not supported in service file \"%HOME%/.pg_service.conf\", line 2",
+                "stderr": ""
+            }
+        }
+    ]
+}

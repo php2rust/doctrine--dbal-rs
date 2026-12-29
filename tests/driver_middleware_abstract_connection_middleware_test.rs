@@ -96,8 +96,8 @@ impl Connection for MockConnection {
         Box::pin(async move { Ok(result) })
     }
 
-    fn quote(&self, value: &[u8]) -> PhpString {
-        PhpString::from(value.to_vec())
+    fn quote(&self, value: &[u8]) -> Result<PhpString, Exception> {
+        Ok(PhpString::from(value.to_vec()))
     }
 
     fn exec<'a>(&'a self, sql: &'a str) -> BoxFuture<'a, Result<i64, Exception>> {

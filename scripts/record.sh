@@ -8,11 +8,14 @@
 #   scripts/record.sh dbal-pgsql-schema tests/data/postgresql_schema.json (PostgreSQLSchemaManager and PostgreSQLMetadataProvider over a scripted driver)
 #   scripts/record.sh dbal-sqlite3     tests/data/sqlite3.json (the sqlite3 driver: the connection cases and the SQLite3 extension)
 #   scripts/record.sh dbal-pdo-mysql   tests/data/pdo_mysql.json (pdo_mysql on live MySQL 8.4 and MariaDB 11.4, keyed "mysql"/"mariadb")
+#   scripts/record.sh dbal-pdo-attributes tests/data/pdo_attributes.json (driverOptions of the PDO drivers on SQLite, PostgreSQL, MySQL and MariaDB)
 #   scripts/record.sh dbal-mysqli      tests/data/mysqli.json (mysqli on the same servers, keyed the same way)
 #   scripts/record.sh dbal-mysql-charset tests/data/mysql_charset.json (mysqlnd's character sets on live MySQL 8.4: their names and quote() in each)
 #   scripts/record.sh dbal-mysql-charset-c-api tests/data/mysql_charset_c_api.json (gb18030 in the MySQL C library; needs Python's mysqlclient on this computer, see the recorder; not part of "all")
 #   scripts/record.sh dbal-pgsql       tests/data/pgsql.json (the pgsql extension on live PostgreSQL 17)
 #   scripts/record.sh dbal-pgsql-notify tests/data/pgsql_notify.json (LISTEN/NOTIFY and pg_send_query() on the same server)
+#   scripts/record.sh dbal-pgsql-quote tests/data/pgsql_quote.json (quote() in each encoding on the same server)
+#   scripts/record.sh dbal-pgsql-environment tests/data/pgsql_environment.json (the PG* variables, service files and password files; no server)
 #   scripts/record.sh dbal-sqlsrv      tests/data/sqlsrv.json (sqlsrv and pdo_sqlsrv on live SQL Server 2022, keyed by driver)
 #   scripts/record.sh dbal-db2         tests/data/db2.json (ibm_db2 on live Db2 11.5)
 #   scripts/record.sh dbal-oci         tests/data/oci.json (oci8 and pdo_oci on live Oracle Database 23 Free, keyed by driver)
@@ -71,6 +74,33 @@ with open(sys.argv[1], "w", encoding="utf-8", newline="\n") as f:
     f.write("\n")
 PY
     rm -f "${parts[@]}"
+    echo "written to $out"
+}
+
+# record_pdo_attributes OUT: the driverOptions of the PDO drivers on SQLite
+# and on the PostgreSQL, MySQL and MariaDB servers above, keyed by server.
+# The two MySQL servers need the setting local_infile.
+record_pdo_attributes() {
+    local out=$1 server
+    mkdir -p oracle/out "$(dirname "$out")"
+    for server in "sqlite=" "pgsql=$DBAL_RECORD_PGSQL_URL" "mysql=$DBAL_RECORD_MYSQL_URL" "mariadb=$DBAL_RECORD_MARIADB_URL"; do
+        oracle_env=(-e "DBAL_TEST_URL=${server#*=}")
+        oracle oracle/recorders/doctrine_dbal_pdo_attributes.php "${server%%=*}" > "oracle/out/pdo_attributes_${server%%=*}"
+    done
+    oracle_env=()
+    python - "$out" <<'PY'
+import json, os, sys
+out = {}
+for server in ("sqlite", "pgsql", "mysql", "mariadb"):
+    path = f"oracle/out/pdo_attributes_{server}"
+    with open(path, encoding="utf-8") as f:
+        out[server] = json.load(f)
+    os.remove(path)
+with open(sys.argv[1], "w", encoding="utf-8", newline="\n") as f:
+    f.write("{\n" + ",\n".join(
+        json.dumps(server) + ": [\n" + ",\n".join(json.dumps(case, ensure_ascii=False) for case in cases) + "\n]"
+        for server, cases in out.items()) + "\n}\n")
+PY
     echo "written to $out"
 }
 
@@ -186,15 +216,18 @@ case "${1:-}" in
     dbal-pgsql-schema) record doctrine_dbal_postgresql_schema.php "$data/postgresql_schema.json" ;;
     dbal-sqlite3) record doctrine_dbal_sqlite3.php "$data/sqlite3.json" ;;
     dbal-pdo-mysql) record_pdo_mysql "$data/pdo_mysql.json" ;;
+    dbal-pdo-attributes) record_pdo_attributes "$data/pdo_attributes.json" ;;
     dbal-mysqli) record_pdo_mysql "$data/mysqli.json" doctrine_dbal_mysqli.php ;;
     dbal-mysql-charset) record_mysql_charset "$data/mysql_charset.json" ;;
     dbal-mysql-charset-c-api) record_mysql_charset_c_api "$data/mysql_charset_c_api.json" ;;
     dbal-pgsql) oracle_env=(-e "DBAL_TEST_PGSQL_URL=$DBAL_RECORD_PGSQL_URL"); record doctrine_dbal_pgsql.php "$data/pgsql.json" ;;
     dbal-pgsql-notify) oracle_env=(-e "DBAL_TEST_PGSQL_URL=$DBAL_RECORD_PGSQL_URL"); record doctrine_dbal_pgsql_notify.php "$data/pgsql_notify.json" ;;
+    dbal-pgsql-quote) oracle_env=(-e "DBAL_TEST_PGSQL_URL=$DBAL_RECORD_PGSQL_URL"); record doctrine_dbal_pgsql_quote.php "$data/pgsql_quote.json" ;;
+    dbal-pgsql-environment) record doctrine_dbal_pgsql_environment.php "$data/pgsql_environment.json" ;;
     dbal-sqlsrv) record_sqlsrv "$data/sqlsrv.json" ;;
     dbal-oci) record_oci "$data/oci.json" ;;
     dbal-db2) oracle_env=(-e "DBAL_TEST_DB2_URL=$DBAL_RECORD_DB2_URL"); record doctrine_dbal_db2.php "$data/db2.json" ;;
     dbal-tls) record_tls "$data/tls.json" ;;
-    all) record_tls "$data/tls.json"; record_sqlsrv "$data/sqlsrv.json"; record_oci "$data/oci.json"; oracle_env=(-e "DBAL_TEST_DB2_URL=$DBAL_RECORD_DB2_URL"); record doctrine_dbal_db2.php "$data/db2.json"; oracle_env=(); record doctrine_dbal.php "$data/php.json"; record doctrine_dbal_connection.php "$data/connection.json"; record doctrine_dbal_mysql_schema.php "$data/mysql_schema.json"; record doctrine_dbal_postgresql_schema.php "$data/postgresql_schema.json"; record doctrine_dbal_sqlite3.php "$data/sqlite3.json"; record_pdo_mysql "$data/pdo_mysql.json"; record_pdo_mysql "$data/mysqli.json" doctrine_dbal_mysqli.php; record_mysql_charset "$data/mysql_charset.json"; oracle_env=(-e "DBAL_TEST_PGSQL_URL=$DBAL_RECORD_PGSQL_URL"); record doctrine_dbal_pgsql.php "$data/pgsql.json"; record doctrine_dbal_pgsql_notify.php "$data/pgsql_notify.json" ;;
-    *) echo "usage: scripts/record.sh dbal|dbal-connection|dbal-mysql-schema|dbal-pgsql-schema|dbal-sqlite3|dbal-pdo-mysql|dbal-mysqli|dbal-mysql-charset|dbal-mysql-charset-c-api|dbal-pgsql|dbal-pgsql-notify|dbal-sqlsrv|dbal-oci|dbal-db2|dbal-tls|all" >&2; exit 2 ;;
+    all) record_tls "$data/tls.json"; record_pdo_attributes "$data/pdo_attributes.json"; record_sqlsrv "$data/sqlsrv.json"; record_oci "$data/oci.json"; oracle_env=(-e "DBAL_TEST_DB2_URL=$DBAL_RECORD_DB2_URL"); record doctrine_dbal_db2.php "$data/db2.json"; oracle_env=(); record doctrine_dbal.php "$data/php.json"; record doctrine_dbal_connection.php "$data/connection.json"; record doctrine_dbal_mysql_schema.php "$data/mysql_schema.json"; record doctrine_dbal_postgresql_schema.php "$data/postgresql_schema.json"; record doctrine_dbal_sqlite3.php "$data/sqlite3.json"; record doctrine_dbal_pgsql_environment.php "$data/pgsql_environment.json"; record_pdo_mysql "$data/pdo_mysql.json"; record_pdo_mysql "$data/mysqli.json" doctrine_dbal_mysqli.php; record_mysql_charset "$data/mysql_charset.json"; oracle_env=(-e "DBAL_TEST_PGSQL_URL=$DBAL_RECORD_PGSQL_URL"); record doctrine_dbal_pgsql.php "$data/pgsql.json"; record doctrine_dbal_pgsql_notify.php "$data/pgsql_notify.json"; record doctrine_dbal_pgsql_quote.php "$data/pgsql_quote.json" ;;
+    *) echo "usage: scripts/record.sh dbal|dbal-connection|dbal-mysql-schema|dbal-pgsql-schema|dbal-sqlite3|dbal-pdo-mysql|dbal-pdo-attributes|dbal-mysqli|dbal-mysql-charset|dbal-mysql-charset-c-api|dbal-pgsql|dbal-pgsql-notify|dbal-pgsql-quote|dbal-pgsql-environment|dbal-sqlsrv|dbal-oci|dbal-db2|dbal-tls|all" >&2; exit 2 ;;
 esac

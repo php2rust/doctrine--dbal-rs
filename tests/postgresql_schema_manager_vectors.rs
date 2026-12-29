@@ -152,7 +152,7 @@ impl DriverConnection for ScriptConnection {
         Box::pin(async move { Ok(self.script.answer(sql, Vec::new())) })
     }
 
-    fn quote(&self, value: &[u8]) -> PhpString {
+    fn quote(&self, value: &[u8]) -> Result<PhpString, Exception> {
         let mut quoted = b"'".to_vec();
         for &b in value {
             if b == b'\'' {
@@ -161,7 +161,7 @@ impl DriverConnection for ScriptConnection {
             quoted.push(b);
         }
         quoted.push(b'\'');
-        PhpString::from(quoted)
+        Ok(PhpString::from(quoted))
     }
 
     fn exec<'a>(&'a self, sql: &'a str) -> BoxFuture<'a, Result<i64, Exception>> {

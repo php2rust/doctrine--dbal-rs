@@ -69,8 +69,8 @@ impl DriverConnection for Connection {
             .run(async move { Ok(Box::new(self.query_now(sql).await?) as Box<dyn DriverResult>) })
     }
 
-    fn quote(&self, value: &[u8]) -> PhpString {
-        quote(value)
+    fn quote(&self, value: &[u8]) -> Result<PhpString, Exception> {
+        Ok(quote(value))
     }
 
     /// `sqlsrv_query()` and `sqlsrv_rows_affected()` of its first result:

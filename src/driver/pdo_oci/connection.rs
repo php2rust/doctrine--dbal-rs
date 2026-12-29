@@ -91,8 +91,8 @@ impl DriverConnection for Connection {
         })
     }
 
-    fn quote(&self, value: &[u8]) -> PhpString {
-        quote(value)
+    fn quote(&self, value: &[u8]) -> Result<PhpString, Exception> {
+        Ok(quote(value))
     }
 
     /// `PDO::exec()`: the rows the statement changed; a query is refused.

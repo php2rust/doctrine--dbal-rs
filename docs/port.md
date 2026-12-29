@@ -172,9 +172,9 @@ same calls (`tests/parser_vectors.rs`); 4.5.0 refused some long ones.
   thread, so each test sets and restores its own. The UTC date-time tests
   that use America/New_York still use the fixed offset -05:00, which gives
   the same answers for the January dates they convert.
-- Date and interval texts outside what php-value reads (relative words,
-  `R` recurrences, `/` periods, texts of only blanks) are refused
-  (`ConversionError::Unsupported`) instead of answered.
+- Date texts that are not UTF-8 or out of range, and a duration that is a
+  period with two dates, are refused (`ConversionError::Unsupported`)
+  instead of answered.
 - `TypeError` messages leave out PHP's `called in <file> on line <n>`
   suffix.
 - `getEnumDeclarationSQL()` refuses a `length` that is not an int and values
@@ -205,7 +205,9 @@ same calls (`tests/parser_vectors.rs`); 4.5.0 refused some long ones.
   database are `async fn`; a driver result is read at execute time, so
   `Result`'s `fetch*()` and `iterate*()` are synchronous. One connection
   serves one task at a time, as one PDO handle does.
-- `driverOptions` (PDO attributes) are ignored; `persistent` is not
+- `driverOptions` (PDO attributes) that change a result or the connection
+  are read, and those without an equal are refused (docs/differences.md,
+  No. 29); `persistent` is not
   supported (upstream skips its test on `SQLite`). On `pdo_mysql` and
   `pdo_pgsql` it shows only in `PDO::getAttribute()`.
 - `getColumnName()` past the last column: PDO answers `100 another row
@@ -299,8 +301,8 @@ same calls (`tests/parser_vectors.rs`); 4.5.0 refused some long ones.
   the CLI's messages and `SQLSTATE`s); odbc-api is maintained, safe, and
   makes the same CLI calls. What differs:
   - The application name the server sees is the Rust program, not `php`.
-  - The `driverOptions` are not passed to `db2_connect()` (DBAL passes
-    them; the CLI's connection attributes are not set).
+  - The `driverOptions` can only have the values that are the defaults of
+    `db2_connect()`; the CLI's connection attributes are not set.
   - A LOB stream bound with `ParameterType::LARGE_OBJECT` is read into
     memory at execute and bound as a binary value, where the extension
     copies it to a temporary file (`DB2_PARAM_FILE`), so
@@ -311,8 +313,8 @@ same calls (`tests/parser_vectors.rs`); 4.5.0 refused some long ones.
   `postgres-protocol` crate, as libpq would: sqlx and tokio-postgres
   read and bind values in the binary format, where pdo_pgsql sends text
   parameters and reads text results. It always runs with prepares
-  disabled (DBAL's default): `driverOptions`, `persistent` and
-  `ATTR_DISABLE_PREPARES => false` are ignored. TLS is rustls's, with
+  disabled (DBAL's default): `persistent` and
+  `ATTR_DISABLE_PREPARES => false` change nothing. TLS is rustls's, with
   libpq's rules and messages (`src/driver/pdo_pgsql/tls.rs`): each
   `sslmode`, `sslrootcert`, `sslcert`, `sslkey` and `sslcrl`, their
   variables (`PGSSLMODE`, ...) and the files in `~/.postgresql`, and SCRAM
@@ -320,34 +322,30 @@ same calls (`tests/parser_vectors.rs`); 4.5.0 refused some long ones.
   and no check of a certificate of X.509 version 1. `gssencmode` is
   ignored; Kerberos, GSSAPI and SSPI authentication are not supported. A `bytea` value is the bytes
   as a string, where pdo_pgsql gives a stream. `connect_timeout` bounds
-  each read and write of the startup, where libpq bounds the whole of it.
-  Without `user`, `password`, `host` or `port` it reads `PGUSER`
-  (then `USER` or `USERNAME`), `PGPASSWORD`, `PGHOST` (then the socket
-  `/var/run/postgresql`) and `PGPORT` (then 5432), as libpq does; the
-  other libpq variables, `.pgpass` and service files are not read. The
+  the whole startup on each host, as in libpq. The service file, the `PG*` variables and
+  the password file are read with libpq's rules
+  (`src/driver/pdo_pgsql/environment.rs` names what is not read). `quote()`
+  checks the text for the encoding of the client (`encoding.rs`). The
   driver's functional tests need a server (README.md, Live PostgreSQL
   tests).
 - `pdo_mysql` (the `mysql` crate, the `pdo_mysql` feature) prepares
-  statements on the server and binds the values, as
-  `PDO::ATTR_EMULATE_PREPARES` off does (PDO's default for `pdo_mysql`
-  writes them into the SQL; this repository binds every value): a
-  syntax error comes from `prepare()`, `prepare()` refuses several
-  statements (PDO runs them as `query()` does), and a named placeholder
-  used twice binds its value twice. A `FLOAT` read from a prepared
-  statement is rounded to 6 significant digits (`FLT_DIG`), where PDO's
-  emulated prepares read the text. TLS is the `mysql` crate's, on rustls,
+  statements on the server and binds the values, where PDO writes them into
+  the SQL (`PDO::ATTR_EMULATE_PREPARES`, its default). `prepare()` still
+  sends nothing, so errors come from `execute()`; a statement without values
+  runs over the text protocol; and several statements in one `prepare()` are
+  split and prepared one by one (`src/driver/pdo_mysql/several.rs`). A named
+  placeholder used twice binds its value twice. TLS is the `mysql` crate's, on rustls,
   with mysqlnd's rules and messages (`src/driver/mysql_tls.rs`): one of the
   `PDO::MYSQL_ATTR_SSL_*` options asks for it, and
   `MYSQL_ATTR_SSL_VERIFY_SERVER_CERT => false` turns off the check of the
   certificate. The crate also trusts Mozilla's list of authorities, wants
   an authority and an alternative name (SAN) in a certificate that it
-  checks. TLS with `unix_socket` fails, as in PHP. The driver ignores the other
-  `driverOptions` and `persistent`;
+  checks. TLS with `unix_socket` fails, as in PHP. `persistent` changes nothing;
   without `host` (or with `localhost`) PDO uses the Unix socket, where
   this driver connects over TCP unless `unix_socket` is given;
-  the state of the transaction is a flag of the driver, where PDO reads the
-  server's status: after an implicit commit (`CREATE TABLE`) a `commit()`
-  succeeds here and fails in PHP; the messages of network errors are the
+  the state of the transaction is the server's, from its session tracking
+  (`src/driver/pdo_mysql/transaction.rs`); with a server before `MySQL` 5.7 or
+  `MariaDB` 10.3 it is a flag of the driver; the messages of network errors are the
   operating system's. The driver's functional tests need a server
   (README.md, Live MySQL tests).
 - `mysqli` (the `mysql` crate, the `mysqli` feature) keeps no

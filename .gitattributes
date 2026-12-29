@@ -5,3 +5,4 @@
 *.conf text eol=lf
 # Vectors recorded from PHP are compared byte for byte.
 **/tests/data/** -text
+tests/fixtures/** -text

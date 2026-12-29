@@ -7,16 +7,16 @@
 use std::io;
 use std::pin::Pin;
 use std::task::{Context, Poll};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use tokio::io::{AsyncRead, AsyncWrite, ReadBuf};
 
 /// A stream to the server.
 pub(super) trait Stream: AsyncRead + AsyncWrite + Send + Unpin {
-    /// The longest a read or a write of a blocking stream may wait
+    /// Until when the reads and the writes of a blocking stream may wait
     /// (`None`: no limit). An async stream has no limit of its own: its
     /// caller stops to wait.
-    fn set_timeout(&self, _timeout: Option<Duration>) -> io::Result<()> {
+    fn set_deadline(&mut self, _deadline: Option<Instant>) -> io::Result<()> {
         Ok(())
     }
 
@@ -33,19 +33,35 @@ impl Stream for tokio::net::TcpStream {}
 #[cfg(unix)]
 impl Stream for tokio::net::UnixStream {}
 
+/// The time until `deadline`, or the error of a wait that is over.
+pub(super) fn remaining(deadline: Instant) -> io::Result<Duration> {
+    deadline
+        .checked_duration_since(Instant::now())
+        .filter(|time| !time.is_zero())
+        .ok_or_else(|| io::ErrorKind::TimedOut.into())
+}
+
+/// A socket type of the standard library.
+pub(super) trait Socket {
+    /// The longest a read or a write may wait.
+    fn limit(&self, timeout: Option<Duration>) -> io::Result<()>;
+}
+
 /// A blocking socket of the standard library. Its reads and writes are
 /// ready when they are first polled.
 #[derive(Debug)]
 pub(super) struct Blocking<S> {
     socket: S,
     polling: bool,
+    deadline: Option<Instant>,
 }
 
-impl<S> Blocking<S> {
+impl<S: Socket> Blocking<S> {
     pub fn new(socket: S) -> Self {
         Self {
             socket,
             polling: false,
+            deadline: None,
         }
     }
 
@@ -57,6 +73,11 @@ impl<S> Blocking<S> {
         mut operation: impl FnMut(&mut S) -> io::Result<T>,
     ) -> Poll<io::Result<T>> {
         loop {
+            if let Some(deadline) = self.deadline
+                && let Err(e) = remaining(deadline).and_then(|time| self.socket.limit(Some(time)))
+            {
+                return Poll::Ready(Err(e));
+            }
             return match operation(&mut self.socket) {
                 Err(e) if e.kind() == io::ErrorKind::Interrupted && !self.polling => continue,
                 Err(e) if timed_out(&e) => {
@@ -80,7 +101,7 @@ pub(super) fn timed_out(error: &io::Error) -> bool {
     )
 }
 
-impl<S: io::Read + Unpin> AsyncRead for Blocking<S> {
+impl<S: io::Read + Socket + Unpin> AsyncRead for Blocking<S> {
     fn poll_read(
         mut self: Pin<&mut Self>,
         _context: &mut Context<'_>,
@@ -94,7 +115,7 @@ impl<S: io::Read + Unpin> AsyncRead for Blocking<S> {
     }
 }
 
-impl<S: io::Write + Unpin> AsyncWrite for Blocking<S> {
+impl<S: io::Write + Socket + Unpin> AsyncWrite for Blocking<S> {
     fn poll_write(
         mut self: Pin<&mut Self>,
         _context: &mut Context<'_>,
@@ -116,10 +137,17 @@ impl<S: io::Write + Unpin> AsyncWrite for Blocking<S> {
 /// [`Stream`] for a blocking socket type of the standard library.
 macro_rules! impl_stream {
     ($socket:ty) => {
+        impl Socket for $socket {
+            fn limit(&self, timeout: Option<Duration>) -> io::Result<()> {
+                self.set_read_timeout(timeout)?;
+                self.set_write_timeout(timeout)
+            }
+        }
+
         impl Stream for Blocking<$socket> {
-            fn set_timeout(&self, timeout: Option<Duration>) -> io::Result<()> {
-                self.socket.set_read_timeout(timeout)?;
-                self.socket.set_write_timeout(timeout)
+            fn set_deadline(&mut self, deadline: Option<Instant>) -> io::Result<()> {
+                self.deadline = deadline;
+                self.socket.limit(None)
             }
 
             fn set_polling(&mut self, wait: Option<Duration>) -> io::Result<()> {

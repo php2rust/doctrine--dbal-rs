@@ -32,8 +32,7 @@
 //!   `pg_send_query()`, `pg_get_result()` and `pg_close()`.
 //!
 //! What the port does not do (README.md, Differences): `gssencmode` is
-//! ignored; `quote()` does not
-//! check the encoding of the value.
+//! ignored.
 //!
 //! Doctrine source copyright (c) Doctrine Project; distributed under MIT.
 //!
@@ -344,7 +343,7 @@ fn component(params: &PhpArray, key: &str) -> Result<Option<String>, Exception> 
 }
 
 /// `constructConnectionString($params)`, as the libpq parameters.
-fn conn_info(params: &PhpArray) -> Result<ConnInfo, Exception> {
+pub(super) fn conn_info(params: &PhpArray) -> Result<ConnInfo, Exception> {
     let mut host = component(params, "host")?;
     let mut hostaddr = component(params, "hostaddr")?;
     // pg_connect used by Doctrine DBAL does not support [...] notation,
@@ -362,8 +361,8 @@ fn conn_info(params: &PhpArray) -> Result<ConnInfo, Exception> {
         hostaddr,
         port: component(params, "port")?,
         dbname: Some(component(params, "dbname")?.unwrap_or_else(|| "postgres".to_owned())),
-        user: component(params, "user")?.unwrap_or_default(),
-        password: component(params, "password")?.unwrap_or_default(),
+        user: component(params, "user")?,
+        password: component(params, "password")?,
         sslmode: component(params, "sslmode")?,
         ..ConnInfo::default()
     })
@@ -390,8 +389,9 @@ impl DriverInterface for Driver {
                 .filter(|value| !value.is_null())
             {
                 let name = statement::text(name)?;
-                let mut sql = b"SET application_name = ".to_vec();
-                sql.extend(connection::escape_literal(&name));
+                // PHP joins `false` for a text that is not valid.
+                let name = connection.escape_literal(&name).unwrap_or_default();
+                let sql = [b"SET application_name = ", name.as_slice()].concat();
                 connection.exec_now(&String::from_utf8_lossy(&sql))?;
             }
 

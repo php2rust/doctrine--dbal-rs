@@ -64,7 +64,7 @@ impl ConnectionInterface for Connection {
         })
     }
 
-    fn quote(&self, value: &[u8]) -> PhpString {
+    fn quote(&self, value: &[u8]) -> std::result::Result<PhpString, Exception> {
         self.parent.quote(value)
     }
 

@@ -22,38 +22,6 @@ use crate::driver::{
 };
 use crate::sql::Parser;
 
-/// `PQescapeLiteral()`: the value up to its first NUL byte in single
-/// quotes, quotes doubled; with a backslash, the backslashes are doubled
-/// too and the literal is ` E'...'`.
-pub(super) fn escape_literal(value: &[u8]) -> Vec<u8> {
-    escape(value, b'\'')
-}
-
-/// `PQescapeIdentifier()`: the name in double quotes, double quotes
-/// doubled.
-pub(super) fn escape_identifier(value: &[u8]) -> Vec<u8> {
-    escape(value, b'"')
-}
-
-fn escape(value: &[u8], quote: u8) -> Vec<u8> {
-    let end = value.iter().position(|&b| b == 0).unwrap_or(value.len());
-    let value = &value[..end];
-    let literal = quote == b'\'';
-    let mut escaped = Vec::with_capacity(value.len() + 4);
-    if literal && value.contains(&b'\\') {
-        escaped.extend_from_slice(b" E");
-    }
-    escaped.push(quote);
-    for &byte in value {
-        if byte == quote || (literal && byte == b'\\') {
-            escaped.push(byte);
-        }
-        escaped.push(byte);
-    }
-    escaped.push(quote);
-    escaped
-}
-
 /// A result as `pg_get_result()` gives it: an empty query is a result
 /// without fields, not an error.
 pub(super) fn result_of(outcome: Result<PgResult, PgError>) -> Result<PgResult, Exception> {
@@ -72,6 +40,11 @@ pub(super) struct Connection {
 }
 
 impl Connection {
+    /// `pg_escape_literal()`: `None` for `false`.
+    pub(super) fn escape_literal(&self, value: &[u8]) -> Option<Vec<u8>> {
+        lock(&self.connection).connection.escape_literal(value)
+    }
+
     pub(super) fn new(connection: Arc<Mutex<PgSql>>) -> Self {
         Self { connection }
     }
@@ -127,8 +100,10 @@ impl DriverConnection for Connection {
         blocking(move || Ok(Box::new(self.query_now(sql)?) as Box<dyn DriverResult>))
     }
 
-    fn quote(&self, value: &[u8]) -> PhpString {
-        PhpString::from(escape_literal(value))
+    fn quote(&self, value: &[u8]) -> Result<PhpString, Exception> {
+        self.escape_literal(value)
+            .map(PhpString::from)
+            .ok_or_else(|| Exception::new("AssertionError", "assert($quotedValue !== false)"))
     }
 
     fn exec<'a>(&'a self, sql: &'a str) -> BoxFuture<'a, Result<i64, Exception>> {
@@ -170,18 +145,5 @@ impl DriverConnection for Connection {
     /// PHP's `PgSql\Connection`: the mutex that holds the connection.
     fn get_native_connection(&self) -> NativeConnection {
         Arc::clone(&self.connection) as NativeConnection
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::{escape_identifier, escape_literal};
-
-    #[test]
-    fn escapes_as_libpq() {
-        assert_eq!(escape_literal(b"it's"), b"'it''s'");
-        assert_eq!(escape_literal(b"a\\b"), b" E'a\\\\b'");
-        assert_eq!(escape_literal(b"a\0b"), b"'a'");
-        assert_eq!(escape_identifier(b"dbal\"1"), b"\"dbal\"\"1\"");
     }
 }

@@ -621,7 +621,7 @@ impl Connection {
         if let Some(overridden) = self.overrides.as_ref().and_then(|o| o.quote(self, value)) {
             return overridden;
         }
-        Ok(self.connect().await?.quote(value))
+        self.connect().await?.quote(value)
     }
 
     /// Every row as a list.

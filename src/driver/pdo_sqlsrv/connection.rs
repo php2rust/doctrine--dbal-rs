@@ -67,8 +67,8 @@ impl DriverConnection for Connection {
     }
 
     /// `PDO::quote()`: `'` doubled, in quotes.
-    fn quote(&self, value: &[u8]) -> PhpString {
-        crate::driver::sqlsrv::connection::quote(value)
+    fn quote(&self, value: &[u8]) -> Result<PhpString, Exception> {
+        Ok(crate::driver::sqlsrv::connection::quote(value))
     }
 
     /// `PDO::exec()`: the row count of the last statement.

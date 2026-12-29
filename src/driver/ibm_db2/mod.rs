@@ -90,6 +90,39 @@ mod driver {
 
     impl AbstractDB2Driver for Driver {}
 
+    /// The `driverOptions` that `db2_connect()` reads. Only the values that
+    /// are its defaults are accepted.
+    pub(super) fn check_driver_options(params: &PhpArray) -> Result<(), Exception> {
+        let Some(Value::Array(options)) = params.get(&Key::from("driverOptions")) else {
+            return Ok(());
+        };
+        for (key, value) in options {
+            let name = key.to_value().to_php_string().unwrap_or_default();
+            let name = name.to_string_lossy();
+            let default = match name.to_ascii_lowercase().as_str() {
+                // `DB2_AUTOCOMMIT_ON`.
+                "autocommit" => 1,
+                // `DB2_CASE_NATURAL`, `DB2_FORWARD_ONLY`.
+                "db2_attr_case" | "cursor" => 0,
+                _ => {
+                    return Err(Exception::new(
+                        Exception::UNSUPPORTED,
+                        format!("the driver option {name} of ibm_db2"),
+                    ));
+                }
+            };
+            if php2rs_compatibility_tools::value::numeric::int_cast(value) != default {
+                return Err(Exception::new(
+                    Exception::UNSUPPORTED,
+                    format!(
+                        "the driver option {name} of ibm_db2 with another value than {default}"
+                    ),
+                ));
+            }
+        }
+        Ok(())
+    }
+
     impl DriverInterface for Driver {
         fn class(&self) -> &str {
             Self::CLASS
@@ -100,6 +133,7 @@ mod driver {
             params: &'a PhpArray,
         ) -> BoxFuture<'a, Result<Arc<dyn DriverConnection>, Exception>> {
             blocking(move || {
+                check_driver_options(params)?;
                 let data_source_name = DataSourceName::from_connection_parameters(params)?;
                 let key: ConnectKey = [
                     data_source_name

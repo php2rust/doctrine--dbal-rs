@@ -68,8 +68,8 @@ impl DriverConnection for Connection {
         })
     }
 
-    fn quote(&self, value: &[u8]) -> PhpString {
-        quote(value)
+    fn quote(&self, value: &[u8]) -> Result<PhpString, Exception> {
+        Ok(quote(value))
     }
 
     /// `db2_exec()` and `db2_num_rows()`.

@@ -42,7 +42,7 @@ impl Connection for AbstractConnectionMiddleware {
         self.wrapped_connection.query(sql)
     }
 
-    fn quote(&self, value: &[u8]) -> PhpString {
+    fn quote(&self, value: &[u8]) -> std::result::Result<PhpString, Exception> {
         self.wrapped_connection.quote(value)
     }
 

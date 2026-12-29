@@ -16,7 +16,7 @@ use std::path::{Path, PathBuf};
 use std::pin::Pin;
 use std::sync::Arc;
 use std::task::{Context, Poll};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 use std::{future, io};
 
 use rustls::client::WebPkiServerVerifier;
@@ -579,8 +579,8 @@ impl AsyncWrite for Encryption {
 }
 
 impl Stream for Encryption {
-    fn set_timeout(&self, timeout: Option<Duration>) -> io::Result<()> {
-        self.stream.set_timeout(timeout)
+    fn set_deadline(&mut self, deadline: Option<Instant>) -> io::Result<()> {
+        self.stream.set_deadline(deadline)
     }
 
     fn set_polling(&mut self, wait: Option<Duration>) -> io::Result<()> {
