@@ -87,7 +87,7 @@ impl DriverConnection for Connection {
         })
     }
 
-    fn quote(&self, value: &[u8]) -> PhpString {
+    fn quote(&self, value: &[u8]) -> Result<PhpString, Exception> {
         // sprintf('\'%s\'', SQLite3::escapeString($value)): sqlite3_mprintf("%q"),
         // which ends the text at the first NUL byte.
         let end = value.iter().position(|&b| b == 0).unwrap_or(value.len());
@@ -99,7 +99,7 @@ impl DriverConnection for Connection {
             quoted.push(byte);
         }
         quoted.push(b'\'');
-        PhpString::from(quoted)
+        Ok(PhpString::from(quoted))
     }
 
     fn exec<'a>(&'a self, sql: &'a str) -> BoxFuture<'a, Result<i64, Exception>> {

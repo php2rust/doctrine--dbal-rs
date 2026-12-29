@@ -12,11 +12,12 @@ use std::sync::{Arc, Mutex};
 use php2rs_compatibility_tools::value as php_value;
 use php2rs_compatibility_tools::value::{Key, Value};
 
-use super::connection::{escape_identifier, result_of};
+use super::connection::result_of;
 use super::result::Result as PgSqlResult;
 use super::{PgSql, exception, lock};
 use crate::driver::blocking::blocking;
 use crate::driver::mode::complete;
+use crate::driver::pdo_pgsql::encoding::escape_identifier;
 use crate::driver::{BoxFuture, Result as DriverResult, Statement as DriverStatement};
 use crate::{Exception, ParameterType};
 
@@ -104,8 +105,9 @@ impl Statement {
 
 impl Drop for Statement {
     fn drop(&mut self) {
-        let mut sql = b"DEALLOCATE ".to_vec();
-        sql.extend(escape_identifier(self.name.as_bytes()));
+        // The name is ASCII.
+        let name = escape_identifier(self.name.as_bytes(), "UTF8").unwrap_or_default();
+        let sql = [b"DEALLOCATE ", name.as_slice()].concat();
         lock(&self.connection).query(&String::from_utf8_lossy(&sql));
     }
 }

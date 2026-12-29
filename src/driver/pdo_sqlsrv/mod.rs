@@ -183,7 +183,7 @@ impl DriverInterface for Driver {
                 dsn_options.push(("MultipleActiveResultSets".to_owned(), mars.to_owned()));
             }
 
-            let mut options = connect_options(server, &dsn_options);
+            let mut options = connect_options(server, &dsn_options)?;
             options.user = Some(isset(params, "user").map_or_default(text));
             options.password = Some(isset(params, "password").map_or_default(text));
 

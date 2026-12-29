@@ -36,7 +36,7 @@ use std::fmt::Write as _;
 use std::io;
 use std::pin::Pin;
 use std::task::{Context, Poll, Waker};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use bytes::BytesMut;
 use fallible_iterator::FallibleIterator;
@@ -44,11 +44,15 @@ use postgres_protocol::authentication::md5_hash;
 use postgres_protocol::authentication::sasl::{
     ChannelBinding, SCRAM_SHA_256, SCRAM_SHA_256_PLUS, ScramSha256,
 };
-use postgres_protocol::message::backend::{ErrorResponseBody, Message, RowDescriptionBody};
+use postgres_protocol::message::backend::{
+    AuthenticationSaslBody, ErrorResponseBody, Message, RowDescriptionBody,
+};
 use postgres_protocol::message::frontend;
 use tokio::io::{AsyncRead as _, AsyncReadExt as _, AsyncWriteExt as _, ReadBuf};
 
-use super::socket::{Blocking, Stream, timed_out};
+use super::encoding;
+use super::environment::{self, Variables};
+use super::socket::{Blocking, Stream, remaining, timed_out};
 use super::tls::{self, HandshakeError, Settings};
 use crate::driver::mode::Mode;
 
@@ -124,17 +128,27 @@ pub(crate) struct ConnInfo {
     pub hostaddr: Option<String>,
     pub port: Option<String>,
     pub dbname: Option<String>,
-    pub user: String,
-    pub password: String,
+    /// `None` when it is not given: libpq then reads `PGUSER`. With an
+    /// empty name it takes the user of the operating system.
+    pub user: Option<String>,
+    /// `None` when it is not given: libpq then reads `PGPASSWORD`. With an
+    /// empty one it goes on to the password file.
+    pub password: Option<String>,
+    pub passfile: Option<String>,
+    pub channel_binding: Option<String>,
     pub sslmode: Option<String>,
     pub sslrootcert: Option<String>,
     pub sslcert: Option<String>,
     pub sslkey: Option<String>,
     pub sslcrl: Option<String>,
     pub application_name: Option<String>,
-    /// `connect_timeout` (PDO's `ATTR_TIMEOUT`, 30 by default); 0 waits
-    /// with no limit (`pg_connect()` sets none).
-    pub connect_timeout: u64,
+    pub fallback_application_name: Option<String>,
+    /// `options`: command line options for the server process.
+    pub options: Option<String>,
+    pub client_encoding: Option<String>,
+    /// `connect_timeout` in seconds (PDO's `ATTR_TIMEOUT`, 30 by default);
+    /// 0 waits with no limit (`pg_connect()` sets none).
+    pub connect_timeout: Option<String>,
 }
 
 /// A result column: `PQfname()` and `PQftype()`.
@@ -241,15 +255,6 @@ impl std::fmt::Debug for PgConn {
             .field("transaction_status", &self.transaction_status)
             .finish_non_exhaustive()
     }
-}
-
-/// `user`: the operating system user when it is empty (libpq's
-/// `pg_fe_getauthname()`).
-fn default_user() -> String {
-    std::env::var("PGUSER")
-        .or_else(|_| std::env::var("USER"))
-        .or_else(|_| std::env::var("USERNAME"))
-        .unwrap_or_default()
 }
 
 /// A field of an error or notice.
@@ -448,117 +453,95 @@ fn columns(body: &RowDescriptionBody) -> Result<Vec<Field>, PgError> {
 impl PgConn {
     /// `PQconnectdb()`: on failure, the error has libpq's message.
     pub async fn connect(info: &ConnInfo, mode: Mode) -> Result<Self, PgError> {
-        let settings = Settings::resolve(info, |name| std::env::var(name).ok())?;
+        Self::connect_with(info, mode, &|name| std::env::var(name).ok()).await
+    }
 
-        let user = if info.user.is_empty() {
-            default_user()
-        } else {
-            info.user.clone()
-        };
+    /// [`connect()`](Self::connect) with other environment variables than
+    /// those of the process.
+    pub(super) async fn connect_with(
+        info: &ConnInfo,
+        mode: Mode,
+        variables: Variables<'_>,
+    ) -> Result<Self, PgError> {
+        let info = environment::complete(info, variables)?;
+        let user = info
+            .user
+            .clone()
+            .filter(|user| !user.is_empty())
+            .unwrap_or_else(environment::operating_system_user);
         let dbname = info
             .dbname
             .clone()
             .filter(|name| !name.is_empty())
             .unwrap_or_else(|| user.clone());
-        let host = info
-            .host
-            .clone()
-            .filter(|host| !host.is_empty())
-            .or_else(|| std::env::var("PGHOST").ok().filter(|h| !h.is_empty()));
-        let port = info
-            .port
-            .clone()
-            .filter(|port| !port.is_empty())
-            .or_else(|| std::env::var("PGPORT").ok().filter(|p| !p.is_empty()))
-            .unwrap_or_else(|| "5432".to_owned());
-        let Ok(port_number) = port.parse::<u16>() else {
-            return Err(PgError::libpq(format!(
-                "invalid integer value \"{port}\" for connection option \"port\"\n"
-            )));
-        };
-        let timeout =
-            (info.connect_timeout > 0).then(|| Duration::from_secs(info.connect_timeout.max(2)));
-
+        let hosts = Host::list(&info, &dbname, &user)?;
         let login = Login {
-            user: &user,
-            dbname: &dbname,
-            host: host.as_deref(),
-            info,
-            settings: &settings,
-            timeout,
+            parameters: startup_parameters(&info, user, dbname, variables),
+            channel_binding: ChannelBindingMode::parse(info.channel_binding.as_deref())?,
+            settings: Settings::resolve(&info, variables)?,
+            timeout: info
+                .connect_timeout
+                .as_deref()
+                .map_or(Ok(None), connect_timeout),
             mode,
         };
-        let address = info.hostaddr.as_deref().or(host.as_deref());
 
         let mut errors = String::new();
-        for target in targets(address, &port, port_number, mode).await? {
-            // libpq uses no TLS on a Unix socket.
-            let tcp = matches!(target.address, Address::Tcp(_));
-            let mut encrypt = tcp && settings.mode.starts_encrypted();
-            let mut retried = false;
-            loop {
-                match Self::attempt_in_time(&target, encrypt, &login).await {
-                    Ok(connection) => return Ok(connection),
-                    Err(Failure::NextAddress(message)) => {
-                        let _ = write!(errors, "{} failed: {message}", target.name);
-                        break;
-                    }
-                    Err(Failure::Refused { error, encrypted }) => {
-                        let _ = write!(errors, "{} failed: {}", target.name, error.message);
-                        if !tcp || retried || !settings.mode.retries(encrypted) {
-                            return Err(PgError::libpq(errors));
-                        }
-                        retried = true;
-                        encrypt = !encrypt;
-                    }
-                    Err(Failure::Fatal(error)) => {
-                        let _ = write!(errors, "{} failed: {}", target.name, error.message);
-                        return Err(PgError::libpq(errors));
-                    }
-                }
+        for host in &hosts {
+            if let Some(connection) = login.connect_to(host, &mut errors).await? {
+                return Ok(connection);
             }
         }
         Err(PgError::libpq(errors))
     }
 
-    /// One attempt to connect to one address, within `connect_timeout`.
+    /// One attempt to connect to one address, up to the deadline.
     async fn attempt_in_time(
         target: &Target,
         encrypt: bool,
-        login: &Login<'_>,
+        host: &Host,
+        deadline: Option<Instant>,
+        login: &Login,
     ) -> Result<Self, Failure> {
-        let attempt = Self::attempt(target, encrypt, login);
-        match (login.mode, login.timeout) {
-            (Mode::Async, Some(timeout)) => tokio::time::timeout(timeout, attempt)
+        let attempt = Self::attempt(target, encrypt, host, deadline, login);
+        match (login.mode, deadline) {
+            (Mode::Async, Some(deadline)) => tokio::time::timeout_at(deadline.into(), attempt)
                 .await
                 .unwrap_or_else(|_| Err(Failure::timeout())),
-            // The blocking socket has the timeout.
+            // The blocking socket has the deadline.
             _ => attempt.await,
         }
     }
 
     /// One attempt to connect to one address.
-    async fn attempt(target: &Target, encrypt: bool, login: &Login<'_>) -> Result<Self, Failure> {
+    async fn attempt(
+        target: &Target,
+        encrypt: bool,
+        host: &Host,
+        deadline: Option<Instant>,
+        login: &Login,
+    ) -> Result<Self, Failure> {
         let mut stream = target
-            .open(login.mode, login.timeout)
+            .open(login.mode, deadline)
             .await
             .map_err(Failure::NextAddress)?;
-        // On a blocking socket, `connect_timeout` bounds each read and write of the startup; the
-        // connection then waits as long as the server takes.
+        // A blocking socket ends the startup at the deadline. The connection
+        // then waits as long as the server takes.
         stream
-            .set_timeout(login.timeout)
+            .set_deadline(deadline)
             .map_err(|e| Failure::Fatal(io_error(&e, false)))?;
         let mut encrypted = false;
         let mut channel_binding = None;
         if encrypt {
             if server_agrees_to_tls(&mut *stream).await? {
                 encrypted = true;
-                (stream, channel_binding) = tls::open_client(stream, login.settings, login.host)
-                    .await
-                    .map_err(|e| match e {
-                        HandshakeError::TimedOut => Failure::timeout(),
-                        HandshakeError::Failed(error) => Failure::Refused { error, encrypted },
-                    })?;
+                (stream, channel_binding) =
+                    tls::open_client(stream, &login.settings, host.name.as_deref())
+                        .await
+                        .map_err(|e| match e {
+                            HandshakeError::TimedOut => Failure::timeout(),
+                            HandshakeError::Failed(error) => Failure::Refused { error, encrypted },
+                        })?;
             } else if login.settings.mode.requires_tls() {
                 return Err(Failure::Fatal(PgError::libpq(
                     "server does not support SSL, but SSL was required\n",
@@ -584,12 +567,13 @@ impl PgConn {
             unanswered: false,
             beginning: false,
         };
-        match connection
-            .startup(login.user, login.dbname, login.info)
-            .await
-        {
+        match connection.startup(host, login).await {
             Ok(()) => {}
             Err(_) if connection.timed_out => return Err(Failure::timeout()),
+            // The server starts or stops.
+            Err(error) if error.sql_state.as_deref() == Some("57P03") => {
+                return Err(Failure::NextHost(error));
+            }
             // The server's own error, before it accepted the user.
             Err(error) if error.sql_state.is_some() && !connection.authenticated => {
                 return Err(Failure::Refused { error, encrypted });
@@ -598,7 +582,7 @@ impl PgConn {
         }
         connection
             .stream
-            .set_timeout(None)
+            .set_deadline(None)
             .map_err(|e| Failure::Fatal(io_error(&e, false)))?;
         Ok(connection)
     }
@@ -660,64 +644,52 @@ impl PgConn {
         }
     }
 
-    async fn startup(&mut self, user: &str, dbname: &str, info: &ConnInfo) -> Result<(), PgError> {
-        let mut parameters = vec![("user", user), ("database", dbname)];
-        if let Some(name) = &info.application_name {
-            parameters.push(("application_name", name.as_str()));
-        }
+    async fn startup(&mut self, host: &Host, login: &Login) -> Result<(), PgError> {
+        let parameters = login.parameters.iter();
+        let parameters = parameters.map(|(name, value)| (*name, value.as_str()));
         let mut buffer = BytesMut::new();
         frontend::startup_message(parameters, &mut buffer).map_err(|e| protocol_error(&e))?;
         self.send(&buffer).await?;
+        let required = login.channel_binding == ChannelBindingMode::Require;
+        let mut is_bound = false;
 
         let mut scram: Option<ScramSha256> = None;
         loop {
             match self.read_message().await? {
+                Message::AuthenticationOk if required && !is_bound => {
+                    return Err(PgError::libpq(
+                        "channel binding required, but server authenticated client without channel binding\n",
+                    ));
+                }
                 Message::AuthenticationOk => self.authenticated = true,
+                Message::AuthenticationCleartextPassword
+                | Message::AuthenticationMd5Password(_)
+                    if required =>
+                {
+                    return Err(PgError::libpq(
+                        "channel binding required but not supported by server's authentication request\n",
+                    ));
+                }
                 Message::NoticeResponse(_) => {}
                 Message::BackendKeyData(body) => self.backend_pid = body.process_id(),
                 Message::AuthenticationCleartextPassword => {
-                    let password = Self::password(info)?;
+                    let password = host.password()?;
                     let mut buffer = BytesMut::new();
                     frontend::password_message(password.as_bytes(), &mut buffer)
                         .map_err(|e| protocol_error(&e))?;
                     self.send(&buffer).await?;
                 }
                 Message::AuthenticationMd5Password(body) => {
-                    let password = Self::password(info)?;
-                    let hash = md5_hash(user.as_bytes(), password.as_bytes(), body.salt());
+                    let password = host.password()?;
+                    let hash = md5_hash(login.user().as_bytes(), password.as_bytes(), body.salt());
                     let mut buffer = BytesMut::new();
                     frontend::password_message(hash.as_bytes(), &mut buffer)
                         .map_err(|e| protocol_error(&e))?;
                     self.send(&buffer).await?;
                 }
                 Message::AuthenticationSasl(body) => {
-                    let mut mechanisms = body.mechanisms();
-                    let mut supported = false;
-                    let mut plus = false;
-                    while let Some(mechanism) = mechanisms.next().map_err(|e| protocol_error(&e))? {
-                        supported |= mechanism == SCRAM_SHA_256;
-                        plus |= mechanism == SCRAM_SHA_256_PLUS;
-                    }
-                    // `channel_binding=prefer`, libpq's default.
-                    let (mechanism, binding) = match self.channel_binding.take() {
-                        Some(data) if plus => (
-                            SCRAM_SHA_256_PLUS,
-                            ChannelBinding::tls_server_end_point(data),
-                        ),
-                        Some(_) => (SCRAM_SHA_256, ChannelBinding::unrequested()),
-                        None => (SCRAM_SHA_256, ChannelBinding::unsupported()),
-                    };
-                    if !supported && mechanism == SCRAM_SHA_256 {
-                        return Err(PgError::libpq(
-                            "none of the server's SASL authentication mechanisms are supported\n",
-                        ));
-                    }
-                    let password = Self::password(info)?;
-                    let state = ScramSha256::new(password.as_bytes(), binding);
-                    let mut buffer = BytesMut::new();
-                    frontend::sasl_initial_response(mechanism, state.message(), &mut buffer)
-                        .map_err(|e| protocol_error(&e))?;
-                    self.send(&buffer).await?;
+                    let state;
+                    (state, is_bound) = self.start_scram(host, login, &body).await?;
                     scram = Some(state);
                 }
                 Message::AuthenticationSaslContinue(body) => {
@@ -759,15 +731,51 @@ impl PgConn {
         }
     }
 
-    fn password(info: &ConnInfo) -> Result<String, PgError> {
-        if info.password.is_empty() {
-            let from_env = std::env::var("PGPASSWORD").unwrap_or_default();
-            if from_env.is_empty() {
-                return Err(PgError::libpq("fe_sendauth: no password supplied\n"));
-            }
-            return Ok(from_env);
+    /// Answers the server's list of SASL mechanisms. Also gives whether the
+    /// answer has the channel binding.
+    async fn start_scram(
+        &mut self,
+        host: &Host,
+        login: &Login,
+        body: &AuthenticationSaslBody,
+    ) -> Result<(ScramSha256, bool), PgError> {
+        let mut mechanisms = body.mechanisms();
+        let mut supported = false;
+        let mut plus = false;
+        while let Some(mechanism) = mechanisms.next().map_err(|e| protocol_error(&e))? {
+            supported |= mechanism == SCRAM_SHA_256;
+            plus |= mechanism == SCRAM_SHA_256_PLUS;
         }
-        Ok(info.password.clone())
+        let data = match login.channel_binding {
+            ChannelBindingMode::Disable => None,
+            _ => self.channel_binding.take(),
+        };
+        let required = login.channel_binding == ChannelBindingMode::Require;
+        if required && !(plus && data.is_some()) {
+            return Err(PgError::libpq(
+                "channel binding is required, but server did not offer an authentication method that supports channel binding\n",
+            ));
+        }
+        let (mechanism, binding) = match data {
+            Some(data) if plus => (
+                SCRAM_SHA_256_PLUS,
+                ChannelBinding::tls_server_end_point(data),
+            ),
+            Some(_) => (SCRAM_SHA_256, ChannelBinding::unrequested()),
+            None => (SCRAM_SHA_256, ChannelBinding::unsupported()),
+        };
+        if !supported && mechanism == SCRAM_SHA_256 {
+            return Err(PgError::libpq(
+                "none of the server's SASL authentication mechanisms are supported\n",
+            ));
+        }
+        let password = host.password()?;
+        let state = ScramSha256::new(password.as_bytes(), binding);
+        let mut buffer = BytesMut::new();
+        frontend::sasl_initial_response(mechanism, state.message(), &mut buffer)
+            .map_err(|e| protocol_error(&e))?;
+        self.send(&buffer).await?;
+        Ok((state, mechanism == SCRAM_SHA_256_PLUS))
     }
 
     fn set_parameter(&mut self, name: String, value: String) {
@@ -1320,41 +1328,270 @@ impl PgConn {
         ready
     }
 
-    /// `PQescapeStringConn()` inside single quotes: the value up to its
-    /// first NUL byte, quotes doubled (and backslashes when
-    /// `standard_conforming_strings` is off).
-    pub fn quote(&self, value: &[u8]) -> Vec<u8> {
-        let double_backslashes =
-            self.parameter_status("standard_conforming_strings") == Some("off");
-        let end = value.iter().position(|&b| b == 0).unwrap_or(value.len());
-        let mut quoted = vec![b'\''];
-        for &byte in &value[..end] {
-            if byte == b'\'' || (double_backslashes && byte == b'\\') {
-                quoted.push(byte);
-            }
-            quoted.push(byte);
+    /// `PQclientEncoding()`.
+    pub fn client_encoding(&self) -> &str {
+        self.parameter_status("client_encoding").unwrap_or("UTF8")
+    }
+
+    /// `PQescapeStringConn()` inside single quotes ([`encoding::quote()`]).
+    pub fn quote(&self, value: &[u8]) -> Option<Vec<u8>> {
+        let conforming = self.parameter_status("standard_conforming_strings") != Some("off");
+        encoding::quote(value, self.client_encoding(), conforming)
+    }
+
+    /// `PQescapeLiteral()` ([`encoding::escape_literal()`]).
+    pub fn escape_literal(&self, value: &[u8]) -> Option<Vec<u8>> {
+        encoding::escape_literal(value, self.client_encoding())
+    }
+}
+
+/// `channel_binding`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum ChannelBindingMode {
+    Disable,
+    Prefer,
+    Require,
+}
+
+impl ChannelBindingMode {
+    fn parse(value: Option<&str>) -> Result<Self, PgError> {
+        match value {
+            Some("disable") => Ok(Self::Disable),
+            None | Some("prefer") => Ok(Self::Prefer),
+            Some("require") => Ok(Self::Require),
+            Some(other) => Err(PgError::libpq(format!(
+                "invalid channel_binding value: \"{other}\"\n"
+            ))),
         }
-        quoted.push(b'\'');
-        quoted
+    }
+}
+
+/// `connect_timeout`: `None` waits with no limit. The shortest limit is 2
+/// seconds.
+fn connect_timeout(value: &str) -> Result<Option<Duration>, PgError> {
+    let seconds = environment::integer(value, "connect_timeout")?;
+    Ok(u64::try_from(seconds)
+        .ok()
+        .filter(|&seconds| seconds > 0)
+        .map(|seconds| Duration::from_secs(seconds.max(2))))
+}
+
+/// `build_startup_packet()`.
+fn startup_parameters(
+    info: &ConnInfo,
+    user: String,
+    dbname: String,
+    variables: Variables<'_>,
+) -> Vec<(&'static str, String)> {
+    let set = |option: &Option<String>| option.clone().filter(|value| !value.is_empty());
+    let mut parameters = vec![("user", user), ("database", dbname)];
+    let optional = [
+        ("options", set(&info.options)),
+        (
+            "application_name",
+            // An empty name has no fallback.
+            info.application_name
+                .clone()
+                .or_else(|| info.fallback_application_name.clone())
+                .filter(|name| !name.is_empty()),
+        ),
+        ("client_encoding", set(&info.client_encoding)),
+    ];
+    parameters.extend(
+        optional
+            .into_iter()
+            .filter_map(|(name, value)| Some((name, value?))),
+    );
+    parameters.extend(environment::session_parameters(variables));
+    parameters
+}
+
+/// One of the servers of `host` and `port` (libpq's `pg_conn_host`).
+struct Host {
+    /// The parameter `host`, which the server's certificate must name.
+    name: Option<String>,
+    /// The host, address or socket directory to connect to.
+    address: Option<String>,
+    port: String,
+    password: Option<String>,
+    /// The file that the password comes from.
+    password_file: Option<String>,
+}
+
+impl Host {
+    /// The servers of the comma-separated lists `host`, `hostaddr` and
+    /// `port`.
+    fn list(info: &ConnInfo, dbname: &str, user: &str) -> Result<Vec<Self>, PgError> {
+        let split = |list: &Option<String>| -> Vec<Option<String>> {
+            list.iter()
+                .filter(|list| !list.is_empty())
+                .flat_map(|list| list.split(','))
+                .map(|item| Some(item.to_owned()).filter(|item| !item.is_empty()))
+                .collect()
+        };
+        let names = split(&info.host);
+        let addresses = split(&info.hostaddr);
+        let ports = split(&info.port);
+        if !names.is_empty() && !addresses.is_empty() && names.len() != addresses.len() {
+            return Err(PgError::libpq(format!(
+                "could not match {} host names to {} hostaddr values\n",
+                names.len(),
+                addresses.len()
+            )));
+        }
+        let count = names.len().max(addresses.len()).max(1);
+        if ports.len() > 1 && ports.len() != count {
+            return Err(PgError::libpq(format!(
+                "could not match {} port numbers to {count} hosts\n",
+                ports.len()
+            )));
+        }
+        let hosts = (0..count).map(|i| {
+            let item = |list: &[Option<String>]| list.get(i).cloned().flatten();
+            let name = item(&names);
+            let address = item(&addresses).or_else(|| name.clone());
+            let port = if ports.len() == 1 {
+                item(&ports[..1]).or_else(|| ports[0].clone())
+            } else {
+                item(&ports)
+            };
+            let mut host = Self {
+                port: port.unwrap_or_else(|| "5432".to_owned()),
+                password: info.password.clone().filter(|word| !word.is_empty()),
+                password_file: None,
+                name,
+                address,
+            };
+            if host.password.is_none()
+                && let Some(file) = &info.passfile
+            {
+                let name = host.name.as_ref().or(host.address.as_ref());
+                let server = environment::Server {
+                    host: name
+                        .map(String::as_str)
+                        .filter(|name| *name != default_socket_directory())
+                        .unwrap_or("localhost"),
+                    port: &host.port,
+                    dbname,
+                    user,
+                };
+                host.password = environment::password_from_file(file, &server)
+                    .filter(|password| !password.is_empty());
+                host.password_file = host.password.is_some().then(|| file.clone());
+            }
+            host
+        });
+        Ok(hosts.collect())
+    }
+
+    fn password(&self) -> Result<&str, PgError> {
+        self.password
+            .as_deref()
+            .ok_or_else(|| PgError::libpq("fe_sendauth: no password supplied\n"))
+    }
+
+    /// `pgpassfileWarning()`: the message of an error, with the file that
+    /// has a wrong password.
+    fn message(&self, error: &PgError) -> String {
+        let mut message = error.message.clone();
+        if let Some(file) = &self.password_file
+            && error.sql_state.as_deref() == Some("28P01")
+        {
+            let _ = writeln!(message, "password retrieved from file \"{file}\"");
+        }
+        message
     }
 }
 
 /// What every attempt to connect uses.
-struct Login<'a> {
-    user: &'a str,
-    dbname: &'a str,
-    /// The parameter `host`, which the server's certificate must name.
-    host: Option<&'a str>,
-    info: &'a ConnInfo,
-    settings: &'a Settings,
-    timeout: Option<Duration>,
+struct Login {
+    /// The parameters of the startup message; the first is `user`.
+    parameters: Vec<(&'static str, String)>,
+    channel_binding: ChannelBindingMode,
+    settings: Settings,
+    /// `connect_timeout`, or the error in it, which libpq reports for the
+    /// first address.
+    timeout: Result<Option<Duration>, PgError>,
     mode: Mode,
+}
+
+impl Login {
+    fn user(&self) -> &str {
+        &self.parameters[0].1
+    }
+
+    /// Tries the addresses of a host. `None` when the next host is to be
+    /// tried; `errors` then has the reasons.
+    async fn connect_to(
+        &self,
+        host: &Host,
+        errors: &mut String,
+    ) -> Result<Option<PgConn>, PgError> {
+        let port = environment::integer(&host.port, "port")?;
+        let Some(port) = u16::try_from(port).ok().filter(|&port| port > 0) else {
+            return Err(PgError::libpq(format!(
+                "invalid port number: \"{}\"\n",
+                host.port
+            )));
+        };
+        let found = targets(host.address.as_deref(), &host.port, port, self.mode).await;
+        let targets = match found {
+            Ok(targets) => targets,
+            Err(message) => {
+                errors.push_str(&message);
+                return Ok(None);
+            }
+        };
+        for target in targets {
+            let fatal = |errors: &str, message: &str| {
+                PgError::libpq(format!("{errors}{} failed: {message}", target.name))
+            };
+            let timeout = match &self.timeout {
+                Ok(timeout) => *timeout,
+                Err(error) => return Err(fatal(errors, &error.message)),
+            };
+            // One limit for all that happens with an address.
+            let deadline = timeout.map(|timeout| Instant::now() + timeout);
+            // libpq uses no TLS on a Unix socket.
+            let tcp = matches!(target.address, Address::Tcp(_));
+            let mut encrypt = tcp && self.settings.mode.starts_encrypted();
+            let mut retried = false;
+            loop {
+                match PgConn::attempt_in_time(&target, encrypt, host, deadline, self).await {
+                    Ok(connection) => return Ok(Some(connection)),
+                    Err(Failure::NextAddress(message)) => {
+                        let _ = write!(errors, "{} failed: {message}", target.name);
+                        break;
+                    }
+                    Err(Failure::NextHost(error)) => {
+                        let _ = write!(errors, "{} failed: {}", target.name, error.message);
+                        return Ok(None);
+                    }
+                    Err(Failure::Refused { error, encrypted }) => {
+                        let message = host.message(&error);
+                        if !tcp || retried || !self.settings.mode.retries(encrypted) {
+                            return Err(fatal(errors, &message));
+                        }
+                        let _ = write!(errors, "{} failed: {message}", target.name);
+                        retried = true;
+                        encrypt = !encrypt;
+                    }
+                    Err(Failure::Fatal(error)) => {
+                        return Err(fatal(errors, &host.message(&error)));
+                    }
+                }
+            }
+        }
+        Ok(None)
+    }
 }
 
 /// Why an attempt to connect failed.
 enum Failure {
     /// The address does not answer: the next one is tried.
     NextAddress(String),
+    /// The server takes no connections now: the next host is tried.
+    NextHost(PgError),
     /// The TLS handshake failed, or the server refused the user, over an
     /// encrypted connection or not: `sslmode` may allow another attempt.
     Refused {
@@ -1418,7 +1655,7 @@ struct Target {
 
 impl Target {
     /// A stream to the address, or the reason there is none.
-    async fn open(&self, mode: Mode, timeout: Option<Duration>) -> Result<Box<dyn Stream>, String> {
+    async fn open(&self, mode: Mode, deadline: Option<Instant>) -> Result<Box<dyn Stream>, String> {
         let address = match &self.address {
             Address::Tcp(address) => address,
             Address::Socket(path) => return connect_socket(path, mode).await,
@@ -1428,10 +1665,10 @@ impl Target {
                 let _ = stream.set_nodelay(true);
                 Box::new(stream) as Box<dyn Stream>
             }),
-            Mode::Blocking => timeout
+            Mode::Blocking => deadline
                 .map_or_else(
                     || std::net::TcpStream::connect(address),
-                    |timeout| std::net::TcpStream::connect_timeout(address, timeout),
+                    |deadline| std::net::TcpStream::connect_timeout(address, remaining(deadline)?),
                 )
                 .map(|stream| {
                     let _ = stream.set_nodelay(true);
@@ -1450,13 +1687,14 @@ impl Target {
     }
 }
 
-/// The addresses of a host, or the Unix socket in a directory.
+/// The addresses of a host, or the Unix socket in a directory. Without an
+/// address, the message of libpq.
 async fn targets(
     host: Option<&str>,
     port: &str,
     port_number: u16,
     mode: Mode,
-) -> Result<Vec<Target>, PgError> {
+) -> Result<Vec<Target>, String> {
     let host = match host {
         Some(host) => host.to_owned(),
         None => default_socket_directory(),
@@ -1477,10 +1715,10 @@ async fn targets(
         Mode::Blocking => std::net::ToSocketAddrs::to_socket_addrs(&server).map(Iterator::collect),
     };
     let addresses = addresses.map_err(|e| {
-        PgError::libpq(format!(
+        format!(
             "could not translate host name \"{host}\" to address: {}\n",
             strerror(&e)
-        ))
+        )
     })?;
     Ok(addresses
         .into_iter()
@@ -1526,6 +1764,7 @@ async fn connect_socket(path: &str, mode: Mode) -> Result<Box<dyn Stream>, Strin
 }
 
 #[cfg(not(unix))]
+#[expect(clippy::unused_async, reason = "the function for Unix waits")]
 async fn connect_socket(_path: &str, _mode: Mode) -> Result<Box<dyn Stream>, String> {
     Err("Unix-domain sockets are not supported on this platform\n".to_owned())
 }
@@ -1796,10 +2035,10 @@ mod tests {
             host: Some("127.0.0.1".to_owned()),
             port: Some(port.to_string()),
             dbname: Some("db".to_owned()),
-            user: "u".to_owned(),
-            password: "secret".to_owned(),
+            user: Some("u".to_owned()),
+            password: Some("secret".to_owned()),
             sslmode: Some("disable".to_owned()),
-            connect_timeout: 5,
+            connect_timeout: Some("5".to_owned()),
             ..ConnInfo::default()
         };
         let mut connection = driven.run(PgConn::connect(&info, driven.mode)).unwrap();
@@ -1865,9 +2104,9 @@ mod tests {
         let info = ConnInfo {
             host: Some("127.0.0.1".to_owned()),
             port: Some(port.to_string()),
-            user: "u".to_owned(),
+            user: Some("u".to_owned()),
             sslmode: Some("disable".to_owned()),
-            connect_timeout: 5,
+            connect_timeout: Some("5".to_owned()),
             ..ConnInfo::default()
         };
         driven.run(async {
@@ -1944,9 +2183,9 @@ mod tests {
         let info = ConnInfo {
             host: Some("127.0.0.1".to_owned()),
             port: Some(port.to_string()),
-            user: "u".to_owned(),
+            user: Some("u".to_owned()),
             sslmode: Some("disable".to_owned()),
-            connect_timeout: 5,
+            connect_timeout: Some("5".to_owned()),
             ..ConnInfo::default()
         };
         let mut connection = complete(PgConn::connect(&info, Mode::Blocking)).unwrap();
@@ -2008,9 +2247,9 @@ mod tests {
         let info = ConnInfo {
             host: Some("127.0.0.1".to_owned()),
             port: Some(port.to_string()),
-            user: "u".to_owned(),
+            user: Some("u".to_owned()),
             sslmode: Some("disable".to_owned()),
-            connect_timeout: 5,
+            connect_timeout: Some("5".to_owned()),
             ..ConnInfo::default()
         };
         for driven in Driven::both() {
@@ -2021,6 +2260,36 @@ mod tests {
                     "connection to server at \"127.0.0.1\", port {port} failed: Connection refused\n\tIs the server running on that host and accepting TCP/IP connections?\n"
                 )
             );
+        }
+    }
+
+    /// `connect_timeout` limits the whole startup, not each message of it.
+    #[test]
+    fn a_slow_startup_ends_at_the_time_limit() {
+        for driven in Driven::both() {
+            let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+            let port = listener.local_addr().unwrap().port();
+            let backend = std::thread::spawn(move || {
+                let (mut socket, _) = listener.accept().unwrap();
+                let notice = backend(b'N', b"SNOTICE\0Mwait\0\0");
+                while socket.write_all(&notice).is_ok() {
+                    std::thread::sleep(Duration::from_millis(100));
+                }
+            });
+            let info = ConnInfo {
+                host: Some("127.0.0.1".to_owned()),
+                port: Some(port.to_string()),
+                user: Some("u".to_owned()),
+                sslmode: Some("disable".to_owned()),
+                // libpq makes it 2.
+                connect_timeout: Some("1".to_owned()),
+                ..ConnInfo::default()
+            };
+            let start = Instant::now();
+            let error = driven.run(PgConn::connect(&info, driven.mode)).unwrap_err();
+            assert!((2..5).contains(&start.elapsed().as_secs()));
+            assert!(error.message.ends_with("failed: timeout expired\n"));
+            backend.join().unwrap();
         }
     }
 
@@ -2127,13 +2396,13 @@ mod tests {
             let info = ConnInfo {
                 host: Some("127.0.0.1".to_owned()),
                 port: Some(port.to_string()),
-                user: "u".to_owned(),
+                user: Some("u".to_owned()),
                 sslmode: Some(sslmode.to_owned()),
                 sslrootcert: Some(file.path().to_str().unwrap().to_owned()),
                 // Not those of the user who runs the tests.
                 sslcert: Some("missing.crt".to_owned()),
                 sslcrl: Some("missing.crl".to_owned()),
-                connect_timeout: 5,
+                connect_timeout: Some("5".to_owned()),
                 ..ConnInfo::default()
             };
             let connection = driven.run(PgConn::connect(&info, driven.mode));

@@ -185,6 +185,7 @@ mod mysqli_vectors;
 mod oci_vectors;
 mod parser_test;
 mod parser_vectors;
+mod pdo_attributes_vectors;
 mod pdo_mysql_vectors;
 mod pdo_pgsql_live_test;
 mod pdo_sqlite_statements;

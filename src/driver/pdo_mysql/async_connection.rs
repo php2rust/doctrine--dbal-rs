@@ -29,13 +29,14 @@ use php2rs_compatibility_tools::value::{Key, PhpArray, PhpString, Value};
 use tokio::sync::{MappedMutexGuard, Mutex};
 
 use super::{
-    Bindings, ColumnInfo, Dsn, MAX_ALLOWED_PACKET, Ran, Read, commands_out_of_sync,
-    empty_statement, new_pdo_error, os_message, pdo_message, result, row_values, statement_error,
-    tls, tls_error,
+    Attributes, Bindings, Dsn, LocalInfile, MAX_ALLOWED_PACKET, Part, Prepared, Ran, Read,
+    Statements, column_infos, command_error, commands_out_of_sync, empty_statement, new_pdo_error,
+    os_message, params, pdo_message, result, row_values, several, statement_error, tls, tls_error,
 };
 use crate::driver::mode::Mode;
 use crate::driver::mysql_charset::Charset;
 use crate::driver::mysql_tls::async_connect_problem;
+use crate::driver::pdo_attributes::PdoAttributes;
 use crate::driver::{
     BoxFuture, Connection as DriverConnection, NativeConnection, Result as DriverResult,
     Statement as DriverStatement,
@@ -64,8 +65,10 @@ struct State {
     /// A call has started and has not ended. It stays so when the caller
     /// drops the call.
     busy: bool,
-    /// PDO's own transaction flag.
+    /// The server's status, as last seen.
     in_transaction: bool,
+    statements: Statements,
+    local_infile: LocalInfile,
     /// `mysql_insert_id()`.
     last_insert_id: u64,
     /// `exec()` left a result set unread.
@@ -74,6 +77,8 @@ struct State {
 
 /// `new PDO()`.
 pub(super) async fn connect(params: &PhpArray) -> Result<Arc<dyn DriverConnection>, Exception> {
+    let results = PdoAttributes::new(params)?;
+    let attributes = Attributes::new(params)?;
     let dsn = Dsn::new(params)?;
     let charset = dsn.charset;
     let set_names = dsn.set_names();
@@ -91,6 +96,7 @@ pub(super) async fn connect(params: &PhpArray) -> Result<Arc<dyn DriverConnectio
         // the server.
         .wait_timeout(Some(0))
         .init(vec![set_names]);
+    options = attributes.asynchronous(options);
     // Until the connection is made: `tls` keeps the file of the authorities.
     let tls = tls(params)?;
     if let Some(tls) = &tls {
@@ -110,37 +116,56 @@ pub(super) async fn connect(params: &PhpArray) -> Result<Arc<dyn DriverConnectio
         let (_, code, message) = describe(&error, 2002);
         new_pdo_error(code, &message)
     };
-    let mut connection = Conn::new(options).await.map_err(failed)?;
+    let connecting = Conn::new(options);
+    let connected = match attributes.timeout() {
+        Some(timeout) => tokio::time::timeout(timeout, connecting)
+            .await
+            .map_err(|_| new_pdo_error(2002, "Connection timed out"))?,
+        None => connecting.await,
+    };
+    let mut connection = connected.map_err(failed)?;
     let server_version = connection
         .query_first::<String, _>("SELECT VERSION()")
         .await
         .map_err(failed)?
         .unwrap_or_default();
+    for command in &attributes.commands {
+        connection
+            .query_drop(command)
+            .await
+            .map_err(|error| command_error(&describe(&error, 2006)))?;
+    }
     let native = AsyncConnection {
         no_backslash_escapes: AtomicBool::new(no_backslash_escapes(&connection)),
         charset,
         state: Mutex::new(State {
-            connection,
             busy: false,
-            in_transaction: false,
+            in_transaction: status(&connection)
+                .is_some_and(|status| status.contains(StatusFlags::SERVER_STATUS_IN_TRANS)),
+            statements: attributes.statements,
+            local_infile: attributes.local_infile,
             last_insert_id: 0,
             out_of_sync: false,
+            connection,
         }),
         unclosed: std::sync::Mutex::default(),
     };
-    Ok(Arc::new(Connection {
+    Ok(results.apply(Arc::new(Connection {
         native: Arc::new(native),
         server_version,
-    }))
+    })))
 }
 
-/// The status that the server sent with its last answer.
+/// The status that the server sent with its last answer. An error has none.
+fn status(connection: &Conn) -> Option<StatusFlags> {
+    connection
+        .last_ok_packet()
+        .map(mysql_async::OkPacket::status_flags)
+}
+
 fn no_backslash_escapes(connection: &Conn) -> bool {
-    connection.last_ok_packet().is_some_and(|packet| {
-        packet
-            .status_flags()
-            .contains(StatusFlags::SERVER_STATUS_NO_BACKSLASH_ESCAPES)
-    })
+    status(connection)
+        .is_some_and(|status| status.contains(StatusFlags::SERVER_STATUS_NO_BACKSLASH_ESCAPES))
 }
 
 /// [`super::mysql_error`] for an error of the `mysql_async` crate.
@@ -166,6 +191,14 @@ fn describe(error: &mysql_async::Error, network_code: i64) -> (String, i64, Stri
             general(2054, super::unknown_auth_plugin(name))
         }
         other => general(0, other.to_string()),
+    }
+}
+
+/// The number of a server's error.
+const fn server_code(error: &mysql_async::Error) -> Option<u16> {
+    match error {
+        mysql_async::Error::Server(server) => Some(server.code),
+        _ => None,
     }
 }
 
@@ -215,8 +248,18 @@ impl AsyncConnection {
         Ok(())
     }
 
+    /// `PDO::inTransaction()`: whether the server has an active transaction.
+    /// A `START TRANSACTION`, `COMMIT` or implicit commit that ran as a
+    /// statement counts too.
+    pub async fn in_transaction(&self) -> bool {
+        self.state.lock().await.in_transaction
+    }
+
     fn end(&self, mut state: tokio::sync::MutexGuard<'_, State>) {
         state.busy = false;
+        if let Some(status) = status(&state.connection) {
+            state.in_transaction = status.contains(StatusFlags::SERVER_STATUS_IN_TRANS);
+        }
         self.no_backslash_escapes
             .store(no_backslash_escapes(&state.connection), Ordering::Relaxed);
     }
@@ -245,9 +288,6 @@ impl AsyncConnection {
         }
         self.start_on(&mut state).await?;
         let result = state.run(sql, Read::First).await.map(drop);
-        if result.is_ok() {
-            state.in_transaction = active;
-        }
         self.end(state);
         result
     }
@@ -257,7 +297,9 @@ const ROLL_BACK: &str = "ROLLBACK";
 
 impl State {
     async fn run(&mut self, sql: &str, mode: Read) -> Result<Ran, Exception> {
+        self.check_several(sql).await?;
         self.last_insert_id = 0;
+        let table_names = self.statements.table_names;
         let result = self
             .connection
             .query_iter(sql)
@@ -268,9 +310,74 @@ impl State {
             self.out_of_sync = true;
             return Ok(Ran::default());
         }
-        let (ran, last_insert_id) = read(result, false, mode).await?;
+        let (ran, last_insert_id) = read(result, false, mode, table_names).await?;
+        self.last_insert_id = last_insert_id;
+        self.local_infile.failure().map_or(Ok(ran), Err)
+    }
+
+    /// [`super::Inner::check_several`].
+    async fn check_several(&mut self, sql: &str) -> Result<(), Exception> {
+        let escapes = no_backslash_escapes(&self.connection);
+        if self.statements.several || several::statements(sql, escapes).len() < 2 {
+            return Ok(());
+        }
+        let statement = self.connection.prep(sql).await;
+        let statement = statement.map_err(|e| exception(&e))?;
+        let _ = self.connection.close(statement).await;
+        Ok(())
+    }
+
+    /// [`super::prepare`].
+    async fn prepare(
+        &mut self,
+        sql: &str,
+        bindings: &Bindings,
+    ) -> Result<Prepared<Statement>, Exception> {
+        let error = match self.connection.prep(sql).await {
+            Ok(statement) => return Ok(Prepared::One(statement)),
+            Err(error) => error,
+        };
+        if self.statements.emulated && self.statements.several && server_code(&error) == Some(1064)
+        {
+            let parts = bindings.parts(sql, no_backslash_escapes(&self.connection));
+            if parts.len() > 1 {
+                return Ok(Prepared::Several(parts));
+            }
+        }
+        Err(exception(&error))
+    }
+
+    /// [`super::execute_several`].
+    async fn execute_several(
+        &mut self,
+        parts: &[Part],
+        arguments: &[mysql_async::Value],
+    ) -> Result<Ran, Exception> {
+        let mut first = None;
+        for part in parts {
+            let ran = self.execute_part(part, arguments).await;
+            match (&first, ran) {
+                (None, ran) => first = Some((ran?, self.last_insert_id)),
+                (Some(_), Ok(_)) => {}
+                (Some(_), Err(_)) => break,
+            }
+        }
+        let (ran, last_insert_id) = first.unwrap_or_default();
         self.last_insert_id = last_insert_id;
         Ok(ran)
+    }
+
+    async fn execute_part(
+        &mut self,
+        part: &Part,
+        arguments: &[mysql_async::Value],
+    ) -> Result<Ran, Exception> {
+        let statement = self.connection.prep(part.sql.as_str()).await;
+        let statement = statement.map_err(|e| exception(&e))?;
+        let values = arguments[part.values.clone()].to_vec();
+        let ran = self.execute(&statement, params(values)).await;
+        let _ = self.connection.close(statement).await;
+        ran
     }
 
     async fn execute(
@@ -279,12 +386,13 @@ impl State {
         params: mysql_async::Params,
     ) -> Result<Ran, Exception> {
         self.last_insert_id = 0;
+        let table_names = self.statements.table_names;
         let result = self
             .connection
             .exec_iter(statement, params)
             .await
             .map_err(|e| exception(&e))?;
-        let (ran, last_insert_id) = read(result, true, Read::First).await?;
+        let (ran, last_insert_id) = read(result, true, Read::First, table_names).await?;
         self.last_insert_id = last_insert_id;
         Ok(ran)
     }
@@ -292,10 +400,12 @@ impl State {
 
 /// [`super::read`]: the first result set's columns, rows and affected rows,
 /// and the last read one's `AUTO_INCREMENT` value.
+#[expect(clippy::fn_params_excessive_bools, reason = "two facts about the SQL")]
 async fn read<P: Protocol>(
     mut result: QueryResult<'_, '_, P>,
     binary: bool,
     mode: Read,
+    table_names: bool,
 ) -> Result<(Ran, u64), Exception> {
     let mut first: Option<Ran> = None;
     let mut last_insert_id = 0;
@@ -305,7 +415,7 @@ async fn read<P: Protocol>(
             let _ = result.drop_result().await;
             break;
         }
-        let columns: Vec<ColumnInfo> = columns.iter().map(ColumnInfo::from).collect();
+        let columns = column_infos(&columns, table_names);
         // The answer of a statement without rows; before the rows it is
         // that of the statement before it.
         let (affected_rows, insert_id) = if columns.is_empty() {
@@ -345,19 +455,26 @@ impl DriverConnection for Connection {
     ) -> BoxFuture<'a, Result<Box<dyn DriverStatement>, Exception>> {
         Mode::Async.run(async move {
             let (sql, bindings) = Bindings::parse(sql)?;
-            // A connection that cannot run it fails when it executes, as
-            // PDO's (which prepares on the client) does.
-            let statement = match self.native.start().await {
-                Ok(mut state) => {
-                    let statement = state.connection.prep(sql).await;
-                    self.native.end(state);
-                    Some(statement.map_err(|e| exception(&e))?)
-                }
-                Err(_) => None,
-            };
+            let emulated = self.native.state.lock().await.statements.emulated;
+            let mut prepared = Prepared::No;
+            if emulated && bindings.placeholders.is_empty() {
+                prepared = Prepared::Text;
+            } else if !emulated
+                // A connection that cannot run it fails when it executes.
+                && let Ok(mut state) = self.native.start().await
+            {
+                let statement = state.connection.prep(sql.as_str()).await;
+                self.native.end(state);
+                prepared = match statement {
+                    Ok(statement) => Prepared::One(statement),
+                    Err(error) if server_code(&error) == Some(1295) => Prepared::Text,
+                    Err(error) => return Err(exception(&error)),
+                };
+            }
             Ok(Box::new(PdoStatement {
                 native: Arc::clone(&self.native),
-                statement,
+                prepared,
+                sql,
                 bindings,
             }) as Box<dyn DriverStatement>)
         })
@@ -375,11 +492,11 @@ impl DriverConnection for Connection {
         })
     }
 
-    fn quote(&self, value: &[u8]) -> PhpString {
-        PhpString::from(self.native.charset.quote(
+    fn quote(&self, value: &[u8]) -> Result<PhpString, Exception> {
+        Ok(PhpString::from(self.native.charset.quote(
             value,
             self.native.no_backslash_escapes.load(Ordering::Relaxed),
-        ))
+        )))
     }
 
     fn exec<'a>(&'a self, sql: &'a str) -> BoxFuture<'a, Result<i64, Exception>> {
@@ -425,12 +542,12 @@ impl DriverConnection for Connection {
     }
 }
 
-/// `Doctrine\DBAL\Driver\PDO\Statement`, prepared on the server.
+/// `Doctrine\DBAL\Driver\PDO\Statement`.
 struct PdoStatement {
     native: Arc<AsyncConnection>,
-    /// The server's statement, or `None` when the connection could not
-    /// prepare it.
-    statement: Option<Statement>,
+    prepared: Prepared<Statement>,
+    /// The SQL as the server gets it.
+    sql: String,
     bindings: Bindings,
 }
 
@@ -438,7 +555,9 @@ impl Drop for PdoStatement {
     /// PHP closes the statement on the server when the `PDOStatement` is
     /// destroyed; here the next call on the connection does it.
     fn drop(&mut self) {
-        self.native.unclosed().extend(self.statement.take());
+        if let Prepared::One(statement) = mem::replace(&mut self.prepared, Prepared::No) {
+            self.native.unclosed().push(statement);
+        }
     }
 }
 
@@ -454,11 +573,21 @@ impl DriverStatement for PdoStatement {
 
     fn execute(&mut self) -> BoxFuture<'_, Result<Box<dyn DriverResult>, Exception>> {
         Mode::Async.run(async move {
-            let params = self.bindings.params()?;
+            let arguments = self.bindings.arguments()?;
             let mut state = self.native.start().await?;
-            let ran = match &self.statement {
-                Some(statement) => state.execute(statement, params).await,
-                None => Err(commands_out_of_sync()),
+            if matches!(self.prepared, Prepared::No) {
+                match state.prepare(&self.sql, &self.bindings).await {
+                    Ok(prepared) => self.prepared = prepared,
+                    Err(error) => {
+                        self.native.end(state);
+                        return Err(error);
+                    }
+                }
+            }
+            let ran = match &self.prepared {
+                Prepared::One(statement) => state.execute(statement, params(arguments)).await,
+                Prepared::Several(parts) => state.execute_several(parts, &arguments).await,
+                Prepared::No | Prepared::Text => state.run(&self.sql, Read::First).await,
             };
             self.native.end(state);
             ran.map(result)

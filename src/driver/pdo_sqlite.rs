@@ -30,7 +30,10 @@
 //!   throws `NoIdentityValue` when it is `0`.
 //! - `quote()` stops at the first NUL byte and doubles single quotes.
 //! - The database is created when missing; foreign keys stay off and the
-//!   busy timeout is 60 seconds, PDO's defaults.
+//!   busy timeout is 60 seconds, PDO's defaults. Of the `driverOptions`,
+//!   `ATTR_TIMEOUT` changes the timeout, `SQLITE_ATTR_OPEN_FLAGS` how the
+//!   database opens, and the attributes in `driver/pdo_attributes.rs` what
+//!   a result gives.
 //! - `SQLite`'s math functions (`sqrt()`, `mod()`, `ln()`, `pi()`, ...) are
 //!   there, as in PHP's `SQLite` (`math_functions`).
 //!
@@ -41,8 +44,7 @@
 //! (doctrine--orm-rs PLAN.md, D1). A query blocks the thread that polls it,
 //! as it blocks PHP.
 //!
-//! What PDO does that this driver does not (README.md, Differences): it
-//! reads `driverOptions` as PDO attributes (they are ignored).
+//! `SQLITE_ATTR_EXTENDED_RESULT_CODES` is refused (README.md, Differences).
 //!
 //! Doctrine source copyright (c) Doctrine Project; distributed under MIT.
 //!
@@ -62,6 +64,7 @@ use rusqlite::types::{ToSqlOutput, ValueRef};
 use rusqlite::{Batch, OpenFlags, ToSql};
 
 use super::api::ExceptionConverter;
+use super::pdo_attributes::{PdoAttributes, driver_option, int_option, int_value};
 use super::{
     AbstractSQLiteDriver, BoxFuture, Connection as DriverConnection, Driver as DriverInterface,
     NativeConnection, PlatformBox, Result as DriverResult, Statement as DriverStatement,
@@ -72,6 +75,13 @@ use crate::{Exception, ParameterType, ServerVersionProvider};
 
 pub(crate) mod column_names;
 pub(crate) mod math_functions;
+
+/// `PDO::ATTR_TIMEOUT`: how long `SQLite` waits for a lock, in seconds.
+const ATTR_TIMEOUT: i64 = 2;
+/// `PDO::SQLITE_ATTR_OPEN_FLAGS`.
+const ATTR_OPEN_FLAGS: i64 = 1000;
+/// `PDO::SQLITE_ATTR_EXTENDED_RESULT_CODES`.
+const ATTR_EXTENDED_RESULT_CODES: i64 = 1002;
 
 /// `$nativeConnection instanceof \Pdo\Sqlite`: whether a native
 /// connection is the one this driver's connections return.
@@ -238,10 +248,19 @@ fn open(params: &PhpArray) -> Result<rusqlite::Connection, Exception> {
             "a path that this system cannot name",
         )
     })?;
-    // `pdo_sqlite`: `sqlite3_open_v2()` with READWRITE | CREATE.
-    let flags = OpenFlags::SQLITE_OPEN_READ_WRITE
-        | OpenFlags::SQLITE_OPEN_CREATE
-        | OpenFlags::SQLITE_OPEN_NO_MUTEX;
+    // `pdo_sqlite`: `sqlite3_open_v2()` with READWRITE | CREATE, or with
+    // `SQLITE_ATTR_OPEN_FLAGS`.
+    let flags = match int_option(params, ATTR_OPEN_FLAGS) {
+        // rusqlite adds flags of its own, but SQLite refuses these.
+        Some(flags) if ![1, 2, 6].contains(&(flags & 7)) => {
+            return Err(sqlite_connect_error(
+                21,
+                "bad parameter or other API misuse",
+            ));
+        }
+        Some(flags) => OpenFlags::from_bits_retain(i32::try_from(flags).unwrap_or_default()),
+        None => OpenFlags::SQLITE_OPEN_READ_WRITE | OpenFlags::SQLITE_OPEN_CREATE,
+    } | OpenFlags::SQLITE_OPEN_NO_MUTEX;
     let connection = rusqlite::Connection::open_with_flags(&path, flags).map_err(|e| {
         // rusqlite appends `: <path>` to `sqlite3_errmsg()`; PDO does not.
         let suffix = format!(": {}", path.to_string_lossy());
@@ -253,8 +272,10 @@ fn open(params: &PhpArray) -> Result<rusqlite::Connection, Exception> {
             e => connect_error(&e),
         }
     })?;
+    let timeout = int_option(params, ATTR_TIMEOUT).unwrap_or(60);
+    let timeout = Duration::from_secs(u64::try_from(timeout).unwrap_or_default());
     connection
-        .busy_timeout(Duration::from_mins(1))
+        .busy_timeout(timeout)
         .map_err(|e| connect_error(&e))?;
     // PDO's SQLite enforces no foreign keys; rusqlite's bundled SQLite is
     // built to enforce them (`SQLITE_DEFAULT_FOREIGN_KEYS=1`).
@@ -277,10 +298,22 @@ impl DriverInterface for Driver {
         params: &'a PhpArray,
     ) -> BoxFuture<'a, Result<Arc<dyn DriverConnection>, Exception>> {
         blocking(move || {
+            let attributes = PdoAttributes::new(params)?;
+            for attribute in [ATTR_TIMEOUT, ATTR_EXTENDED_RESULT_CODES] {
+                driver_option(params, attribute)
+                    .map(int_value)
+                    .transpose()?;
+            }
+            if int_option(params, ATTR_EXTENDED_RESULT_CODES).is_some_and(|on| on != 0) {
+                return Err(Exception::new(
+                    Exception::UNSUPPORTED,
+                    "PDO::SQLITE_ATTR_EXTENDED_RESULT_CODES",
+                ));
+            }
             let connection = open(params)?;
-            Ok(Arc::new(PdoConnection {
+            Ok(attributes.apply(Arc::new(PdoConnection {
                 inner: Arc::new(Mutex::new(Inner { connection })),
-            }) as Arc<dyn DriverConnection>)
+            })))
         })
     }
 
@@ -556,7 +589,7 @@ impl DriverConnection for PdoConnection {
         })
     }
 
-    fn quote(&self, value: &[u8]) -> PhpString {
+    fn quote(&self, value: &[u8]) -> Result<PhpString, Exception> {
         // sqlite3_mprintf("'%q'"): the text ends at the first NUL byte.
         let end = value.iter().position(|&b| b == 0).unwrap_or(value.len());
         let mut quoted = vec![b'\''];
@@ -567,7 +600,7 @@ impl DriverConnection for PdoConnection {
             quoted.push(byte);
         }
         quoted.push(b'\'');
-        PhpString::from(quoted)
+        Ok(PhpString::from(quoted))
     }
 
     fn exec<'a>(&'a self, sql: &'a str) -> BoxFuture<'a, Result<i64, Exception>> {

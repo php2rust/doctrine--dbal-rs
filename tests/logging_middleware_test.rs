@@ -152,8 +152,8 @@ impl Connection for StubConnection {
         Box::pin(async { Ok(Box::new(StubResult) as Box<dyn DriverResult>) })
     }
 
-    fn quote(&self, _value: &[u8]) -> PhpString {
-        PhpString::default()
+    fn quote(&self, _value: &[u8]) -> Result<PhpString, Exception> {
+        Ok(PhpString::default())
     }
 
     fn exec<'a>(&'a self, _sql: &'a str) -> BoxFuture<'a, Result<i64, Exception>> {

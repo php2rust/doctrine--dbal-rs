@@ -6,8 +6,8 @@
 //! `driverOptions` to `sqlsrv_connect()`, which reads `Database`, `UID`,
 //! `PWD`, `APP`, `Encrypt` (yes by default: TLS, which needs
 //! `TrustServerCertificate` for a self-signed certificate) and
-//! `TrustServerCertificate`; it ignores the other options
-//! (`ReturnDatesAsStrings` is always on, `CharacterSet` is always UTF-8).
+//! `TrustServerCertificate`. The options in [`WITHOUT_EFFECT`] change
+//! nothing, and the others are refused.
 //!
 //! Doctrine source copyright (c) Doctrine Project; distributed under MIT.
 //!
@@ -61,8 +61,28 @@ pub(crate) fn server_name(params: &PhpArray) -> Result<String, Exception> {
     }
 }
 
+/// The options that change nothing here: dates are always read as strings,
+/// texts are always UTF-8, a statement always reads its whole result, and
+/// there is no pool, no second try to connect and no limit of its time.
+const WITHOUT_EFFECT: [&str; 7] = [
+    "characterset",
+    "connectionpooling",
+    "connectretrycount",
+    "connectretryinterval",
+    "logintimeout",
+    "multipleactiveresultsets",
+    "returndatesasstrings",
+];
+
 /// The connection options of the ODBC keys of an option list.
-pub(crate) fn connect_options(server: String, options: &[(String, String)]) -> ConnectOptions {
+///
+/// # Errors
+///
+/// An exception for an option that the port does not have.
+pub(crate) fn connect_options(
+    server: String,
+    options: &[(String, String)],
+) -> Result<ConnectOptions, Exception> {
     let mut connect = ConnectOptions {
         server,
         encrypt: true,
@@ -76,10 +96,16 @@ pub(crate) fn connect_options(server: String, options: &[(String, String)]) -> C
             "app" => connect.app = Some(value.clone()),
             "encrypt" => connect.encrypt = truthy_option(value),
             "trustservercertificate" => connect.trust_server_certificate = truthy_option(value),
-            _ => {}
+            name if WITHOUT_EFFECT.contains(&name) => {}
+            _ => {
+                return Err(Exception::new(
+                    Exception::UNSUPPORTED,
+                    format!("the connection option {key} of SQL Server"),
+                ));
+            }
         }
     }
-    connect
+    Ok(connect)
 }
 
 /// `Doctrine\DBAL\Driver\SQLSrv\Driver`.
@@ -131,7 +157,7 @@ impl DriverInterface for Driver {
             }
 
             let connection =
-                OdbcConnection::connect(&connect_options(server_name, &driver_options), mode)
+                OdbcConnection::connect(&connect_options(server_name, &driver_options)?, mode)
                     .await
                     .map_err(|diags| exception::error(&diags))?;
             Ok(Arc::new(connection::Connection::new(Arc::new(Handle::new(

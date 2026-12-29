@@ -42,16 +42,20 @@
 //! caller may drop a call that waits: the next one first reads the answer
 //! that the server still sends.
 //!
+//! Of the `driverOptions`, `ATTR_TIMEOUT` limits the time to connect, and the
+//! attributes in `driver/pdo_attributes.rs` change what a result gives.
+//!
 //! What PDO does that this driver does not (README.md, Differences):
 //! `persistent` and `ATTR_DISABLE_PREPARES` are what `getAttribute()`
 //! gives ([`Pdo::get_attribute`]), but each connection is its own and
-//! prepares stay disabled; the other `driverOptions` (PDO attributes) are
-//! ignored.
+//! prepares stay disabled.
 //!
 //! Doctrine source copyright (c) Doctrine Project; distributed under MIT.
 //!
 //! Upstream: doctrine/dbal src/Driver/PDO/PgSQL/Driver.php
 
+pub(crate) mod encoding;
+mod environment;
 pub(crate) mod libpq;
 mod socket;
 mod sqlstate;
@@ -67,6 +71,7 @@ use tokio::sync::Mutex;
 
 use self::libpq::{ConnInfo, Param, PgConn, PgError, PgResult};
 use super::api::ExceptionConverter;
+use super::pdo_attributes::{PdoAttributes, bool_value, driver_option, int_option};
 use super::{
     AbstractPostgreSQLDriver, BoxFuture, Connection as DriverConnection, Driver as DriverInterface,
     NativeConnection, PlatformBox, Result as DriverResult, Statement as DriverStatement,
@@ -94,6 +99,12 @@ impl AbstractPostgreSQLDriver for Driver {}
 pub fn is_pgsql(native_connection: &NativeConnection) -> bool {
     native_connection.is::<Pdo>()
 }
+
+/// `PDO::ATTR_TIMEOUT`: how long the connection may take, in seconds.
+const ATTR_TIMEOUT: i64 = 2;
+/// `PDO::ATTR_EMULATE_PREPARES`. It changes nothing here: the values are
+/// always bound, and the server prepares nothing.
+const ATTR_EMULATE_PREPARES: i64 = 20;
 
 /// PHP's `PDO` object on a `PostgreSQL` connection.
 #[derive(Debug)]
@@ -261,6 +272,36 @@ fn empty_statement(method: &str, parameter: &str) -> Exception {
     )
 }
 
+/// `constructPdoDsn($params)` with the user and the password, as the libpq
+/// parameters that PDO makes of them.
+fn conn_info(params: &PhpArray) -> Result<ConnInfo, Exception> {
+    for key in ["user", "password"] {
+        if let Some(value) = isset(params, key)
+            && !matches!(value, Value::String(_))
+        {
+            return Err(not_a_string_or_null(key, value));
+        }
+    }
+
+    Ok(ConnInfo {
+        host: dsn_value(params, "host").filter(|host| !host.is_empty()),
+        port: dsn_value(params, "port").filter(|port| !port.is_empty()),
+        dbname: dsn_value(params, "dbname"),
+        // DBAL gives PDO an empty text for them when they are not set, so
+        // that libpq does not read `PGUSER` and `PGPASSWORD`.
+        user: Some(dsn_value(params, "user").unwrap_or_default()),
+        password: Some(dsn_value(params, "password").unwrap_or_default()),
+        sslmode: dsn_sslmode(params),
+        sslrootcert: dsn_value(params, "sslrootcert"),
+        sslcert: dsn_value(params, "sslcert"),
+        sslkey: dsn_value(params, "sslkey"),
+        sslcrl: dsn_value(params, "sslcrl"),
+        application_name: dsn_value(params, "application_name"),
+        connect_timeout: Some(int_option(params, ATTR_TIMEOUT).unwrap_or(30).to_string()),
+        ..ConnInfo::default()
+    })
+}
+
 impl DriverInterface for Driver {
     fn class(&self) -> &str {
         Self::CLASS
@@ -275,29 +316,13 @@ impl DriverInterface for Driver {
             Err(error) => return Box::pin(future::ready(Err(error))),
         };
         mode.run(async move {
-            for key in ["user", "password"] {
-                if let Some(value) = isset(params, key)
-                    && !matches!(value, Value::String(_))
-                {
-                    return Err(not_a_string_or_null(key, value));
-                }
+            let attributes = PdoAttributes::new(params)?;
+            for attribute in [ATTR_EMULATE_PREPARES, Pdo::ATTR_DISABLE_PREPARES] {
+                driver_option(params, attribute)
+                    .map(bool_value)
+                    .transpose()?;
             }
-
-            let info = ConnInfo {
-                host: dsn_value(params, "host").filter(|host| !host.is_empty()),
-                port: dsn_value(params, "port").filter(|port| !port.is_empty()),
-                dbname: dsn_value(params, "dbname"),
-                user: dsn_value(params, "user").unwrap_or_default(),
-                password: dsn_value(params, "password").unwrap_or_default(),
-                hostaddr: None,
-                sslmode: dsn_sslmode(params),
-                sslrootcert: dsn_value(params, "sslrootcert"),
-                sslcert: dsn_value(params, "sslcert"),
-                sslkey: dsn_value(params, "sslkey"),
-                sslcrl: dsn_value(params, "sslcrl"),
-                application_name: dsn_value(params, "application_name"),
-                connect_timeout: 30,
-            };
+            let info = conn_info(params)?;
             let connection = PgConn::connect(&info, mode).await.map_err(|error| {
                 let state = "08006";
                 Exception::driver(
@@ -326,7 +351,7 @@ impl DriverInterface for Driver {
                     .await?;
             }
 
-            Ok(Arc::new(connection) as Arc<dyn DriverConnection>)
+            Ok(attributes.apply(Arc::new(connection)))
         })
     }
 
@@ -608,21 +633,19 @@ impl DriverConnection for PdoConnection {
         })
     }
 
-    fn quote(&self, value: &[u8]) -> PhpString {
-        if let Ok(connection) = self.pdo.connection.try_lock() {
-            return PhpString::from(connection.quote(value));
-        }
-        // While a query runs, quote as with standard_conforming_strings on.
-        let end = value.iter().position(|&b| b == 0).unwrap_or(value.len());
-        let mut quoted = vec![b'\''];
-        for &byte in &value[..end] {
-            if byte == b'\'' {
-                quoted.push(b'\'');
-            }
-            quoted.push(byte);
-        }
-        quoted.push(b'\'');
-        PhpString::from(quoted)
+    fn quote(&self, value: &[u8]) -> Result<PhpString, Exception> {
+        let quoted = self.pdo.connection.try_lock().map_or_else(
+            // While a query runs, with the defaults of a connection.
+            |_| encoding::quote(value, "UTF8", true),
+            |connection| connection.quote(value),
+        );
+        // `PDO::quote()` gives `false`.
+        quoted.map(PhpString::from).ok_or_else(|| {
+            Exception::new(
+                "TypeError",
+                "Doctrine\\DBAL\\Driver\\PDO\\Connection::quote(): Return value must be of type string, false returned",
+            )
+        })
     }
 
     fn exec<'a>(&'a self, sql: &'a str) -> BoxFuture<'a, Result<i64, Exception>> {

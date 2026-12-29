@@ -265,11 +265,11 @@ impl DriverConnection for TestConnection {
         })
     }
 
-    fn quote(&self, value: &[u8]) -> PhpString {
+    fn quote(&self, value: &[u8]) -> Result<PhpString, Exception> {
         let mut quoted = b"'".to_vec();
         quoted.extend_from_slice(value);
         quoted.push(b'\'');
-        PhpString::from(quoted)
+        Ok(PhpString::from(quoted))
     }
 
     fn exec<'a>(&'a self, sql: &'a str) -> BoxFuture<'a, Result<i64, Exception>> {

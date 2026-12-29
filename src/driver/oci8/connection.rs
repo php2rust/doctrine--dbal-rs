@@ -70,8 +70,8 @@ impl DriverConnection for Connection {
         blocking(move || Ok(Box::new(self.query_now(sql)?) as Box<dyn DriverResult>))
     }
 
-    fn quote(&self, value: &[u8]) -> PhpString {
-        quote(value)
+    fn quote(&self, value: &[u8]) -> Result<PhpString, Exception> {
+        Ok(quote(value))
     }
 
     fn exec<'a>(&'a self, sql: &'a str) -> BoxFuture<'a, Result<i64, Exception>> {

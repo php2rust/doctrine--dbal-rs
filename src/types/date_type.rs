@@ -4,8 +4,8 @@
 //!
 //! Dates are `php2rs_compatibility_tools::value::datetime`'s `DateTime` (mutable) and
 //! `DateTimeImmutable` objects; texts are read by
-//! `php2rs_compatibility_tools::value::date_create`, which refuses what it does not read
-//! ([`ConversionError::Unsupported`]).
+//! `php2rs_compatibility_tools::value::date_create`, which refuses a text that is not UTF-8
+//! or is out of range ([`ConversionError::Unsupported`]).
 //!
 //! Doctrine source copyright (c) Doctrine Project; distributed under MIT.
 //!

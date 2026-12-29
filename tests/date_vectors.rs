@@ -61,47 +61,57 @@ fn create_from_format_vectors() {
     assert!(read > refused, "{read} read, {refused} refused");
 }
 
+/// The clock of the recording.
+const RECORDED: &str = "2026-12-24 01:01:05";
+
+/// The time on the wall, in seconds, of a date that
+/// `format("Y-m-d H:i:s.u e")` gave.
+fn wall(shown: &str) -> i64 {
+    let date = create_from_format(b"!Y-m-d H:i:s", &shown.as_bytes()[..19], None);
+    date.unwrap().unwrap().format("U").parse().unwrap()
+}
+
+/// Whether two times differ only because the text reads the clock: by the
+/// time between the two runs, or by whole days, as many as are between them.
+/// A word for a day of the week can add some.
+fn is_of_the_clock(actual: &str, recorded: &str) -> bool {
+    let now = date_create(b"now", None).unwrap().unwrap();
+    let now = wall(&now.format("Y-m-d H:i:s.u e"));
+    let then = wall(RECORDED);
+    let zone = |shown: &str| shown.rsplit(' ').next().map(str::to_owned);
+    let difference = wall(actual) - wall(recorded);
+    let days = now.div_euclid(86_400) - then.div_euclid(86_400);
+    zone(actual) == zone(recorded)
+        && (difference.abs_diff(now - then) < 60
+            || difference % 86_400 == 0 && (difference / 86_400).abs_diff(days) < 7)
+}
+
 #[test]
 fn date_create_vectors() {
     let rows = data()["date_create"].as_array().unwrap();
-    let (mut read, mut refused) = (0, 0);
     for row in rows {
         let input = text(&row[0]);
-        let expected = outcome(&row[1]);
+        let (kind, expected) = outcome(&row[1]);
         let shown = String::from_utf8_lossy(&input);
-        let trimmed = shown.trim_matches([' ', '\t']);
-        match date_create(&input, None) {
-            Err(_) => refused += 1,
-            Ok(result) => {
-                read += 1;
-                match result {
-                    // The clock's time: only the zone can be compared.
-                    Ok(date) if trimmed.is_empty() || trimmed.eq_ignore_ascii_case("now") => {
-                        assert_eq!(expected.0, "ok", "{shown:?}");
-                        assert!(expected.1.ends_with(" UTC"), "{shown:?}");
-                        assert_eq!(date.timezone().name(), "UTC");
-                    }
-                    Ok(date) => assert_eq!(
-                        ("ok".to_owned(), date.format("Y-m-d H:i:s.u e")),
-                        expected,
-                        "new DateTimeImmutable({shown:?})"
-                    ),
-                    Err(message) => assert_eq!(
-                        (
-                            "throws".to_owned(),
-                            format!(
-                                "DateMalformedStringException: {}",
-                                message.to_string_lossy()
-                            )
-                        ),
-                        expected,
-                        "new DateTimeImmutable({shown:?})"
-                    ),
-                }
+        match date_create(&input, None).expect("a text that the port reads") {
+            Ok(date) => {
+                let actual = date.format("Y-m-d H:i:s.u e");
+                assert_eq!(kind, "ok", "{shown:?}: {actual}, PHP {expected}");
+                assert!(
+                    actual == expected || is_of_the_clock(&actual, &expected),
+                    "new DateTimeImmutable({shown:?}): {actual}, PHP {expected}"
+                );
+            }
+            Err(message) => {
+                let message = message.to_string_lossy();
+                assert_eq!(
+                    ("throws", format!("DateMalformedStringException: {message}")),
+                    (kind.as_str(), expected),
+                    "new DateTimeImmutable({shown:?})"
+                );
             }
         }
     }
-    eprintln!("new DateTimeImmutable(): {read} read as PHP does, {refused} refused");
 }
 
 #[test]

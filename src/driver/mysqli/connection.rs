@@ -193,13 +193,13 @@ impl DriverConnection for Connection {
         blocking(move || self.prepare_now(sql)?.execute_now())
     }
 
-    fn quote(&self, value: &[u8]) -> PhpString {
+    fn quote(&self, value: &[u8]) -> Result<PhpString, Exception> {
         let native = lock(&self.connection);
-        PhpString::from(
+        Ok(PhpString::from(
             native
                 .charset
                 .quote(value, native.connection.no_backslash_escape()),
-        )
+        ))
     }
 
     fn exec<'a>(&'a self, sql: &'a str) -> BoxFuture<'a, Result<i64, Exception>> {

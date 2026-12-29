@@ -24,7 +24,12 @@ pub trait Connection: Send + Sync {
     -> BoxFuture<'a, Result<Box<dyn DriverResult>, Exception>>;
 
     /// Quotes a string for use in a query.
-    fn quote(&self, value: &[u8]) -> PhpString;
+    ///
+    /// # Errors
+    ///
+    /// On `PostgreSQL`, for a text that is not valid in the encoding of the
+    /// connection.
+    fn quote(&self, value: &[u8]) -> Result<PhpString, Exception>;
 
     /// Executes an SQL statement and return the number of affected rows.
     fn exec<'a>(&'a self, sql: &'a str) -> BoxFuture<'a, Result<i64, Exception>>;

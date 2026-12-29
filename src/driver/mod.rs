@@ -50,6 +50,13 @@ mod mysql_tls;
 #[cfg(feature = "mysqli")]
 pub mod mysqli;
 pub mod oci8;
+#[cfg(any(
+    feature = "pdo_sqlite",
+    feature = "pdo_mysql",
+    feature = "mysqli",
+    feature = "pdo_pgsql"
+))]
+mod pdo_attributes;
 #[cfg(any(feature = "pdo_mysql", feature = "mysqli"))]
 pub mod pdo_mysql;
 #[cfg(feature = "pdo_oci")]
