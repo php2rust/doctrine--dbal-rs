@@ -274,6 +274,7 @@ mod types_date_time_test;
 mod types_date_time_tz_immutable_type_test;
 mod types_date_time_tz_test;
 mod types_date_time_utc_immutable_type_test;
+mod types_date_time_utc_other_dates_test;
 mod types_date_time_utc_type_test;
 mod types_decimal_test;
 mod types_exception_serialization_failed_test;
