@@ -14,6 +14,7 @@
 
 use std::borrow::Cow;
 
+use php2rs_compatibility_tools::date::object::date_of;
 use php2rs_compatibility_tools::value::date_create::create_from_format;
 use php2rs_compatibility_tools::value::datetime::{DateTime, DateTimeImmutable, TimeZone};
 use php2rs_compatibility_tools::value::{Object, PhpArray, PhpString, Thrown, Value};
@@ -35,6 +36,23 @@ pub(super) fn immutable(value: &Value) -> Option<DateTimeImmutable> {
 /// `$value instanceof DateTime`.
 pub(super) fn mutable(value: &Value) -> Option<&DateTime> {
     value.as_object().and_then(|o| o.downcast_ref::<DateTime>())
+}
+
+/// The instant of a date of the class that a type takes, `None` for any
+/// other value. A date is an object of
+/// `php2rs_compatibility_tools::value::datetime`, one of
+/// `php2rs_compatibility_tools::date` (which has the same PHP classes), or
+/// an object of a user class that extends one of them.
+pub(super) fn instant(value: &Value, immutable_class: bool) -> Option<DateTimeImmutable> {
+    let date = if immutable_class {
+        immutable(value)
+    } else {
+        mutable(value).map(DateTime::get)
+    };
+    date.or_else(|| {
+        subclass(value, immutable_class)?;
+        date_of(value).as_ref().map(DateTimeImmutable::from)
+    })
 }
 
 /// The `$datetime` string argument of a PHP date method: anything else is
@@ -107,8 +125,8 @@ pub(super) fn format_date(
     .into())
 }
 
-/// An object of a user class that extends `DateTime` (or
-/// `DateTimeImmutable`): `$value instanceof DateTime` holds for it, and
+/// An object of `php2rs_compatibility_tools::date`, or of a user class that
+/// extends `DateTime` (or `DateTimeImmutable`): `$value instanceof DateTime` holds for it, and
 /// its own methods (`format()`) answer for it.
 fn subclass(value: &Value, immutable_class: bool) -> Option<&Object> {
     value

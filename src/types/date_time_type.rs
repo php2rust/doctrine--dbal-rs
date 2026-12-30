@@ -13,12 +13,12 @@
 use std::sync::Arc;
 
 use php2rs_compatibility_tools::value::date_create::{create_from_format, date_create};
-use php2rs_compatibility_tools::value::datetime::{DateTime, TimeZone};
+use php2rs_compatibility_tools::value::datetime::TimeZone;
 use php2rs_compatibility_tools::value::{PhpArray, PhpString, Thrown, Value};
 
 use super::date_type::{
-    UTC, date_class, date_object, datetime_argument, format_date, from_format_or_invalid,
-    immutable, mutable, passes_through, without_space_before_offset,
+    UTC, date_class, date_object, datetime_argument, format_date, from_format_or_invalid, instant,
+    passes_through, without_space_before_offset,
 };
 use super::{
     ConversionError, ConversionException, PhpMappingType, Type, trigger_mutable_deprecation,
@@ -93,12 +93,7 @@ fn format_in_utc(
     if value.is_null() {
         return Ok(Value::Null);
     }
-    let date = if immutable_class {
-        immutable(value)
-    } else {
-        mutable(value).map(DateTime::get)
-    };
-    match date {
+    match instant(value, immutable_class) {
         Some(date) => Ok(Value::from(date.set_timezone(UTC).format(&format()))),
         None => Err(ConversionException::invalid_type(
             value,
