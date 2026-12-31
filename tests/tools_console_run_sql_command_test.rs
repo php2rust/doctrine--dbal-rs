@@ -10,10 +10,12 @@
 use std::sync::Arc;
 
 use connection_support::{Script, TestDriver, none};
-use php2rs_compatibility_tools::value::{PhpArray, Value};
+use php2rs_compatibility_tools::value::{PhpArray, Value, php_array};
+use php2rs_doctrine_dbal::DriverManager;
 use php2rs_doctrine_dbal::tools::console::command::RunSqlCommand;
 use php2rs_doctrine_dbal::tools::console::{ConnectionNotFound, SingleConnectionProvider};
 use symfony_console::application::{Application, SharedCommand};
+use symfony_console::exception::ConsoleError;
 use symfony_console::tester::command_tester::{CommandTester, ExecuteOptions};
 
 use crate::connection_support;
@@ -192,4 +194,35 @@ fn connection_option_throws_what_the_provider_throws() {
         "Connection with name \"other\" does not exist."
     );
     assert_eq!(fixture.calls("query "), [] as [std::string::String; 0]);
+}
+
+/// Not in the upstream test: an exception of the database leaves the command
+/// with its code and with the driver's exception as the previous one, which
+/// the application shows below the first message.
+#[cfg(feature = "pdo_sqlite")]
+#[test]
+fn a_database_error_keeps_its_previous_exceptions() {
+    let parameters = php_array!["driver" => "pdo_sqlite", "memory" => true];
+    let connection = DriverManager::get_connection(parameters, None).unwrap();
+    let provider = Arc::new(SingleConnectionProvider::new(Arc::new(connection)));
+    let mut tester = CommandTester::new(RunSqlCommand::command(provider).unwrap());
+
+    let error = tester
+        .execute(
+            php_array!["sql" => "SELECT id FROM absent"],
+            ExecuteOptions::default(),
+        )
+        .unwrap_err();
+
+    let ConsoleError::Thrown(error) = error else {
+        panic!("{error:?}");
+    };
+    let message = "SQLSTATE[HY000]: General error: 1 no such table: absent";
+    assert_eq!(
+        error.message.to_string_lossy(),
+        format!("An exception occurred while executing a query: {message}")
+    );
+    assert_eq!(error.code, 1);
+    let previous = error.previous.unwrap();
+    assert_eq!(previous.message.to_string_lossy(), message);
 }
