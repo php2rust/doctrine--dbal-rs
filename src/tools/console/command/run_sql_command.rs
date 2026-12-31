@@ -2,9 +2,9 @@
 //! arbitrary SQL that can come from a file or directly from the command
 //! line.
 //!
-//! A DBAL exception leaves the command as a `ConsoleError::Other` of the
-//! same class and message, and what the connection provider throws as a
-//! `ConsoleError::Thrown`; the connection's async calls run on the current
+//! A DBAL exception leaves the command as a `ConsoleError::Thrown` with its
+//! class, message, code and previous exceptions, as what the connection
+//! provider throws does; the connection's async calls run on the current
 //! Tokio runtime (a multi-threaded one) or on a new current-thread runtime.
 //!
 //! Doctrine source copyright (c) Doctrine Project; distributed under MIT.
@@ -14,7 +14,7 @@
 use std::future::Future;
 use std::sync::Arc;
 
-use php2rs_compatibility_tools::value::{Key, PhpArray, Value};
+use php2rs_compatibility_tools::value::{Key, PhpArray, Thrown, Value};
 use symfony_console::command::command::{Command, CommandHandler};
 use symfony_console::exception::{ConsoleError, Result};
 use symfony_console::helper::table::Row;
@@ -207,7 +207,14 @@ fn key_value(key: &Key) -> Value {
 
 /// A DBAL exception leaving the command.
 fn thrown(e: &Exception) -> ConsoleError {
-    other(e.class(), &e.message().to_string_lossy())
+    ConsoleError::Thrown(chain(e))
+}
+
+/// The exception with its previous exceptions, as PHP's object.
+fn chain(e: &Exception) -> Thrown {
+    let mut thrown = Thrown::new(e.class(), e.message().clone(), e.code());
+    thrown.previous = e.previous().map(|previous| Box::new(chain(previous)));
+    thrown
 }
 
 /// `new $class($message)` leaving the command.
