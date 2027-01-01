@@ -63,7 +63,7 @@ use php2rs_compatibility_tools::value::{Key, PhpArray, PhpString, Value};
 use rusqlite::config::DbConfig;
 use rusqlite::fallible_iterator::FallibleIterator as _;
 use rusqlite::types::{ToSqlOutput, ValueRef};
-use rusqlite::{Batch, OpenFlags, ToSql};
+use rusqlite::{Batch, OpenFlags, ToSql, TransactionState};
 
 use super::api::ExceptionConverter;
 use super::pdo_attributes::{PdoAttributes, driver_option, int_option, int_value};
@@ -353,6 +353,14 @@ struct KeptStatements {
     statements: HashMap<String, Arc<Prepared>>,
 }
 
+impl KeptStatements {
+    /// What it keeps for `sql`, if nothing changed the schema since then.
+    fn known(&self, sql: &str) -> Option<Arc<Prepared>> {
+        self.schema_version?;
+        self.statements.get(sql).cloned()
+    }
+}
+
 /// How many statements a connection keeps.
 const KEPT_STATEMENTS: usize = 64;
 
@@ -403,8 +411,20 @@ impl Inner {
         drop(row);
     }
 
+    /// Whether a transaction is open that read and wrote nothing. A read would
+    /// take its lock too early: if another connection writes, a later write of
+    /// this one then fails at once and does not wait.
+    fn has_new_transaction(&self) -> bool {
+        let state = self.connection.transaction_state(None::<&str>);
+        self.in_transaction() && matches!(state, Ok(TransactionState::None))
+    }
+
     /// `sqlite3_prepare_v2()`, or its last answer for this SQL.
     fn prepare(&self, sql: &str) -> Result<Arc<Prepared>, Exception> {
+        if self.has_new_transaction() {
+            let found = self.kept.borrow().known(sql);
+            return found.map_or_else(|| prepare(&self.connection, sql).map(Arc::new), Ok);
+        }
         let version = self.schema_version();
         let mut kept = self.kept.borrow_mut();
         if version.is_none() || version != kept.schema_version {
