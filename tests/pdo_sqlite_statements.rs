@@ -8,6 +8,7 @@ use php2rs_compatibility_tools::value::{Key, PhpArray, Value};
 use php2rs_doctrine_dbal::ParameterType;
 use php2rs_doctrine_dbal::driver::pdo_sqlite::Driver;
 use php2rs_doctrine_dbal::driver::{Connection, Driver as _};
+use tempfile::TempDir;
 
 async fn connection() -> Arc<dyn Connection> {
     let mut params = PhpArray::new();
@@ -150,4 +151,42 @@ async fn a_kept_statement_takes_new_values() {
     }
 
     assert_eq!(found, [true, false, true]);
+}
+
+/// Two connections to one file with the table `t`. The second one does not
+/// wait for a lock.
+async fn connections(folder: &TempDir) -> [Arc<dyn Connection>; 2] {
+    let path = folder.path().join("test.sqlite");
+    let mut params = PhpArray::new();
+    params.insert("path", Value::from(path.to_str().unwrap()));
+    let connection = Driver::new().connect(&params).await.unwrap();
+    let other = Driver::new().connect(&params).await.unwrap();
+    connection.exec("CREATE TABLE t (a)").await.unwrap();
+    other.exec("PRAGMA busy_timeout = 0").await.unwrap();
+    [connection, other]
+}
+
+#[tokio::test]
+async fn a_prepare_in_a_transaction_takes_no_lock() {
+    let folder = tempfile::tempdir().unwrap();
+    let [connection, other] = connections(&folder).await;
+    let sql = "INSERT INTO t VALUES (1)";
+
+    connection.begin_transaction().await.unwrap();
+    let _statement = connection.prepare(sql).await.unwrap();
+
+    assert!(other.exec(sql).await.is_ok());
+}
+
+#[tokio::test]
+async fn a_known_statement_in_a_transaction_takes_no_lock() {
+    let folder = tempfile::tempdir().unwrap();
+    let [connection, other] = connections(&folder).await;
+    let sql = "INSERT INTO t VALUES (1)";
+    connection.query(sql).await.unwrap();
+
+    connection.begin_transaction().await.unwrap();
+    let _statement = connection.prepare(sql).await.unwrap();
+
+    assert!(other.exec(sql).await.is_ok());
 }
