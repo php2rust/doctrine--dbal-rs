@@ -4,8 +4,8 @@
 //!
 //! This is `unsafe` code: the `SQLite` C API through `rusqlite::ffi`, the
 //! bindings that rusqlite itself uses. rusqlite does not give the pointer of
-//! its statement, so the names are read from the only open statement of the
-//! connection, or from a second one.
+//! its statement, so the names are read from the open statement of the
+//! connection with the same SQL, or from a second one.
 //!
 //! Upstream: none
 
@@ -28,26 +28,25 @@ impl Drop for Statement {
     }
 }
 
-/// The statement of the connection, when it has exactly one and `sql` starts
-/// with it.
-fn only_statement(connection: &rusqlite::Connection, sql: &str) -> Option<*mut ffi::sqlite3_stmt> {
-    // SAFETY: the connection is open while it is borrowed and stays on this
-    // thread. `SQLite` gives a statement of the connection or null, and the
-    // SQL of a statement is null or a C string that lives as long as the
-    // statement, which nothing finalizes here.
-    unsafe {
-        let statement = ffi::sqlite3_next_stmt(connection.handle(), ptr::null_mut());
-        if statement.is_null() || !ffi::sqlite3_next_stmt(connection.handle(), statement).is_null()
-        {
-            return None;
+/// The open statement of the connection with this SQL.
+fn open_statement(connection: &rusqlite::Connection, sql: &str) -> Option<*mut ffi::sqlite3_stmt> {
+    let sql = sql.trim_ascii().as_bytes();
+    let mut statement = ptr::null_mut();
+    loop {
+        // SAFETY: the connection is open while it is borrowed and stays on
+        // this thread. `SQLite` gives the statement after `statement`, or
+        // null. The SQL of a statement is null or a C string that lives as
+        // long as the statement, which nothing finalizes here.
+        unsafe {
+            statement = ffi::sqlite3_next_stmt(connection.handle(), statement);
+            if statement.is_null() {
+                return None;
+            }
+            let text = ffi::sqlite3_sql(statement);
+            if !text.is_null() && CStr::from_ptr(text).to_bytes().trim_ascii() == sql {
+                return Some(statement);
+            }
         }
-        let text = ffi::sqlite3_sql(statement);
-        let is_same = !text.is_null()
-            && sql
-                .trim_ascii_start()
-                .as_bytes()
-                .starts_with(CStr::from_ptr(text).to_bytes().trim_ascii_start());
-        is_same.then_some(statement)
     }
 }
 
@@ -57,7 +56,7 @@ pub(crate) fn column_names(
     connection: &rusqlite::Connection,
     sql: &str,
 ) -> Result<Vec<PhpString>, rusqlite::Error> {
-    if let Some(statement) = only_statement(connection, sql) {
+    if let Some(statement) = open_statement(connection, sql) {
         return names(statement);
     }
     let mut rest = sql;

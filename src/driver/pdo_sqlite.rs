@@ -53,12 +53,14 @@
 //! Upstream: doctrine/dbal src/Driver/PDO/Exception.php src/Driver/PDO/Exception/InvalidConfiguration.php
 //! Upstream: doctrine/dbal src/Driver/PDO/PDOConnect.php
 
-use std::collections::{BTreeMap, VecDeque};
+use std::cell::RefCell;
+use std::collections::{BTreeMap, HashMap, VecDeque};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
 
 use php2rs_compatibility_tools::value as php_value;
 use php2rs_compatibility_tools::value::{Key, PhpArray, PhpString, Value};
+use rusqlite::config::DbConfig;
 use rusqlite::fallible_iterator::FallibleIterator as _;
 use rusqlite::types::{ToSqlOutput, ValueRef};
 use rusqlite::{Batch, OpenFlags, ToSql};
@@ -282,6 +284,11 @@ fn open(params: &PhpArray) -> Result<rusqlite::Connection, Exception> {
     connection
         .execute_batch("PRAGMA foreign_keys = OFF")
         .map_err(|e| connect_error(&e))?;
+    // Without this, SQLite prepares a kept statement again for each new value
+    // of a parameter that its planner looked at.
+    connection
+        .set_db_config(DbConfig::SQLITE_DBCONFIG_ENABLE_QPSG, true)
+        .map_err(|e| connect_error(&e))?;
     // The math functions of PHP's SQLite (`sqrt()`, `mod()`, ...).
     math_functions::register(&connection)
         .map_err(|(code, message)| sqlite_connect_error(code, &message))?;
@@ -312,7 +319,7 @@ impl DriverInterface for Driver {
             }
             let connection = open(params)?;
             Ok(attributes.apply(Arc::new(PdoConnection {
-                inner: Arc::new(Mutex::new(Inner { connection })),
+                inner: Arc::new(Mutex::new(Inner::new(connection))),
             })))
         })
     }
@@ -332,12 +339,90 @@ impl DriverInterface for Driver {
 /// The `SQLite` connection (PHP's `PDO` object).
 pub struct Inner {
     connection: rusqlite::Connection,
+    kept: RefCell<KeptStatements>,
+}
+
+/// What [`Inner::prepare`] found for the last statements. `SQLite` gives the
+/// same answer as long as the schema is the same, and a page of an
+/// application prepares a few statements again and again.
+#[derive(Default)]
+struct KeptStatements {
+    /// `PRAGMA schema_version` when the statements were prepared, `None` when
+    /// the schema can be another one.
+    schema_version: Option<i64>,
+    statements: HashMap<String, Arc<Prepared>>,
+}
+
+/// How many statements a connection keeps.
+const KEPT_STATEMENTS: usize = 64;
+
+/// Whether the first word of `sql` tells that it cannot change the schema or
+/// how `SQLite` names the columns.
+fn keeps_schema(sql: &str) -> bool {
+    const WORDS: [&str; 7] = [
+        "SELECT", "INSERT", "UPDATE", "DELETE", "REPLACE", "WITH", "VALUES",
+    ];
+    let sql = sql.trim_ascii_start();
+    let end = sql.find(|c: char| !c.is_ascii_alphabetic());
+    let word = &sql[..end.unwrap_or(sql.len())];
+    WORDS.iter().any(|known| word.eq_ignore_ascii_case(known))
 }
 
 impl Inner {
+    fn new(connection: rusqlite::Connection) -> Self {
+        connection.set_prepared_statement_cache_capacity(KEPT_STATEMENTS);
+        Self {
+            connection,
+            kept: RefCell::default(),
+        }
+    }
+
     /// The rusqlite connection.
     pub fn connection(&self) -> &rusqlite::Connection {
+        self.forget_schema();
         &self.connection
+    }
+
+    /// The next statement is prepared again.
+    fn forget_schema(&self) {
+        self.kept.borrow_mut().schema_version = None;
+    }
+
+    /// The version of the schema, which another connection can change too.
+    fn schema_version(&self) -> Option<i64> {
+        let statement = self.connection.prepare_cached("PRAGMA schema_version");
+        statement.ok()?.query_row([], |row| row.get(0)).ok()
+    }
+
+    /// Lets `SQLite` see a change of another connection. It looks for one when
+    /// it runs a statement with a table, not when it prepares it. An error,
+    /// such as a locked database, comes again with the statement itself.
+    fn read_schema(&self) {
+        let sql = "SELECT 1 FROM sqlite_master LIMIT 1";
+        let row = self.connection.query_row(sql, [], |_| Ok(()));
+        drop(row);
+    }
+
+    /// `sqlite3_prepare_v2()`, or its last answer for this SQL.
+    fn prepare(&self, sql: &str) -> Result<Arc<Prepared>, Exception> {
+        let version = self.schema_version();
+        let mut kept = self.kept.borrow_mut();
+        if version.is_none() || version != kept.schema_version {
+            kept.statements.clear();
+            kept.schema_version = version;
+            self.connection.flush_prepared_statement_cache();
+            self.read_schema();
+        }
+        if let Some(prepared) = kept.statements.get(sql) {
+            return Ok(Arc::clone(prepared));
+        }
+        let prepared = Arc::new(prepare(&self.connection, sql)?);
+        if kept.statements.len() >= KEPT_STATEMENTS {
+            kept.statements.clear();
+        }
+        kept.statements
+            .insert(sql.to_owned(), Arc::clone(&prepared));
+        Ok(prepared)
     }
 
     /// `PDO::inTransaction()`: whether `SQLite` has an open transaction. A
@@ -452,8 +537,6 @@ fn prepare(connection: &rusqlite::Connection, sql: &str) -> Result<Prepared, Exc
         };
         Ok((statement.parameter_count(), columns))
     };
-    // A kept statement of an earlier call can know an old schema.
-    connection.flush_prepared_statement_cache();
     let (parameter_count, columns) = if let Some(statement) = kept_statement(connection, &sql) {
         describe(&statement)?
     } else if let Some(statement) = first_statement(connection, &sql)? {
@@ -514,11 +597,14 @@ fn rows(
 /// Runs the first statement of `sql` with its arguments and reads its rows
 /// into a result.
 fn run(
-    connection: &rusqlite::Connection,
-    sql: &str,
+    inner: &Inner,
+    prepared: &Prepared,
     arguments: &[Bound],
-    columns: Vec<PhpString>,
 ) -> Result<Box<dyn DriverResult>, Exception> {
+    let (connection, sql) = (&inner.connection, prepared.sql.as_str());
+    if !keeps_schema(sql) {
+        inner.forget_schema();
+    }
     let values = if let Some(mut statement) = kept_statement(connection, sql) {
         rows(&mut statement, arguments)?
     } else if let Some(mut statement) = first_statement(connection, sql)? {
@@ -532,7 +618,7 @@ fn run(
         0
     };
     Ok(Box::new(PdoResult {
-        columns,
+        columns: prepared.columns.clone(),
         rows: values,
         row_count,
         fetched: false,
@@ -542,6 +628,9 @@ fn run(
 
 /// Executes `BEGIN`, `COMMIT` or `ROLLBACK`.
 fn transaction_statement(inner: &Inner, sql: &'static str) -> Result<(), Exception> {
+    if sql == "ROLLBACK" {
+        inner.forget_schema();
+    }
     inner
         .connection
         .execute_batch(sql)
@@ -565,7 +654,7 @@ impl DriverConnection for PdoConnection {
             if sql.is_empty() {
                 return Err(empty_statement("prepare", "query"));
             }
-            let prepared = prepare(&lock(&self.inner).connection, sql)?;
+            let prepared = lock(&self.inner).prepare(sql)?;
             Ok(Box::new(PdoStatement {
                 inner: Arc::clone(&self.inner),
                 prepared,
@@ -584,8 +673,8 @@ impl DriverConnection for PdoConnection {
                 return Err(empty_statement("query", "query"));
             }
             let inner = lock(&self.inner);
-            let prepared = prepare(&inner.connection, sql)?;
-            run(&inner.connection, &prepared.sql, &[], prepared.columns)
+            let prepared = inner.prepare(sql)?;
+            run(&inner, &prepared, &[])
         })
     }
 
@@ -609,6 +698,7 @@ impl DriverConnection for PdoConnection {
                 return Err(empty_statement("exec", "statement"));
             }
             let inner = lock(&self.inner);
+            inner.forget_schema();
             // `sqlite3_exec()`: every statement of the SQL.
             inner
                 .connection
@@ -673,7 +763,7 @@ impl DriverConnection for PdoConnection {
 /// `Doctrine\DBAL\Driver\PDO\Statement`.
 struct PdoStatement {
     inner: Arc<Mutex<Inner>>,
-    prepared: Prepared,
+    prepared: Arc<Prepared>,
     /// Bound values by `SQLite` parameter index.
     bound: BTreeMap<usize, (Value, ParameterType)>,
     /// A value was bound to a parameter the statement does not have.
@@ -792,12 +882,7 @@ impl DriverStatement for PdoStatement {
                     None => Bound::Null,
                 });
             }
-            run(
-                &lock(&self.inner).connection,
-                &self.prepared.sql,
-                &arguments,
-                self.prepared.columns.clone(),
-            )
+            run(&lock(&self.inner), &self.prepared, &arguments)
         })
     }
 }
